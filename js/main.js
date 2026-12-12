@@ -129,6 +129,7 @@ function setPaused(p) {
   $('pause').classList.toggle('hidden', !p);
   $('ownerCmds').classList.toggle('hidden', !Profile.admin);
   syncCheats();
+  if (p && Profile.admin) renderAdmin();
   if (p) $('clickPrompt').classList.add('hidden');
 }
 
@@ -372,8 +373,8 @@ const hud = {
     const tc = (c) => (c.team === 'A' ? 'kA' : 'kB');
     const nm = (c) => (c.owner ? '👑 ' : '') + esc(c.name) + (c.verified ? ' ' + VBADGE : '');
     el.innerHTML = killer && killer !== victim
-      ? `<span class="${tc(killer)}">${nm(killer)}</span><span class="w">${WEAPONS[wkey].short}${head ? ' <span class="hs">HS</span>' : ''}</span><span class="${tc(victim)}">${nm(victim)}</span>`
-      : `<span class="${tc(victim)}">${nm(victim)}</span><span class="w">${wkey === 'lava' ? 'LAVA' : 'SELF'}</span>`;
+      ? `<span class="${tc(killer)}">${nm(killer)}</span><span class="w">${WEAPONS[wkey] ? WEAPONS[wkey].short : '⚡'}${head ? ' <span class="hs">HS</span>' : ''}</span><span class="${tc(victim)}">${nm(victim)}</span>`
+      : `<span class="${tc(victim)}">${nm(victim)}</span><span class="w">${wkey === 'lava' ? 'LAVA' : wkey === 'admin' ? '⚡' : 'SELF'}</span>`;
     kf.prepend(el);
     while (kf.children.length > 5) kf.lastChild.remove();
     setTimeout(() => el.remove(), 5500);
@@ -425,6 +426,7 @@ const _v = new THREE.Vector3();
 
 // ---------------------------------------------------------------- match setup
 function clearMatch() {
+  for (const c of G.chars) if (c.adm && c.adm.cage) scene.remove(c.adm.cage);
   for (const c of G.chars) scene.remove(c.root);
   for (const n of [...G.nades, ...G.rockets]) scene.remove(n.mesh);
   G.chars = []; G.bots = []; G.nades = []; G.rockets = []; G.player = null;
@@ -528,6 +530,7 @@ function nextRound() {
     c.net = null;
     if (c.tag) { c.tag.sp.visible = true; c.tag.hp = -1; drawTag(c); }
   }
+  for (const c of G.chars) if (c.adm && c.adm.jail) c.adm.jail.copy(c.pos);
   for (const b of G.bots) b.reset();
   const p = G.player;
   vm.setWeapon(p.weaponKey);
@@ -672,7 +675,7 @@ function tryFire(c, pressed) {
       startReload(c);
       return;
     }
-    c.cool = w.rate;
+    c.cool = c.isPlayer && G.cheats.rapid ? w.rate * 0.35 : w.rate;
     if (w.burst) { c.burstLeft = w.burst; c.burstT = 0; return; }
     fireShot(c);
   } else if (w.type === 'melee') {
@@ -910,7 +913,7 @@ function detonate(c) {
   for (let i = G.nades.length - 1; i >= 0; i--) {
     const n = G.nades[i];
     if (n.owner !== c || n.w.kind !== 'satchel') continue;
-    explodeAt(n.pos, c, 'satchel', n.w.radius, n.w.dmg, 0.2, 13);
+    explodeAt(n.pos, c, 'satchel', n.w.radius, n.w.dmg, 0.15, 14);
     scene.remove(n.mesh);
     G.nades.splice(i, 1);
     any = true;
@@ -951,7 +954,7 @@ function updateNades(dt) {
     }
     if (n.fuse <= 0) {
       if (n.w.kind === 'flash') flashAt(n.pos, n.w.radius);
-      else explodeAt(n.pos, n.owner, n.w.key, n.w.radius, n.w.dmg, 0.5, 9);
+      else explodeAt(n.pos, n.owner, n.w.key, n.w.radius, n.w.dmg, 0.3, 10);
       scene.remove(n.mesh);
       G.nades.splice(i, 1);
     }
@@ -995,7 +998,7 @@ function updateRockets(dt) {
     fx.emit(_e, 1, { color: [0xffb040, 0xff7020], speed: 0.5, up: 0, life: 0.12, size: 0.12, grav: 0 });
     if (hit || r.life <= 0) {
       _e.copy(r.pos).addScaledVector(_d, -0.15);
-      explodeAt(_e, r.owner, 'rpg', r.w.radius, r.w.dmg, 0.4, 15);
+      explodeAt(_e, r.owner, 'rpg', r.w.radius, r.w.dmg, 0.25, 15);
       scene.remove(r.mesh);
       G.rockets.splice(i, 1);
     }
@@ -1021,8 +1024,12 @@ function explodeAt(pos, owner, wkey, R, maxDmg, selfMul, knock) {
     const dir = new THREE.Vector3(c.pos.x - pos.x, 0, c.pos.z - pos.z);
     if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
     dir.normalize();
-    c.vel.addScaledVector(dir, knock * k);
-    c.vel.y += (c === owner && wkey === 'rpg' ? 11 : c === owner && wkey === 'satchel' ? 17 : 5) * k;
+    const self = c === owner;
+    // your own explosions launch you hard (rocket / grenade / satchel jumps for trickshots)
+    const lift = self ? { rpg: 19, satchel: 22, grenade: 16 }[wkey] || 8 : 7;
+    c.vel.addScaledVector(dir, knock * k * (self ? 1.7 : 1));
+    c.vel.y = Math.min(32, Math.max(c.vel.y, 0) + lift * Math.max(k, self ? 0.55 : 0));
+    if (self) c.launchT = 1.2;
     c.onGround = false;
     if (dmg >= 1) applyDamage(c, dmg, owner, wkey, false, dir, _e.clone());
   }
@@ -1073,6 +1080,7 @@ const IDLE = { mx: 0, mz: 0, jump: false, sprint: false, crouch: false, slidePre
 function controlCharacter(c, inp, dt) {
   c.cool = Math.max(0, c.cool - dt);
   if (c.switchT > 0) c.switchT = Math.max(0, c.switchT - dt);
+  if (c.launchT > 0) { c.launchT -= dt; if (c.onGround && c.launchT < 1.0) c.launchT = 0; }
   if (c.attackT > 0) c.attackT = Math.max(0, c.attackT - dt);
   if (c.reloadT > 0) {
     c.reloadT -= dt;
@@ -1103,6 +1111,13 @@ function controlCharacter(c, inp, dt) {
   if (c.afterThrow > 0) { c.afterThrow -= dt; if (c.afterThrow <= 0) selectSlot(c, c.prevSlot === 3 ? 0 : c.prevSlot); }
   if (!c.alive) return;
   if (G.frozen) inp = inp.ads ? { ...IDLE, ads: true } : IDLE;
+  const adm = c.adm;
+  if (adm) {
+    if (adm.slowT > 0) adm.slowT -= dt;
+    if (adm.disarmT > 0) adm.disarmT -= dt;
+    if (adm.freeze) { inp = IDLE; c.vel.x = 0; c.vel.z = 0; }
+    else if (adm.jail || adm.disarmT > 0) inp = { ...inp, fire: false, firePressed: false, jump: adm.jail ? false : inp.jump };
+  }
   if (inp.slot >= 0) selectSlot(c, inp.slot);
   if (inp.reload) startReload(c);
 
@@ -1128,8 +1143,9 @@ function controlCharacter(c, inp, dt) {
     } else c.spin = Math.max(0, c.spin - dt * 1.2);
   } else c.spin = 0;
   const wet = world.def.water && c.onGround && c.pos.y < 0.05 ? 0.78 : 1;
-  const speed = 7 * w.speed * (c.sprinting ? 1.32 : 1) * (c.ads ? (w.scope ? 0.55 : 0.7) : 1) * (1 - c.crouch * 0.45) * (1 - c.spin * 0.3) * wet;
-  const fly = c.isPlayer && G.cheats.fly;
+  const speed = (adm && adm.slowT > 0 ? 0.4 : 1) * 7 * w.speed * (c.sprinting ? 1.32 : 1) * (c.ads ? (w.scope ? 0.55 : 0.7) : 1) * (1 - c.crouch * 0.45) * (1 - c.spin * 0.3) * wet;
+  const noclip = c.isPlayer && G.cheats.noclip;
+  const fly = c.isPlayer && (G.cheats.fly || noclip);
   if (c.isPlayer && (G.cheats.speed || fly)) {
     const k = (G.cheats.speed ? 1.8 : 1) * (fly ? 1.5 : 1);
     const tx = inp.mx * speed * k - c.vel.x, tz = inp.mz * speed * k - c.vel.z;
@@ -1138,14 +1154,24 @@ function controlCharacter(c, inp, dt) {
     const fr = Math.max(0, 1 - 1.15 * dt);
     c.vel.x *= fr; c.vel.z *= fr;
   } else {
-    const accel = c.onGround ? 80 : 22;
-    const tx = inp.mx * speed - c.vel.x, tz = inp.mz * speed - c.vel.z;
-    const l = Math.hypot(tx, tz), m = accel * dt;
-    if (l > m) { c.vel.x += (tx / l) * m; c.vel.z += (tz / l) * m; } else { c.vel.x += tx; c.vel.z += tz; }
+    const hsp = Math.hypot(c.vel.x, c.vel.z);
+    if (!c.onGround && (c.launchT > 0 || hsp > speed * 1.15)) {
+      // air control while launched: steer without losing the launch speed
+      const drag = Math.max(0, 1 - 0.35 * dt);
+      c.vel.x *= drag; c.vel.z *= drag;
+      c.vel.x += inp.mx * 14 * dt; c.vel.z += inp.mz * 14 * dt;
+      const nh = Math.hypot(c.vel.x, c.vel.z), cap = Math.max(hsp * drag, speed);
+      if (nh > cap) { c.vel.x *= cap / nh; c.vel.z *= cap / nh; }
+    } else {
+      const accel = c.onGround ? 80 : 22;
+      const tx = inp.mx * speed - c.vel.x, tz = inp.mz * speed - c.vel.z;
+      const l = Math.hypot(tx, tz), m = accel * dt;
+      if (l > m) { c.vel.x += (tx / l) * m; c.vel.z += (tz / l) * m; } else { c.vel.x += tx; c.vel.z += tz; }
+    }
   }
-  if (fly) { c.vel.y = (inp.jump ? 10 : 0) - (inp.crouch ? 10 : 0) + GRAVITY * dt; c.crouch = 0; c.slideT = 0; }
+  if (fly) { c.vel.y = (inp.jump ? 10 : 0) - (inp.crouch ? 10 : 0) + (noclip ? 0 : GRAVITY * dt); c.crouch = 0; c.slideT = 0; }
   else if (inp.jump && c.onGround) {
-    c.vel.y = 8.4;
+    c.vel.y = c.isPlayer && G.cheats.jump ? 21 : 8.4;
     c.onGround = false;
     if (c.slideT > 0) c.slideT = 0;
     if (c.isPlayer) Sound.play('jump', 0.4);
@@ -1153,7 +1179,13 @@ function controlCharacter(c, inp, dt) {
   c.curHeight = c.slideT > 0 ? 1.2 : HEIGHT - c.crouch * 0.55;
   const vy = c.vel.y, wasG = c.onGround;
   c.stepped = 0;
-  moveBody(c, world, dt);
+  if (noclip) { c.pos.addScaledVector(c.vel, dt); c.onGround = false; } else moveBody(c, world, dt);
+  const ad = c.adm;
+  if (ad && ad.jail) {
+    const dx = c.pos.x - ad.jail.x, dz = c.pos.z - ad.jail.z, d = Math.hypot(dx, dz);
+    if (d > 1.0) { c.pos.x = ad.jail.x + (dx / d) * 1.0; c.pos.z = ad.jail.z + (dz / d) * 1.0; }
+    if (c.pos.y > ad.jail.y + 0.9) { c.pos.y = ad.jail.y + 0.9; c.vel.y = Math.min(0, c.vel.y); }
+  }
   if (c.isPlayer && c.stepped) G.stepOff -= c.stepped;
   if (c.onGround && c.groundBox && c.groundBox.bounce) {
     c.vel.y = 17.5;
@@ -1218,6 +1250,7 @@ function playerInput() {
     input.wheel = 0;
   }
   if (pr.has('KeyQ')) slot = p.prevSlot;
+  if (pr.has('KeyN') && Profile.admin) { G.cheats.noclip = !G.cheats.noclip; syncCheats(); hud.banner(G.cheats.noclip ? 'NOCLIP ON' : 'NOCLIP OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyF') && Profile.admin) { G.cheats.fly = !G.cheats.fly; syncCheats(); hud.banner(G.cheats.fly ? 'FLY ON' : 'FLY OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyT') && p.alive) vm.inspect();
   if (pr.has('KeyG') && p.slot !== 3 && p.weapon && WEAPONS[p.loadout[3]].kind === 'satchel' && hasSatchel(p)) { detonate(p); pr.delete('KeyG'); }
@@ -1284,6 +1317,8 @@ function updateMatch(dt) {
     separate();
   }
   for (const c of NET.remotes.values()) updateRemote(c, dt);
+  for (const c of G.chars) if (c.adm) admVisuals(c);
+  admHud();
   updateNades(dt);
   updateRockets(dt);
   for (const c of G.chars) {
@@ -1317,6 +1352,7 @@ function netTick(dt, force) {
     p: [r2(p.pos.x), r2(p.pos.y), r2(p.pos.z)], v: [r2(p.vel.x), r2(p.vel.y), r2(p.vel.z)], y: r2(p.yaw), a: r2(p.pitch),
     sl: p.slot, c: r2(p.crouch), sd: p.slideT > 0 ? 1 : 0, g: p.onGround ? 1 : 0, h: Math.max(0, Math.round(p.health)), al: p.alive ? 1 : 0,
     sp: p.sprinting ? 1 : 0, ad: p.ads ? 1 : 0, rl: p.reloadT > 0 ? 1 : 0, iv: G.cheats.invis ? 1 : 0, r: G.round,
+    fz: p.adm && p.adm.freeze ? 1 : 0, jl: p.adm && p.adm.jail ? [r2(p.adm.jail.x), r2(p.adm.jail.y), r2(p.adm.jail.z)] : 0, sz: p.size,
   };
   Online.send('u', { s: st, e: NET.q });
   NET.q = [];
@@ -1343,6 +1379,10 @@ function netState(c, st) {
   c.netAt = performance.now();
   if (first && st.r === G.round) c.pos.set(st.p[0], st.p[1], st.p[2]);
   if (c.alive && st.r === G.round) { c.health = clamp(+st.h || 0, 1, 100); if (c.tag) drawTag(c); }
+  const ad = admOf(c);
+  ad.freeze = !!st.fz;
+  ad.jail = Array.isArray(st.jl) ? (ad.jail || new THREE.Vector3()).set(+st.jl[0], +st.jl[1], +st.jl[2]) : null;
+  setSize(c, clamp(+st.sz || 1, 0.4, 2));
 }
 const _nv = new THREE.Vector3();
 function netEvent(c, e) {
@@ -1389,7 +1429,7 @@ function netEvent(c, e) {
     case 'k': {
       if (e[6] !== G.round || !c.alive) break;
       const killer = e[1] === Online.myId ? G.player : e[1] === c.remote ? c : NET.remotes.get(e[1]) || null;
-      const wk = WEAPONS[e[2]] || e[2] === 'lava' ? e[2] : c.weaponKey;
+      const wk = WEAPONS[e[2]] || e[2] === 'lava' || e[2] === 'admin' ? e[2] : c.weaponKey;
       kill(c, killer, wk, !!e[3], new THREE.Vector3(+e[4] || 0, 0, +e[5] || 0));
       break;
     }
@@ -1433,6 +1473,7 @@ Online.on('msg', (m) => {
   const c = NET.remotes.get(m.i);
   if (!c) return;
   if (m.t === 'u') { netState(c, m.s); if (Array.isArray(m.e)) for (const e of m.e.slice(0, 40)) netEvent(c, e); }
+  else if (m.t === 'adm' && m.c && typeof m.c[Online.myId] === 'string') takeCmd(m.c[Online.myId], c);
   else if (m.t === 'q') removeRemote(m.i);
 });
 Online.on('party', (p) => {
@@ -1440,6 +1481,146 @@ Online.on('party', (p) => {
   if (!p) { toMenu(); return; }
   for (const id of [...NET.remotes.keys()]) if (!p.members.has(id)) removeRemote(id, 'disconnected');
 });
+
+// ---------------------------------------------------------------- owner commands on players
+const admOf = (c) => (c.adm ||= { freeze: false, jail: null, slowT: 0, disarmT: 0, ice: null, cage: null });
+const iceGeo = new THREE.BoxGeometry(1.5, 2.6, 1.1);
+const iceMat = new THREE.MeshStandardMaterial({ color: 0xb8ecff, transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.1, emissive: 0x1a4a66, depthWrite: false });
+const barMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.35, metalness: 0.8 });
+function makeCage() {
+  const g = new THREE.Group(), bar = new THREE.BoxGeometry(0.07, 3, 0.07), R = 1.45;
+  for (let i = 0; i < 6; i++) for (const [sx, sz, rot] of [[1, 0, 0], [-1, 0, 0], [0, 1, 1], [0, -1, 1]]) {
+    const t = -R + (i + 0.5) * (2 * R / 6), m = new THREE.Mesh(bar, barMat);
+    m.position.set(rot ? t : sx * R, 1.5, rot ? sz * R : t);
+    m.castShadow = true;
+    g.add(m);
+  }
+  for (const y of [0.04, 3.0]) { const plate = new THREE.Mesh(new THREE.BoxGeometry(2 * R + 0.1, 0.08, 2 * R + 0.1), barMat); plate.position.y = y; g.add(plate); }
+  return g;
+}
+function setSize(c, k) {
+  if (c.size === k) return;
+  c.size = k;
+  c.root.scale.setScalar(k);
+}
+function admVisuals(c) {
+  const ad = c.adm;
+  const iceOn = ad.freeze && c.alive;
+  if (iceOn && !ad.ice) { ad.ice = new THREE.Mesh(iceGeo, iceMat); ad.ice.position.y = 1.25; c.root.add(ad.ice); }
+  if (ad.ice) ad.ice.visible = iceOn && !c.isPlayer;
+  if (ad.jail && !ad.cage) { ad.cage = makeCage(); scene.add(ad.cage); }
+  if (ad.cage) { ad.cage.visible = !!ad.jail; if (ad.jail) ad.cage.position.copy(ad.jail); }
+}
+function admHud() {
+  const ad = G.player && G.player.adm;
+  const t = !ad || !G.player.alive ? '' : ad.freeze ? '❄ FROZEN BY THE OWNER' : ad.jail ? '🔒 JAILED BY THE OWNER' : ad.disarmT > 0 ? '🚫 DISARMED' : ad.slowT > 0 ? '🐢 SLOWED' : '';
+  if (hud.set('admS', t)) $('admStatus').textContent = t;
+}
+function forceEnd(won) {
+  if (G.state !== 'match' || G.matchOver) return;
+  G.score[won ? 'A' : 'B'] = 5;
+  G.matchOver = true;
+  G.phase = 'roundEnd';
+  G.phaseT = 3;
+  G.frozen = false;
+  hud.banner(won ? 'VICTORY' : 'DEFEAT', won ? '👑 THE OWNER WINS' : '👑 THE OWNER ENDED THE MATCH', won ? '#ffd23f' : '#ff5a5a', 3);
+  Sound.play(won ? 'win' : 'lose', 0.9);
+}
+// apply a command to a character on this device (bots, or yourself when the owner targets you online)
+function applyAdmin(c, cmd, arg, by) {
+  const ad = admOf(c);
+  switch (cmd) {
+    case 'freeze': ad.freeze = true; break;
+    case 'unfreeze': ad.freeze = false; break;
+    case 'jail': ad.jail = c.pos.clone(); ad.jail.y = Math.max(0, c.pos.y); break;
+    case 'unjail': ad.jail = null; break;
+    case 'kill': if (c.alive) kill(c, by && by !== c ? by : null, 'admin', false, new THREE.Vector3(0, 0, 1)); break;
+    case 'fling': if (c.alive) { ad.freeze = false; ad.jail = null; c.vel.set(rand(-9, 9), 30, rand(-9, 9)); c.onGround = false; c.launchT = 1.5; } break;
+    case 'blind': if (c.isPlayer) G.blind = 4; else c.blindT = 4; break;
+    case 'slow': ad.slowT = 12; break;
+    case 'disarm': ad.disarmT = 10; break;
+    case 'bring': {
+      const v = String(arg || '').split(',').map(Number);
+      if (v.length === 3 && v.every(Number.isFinite)) { c.pos.set(v[0], v[1], v[2]); c.vel.set(0, 0, 0); if (ad.jail) ad.jail.copy(c.pos); }
+      break;
+    }
+    case 'tiny': setSize(c, 0.5); break;
+    case 'giant': setSize(c, 1.8); break;
+    case 'free': ad.freeze = false; ad.jail = null; ad.slowT = 0; ad.disarmT = 0; setSize(c, 1); if (c.isPlayer) G.blind = 0; else c.blindT = 0; break;
+    case 'lose': if (c.isPlayer) forceEnd(false); break;
+    case 'win': if (c.isPlayer) forceEnd(true); break;
+  }
+  if (c.tag) { c.tag.hp = -1; drawTag(c); }
+}
+async function takeCmd(id, sender) {
+  const r = await Net.call('rv_take_cmd', { p_cmd: id });
+  if (!r || !r.ok || G.state !== 'match') return;
+  applyAdmin(G.player, r.cmd, r.arg, sender);
+  if (!['lose', 'win', 'kill'].includes(r.cmd)) Sound.play('beep', 0.5);
+}
+function bringSpot() {
+  const p = G.player;
+  return `${r2(p.pos.x - Math.sin(p.yaw) * 2.2)},${r2(p.pos.y)},${r2(p.pos.z - Math.cos(p.yaw) * 2.2)}`;
+}
+async function adminCmd(targets, cmd) {
+  if (!Profile.admin || G.state !== 'match') return;
+  targets = targets.filter((c) => c && !c.isPlayer);
+  const arg = cmd === 'bring' ? bringSpot() : null;
+  for (const c of targets) if (!c.remote) applyAdmin(c, cmd, arg, G.player);
+  const remote = targets.filter((c) => c.remote);
+  let msg = `${cmd.toUpperCase()} → ${targets.length ? targets.map((c) => c.name).join(', ') : 'nobody'}`;
+  if (remote.length && NET.on) {
+    const r = await Net.call('rv_admin_cmd', { p_targets: remote.map((c) => c.remote), p_cmd: cmd, p_arg: arg });
+    if (r && r.ok) Online.send('adm', { c: r.ids });
+    else msg = 'Could not send that command (are you still the owner?)';
+  }
+  $('admMsg').textContent = msg;
+  Sound.play('click', 0.6);
+  setTimeout(renderAdmin, 60);
+}
+const ADM_ONE = [['freeze', '❄ Freeze'], ['jail', '🔒 Jail'], ['kill', '💀 Kill'], ['fling', '🚀 Fling'], ['blind', '😵 Blind'], ['slow', '🐢 Slow'], ['disarm', '🚫 Disarm'],
+  ['bring', '🧲 Bring'], ['goto', '➡ Go to'], ['tiny', '🐜 Tiny'], ['giant', '🦖 Giant'], ['free', '✅ Free']];
+function renderAdmin() {
+  if (!Profile.admin || G.state !== 'match') return;
+  const others = G.chars.filter((c) => !c.isPlayer);
+  const enemies = others.filter((c) => c.team === 'B');
+  const all = $('admAll');
+  all.innerHTML = '';
+  const btn = (box, label, fn, on) => { const b = document.createElement('button'); b.textContent = label; if (on) b.classList.add('on'); b.onclick = fn; box.appendChild(b); };
+  btn(all, '❄ Freeze all', () => adminCmd(others, 'freeze'));
+  btn(all, '🔒 Jail all', () => adminCmd(others, 'jail'));
+  btn(all, '💀 Kill enemies', () => adminCmd(enemies.filter((c) => c.alive), 'kill'));
+  btn(all, '🚀 Fling all', () => adminCmd(others, 'fling'));
+  btn(all, '😵 Blind all', () => adminCmd(others, 'blind'));
+  btn(all, '🧲 Bring all', () => adminCmd(others, 'bring'));
+  btn(all, '✅ Free all', () => adminCmd(others, 'free'));
+  btn(all, '🏆 Win match', async () => {
+    const mates = others.filter((c) => c.team === 'A');
+    await adminCmd(enemies, 'lose');
+    if (mates.some((c) => c.remote)) await adminCmd(mates, 'win');
+    forceEnd(true);
+    setPaused(false);
+    if (!isTouch) requestLock();
+  });
+  const list = $('admPlayers');
+  list.innerHTML = '';
+  if (!others.length) list.innerHTML = '<div class="muted">No other players.</div>';
+  for (const c of others) {
+    const ad = c.adm || {};
+    const row = document.createElement('div');
+    row.className = 'adm-row';
+    row.innerHTML = `<div class="nm t${c.team}">${c.team === 'A' ? '🔵' : '🔴'} ${esc(c.name)}<small>${c.remote ? 'PLAYER' : 'BOT Lv' + (c.level || '?')}${c.alive ? '' : ' · dead'}</small></div><div class="adm-btns"></div>`;
+    const box = row.querySelector('.adm-btns');
+    for (const [cmd, label] of ADM_ONE) {
+      const on = (cmd === 'freeze' && ad.freeze) || (cmd === 'jail' && ad.jail) || (cmd === 'tiny' && c.size < 1) || (cmd === 'giant' && c.size > 1);
+      btn(box, on ? label.replace(/^\S+ /, '↩ ') : label, () => {
+        if (cmd === 'goto') { const p = G.player; p.pos.set(c.pos.x + 1.5, c.pos.y, c.pos.z); p.vel.set(0, 0, 0); $('admMsg').textContent = `Teleported to ${c.name}`; return; }
+        adminCmd([c], on ? (cmd === 'freeze' ? 'unfreeze' : cmd === 'jail' ? 'unjail' : 'free') : cmd);
+      }, on);
+    }
+    list.appendChild(row);
+  }
+}
 
 // ---------------------------------------------------------------- chat
 const BOT_LINES = ['gg', 'lol', 'nice shot', 'ez', 'bruh', "let's go!", 'who is lagging', 'gg wp', 'nooo', 'u good bro?', ':)', 'run it back', 'one more round', 'how did u hit that', 'W', 'nah thats crazy'];
