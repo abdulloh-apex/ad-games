@@ -1,4 +1,5 @@
 // Everything that can be owned. Prices must match the rv_items table on the server.
+import { AV_ITEMS, AV_DEFAULT, AV_BY_ID, AV_SLOTS } from './avatar.js';
 export const SLOTS = ['PRIMARY', 'SECONDARY', 'MELEE', 'UTILITY'];
 export const WEAPON_ITEMS = [
   { id: 'rifle', slot: 0, price: 0 }, { id: 'burst', slot: 0, price: 250 }, { id: 'shotgun', slot: 0, price: 400 },
@@ -25,12 +26,12 @@ export const WRAPS = [
   { id: 'w_gold', name: 'Gold', price: 600, color: 0xffd23f, metal: true },
   { id: 'w_void', name: 'Void', price: 900, color: 0x9a7bff, glow: 0x2a1060 },
 ];
-export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS];
+export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS];
 export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0 }).price;
 
 const KEY = 'rv_equip';
 export const Equip = Object.assign(
-  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none' },
+  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', avatar: { ...AV_DEFAULT } },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
 export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} }
@@ -41,6 +42,8 @@ export function setOwned(list) {
   Equip.loadout = Equip.loadout.map((id, s) => (Owned.has(id) ? id : WEAPON_ITEMS.find((w) => w.slot === s && w.price === 0).id));
   if (!Owned.has(Equip.outfit)) Equip.outfit = 'o_default';
   if (!Owned.has(Equip.wrap)) Equip.wrap = 'w_none';
+  Equip.avatar = { ...AV_DEFAULT, ...(Equip.avatar || {}) };
+  for (const s of AV_SLOTS) { const id = Equip.avatar[s]; if (id !== 'none' && (!AV_BY_ID[id] || !Owned.has(id))) Equip.avatar[s] = AV_DEFAULT[s]; }
 }
 export const outfitById = (id) => OUTFITS.find((o) => o.id === id) || OUTFITS[0];
 export const wrapById = (id) => WRAPS.find((o) => o.id === id) || WRAPS[0];

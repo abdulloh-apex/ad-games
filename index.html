@@ -28,7 +28,7 @@
     </div>
   </div>
   <div class="tabbar" id="tabbar">
-    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">LOADOUT</button><button data-tab="shop">SHOP</button><button data-tab="codes">CODES</button>
+    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">LOADOUT</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="codes">CODES</button>
   </div>
 
   <div class="menu-main tab" id="tab-play">
@@ -66,6 +66,19 @@
       <div id="shopMsg" class="muted"></div>
     </div>
     <div class="preview-wrap"><div id="preview2"></div></div>
+  </div>
+
+  <div class="menu-main tab hidden" id="tab-avatar">
+    <div class="panel wide av-panel">
+      <div class="av-cats" id="avCats"></div>
+      <div class="av-head"><b id="avTitle">HATS</b><span class="muted" id="avCount"></span></div>
+      <div id="avBundle" class="av-bundle hidden">A bundle is equipped, so your clothes are hidden. <button id="avBundleOff" class="btn small">REMOVE BUNDLE</button></div>
+      <div id="avGrid" class="av-grid"></div>
+    </div>
+    <div class="preview-wrap"><div id="preview3"></div>
+      <div id="avBuy" class="av-buy hidden"><span id="avBuyName"></span><button id="avBuyBtn" class="btn play-btn small-play"></button></div>
+      <div id="avMsg" class="muted"></div>
+    </div>
   </div>
 
   <div class="menu-main tab hidden" id="tab-codes">

@@ -3,6 +3,7 @@ import { Net } from './net.js';
 import { Sound } from './audio.js';
 import { WEAPONS, drawIcon } from './weapons.js';
 import { Character } from './character.js';
+import { AV_ITEMS, AV_CATS, AV_BY_ID, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +12,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export const Profile = { coins: 0, admin: false, online: false };
 let tab = 'play', shopTab = 'weapons';
 let preview = null; // { item } what the preview character shows
-const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || { name: id }).name);
+const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || AV_BY_ID[id] || { name: id }).name);
+let avCat = 'hat', avTry = null;
 
 export function setCoins(n, bump = false) {
   Profile.coins = n;
@@ -41,6 +43,7 @@ export async function refreshProfile() {
 function renderAll() {
   renderLoadout();
   renderShop();
+  if (tab === 'avatar') renderAvatar();
   rebuildPreview();
 }
 
@@ -49,9 +52,10 @@ export function currentTab() { return tab; }
 function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  for (const id of ['play', 'loadout', 'shop', 'codes']) $('tab-' + id).classList.toggle('hidden', id !== t);
-  if (t === 'loadout' || t === 'shop') {
-    const host = $(t === 'loadout' ? 'preview' : 'preview2');
+  for (const id of ['play', 'loadout', 'avatar', 'shop', 'codes']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  if (t === 'avatar') { avTry = null; renderAvatar(); }
+  if (t === 'loadout' || t === 'shop' || t === 'avatar') {
+    const host = $(t === 'loadout' ? 'preview' : t === 'shop' ? 'preview2' : 'preview3');
     host.appendChild(pv.renderer.domElement);
     preview = null;
     rebuildPreview();
@@ -265,7 +269,10 @@ function rebuildPreview() {
   const loadout = [...Equip.loadout];
   let slot = 0;
   if (item && WEAPONS[item]) { const it = WEAPON_ITEMS.find((w) => w.id === item); loadout[it.slot] = item; slot = it.slot; }
-  const c = new Character({ name: 'preview', team: 'A', outfit, wrap, loadout });
+  const av = { ...Equip.avatar };
+  let bundle = outfit;
+  if (avTry) { const it = AV_BY_ID[avTry]; av[it.cat] = avTry; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') bundle = null; }
+  const c = new Character({ name: 'preview', team: 'A', outfit, avatar: resolveAvatar(av, bundle), wrap, loadout });
   c.slot = slot;
   c.showWeapon();
   c.root.traverse((o) => { o.castShadow = false; });
@@ -274,7 +281,8 @@ function rebuildPreview() {
   pv.scene.add(c.root);
 }
 export function renderPreview(dt) {
-  if ((tab !== 'loadout' && tab !== 'shop') || !pv.char) return;
+  if ((tab !== 'loadout' && tab !== 'shop' && tab !== 'avatar') || !pv.char) return;
+  if (tab === 'avatar') pumpThumbs();
   const el = pv.renderer.domElement;
   if (el.width < 20 || !el.parentElement) resizePreview();
   pv.angle += dt * 0.5;
@@ -286,7 +294,147 @@ export function renderPreview(dt) {
   pv.renderer.render(pv.scene, pv.camera);
 }
 
+// ---------------------------------------------------------------- avatar shop
+const thumbs = {}, thumbQ = [];
+const th = {};
+function thumbFor(it) {
+  if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'shirt' || it.cat === 'pants') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
+  const img = document.createElement('img');
+  if (thumbs[it.id]) img.src = thumbs[it.id];
+  else { img.dataset.pending = it.id; thumbQ.push({ it, img }); }
+  return img;
+}
+function pumpThumbs() {
+  if (!thumbQ.length) return;
+  if (!th.renderer) {
+    th.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    th.renderer.setSize(160, 160, false);
+    th.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    th.renderer.toneMapping = THREE.NeutralToneMapping;
+    th.scene = new THREE.Scene();
+    th.scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.8));
+    const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(1, 2, -2); th.scene.add(d);
+    const d2 = new THREE.DirectionalLight(0xffffff, 1.4); d2.position.set(-1, 1, 2); th.scene.add(d2);
+    th.head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0xf5cd30, roughness: 0.6 }));
+    th.torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.4), new THREE.MeshStandardMaterial({ color: 0x8a93a6, roughness: 0.7 }));
+    th.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+    th.scene.add(th.head, th.torso);
+  }
+  for (let n = 0; n < 3 && thumbQ.length; n++) {
+    const { it, img } = thumbQ.shift();
+    if (thumbs[it.id]) { img.src = thumbs[it.id]; continue; }
+    const a = buildAccessory(it.id);
+    if (!a) continue;
+    const head = a.slot === 'head';
+    th.head.visible = head; th.torso.visible = !head;
+    (head ? th.head : th.torso).add(a.mesh);
+    if (head) { th.cam.position.set(1.0, 0.75, -1.9); th.cam.lookAt(0, 0.18, 0); }
+    else if (it.cat === 'back') { th.cam.position.set(1.4, 0.9, 3.2); th.cam.lookAt(0, 0.05, 0.1); }
+    else { th.cam.position.set(0.8, 0.8, -2.4); th.cam.lookAt(0, 0.25, 0); }
+    th.renderer.render(th.scene, th.cam);
+    thumbs[it.id] = th.renderer.domElement.toDataURL('image/png');
+    img.src = thumbs[it.id];
+    (head ? th.head : th.torso).remove(a.mesh);
+  }
+}
+function renderAvatar() {
+  const cats = $('avCats');
+  cats.innerHTML = '';
+  for (const c of [{ key: 'bundle', label: 'Bundles' }, ...AV_CATS]) {
+    const b = document.createElement('button');
+    b.textContent = c.label;
+    b.className = c.key === avCat ? 'on' : '';
+    b.onclick = () => { avCat = c.key; avTry = null; renderAvatar(); rebuildPreview(); };
+    cats.appendChild(b);
+  }
+  const label = avCat === 'bundle' ? 'BUNDLES' : AV_CATS.find((c) => c.key === avCat).label.toUpperCase();
+  $('avTitle').textContent = label;
+  $('avBundle').classList.toggle('hidden', !(Equip.outfit && Equip.outfit !== 'o_default'));
+  const grid = $('avGrid');
+  grid.innerHTML = '';
+  thumbQ.length = 0;
+  if (avCat === 'bundle') {
+    $('avCount').textContent = OUTFITS.length + ' items';
+    for (const o of OUTFITS) {
+      const t = document.createElement('button');
+      const own = Owned.has(o.id);
+      t.className = 'av-tile' + (Equip.outfit === o.id ? ' on' : '') + (avTry === o.id ? ' try' : '');
+      t.innerHTML = `<canvas></canvas><span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">● ${o.price}</span>`}`;
+      const g = t.querySelector('canvas').getContext('2d'); t.querySelector('canvas').width = t.querySelector('canvas').height = 96;
+      [[o.skin, 14, 10, 68, 24], [o.shirt, 14, 34, 68, 30], [o.pants, 14, 64, 68, 24]].forEach(([c, x, y, w, h]) => { g.fillStyle = hex(c); g.fillRect(x, y, w, h); });
+      t.onclick = () => clickAvatar(o.id, own, 'bundle', o.price);
+      grid.appendChild(t);
+    }
+    updateBuyBar();
+    return;
+  }
+  const list = AV_ITEMS.filter((i) => i.cat === avCat);
+  $('avCount').textContent = list.length + ' items';
+  if (['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
+    const t = document.createElement('button');
+    t.className = 'av-tile none' + (Equip.avatar[avCat] === 'none' ? ' on' : '');
+    t.textContent = 'NONE';
+    t.onclick = () => { Equip.avatar[avCat] = 'none'; avTry = null; saveEquip(); Sound.play('click', 0.6); renderAvatar(); rebuildPreview(); };
+    grid.appendChild(t);
+  }
+  for (const it of list) {
+    const own = Owned.has(it.id);
+    const t = document.createElement('button');
+    t.className = 'av-tile' + (Equip.avatar[avCat] === it.id ? ' on' : '') + (avTry === it.id ? ' try' : '');
+    t.appendChild(thumbFor(it));
+    t.insertAdjacentHTML('beforeend', `<span class="nm">${esc(it.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">● ${it.price}</span>`}`);
+    t.onclick = () => clickAvatar(it.id, own, avCat, it.price);
+    grid.appendChild(t);
+  }
+  updateBuyBar();
+}
+function clickAvatar(id, own, cat, price) {
+  Sound.unlock();
+  $('avMsg').textContent = '';
+  if (own) {
+    if (cat === 'bundle') Equip.outfit = id;
+    else {
+      Equip.avatar[cat] = Equip.avatar[cat] === id && ['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(cat) ? 'none' : id;
+      if (cat === 'shirt' || cat === 'pants' || cat === 'skin') Equip.outfit = 'o_default';
+    }
+    avTry = null;
+    saveEquip();
+    Sound.play('click', 0.6);
+  } else avTry = id;
+  if (cat === 'bundle') preview = own ? null : { item: id }; else preview = null;
+  renderAvatar();
+  rebuildPreview();
+}
+function updateBuyBar() {
+  const bar = $('avBuy');
+  if (!avTry) { bar.classList.add('hidden'); return; }
+  const price = priceOf(avTry);
+  bar.classList.remove('hidden');
+  $('avBuyName').textContent = itemName(avTry);
+  $('avBuyBtn').textContent = '● ' + price + '  BUY';
+  $('avBuyBtn').onclick = async () => {
+    const id = avTry, msg = $('avMsg');
+    if (!Profile.online) { msg.className = 'err'; msg.textContent = 'Shop is offline right now.'; return; }
+    if (!Profile.admin && Profile.coins < price) { msg.className = 'err'; msg.textContent = `You need ${price - Profile.coins} more coins.`; Sound.play('empty', 0.6); return; }
+    msg.className = ''; msg.textContent = 'Buying...';
+    const r = await Net.buy(id);
+    if (r && r.ok) {
+      setOwned(r.owned);
+      const it = AV_BY_ID[id];
+      if (it) { Equip.avatar[it.cat] = id; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') Equip.outfit = 'o_default'; } else Equip.outfit = id;
+      saveEquip();
+      setCoins(r.coins, true);
+      Sound.play('buy', 0.7);
+      msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(id)}!`;
+      avTry = null; preview = null;
+      renderAll();
+      rebuildPreview();
+    } else { msg.className = 'err'; msg.textContent = r && r.error === 'coins' ? 'Not enough coins.' : 'Could not buy right now.'; }
+  };
+}
+
 export function initShop() {
+  $('avBundleOff').onclick = () => { Equip.outfit = 'o_default'; saveEquip(); renderAvatar(); rebuildPreview(); };
   initPreview();
   document.querySelectorAll('#tabbar button').forEach((b) => (b.onclick = () => { Sound.unlock(); Sound.play('click', 0.6); setTab(b.dataset.tab); }));
   document.querySelectorAll('#shopTabs button').forEach((b) => (b.onclick = () => setShopTab(b.dataset.s)));
@@ -294,7 +442,7 @@ export function initShop() {
   $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') redeem(); });
   $('acCreate').onclick = createCode;
   const sel = $('acItem');
-  sel.innerHTML = '<option value="">None</option>' + [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS].filter((i) => i.price > 0).map((i) => `<option value="${i.id}">${esc(itemName(i.id))} (${i.price})</option>`).join('');
+  sel.innerHTML = '<option value="">None</option>' + [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS].filter((i) => i.price > 0).map((i) => `<option value="${i.id}">${esc(itemName(i.id))} (${i.price})</option>`).join('');
   renderAll();
 }
 export { priceOf };

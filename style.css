@@ -268,3 +268,28 @@ body.touch .kf{font-size:11px;padding:4px 8px}
 #ownerCmds label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
 #ownerCmds i{color:rgba(255,255,255,.5);font-style:normal;font-size:12px}
 #ownerCmds input{width:18px;height:18px;accent-color:#ffd23f}
+
+/* avatar shop */
+.av-panel{gap:8px}
+.av-cats{display:flex;flex-wrap:wrap;gap:6px}
+.av-cats button{background:rgba(255,255,255,.07);padding:8px 12px;border-radius:9px;font-weight:800;font-size:13px;color:rgba(255,255,255,.75)}
+.av-cats button.on{background:#3aa0ff;color:#fff}
+.av-head{display:flex;gap:10px;align-items:baseline;margin-top:4px}
+.av-head b{font-size:15px;letter-spacing:1px}
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:58vh;overflow:auto;padding-right:4px}
+.av-tile{position:relative;background:#1b2230;border-radius:12px;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid transparent;color:#fff;min-height:128px}
+.av-tile img,.av-tile canvas{width:80px;height:80px;border-radius:8px;background:radial-gradient(circle at 50% 40%,#2c3648,#1b2230)}
+.av-tile .nm{font-size:11px;font-weight:800;text-align:center;line-height:1.15}
+.av-tile .pr{font-size:11px;font-weight:900;color:#ffd23f}
+.av-tile .own{font-size:10px;font-weight:800;color:rgba(255,255,255,.5)}
+.av-tile.on{border-color:#3aa0ff;background:#1f2b40}
+.av-tile.on::after{content:"✓";position:absolute;top:4px;right:7px;color:#3aa0ff;font-weight:900}
+.av-tile.try{border-color:#ffd23f}
+.av-tile.none{justify-content:center;color:rgba(255,255,255,.6);font-weight:800}
+.av-buy{display:flex;align-items:center;gap:10px;margin-top:8px;width:100%;background:rgba(13,17,23,.85);border-radius:12px;padding:10px}
+.av-buy span{flex:1;font-weight:800}
+.av-buy .btn{width:auto;margin:0}
+.av-bundle{background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.3);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#preview3{width:100%;height:min(460px,58vh)}
+@media (max-width:820px){#preview3{height:260px}.av-grid{max-height:44vh}}
+@media (max-height:520px){#preview3{height:62vh}.av-grid{max-height:40vh}}

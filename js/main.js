@@ -7,6 +7,7 @@ import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh, drawIcon } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, outfitById, wrapById, setOwned } from './catalog.js';
+import { resolveAvatar, randomAvatar } from './avatar.js';
 import { initShop, refreshProfile, renderPreview, setCoins, Profile } from './shop.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
@@ -430,13 +431,13 @@ function startMatch() {
   world.load(G.mapId);
   const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
   const me = (Net.me && Net.me.name) || 'You';
-  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), wrap: wrapById(Equip.wrap), loadout: [...Equip.loadout], isPlayer: true });
-  vm.setup(player.loadout, player.outfit, player.wrap);
+  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), loadout: [...Equip.loadout], isPlayer: true });
+  vm.setup(player.loadout, player, player.wrap);
   G.player = player;
   G.chars.push(player);
   const addBot = (team) => {
     const level = 10 + Math.floor(Math.random() * 191);
-    const c = new Character({ name: names.pop(), team, outfit: botOutfit(), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(level) });
+    const c = new Character({ name: names.pop(), team, avatar: resolveAvatar(randomAvatar(), Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(level) });
     c.level = level;
     G.chars.push(c);
     G.bots.push(new Bot(c, skillFromLevel(level)));

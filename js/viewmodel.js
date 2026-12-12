@@ -57,12 +57,15 @@ export class ViewModel {
   setup(loadout, outfit, wrap) {
     for (const k in this.models) this.root.remove(this.models[k]);
     this.models = {};
-    const skin = new THREE.MeshStandardMaterial({ color: outfit.skin, roughness: outfit.metal ? 0.3 : 0.55, metalness: outfit.metal ? 0.6 : 0, emissive: outfit.glow || 0 });
+    const av = outfit.av || null;
+    const skin = av ? new THREE.MeshStandardMaterial({ color: av.skinColor, roughness: av.skinOpt.metal ? 0.3 : 0.55, metalness: av.skinOpt.metal ? 0.6 : 0, emissive: av.skinOpt.glow || 0 })
+      : new THREE.MeshStandardMaterial({ color: outfit.skin, roughness: outfit.metal ? 0.3 : 0.55, metalness: outfit.metal ? 0.6 : 0, emissive: outfit.glow || 0 });
+    const sleeve = av ? av.armMat : skin;
     const handGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
     const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.62).translate(0, 0, 0.37);
     const arm = (x, y, z, rx, ry) => {
       const g = new THREE.Group();
-      g.add(new THREE.Mesh(handGeo, skin), new THREE.Mesh(armGeo, skin));
+      g.add(new THREE.Mesh(handGeo, skin), new THREE.Mesh(armGeo, sleeve));
       g.position.set(x, y, z);
       g.rotation.set(rx, ry, 0, 'YXZ');
       g.userData.base = g.position.clone();
