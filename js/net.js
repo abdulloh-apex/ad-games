@@ -62,6 +62,17 @@ export const Net = {
       return await rpc('rv_submit', { p_id: this.me.id, p_token: this.me.token, p_mode: mode, p_win: win, p_kills: kills, p_deaths: deaths });
     } catch { return { ok: false, error: 'offline' }; }
   },
+  async call(fn, extra = {}) {
+    if (!this.me) return { ok: false, error: 'offline' };
+    try { return await rpc(fn, { p_id: this.me.id, p_token: this.me.token, ...extra }); }
+    catch { return { ok: false, error: 'offline' }; }
+  },
+  profile() { return this.call('rv_profile'); },
+  buy(item) { return this.call('rv_buy', { p_item: item }); },
+  redeem(code) { return this.call('rv_redeem', { p_code: code }); },
+  codeCreate(code, coins, item, max) { return this.call('rv_code_create', { p_code: code, p_coins: coins, p_item: item || null, p_max: max }); },
+  codeList() { return this.call('rv_code_list'); },
+  codeDelete(code) { return this.call('rv_code_delete', { p_code: code }); },
   async board(tab) {
     try { return await rpc('rv_board', { p_tab: tab, p_limit: 50, p_id: this.me ? this.me.id : null }); }
     catch { return null; }
