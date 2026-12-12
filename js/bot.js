@@ -9,16 +9,21 @@ const DIFF = {
 const GRAV = 18, THROW = 18;
 const PREF = { rifle: [9, 16], burst: [10, 18], shotgun: [3.5, 6], sniper: [20, 28], minigun: [9, 14], rpg: [10, 18] };
 
-export function botLoadout(diff) {
+// level 10 = beginner, level 200 = sweaty pro
+export function skillFromLevel(lvl) {
+  const t = Math.max(0, Math.min(1, (lvl - 10) / 190)), L = (a, b) => a + (b - a) * t;
+  return { react: L(0.72, 0.17), err: L(0.1, 0.021), turn: L(4.5, 13), burst: [L(3, 7), L(6, 14)], pause: [L(0.45, 0.08), L(0.85, 0.24)], jump: L(0.06, 0.36), head: L(0.04, 0.36), strafe: L(0.5, 1), nade: L(0.1, 0.45), knife: L(0.08, 0.38) };
+}
+export function botLoadout(level) {
   const pick = (a) => a[(Math.random() * a.length) | 0];
-  const prim = diff === 'easy' ? ['rifle', 'rifle', 'burst', 'shotgun'] : diff === 'normal' ? ['rifle', 'burst', 'shotgun', 'sniper', 'minigun'] : ['rifle', 'burst', 'shotgun', 'sniper', 'minigun'];
+  const prim = level < 40 ? ['rifle', 'rifle', 'burst', 'shotgun'] : ['rifle', 'burst', 'shotgun', 'sniper', 'minigun'];
   return [pick(prim), pick(['pistol', 'pistol', 'uzi', 'revolver']), pick(['knife', 'knife', 'katana', 'scythe']), pick(['grenade', 'grenade', 'flashbang', 'medkit'])];
 }
 
 export class Bot {
   constructor(c, diff) {
     this.c = c;
-    this.d = DIFF[diff] || DIFF.normal;
+    this.d = typeof diff === 'object' ? diff : DIFF[diff] || DIFF.normal;
     this.inp = { mx: 0, mz: 0, jump: false, sprint: false, crouch: false, slidePress: false, fire: false, firePressed: false, reload: false, slot: -1, ads: false };
     this.reset();
   }

@@ -17,7 +17,7 @@
 
 <div id="menu" class="screen">
   <div class="menu-top">
-    <div class="logo">RIVALS<span>ARENA DUELS</span></div>
+    <div class="brandrow"><img src="assets/logo.jpg" alt="" class="brand"><div class="logo">RIVALS<span>ARENA DUELS</span></div></div>
     <div class="top-right">
       <div class="coins" id="coinBox"><i></i><b id="coinNum">0</b></div>
       <div class="namebox">
@@ -37,8 +37,7 @@
       <div class="seg" id="modeSeg"><button data-v="1" class="on">1v1</button><button data-v="2">2v2</button><button data-v="3">3v3</button></div>
       <h3>MAP</h3>
       <div class="maps" id="mapSeg"></div>
-      <h3>BOTS</h3>
-      <div class="seg" id="diffSeg"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div>
+      <div class="muted botnote">🤖 Bots get random levels from 10 to 200</div>
       <button id="playBtn" class="btn play-btn">PLAY</button>
       <div class="row gap"><button id="settingsBtn" class="btn ghost">SETTINGS</button><button id="controlsBtn" class="btn ghost">CONTROLS</button></div>
     </div>
@@ -131,6 +130,15 @@
     <button id="resumeBtn" class="btn play-btn">RESUME</button>
     <button id="pauseSettingsBtn" class="btn ghost">SETTINGS</button>
     <button id="leaveBtn" class="btn ghost danger">LEAVE MATCH</button>
+    <div id="ownerCmds" class="hidden">
+      <div class="oc-title">👑 OWNER COMMANDS</div>
+      <label><input type="checkbox" data-c="fly"> Fly <i>(F · Space up, C down)</i></label>
+      <label><input type="checkbox" data-c="invis"> Invisible to bots</label>
+      <label><input type="checkbox" data-c="god"> God mode</label>
+      <label><input type="checkbox" data-c="speed"> Super speed</label>
+      <label><input type="checkbox" data-c="ammo"> Infinite ammo &amp; utility</label>
+      <label><input type="checkbox" data-c="insta"> One-hit eliminations</label>
+    </div>
   </div>
 </div>
 

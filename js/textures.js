@@ -32,6 +32,29 @@ function heightToNormal(src, strength) {
 }
 
 const GEN = {
+  block(g, n) {
+    g.fillStyle = '#ededed'; g.fillRect(0, 0, n, n);
+    const rows = 4, h = n / rows, w = n / 2;
+    for (let r = 0; r < rows; r++) for (let c = -1; c < 3; c++) {
+      const v = 205 + Math.random() * 35 | 0, x = c * w + (r % 2 ? w / 2 : 0);
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 3, r * h + 3, w - 6, h - 6);
+    }
+    noise(g, n, 24);
+  },
+  corrugated(g, n) {
+    for (let x = 0; x < n; x++) { const v = 200 + Math.sin((x / n) * Math.PI * 2 * 12) * 40 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, n); }
+    noise(g, n, 10); blotches(g, n, 10, 20, 50, false, 0.06);
+  },
+  lava(g, n) {
+    g.fillStyle = '#ff9a1a'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 140; i++) {
+      const x = Math.random() * n, y = Math.random() * n, r = 6 + Math.random() * 16;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,240,120,0.9)'); gr.addColorStop(0.7, 'rgba(255,170,30,0.5)'); gr.addColorStop(1, 'rgba(200,60,0,0.6)');
+      g.fillStyle = gr;
+      for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { g.beginPath(); g.arc(x + ox, y + oy, r, 0, Math.PI * 2); g.fill(); }
+    }
+  },
   grid(g, n) {
     g.fillStyle = '#f3f3f7'; g.fillRect(0, 0, n, n); noise(g, n, 6); blotches(g, n, 8, 30, 80, false, 0.025);
     g.fillStyle = 'rgba(40,44,70,0.16)';
@@ -135,6 +158,7 @@ const GEN = {
 };
 // tile = world units one texture covers; ns = normal strength
 const SPEC = {
+  block: { tile: 2, ns: 3, rough: 0.9 }, corrugated: { tile: 2, ns: 4, rough: 0.55, metal: 0.25 }, lava: { tile: 6, ns: 1, rough: 0.6 },
   grid: { tile: 3, ns: 1.6, rough: 0.6 },
   tile: { tile: 4, ns: 2, rough: 0.55 }, concrete: { tile: 4, ns: 1.5, rough: 0.85 }, grass: { tile: 3, ns: 2.5, rough: 0.95 }, leaves: { tile: 2, ns: 3, rough: 0.9 },
   asphalt: { tile: 3, ns: 2, rough: 0.95 }, brick: { tile: 3, ns: 4, rough: 0.9 }, wood: { tile: 2.4, ns: 3, rough: 0.75 }, stone: { tile: 3, ns: 3, rough: 0.9 },
@@ -157,6 +181,7 @@ export function surfaceMaterial(type, renderer) {
   }
   const m = new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: spec.rough, metalness: spec.metal || 0 });
   if (normalMap) m.normalScale.set(0.7, 0.7);
+  if (type === 'lava') { m.emissive.set(0xffffff); m.emissiveMap = map; m.emissiveIntensity = 1.1; m.vertexColors = false; }
   m.userData.tile = spec.tile;
   cache[type] = m;
   return m;

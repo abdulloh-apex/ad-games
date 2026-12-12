@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { World, MAPS, moveBody } from './world.js';
+import { World, MAPS, moveBody, GRAVITY } from './world.js';
 import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
-import { Bot, botLoadout } from './bot.js';
+import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh, drawIcon } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, outfitById, wrapById, setOwned } from './catalog.js';
 import { initShop, refreshProfile, renderPreview, setCoins, Profile } from './shop.js';
@@ -54,7 +54,7 @@ const G = {
   state: 'menu', paused: false, mode: 1, mapId: 'arena', diff: 'normal',
   chars: [], player: null, bots: [], nades: [],
   score: { A: 0, B: 0 }, round: 0, phase: 'countdown', phaseT: 0, roundTime: 0, matchOver: false, lastCount: -1,
-  frozen: true, world, rockets: [], fires: [], blind: 0,
+  frozen: true, world, rockets: [], fires: [], blind: 0, cheats: {},
   recoilP: 0, recoilY: 0, shake: 0, stepOff: 0, eyeOff: 1.82, bloom: 0, deathPos: new THREE.Vector3(), killer: null,
   camPos: new THREE.Vector3(), menuAngle: 0,
 };
@@ -112,10 +112,17 @@ document.addEventListener('pointerlockerror', () => {
 $('clickPrompt').addEventListener('click', () => requestLock());
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'match' && !G.matchOver) setPaused(true); });
 
+function syncCheats() {
+  if (!Profile.admin) G.cheats = {};
+  document.querySelectorAll('#ownerCmds input').forEach((i) => (i.checked = !!G.cheats[i.dataset.c]));
+}
+document.querySelectorAll('#ownerCmds input').forEach((i) => i.addEventListener('change', () => { if (Profile.admin) G.cheats[i.dataset.c] = i.checked; syncCheats(); }));
 function setPaused(p) {
   G.paused = p;
   input.fire = false; input.ads = false; input.keys = {};
   $('pause').classList.toggle('hidden', !p);
+  $('ownerCmds').classList.toggle('hidden', !Profile.admin);
+  syncCheats();
   if (p) $('clickPrompt').classList.add('hidden');
 }
 
@@ -225,9 +232,10 @@ function drawTag(c) {
   g.font = '800 26px Rubik, Arial, sans-serif';
   g.textAlign = 'center';
   g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,0.75)';
-  g.strokeText(c.name, 128, 28);
+  const label = (c.level ? 'Lv' + c.level + '  ' : '') + c.name;
+  g.strokeText(label, 128, 28);
   g.fillStyle = t.friendly ? '#7cc2ff' : '#ff6b6b';
-  g.fillText(c.name, 128, 28);
+  g.fillText(label, 128, 28);
   g.fillStyle = 'rgba(0,0,0,0.6)';
   g.fillRect(48, 40, 160, 12);
   const hp = Math.max(0, c.health) / 100;
@@ -357,7 +365,7 @@ const hud = {
     const nm = (c) => (c.isPlayer && Profile.admin ? '👑 ' : '') + esc(c.name);
     el.innerHTML = killer && killer !== victim
       ? `<span class="${tc(killer)}">${nm(killer)}</span><span class="w">${WEAPONS[wkey].short}${head ? ' <span class="hs">HS</span>' : ''}</span><span class="${tc(victim)}">${nm(victim)}</span>`
-      : `<span class="${tc(victim)}">${nm(victim)}</span><span class="w">SELF</span>`;
+      : `<span class="${tc(victim)}">${nm(victim)}</span><span class="w">${wkey === 'lava' ? 'LAVA' : 'SELF'}</span>`;
     kf.prepend(el);
     while (kf.children.length > 5) kf.lastChild.remove();
     setTimeout(() => el.remove(), 5500);
@@ -427,9 +435,11 @@ function startMatch() {
   G.player = player;
   G.chars.push(player);
   const addBot = (team) => {
-    const c = new Character({ name: names.pop(), team, outfit: botOutfit(), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(G.diff) });
+    const level = 10 + Math.floor(Math.random() * 191);
+    const c = new Character({ name: names.pop(), team, outfit: botOutfit(), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(level) });
+    c.level = level;
     G.chars.push(c);
-    G.bots.push(new Bot(c, G.diff));
+    G.bots.push(new Bot(c, skillFromLevel(level)));
     makeTag(c, team === 'A');
   };
   for (let i = 1; i < G.mode; i++) addBot('A');
@@ -508,7 +518,7 @@ async function finishMatch() {
   const acc = p.stats.shots ? Math.round((p.stats.hits / p.stats.shots) * 100) : 0;
   $('resStats').innerHTML = [
     ['Eliminations', p.stats.kills], ['Deaths', p.stats.deaths], ['Damage', Math.round(p.stats.dmg)],
-    ['Accuracy', acc + '%'], ['Headshots', p.stats.heads], ['Mode', `${G.mode}v${G.mode} · ${G.diff}`],
+    ['Accuracy', acc + '%'], ['Headshots', p.stats.heads], ['Mode', `${G.mode}v${G.mode}`],
   ].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
   $('hud').classList.add('hidden');
   $('results').classList.remove('hidden');
@@ -604,14 +614,14 @@ function tryFire(c, pressed) {
     if (c.isPlayer) { vm.fire('melee', w); Sound.play('knife', 0.6); } else soundAt('knife', c.pos, 0.6);
   } else if (w.type === 'throw') {
     if (c.util <= 0 || !pressed) return;
-    c.util--;
+    if (!(c.isPlayer && G.cheats.ammo)) c.util--;
     c.cool = w.rate;
     c.attackT = 0.3;
     throwUtil(c, w);
     if (c.util <= 0 || c.afterThrowSlot) { c.afterThrow = 0.35; c.afterThrowSlot = false; }
   } else if (w.type === 'heal') {
     if (c.util <= 0 || !pressed || c.health >= 100) return;
-    c.util--;
+    if (!(c.isPlayer && G.cheats.ammo)) c.util--;
     c.cool = w.rate;
     c.healT = w.use;
     if (c.isPlayer) Sound.play('heal', 0.6); else soundAt('heal', c.pos, 0.5);
@@ -620,7 +630,7 @@ function tryFire(c, pressed) {
 
 function fireShot(c) {
   const w = c.weapon, key = w.key;
-  c.mags[key]--;
+  if (!(c.isPlayer && G.cheats.ammo)) c.mags[key]--;
   c.kick = w.hands === 'one' ? 0.25 : 0.1 + w.recoil * 4;
   c.stats.shots++;
   if (c.isPlayer) aimBasis(c, G.recoilP, G.recoilY); else aimBasis(c);
@@ -722,6 +732,8 @@ function meleeHit(c) {
 
 function applyDamage(t, amount, attacker, wkey, head, dir, at) {
   if (!t.alive || G.phase !== 'fight') return;
+  if (t.isPlayer && G.cheats.god) return;
+  if (attacker && attacker.isPlayer && G.cheats.insta && t !== attacker) amount = 999;
   amount = Math.max(1, Math.round(amount));
   const real = Math.min(amount, t.health);
   t.health -= amount;
@@ -924,7 +936,7 @@ function flashAt(pos, R) {
 G.nearestEnemy = (c, current) => {
   let best = null, bd = Infinity;
   for (const t of G.chars) {
-    if (!t.alive || t.team === c.team) continue;
+    if (!t.alive || t.team === c.team || (t.isPlayer && G.cheats.invis)) continue;
     let d = t.pos.distanceTo(c.pos);
     if (t === current) d *= 0.75;
     if (d < bd) { bd = d; best = t; }
@@ -932,6 +944,7 @@ G.nearestEnemy = (c, current) => {
   return best;
 };
 G.canSee = (c, t) => {
+  if (t.isPlayer && G.cheats.invis) return false;
   _o.set(c.pos.x, c.pos.y + c.eyeY, c.pos.z);
   _e.set(t.pos.x, t.pos.y + 1.8 - t.crouch * 0.5, t.pos.z);
   if (world.clear(_o, _e)) return true;
@@ -999,7 +1012,12 @@ function controlCharacter(c, inp, dt) {
   } else c.spin = 0;
   const wet = world.def.water && c.onGround && c.pos.y < 0.05 ? 0.78 : 1;
   const speed = 7 * w.speed * (c.sprinting ? 1.32 : 1) * (c.ads ? (w.scope ? 0.55 : 0.7) : 1) * (1 - c.crouch * 0.45) * (1 - c.spin * 0.3) * wet;
-  if (c.slideT > 0) {
+  const fly = c.isPlayer && G.cheats.fly;
+  if (c.isPlayer && (G.cheats.speed || fly)) {
+    const k = (G.cheats.speed ? 1.8 : 1) * (fly ? 1.5 : 1);
+    const tx = inp.mx * speed * k - c.vel.x, tz = inp.mz * speed * k - c.vel.z;
+    c.vel.x += tx * Math.min(1, dt * 10); c.vel.z += tz * Math.min(1, dt * 10);
+  } else if (c.slideT > 0) {
     const fr = Math.max(0, 1 - 1.15 * dt);
     c.vel.x *= fr; c.vel.z *= fr;
   } else {
@@ -1008,7 +1026,8 @@ function controlCharacter(c, inp, dt) {
     const l = Math.hypot(tx, tz), m = accel * dt;
     if (l > m) { c.vel.x += (tx / l) * m; c.vel.z += (tz / l) * m; } else { c.vel.x += tx; c.vel.z += tz; }
   }
-  if (inp.jump && c.onGround) {
+  if (fly) { c.vel.y = (inp.jump ? 10 : 0) - (inp.crouch ? 10 : 0) + GRAVITY * dt; c.crouch = 0; c.slideT = 0; }
+  else if (inp.jump && c.onGround) {
     c.vel.y = 8.4;
     c.onGround = false;
     if (c.slideT > 0) c.slideT = 0;
@@ -1029,6 +1048,11 @@ function controlCharacter(c, inp, dt) {
     if (c.isPlayer) { Sound.play('land', Math.min(0.7, -vy / 20)); vm.landed(-vy); } else soundAt('land', c.pos, 0.3);
   }
   if (c.pos.y < -20) { c.pos.set(0, 3, 0); c.vel.set(0, 0, 0); }
+  if (world.def.lava && c.onGround && c.pos.y < 0.05 && G.phase === 'fight') {
+    c.lavaAcc = (c.lavaAcc || 0) + dt * 45;
+    if (c.vel.y <= 0) { c.vel.y = 6.5; c.onGround = false; }
+    if (c.lavaAcc >= 9) { const a = c.lavaAcc; c.lavaAcc = 0; applyDamage(c, a, null, 'lava', false, null, null); }
+  }
   if (inp.fire) tryFire(c, inp.firePressed);
 }
 
@@ -1077,6 +1101,7 @@ function playerInput() {
     input.wheel = 0;
   }
   if (pr.has('KeyQ')) slot = p.prevSlot;
+  if (pr.has('KeyF') && Profile.admin) { G.cheats.fly = !G.cheats.fly; syncCheats(); hud.banner(G.cheats.fly ? 'FLY ON' : 'FLY OFF', '👑 OWNER', '#ffd23f', 0.8); }
   const quickNade = pr.has('KeyG') && p.util > 0 && p.slot !== 3;
   if (quickNade) { slot = 3; G.quickNade = true; }
   const touchSprint = isTouch && Math.hypot(touch.mx, touch.my) > 0.92 && touch.my > 0.5;
@@ -1319,7 +1344,6 @@ function initMenu() {
     });
   };
   seg('modeSeg', (v) => (G.mode = +v));
-  seg('diffSeg', (v) => (G.diff = v));
   document.querySelectorAll('#boardTabs button').forEach((b) => (b.onclick = () => loadBoard(b.dataset.t)));
   $('playBtn').onclick = () => startMatch();
   $('againBtn').onclick = () => startMatch();

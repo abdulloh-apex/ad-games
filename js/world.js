@@ -1,125 +1,8 @@
 import * as THREE from 'three';
 import { surfaceMaterial, waterMaterial } from './textures.js';
 
-// ---------------------------------------------------------------- map building helpers
-// B: solid box (x,z centre, w,d size, h height, y bottom). R: ramp rising toward `dir`.
-const B = (x, z, w, d, h, c, y = 0, o = {}) => ({ x, z, w, d, h, c, y, ...o });
-const R = (x, z, w, d, h, dir, c, y = 0) => ({ x, z, w, d, h, dir, c, y });
-const flipX = (b) => ({ ...b, x: -b.x, dir: b.dir === '+x' ? '-x' : b.dir === '-x' ? '+x' : b.dir });
-const flipZ = (b) => ({ ...b, z: -b.z, dir: b.dir === '+z' ? '-z' : b.dir === '-z' ? '+z' : b.dir });
-const mX = (l) => l.flatMap((b) => (b.x === 0 ? [b] : [b, flipX(b)]));
-const mZ = (l) => l.flatMap((b) => (b.z === 0 ? [b] : [b, flipZ(b)]));
-const m4 = (l) => mZ(mX(l));
-
-const WHITE = 0xe9ecf0, YEL = 0xf2b33d;
-const tree = (x, z) => ({ boxes: [B(x, z, 0.6, 0.6, 3, 0x7a5232)], deco: [B(x, z, 2.6, 2.6, 2.4, 0x3f8f3a, 2.6), B(x, z, 1.6, 1.6, 1.0, 0x4fa548, 5)] });
-const deadTree = (x, z) => ({ boxes: [B(x, z, 0.5, 0.5, 4.5, 0x3b2a20)], deco: [B(x + 0.8, z, 1.6, 0.22, 0.22, 0x3b2a20, 3.1), B(x - 0.6, z + 0.3, 1.2, 0.2, 0.2, 0x3b2a20, 3.7), B(x, z - 0.7, 0.2, 1.4, 0.2, 0x3b2a20, 2.6)] });
-const lamp = (x, z, h = 3.2) => ({ boxes: [B(x, z, 0.22, 0.22, h, 0x24262b)], glow: [B(x, z, 0.5, 0.5, 0.55, 0xffd27a, h)], deco: [B(x, z, 0.7, 0.7, 0.12, 0x24262b, h + 0.55)] });
-function merge(def, ...extras) {
-  for (const e of extras) for (const k of ['boxes', 'deco', 'glow', 'ramps']) if (e[k]) def[k] = [...(def[k] || []), ...e[k]];
-  return def;
-}
-function graveyardTombs() {
-  const out = [];
-  for (const sx of [1, -1]) {
-    let i = 0;
-    for (const x of [13, 16.2, 25.8]) for (const z of [-10, -6, -2, 2, 6, 10]) {
-      i++;
-      if (i % 4 === 0) out.push(B(sx * x, z, 0.26, 0.26, 1.6, 0x9aa0a8));
-      else out.push(B(sx * x, z, 1.0, 0.3, 1.15 + (i % 3) * 0.12, 0x8a9098));
-    }
-  }
-  return out;
-}
-
-// maps inspired by the RIVALS map pool
-export const MAPS = {
-  arena: {
-    name: 'Arena', W: 56, D: 48, wallH: 8, spawnZ: 20, scale: 1.2, clouds: 0.5,
-    sky: [0x7fa8e8, 0xe4e8f6], sun: 0xfff6ea, floor: 0xd9dbe6, wall: 0xcfd2df, preview: 'linear-gradient(135deg,#c9ccda,#eef0f6)',
-    light: { sun: 2.3, hemi: 1.5, sky: 0xe8eeff, ground: 0x8a8ca0, fog: [0xe4e8f6, 80, 260] },
-    floorM: 'grid', wallM: 'grid', propM: 'grid', mat: {},
-    boxes: [
-      // centre arch: walk underneath it
-      ...mX([B(3, 0, 1.6, 4, 3.2, 0xc8cbd9)]), B(0, 0, 7.6, 4, 1.0, 0xd2d5e2, 3.2),
-      ...mZ([B(0, 8, 8, 1.6, 1.2, 0xd6d8e4), B(0, 14, 10, 1.6, 2.8, 0xcdd0dd)]),
-      ...m4([B(9, 5, 3, 3, 4.5, 0xc4c7d6), B(14, 10, 5, 1.6, 2.8, 0xcfd2df), B(16, 7.5, 1.6, 4, 2.8, 0xcfd2df), B(8.5, 12, 3, 1.6, 1.2, 0xd6d8e4), B(10, 18, 2.4, 2.4, 3.2, 0xc4c7d6)]),
-      ...mX([B(12, 0, 1.6, 4.5, 1.2, 0xd6d8e4), B(23, 0, 6, 16, 2.4, 0xd2d5e2), B(20.2, 0, 0.4, 16, 1.0, 0xc8cbd9, 2.4)]),
-    ],
-    ramps: m4([R(23, 11, 6, 6, 2.4, '-z', 0xd2d5e2)]),
-  },
-  crossroads: merge({
-    name: 'Crossroads', W: 64, D: 64, wallH: 5, spawnZ: 28, scale: 1.15, clouds: 0.75,
-    floorM: 'grass', wallM: 'stone', propM: 'stone',
-    mat: { 0xd94c4c: 'brick', 0x3d7bd9: 'brick', 0xf0c419: 'brick', 0x2e8b57: 'brick', 0xb03a3a: 'brick', 0x2f62b3: 'brick', 0xc9a10f: 'brick', 0x237046: 'brick', 0x9a7650: 'wood', 0x7a5232: 'wood', 0x3f8f3a: 'leaves', 0x4fa548: 'leaves', 0x8d8d8d: 'asphalt', 0xa0a0a0: 'concrete', 0xe33b3b: 'plastic', 0xd0d0d0: 'concrete' },
-    sky: [0x5aaef5, 0xe6f3ff], sun: 0xfff1d6, floor: 0x6aa84f, wall: 0x5f8a4e, preview: 'linear-gradient(135deg,#6aa84f,#8d8d8d)',
-    boxes: [
-      B(20, 20, 12, 12, 2.4, 0xd94c4c), B(-20, 20, 12, 12, 2.4, 0x3d7bd9), B(20, -20, 12, 12, 2.4, 0xf0c419), B(-20, -20, 12, 12, 2.4, 0x2e8b57),
-      B(23, 23, 4, 4, 3.6, 0xb03a3a, 2.4), B(-23, 23, 4, 4, 3.6, 0x2f62b3, 2.4), B(23, -23, 4, 4, 3.6, 0xc9a10f, 2.4), B(-23, -23, 4, 4, 3.6, 0x237046, 2.4),
-      B(0, 0, 10, 10, 0.4, 0xb4b4b4), B(0, 0, 2, 2, 7, 0x7a7a7a),
-      ...m4([B(3.5, 3.5, 1.6, 1.6, 1.2, 0xd0d0d0), B(6, 11, 2, 2, 1.2, 0x9a7650)]),
-      ...mZ([B(0, 16, 5, 1, 2.6, 0xd0d0d0)]),
-    ],
-    ramps: m4([R(11.5, 20, 5, 4, 2.4, '+x', 0xa0a0a0)]),
-    deco: [B(0, 0, 8, 64, 0.02, 0x8d8d8d), B(0, 0, 64, 8, 0.02, 0x8d8d8d), B(1.1, 0, 1.6, 0.1, 1.0, 0xe33b3b, 6)],
-  }, tree(12, 28), tree(-12, 28), tree(12, -28), tree(-12, -28), tree(28, 4), tree(-28, -4), tree(28, -9), tree(-28, 9)),
-  backrooms: (() => {
-    const W = 0xd9c46b;
-    const def = {
-      name: 'Backrooms', W: 48, D: 44, wallH: 4, spawnZ: 19.5, indoor: true, scale: 1.1, clouds: 0, env: 0.55,
-      floorM: 'carpet', wallM: 'wallpaper', propM: 'wallpaper', mat: { 0xe2d7a8: 'ceiling' },
-      sky: [0xd9c98a, 0xd9c98a], sun: 0xfff1c0, floor: 0xb8a46a, wall: W, preview: 'linear-gradient(135deg,#d9c46b,#b8a46a)',
-      light: { sun: 0.15, hemi: 2.3, sky: 0xfff3c8, ground: 0x8a7a45, fog: [0xcfbf80, 12, 52], shadows: false },
-      boxes: [
-        ...m4([B(4.5, 2.5, 0.5, 5, 4, W), B(11, 5.5, 6, 0.5, 4, W), B(17, 2, 0.5, 4, 4, W), B(20, 8, 8, 0.5, 4, W),
-          B(8, 11, 0.5, 6, 4, W), B(14, 13, 0.5, 6, 4, W), B(19, 16, 0.5, 6, 4, W), B(6, 16, 5, 0.5, 4, W),
-          B(2, 12, 1, 1, 4, 0xcbb65e), B(22, 3, 1, 1, 4, 0xcbb65e)]),
-        ...mZ([B(0, 7, 5, 0.5, 4, W)]),
-        B(0, 0, 48, 44, 0.5, 0xe2d7a8, 4),
-      ],
-      glow: [],
-    };
-    for (let x = -21; x <= 21; x += 6) for (let z = -18; z <= 18; z += 6) def.glow.push(B(x, z, 1.6, 0.8, 0.06, 0xfffbe8, 3.94));
-    return def;
-  })(),
-  graveyard: merge({
-    name: 'Graveyard', W: 60, D: 52, wallH: 4, spawnZ: 23, stars: true, scale: 1.15, clouds: 0.4, cloudColor: 0x33405e, env: 0.22,
-    floorM: 'grass', wallM: 'stone', propM: 'stone',
-    mat: { 0x7a5a44: 'wood', 0x6e5140: 'wood', 0x8a6a54: 'wood', 0x4a3a32: 'shingle', 0x5e463a: 'wood', 0x8a6a50: 'wood', 0x5a4636: 'wood', 0x26262b: 'metal', 0x24262b: 'metal', 0x3b2a20: 'wood' },
-    sky: [0x070d22, 0x2b3d63], sun: 0xa9bcff, floor: 0x3f5f3a, wall: 0x5b5f66, preview: 'linear-gradient(135deg,#0a1330,#3f5f3a)',
-    light: { sun: 1.4, hemi: 1.0, sky: 0x7a90d0, ground: 0x1d2616, fog: [0x1d2a45, 22, 95], shadows: true },
-    boxes: [
-      ...mZ([B(-4.6, 6, 6.8, 0.6, 3.6, 0x7a5a44), B(4.6, 6, 6.8, 0.6, 3.6, 0x7a5a44), B(0, 6, 2.4, 0.6, 0.8, 0x7a5a44, 2.8)]),
-      ...mX([B(8, -3.75, 0.6, 4.5, 3.6, 0x6e5140), B(8, 3.75, 0.6, 4.5, 3.6, 0x6e5140), B(8, 0, 0.6, 3, 1.2, 0x6e5140), B(8, 0, 0.6, 3, 1.2, 0x6e5140, 2.4)]),
-      B(0, -3.6, 0.4, 4.8, 3.6, 0x8a6a54), B(0, 3.6, 0.4, 4.8, 3.6, 0x8a6a54), B(0, 0, 0.4, 2.4, 0.8, 0x8a6a54, 2.8),
-      B(0, 0, 10.8, 12.6, 0.4, 0x4a3a32, 3.6),
-      B(6.85, -4.65, 2.9, 3.3, 0.4, 0x4a3a32, 3.6), B(6.85, 5.15, 2.9, 2.3, 0.4, 0x4a3a32, 3.6),
-      B(-6.85, 4.65, 2.9, 3.3, 0.4, 0x4a3a32, 3.6), B(-6.85, -5.15, 2.9, 2.3, 0.4, 0x4a3a32, 3.6),
-      ...mZ([B(0, 6.15, 16.6, 0.3, 0.9, 0x5e463a, 4)]), ...mX([B(8.15, 0, 0.3, 12, 0.9, 0x5e463a, 4)]),
-      ...graveyardTombs(),
-      ...mX([B(21, 0, 5, 5, 3.4, 0x6b7078), B(21, 0, 5.8, 5.8, 0.4, 0x50555c, 3.4)]),
-      ...m4([B(11, 8, 0.2, 9, 1.1, 0x26262b)]),
-      ...mZ([B(0, 14, 4, 1, 2.6, 0x5b5f66), B(6, 19, 3, 1, 1.2, 0x5b5f66), B(-6, 19, 3, 1, 1.2, 0x5b5f66)]),
-    ],
-    ramps: [R(6.5, 0.5, 1.8, 7, 3.6, '-z', 0x8a6a50), R(-6.5, -0.5, 1.8, 7, 3.6, '+z', 0x8a6a50)],
-    deco: [B(0, 0, 15.4, 11.4, 0.02, 0x5a4636)],
-  }, deadTree(14, 18), deadTree(-14, -18), deadTree(-14, 18), deadTree(14, -18), deadTree(27, 15), deadTree(-27, -15),
-    lamp(4, 10), lamp(-4, -10), lamp(-4, 10), lamp(4, -10), lamp(12, 21), lamp(-12, -21), lamp(-12, 21), lamp(12, -21)),
-  splash: {
-    name: 'Splash', W: 60, D: 48, wallH: 3, spawnZ: 20, water: true, scale: 1.2, clouds: 0.85,
-    floorM: 'pool', wallM: 'plastic', propM: 'plastic', mat: {},
-    sky: [0x3fa7ff, 0xe0f4ff], sun: 0xfff6e6, floor: 0x1f8fd6, wall: 0xff6fb1, preview: 'linear-gradient(135deg,#3fa7ff,#ff6fb1)',
-    boxes: [
-      ...mZ([B(0, 19.5, 22, 8, 0.4, 0xf8f8f8)]),
-      B(0, 0, 5, 5, 0.4, 0x3fd6e8, 0, { bounce: true }),
-      ...mZ([B(0, 2.75, 6, 0.5, 0.45, YEL)]), ...mX([B(2.75, 0, 0.5, 5, 0.45, YEL)]),
-      ...m4([B(8, 7, 6, 1.6, 2.4, 0xff6fb1), B(22, 12.5, 3, 3, 3.2, 0x3fd6e8), B(12, 15.5, 1.4, 1.4, 1.2, YEL)]),
-      ...mX([B(16, 0, 1.6, 8, 2.4, YEL), B(25, 0, 6, 10, 2.4, 0xf8f8f8), B(22.2, 0, 0.4, 10, 1.0, 0xff8a3d, 2.4)]),
-      ...mZ([B(0, 11, 8, 1.6, 1.2, 0xff8a3d)]),
-    ],
-    ramps: m4([R(25, 7.5, 6, 5, 2.4, '-z', 0xff8a3d)]),
-  },
-};
+import { MAPS } from './maps.js';
+export { MAPS };
 
 // ---------------------------------------------------------------- textures / geometry
 let gridTex = null;
@@ -195,6 +78,19 @@ class GeoBuilder {
     this.quad([[x1, y0, z1], [x1, y0, z0], [x1, t10, z0], [x1, t11, z1]], c, true);
     this.quad([[x0, y0, z0], [x0, y0, z1], [x0, t01, z1], [x0, t00, z0]], c, true);
   }
+  prism(x, z, r0, r1, y0, y1, hex, sides = 6, rot = 0) {
+    _c.setHex(hex);
+    const c = { r: _c.r, g: _c.g, b: _c.b };
+    const pts = [];
+    for (let i = 0; i <= sides; i++) { const a = rot + (i / sides) * Math.PI * 2; pts.push([Math.cos(a), Math.sin(a)]); }
+    const ct = [x, y1, z];
+    for (let i = 0; i < sides; i++) {
+      const [c0, s0] = pts[i], [c1, s1] = pts[i + 1];
+      const b0 = [x + c0 * r0, y0, z + s0 * r0], b1 = [x + c1 * r0, y0, z + s1 * r0], t0 = [x + c0 * r1, y1, z + s0 * r1], t1 = [x + c1 * r1, y1, z + s1 * r1];
+      this.quad(r1 > 0.001 ? [b1, b0, t0, t1] : [b1, b0, t0, t0], c, y0 < 0.01);
+      if (r1 > 0.001) this.quad([ct, t1, t0, t0], c, false);
+    }
+  }
   box(b) { this.block(b.minX, b.maxX, b.minZ, b.maxZ, b.minY, b.maxY, b.maxY, b.maxY, b.maxY, b.c); }
   ramp(r) {
     const h = (x, z) => rampHeight(r, x, z);
@@ -224,6 +120,15 @@ function aoRing(ao, b, y, w, a) {
   q([[x0, z1], [x0, z1 + w], [x0 - w, z1 + w], [x0 - w, z1]], [a, 0, 0, 0]);
   q([[x1, z0], [x1, z0 - w], [x1 + w, z0 - w], [x1 + w, z0]], [a, 0, 0, 0]);
   q([[x0, z0], [x0 - w, z0], [x0 - w, z0 - w], [x0, z0 - w]], [a, 0, 0, 0]);
+}
+let logoMat = null;
+function logoMaterial() {
+  if (!logoMat) {
+    const t = new THREE.TextureLoader().load('assets/logo.jpg');
+    t.colorSpace = THREE.SRGBColorSpace;
+    logoMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
+  }
+  return logoMat;
 }
 const toAABB = (b) => ({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minY: b.y, maxY: b.y + b.h, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, c: b.c, bounce: !!b.bounce, h: b.h, dir: b.dir });
 
@@ -317,7 +222,7 @@ export class World {
     this.W = W; this.D = D;
     const fl = { m: def.floorM }, wl = { m: def.wallM };
     const raw = [
-      { minX: -W / 2 - 6, maxX: W / 2 + 6, minY: -1, maxY: 0, minZ: -D / 2 - 6, maxZ: D / 2 + 6, c: def.floor, ...fl },
+      { minX: -W / 2 - (def.floorExt || 6), maxX: W / 2 + (def.floorExt || 6), minY: -1, maxY: 0, minZ: -D / 2 - (def.floorExt || 6), maxZ: D / 2 + (def.floorExt || 6), c: def.floor, ...fl },
       { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2 - T, maxZ: -D / 2, c: def.wall, ...wl },
       { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: D / 2, maxZ: D / 2 + T, c: def.wall, ...wl },
       { minX: -W / 2 - T, maxX: -W / 2, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
@@ -333,7 +238,9 @@ export class World {
       );
     }
     const matOf = (b) => b.m || (def.mat && def.mat[b.c]) || def.propM || 'plastic';
-    for (const b of def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b) });
+    for (const b of def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b), hidden: !!b.hidden });
+    const prisms = (def.prisms || []).map((p) => ({ ...p, x: p.x * S, z: p.z * S }));
+    for (const p of prisms) { const h = p.r * 0.82; raw.push({ minX: p.x - h, maxX: p.x + h, minY: p.y, maxY: p.y + p.h, minZ: p.z - h, maxZ: p.z + h, c: p.c, m: matOf(p), hidden: true }); }
     this.boxes = raw;
     this.ramps = (def.ramps || []).map((r) => ({ ...toAABB(sc(r)), m: matOf(r) }));
     this.rayBoxes = [...raw];
@@ -350,10 +257,11 @@ export class World {
     // one geometry per surface material
     const builders = {};
     const gbFor = (m) => (builders[m] ||= new GeoBuilder(surfaceMaterial(m, this.renderer).userData.tile));
-    for (const b of raw) gbFor(b.m).box(b);
+    for (const b of raw) if (!b.hidden) gbFor(b.m).box(b);
+    for (const p of [...prisms, ...(def.decoPrisms || []).map((q) => ({ ...q, x: q.x * S, z: q.z * S }))]) gbFor(matOf(p)).prism(p.x, p.z, p.r, p.r1, p.y, p.y + p.h, p.c, p.sides, p.rot || 0);
     for (const r of this.ramps) gbFor(r.m).ramp(r);
     for (const d of def.deco || []) { const a = toAABB(sc(d)); a.m = matOf(d); gbFor(a.m).box(a); }
-    const sz = def.spawnZ * S, py = def.water ? 0.4 : 0;
+    const sz = def.spawnZ * S, py = def.spawnY ?? (def.water ? 0.4 : 0);
     gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
     gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: -sz - 1.7, maxZ: -sz - 1.2, c: 0xe33b3b });
     for (const [m, gb] of Object.entries(builders)) {
@@ -366,7 +274,7 @@ export class World {
     // soft contact shadows (ambient occlusion) where objects meet the ground
     const ao = { pos: [], col: [] };
     for (const b of raw) {
-      if (b.minY < -0.5 || b.maxY - b.minY < 0.3) continue;
+      if (b.minY < -0.5 || b.maxY - b.minY < 0.3 || (b.hidden && b.maxY - b.minY > 1.5 && def.lava)) continue;
       let y = null;
       if (Math.abs(b.minY) < 0.01) y = 0.015;
       else for (const s2 of raw) if (s2 !== b && Math.abs(s2.maxY - b.minY) < 0.01 && s2.minX < b.maxX && s2.maxX > b.minX && s2.minZ < b.maxZ && s2.maxZ > b.minZ) { y = b.minY + 0.015; break; }
@@ -390,14 +298,23 @@ export class World {
       this.meshes.push(gm);
     }
     this.water = null;
-    if (def.water) {
-      this.water = new THREE.Mesh(new THREE.PlaneGeometry(W, D), waterMaterial(this.renderer));
+    if (def.water || def.ocean) {
+      const big = def.ocean ? 700 : 0;
+      this.water = new THREE.Mesh(new THREE.PlaneGeometry(W + big, D + big), waterMaterial(this.renderer));
+      if (big) this.water.material.normalMap.repeat.set(60, 60);
       this.water.rotation.x = -Math.PI / 2;
-      this.water.position.y = 0.16;
+      this.water.position.y = def.water ? 0.16 : -0.35;
       this.water.receiveShadow = true;
       this.water.renderOrder = 2;
       this.group.add(this.water);
       this.meshes.push(this.water);
+    }
+    for (const lg of def.logos || []) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(lg.w, lg.w), logoMaterial());
+      m.position.set(lg.x * S, lg.y, lg.z * S);
+      m.rotation.y = lg.ry || 0;
+      this.group.add(m);
+      this.meshes.push(m);
     }
     const L = def.light || {};
     const u = this.sky.material.uniforms;
@@ -429,6 +346,7 @@ export class World {
   }
   update(dt) {
     this.sky.material.uniforms.time.value += dt;
+    if (this.def && this.def.lava) { const lm = surfaceMaterial('lava', this.renderer); lm.map.offset.x += dt * 0.015; lm.map.offset.y += dt * 0.01; }
     if (this.water) { const nm = this.water.material.normalMap; nm.offset.x += dt * 0.02; nm.offset.y += dt * 0.012; }
   }
 
@@ -474,6 +392,10 @@ export class World {
       const x0 = this.ox + i * CS, z0 = this.oz + j * CS;
       let bl = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1;
       if (!bl) for (const b of solids) if (x0 + CS + m > b.minX && x0 - m < b.maxX && z0 + CS + m > b.minZ && z0 - m < b.maxZ) { bl = true; break; }
+      if (!bl && def.lava) {
+        const cx = x0 + CS / 2, cz = z0 + CS / 2;
+        bl = !this.boxes.some((b) => b.maxY > 0.05 && b.maxY <= 0.5 && cx > b.minX + 0.3 && cx < b.maxX - 0.3 && cz > b.minZ + 0.3 && cz < b.maxZ - 0.3);
+      }
       this.blocked[j * this.nx + i] = bl ? 1 : 0;
     }
     this.g = new Float32Array(n); this.f = new Float32Array(n); this.came = new Int32Array(n); this.state = new Uint8Array(n); this.heap = new Int32Array(n * 8);
