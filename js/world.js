@@ -35,18 +35,18 @@ function graveyardTombs() {
 // maps inspired by the RIVALS map pool
 export const MAPS = {
   arena: {
-    name: 'Arena', W: 56, D: 48, wallH: 8, spawnZ: 20, scale: 1.25, clouds: 0.6,
-    floorM: 'tile', wallM: 'concrete', propM: 'plastic', mat: { [YEL]: 'wood', [WHITE]: 'concrete', 0xc8ced6: 'metal', 0xd9dee4: 'concrete' },
-    sky: [0x4a9df5, 0xd6ecff], sun: 0xfff3e0, floor: 0xd5dae1, wall: 0x9aa6b5, preview: 'linear-gradient(135deg,#4a9df5,#d5dae1)',
+    name: 'Arena', W: 56, D: 48, wallH: 8, spawnZ: 20, scale: 1.2, clouds: 0.5,
+    sky: [0x7fa8e8, 0xe4e8f6], sun: 0xfff6ea, floor: 0xd9dbe6, wall: 0xcfd2df, preview: 'linear-gradient(135deg,#c9ccda,#eef0f6)',
+    light: { sun: 2.3, hemi: 1.5, sky: 0xe8eeff, ground: 0x8a8ca0, fog: [0xe4e8f6, 80, 260] },
+    floorM: 'grid', wallM: 'grid', propM: 'grid', mat: {},
     boxes: [
-      ...mX([B(21, 0, 6, 18, 2.4, WHITE), B(18.2, 0, 0.4, 18, 1.0, 0xc8ced6, 2.4)]),
-      B(0, 0, 2.4, 2.4, 4, 0x3a8ee6),
-      ...mX([B(3.6, 0, 3, 0.8, 2.6, WHITE)]), ...mZ([B(0, 3.6, 0.8, 3, 2.6, WHITE)]),
-      ...m4([B(9, 6, 2.4, 2.4, 1.2, YEL), B(8, 17, 2.4, 2.4, 1.2, YEL), B(14, 14, 1.2, 1.2, 2.6, 0xd9dee4)]),
-      ...mX([B(12, 0, 1.2, 4, 1.2, YEL)]),
-      B(0, 13, 10, 1, 2.6, 0x2f8fea), B(0, -13, 10, 1, 2.6, 0xe33b3b),
+      // centre arch: walk underneath it
+      ...mX([B(3, 0, 1.6, 4, 3.2, 0xc8cbd9)]), B(0, 0, 7.6, 4, 1.0, 0xd2d5e2, 3.2),
+      ...mZ([B(0, 8, 8, 1.6, 1.2, 0xd6d8e4), B(0, 14, 10, 1.6, 2.8, 0xcdd0dd)]),
+      ...m4([B(9, 5, 3, 3, 4.5, 0xc4c7d6), B(14, 10, 5, 1.6, 2.8, 0xcfd2df), B(16, 7.5, 1.6, 4, 2.8, 0xcfd2df), B(8.5, 12, 3, 1.6, 1.2, 0xd6d8e4), B(10, 18, 2.4, 2.4, 3.2, 0xc4c7d6)]),
+      ...mX([B(12, 0, 1.6, 4.5, 1.2, 0xd6d8e4), B(23, 0, 6, 16, 2.4, 0xd2d5e2), B(20.2, 0, 0.4, 16, 1.0, 0xc8cbd9, 2.4)]),
     ],
-    ramps: m4([R(21, 12, 6, 6, 2.4, '-z', YEL)]),
+    ramps: m4([R(23, 11, 6, 6, 2.4, '-z', 0xd2d5e2)]),
   },
   crossroads: merge({
     name: 'Crossroads', W: 64, D: 64, wallH: 5, spawnZ: 28, scale: 1.15, clouds: 0.75,
