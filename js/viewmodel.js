@@ -50,7 +50,7 @@ export class ViewModel {
     this.landS = new Spring(160, 14);
     this.equip = new Spring(140, 15);
     this.pos = new THREE.Vector3();
-    this.adsAmt = 0; this.sprintAmt = 0; this.flashT = 0; this.slash = 0; this.slashDir = 1; this.throwT = 0; this.cylRot = 0; this.t = 0;
+    this.adsAmt = 0; this.sprintAmt = 0; this.flashT = 0; this.slash = 0; this.slashDir = 1; this.throwT = 0; this.cylRot = 0; this.t = 0; this.inspT = 0; this.detT = 0;
   }
 
   // (re)build the four weapon models for this loadout, wrap and outfit
@@ -96,6 +96,16 @@ export class ViewModel {
       fl.position.copy(gun.userData.muzzle);
       fl.visible = false;
       inner.add(fl);
+      if (w.kind === 'satchel') {
+        const det = makeWeaponMesh('detonator', { material: wm });
+        det.position.set(-0.32, 0.02, 0.06);
+        det.rotation.set(0.5, 0.3, 0.15);
+        det.visible = false;
+        const LH = arm(-0.32, -0.04, 0.08, 0.5, -0.35);
+        LH.visible = false;
+        inner.add(det, LH);
+        g.userData.det = det; g.userData.LH = LH;
+      }
       const sight = w.sight;
       let ads = null;
       if (sight) {
@@ -120,10 +130,13 @@ export class ViewModel {
     this.key = k;
     this.models[k].visible = true;
     this.equip.x = 1; this.equip.v = 0;
+    this.inspT = 0;
     this.pos.copy(this.models[k].userData.hip);
   }
   fire(kind, w) {
     const m = this.models[this.key];
+    this.inspT = 0;
+    if (kind === 'detonate') { this.detT = 1; return; }
     if (kind === 'gun') {
       const r = (w && w.recoil) || 0.01;
       const heavy = r * 40;
@@ -138,6 +151,15 @@ export class ViewModel {
     } else if (kind === 'melee') { this.slash = 1; this.slashDir = -this.slashDir; }
     else if (kind === 'throw') this.throwT = 1;
   }
+  // weapon inspect (T): each weapon type gets its own little show-off
+  inspect() {
+    const m = this.models[this.key];
+    if (!m || this.inspT > 0) return;
+    const w = m.userData.w;
+    this.inspDur = w.type === 'melee' ? (w.long ? 2.2 : 1.9) : w.type === 'gun' || w.type === 'rocket' ? 2.8 : 1.6;
+    this.inspT = this.inspDur;
+  }
+  get inspecting() { return this.inspT > 0; }
   landed(v) { this.landS.v -= Math.min(2.5, v * 0.12); }
 
   update(dt, s) {
@@ -175,6 +197,7 @@ export class ViewModel {
     const rp = s.reloadP;
     if (u.L) { u.L.position.copy(u.L.userData.base); }
     if (subs.mag) { subs.mag.position.copy(subs.mag.userData.base); subs.mag.visible = true; }
+    if (subs.cyl && rp < 0) subs.cyl.position.x = subs.cyl.userData.base.x;
     if (subs.rocket) subs.rocket.visible = !s.empty || (rp >= 0.6);
     if (rp >= 0) {
       const env = Math.sin(clamp(rp, 0, 1) * Math.PI);
@@ -229,11 +252,65 @@ export class ViewModel {
       const k = Math.sin(s.healP * Math.PI);
       r.position.x -= k * 0.14; r.position.y += k * 0.06; rx += k * 0.5; ry -= k * 0.5;
     }
+    // ---- inspect
+    const gunM = u.gun;
+    gunM.rotation.set(0, 0, 0);
+    gunM.position.set(0, 0, 0);
+    if (this.inspT > 0) {
+      if (s.ads || s.reloadP >= 0 || s.sprint) this.inspT = 0;
+      this.inspT = Math.max(0, this.inspT - dt);
+      const p = 1 - this.inspT / this.inspDur;
+      if (w.type === 'gun' || w.type === 'rocket') {
+        const a = sm(0, 0.2, p) - sm(0.42, 0.56, p), b = sm(0.42, 0.56, p) - sm(0.82, 1, p);
+        ry += a * 0.95 - b * 0.55; rzz += a * 0.85 - b * 0.35; rx += b * 0.55 - a * 0.12;
+        r.position.x -= a * 0.07 + b * 0.02; r.position.y += a * 0.05 + b * 0.04; r.position.z += a * 0.06 + b * 0.03;
+        const mid = sm(0.5, 0.58, p) - sm(0.68, 0.76, p);
+        if (subs.mag) { subs.mag.position.y -= mid * 0.09; if (u.L) { u.L.position.y -= mid * 0.08; u.L.position.z += mid * 0.06; } }
+        if (subs.pump) subs.pump.position.z += mid * 0.12;
+        if (subs.bolt) { subs.bolt.position.z += mid * 0.1; subs.bolt.rotation.z = -mid * 0.8; }
+        if (subs.cyl) { subs.cyl.position.x = subs.cyl.userData.base.x - mid * 0.07; this.cylRot += dt * 14 * mid; }
+        if (subs.barrels) subs.barrels.rotation.z += dt * 12 * (a + b);
+      } else if (w.type === 'melee') {
+        if (!w.long) {
+          // knife flip: toss it up, spin twice, catch
+          const up = sm(0.2, 0.42, p) - sm(0.5, 0.72, p), spin = sm(0.22, 0.7, p);
+          gunM.position.y = up * 0.35;
+          gunM.rotation.x = spin * Math.PI * 4;
+          const a = sm(0, 0.15, p) - sm(0.85, 1, p);
+          ry += a * 0.5; rzz += a * 0.3; r.position.x -= a * 0.05;
+          rx += up * 0.15;
+        } else {
+          // blade twirl, then admire the edge
+          const tw = sm(0.08, 0.5, p), a = sm(0.5, 0.65, p) - sm(0.85, 1, p);
+          gunM.rotation.z = tw * Math.PI * 2;
+          ry += a * 0.9; rzz -= a * 0.6; rx += a * 0.2; r.position.x -= a * 0.08;
+          rx += Math.sin(tw * Math.PI) * 0.2;
+        }
+      } else {
+        const up = sm(0.15, 0.4, p) - sm(0.45, 0.7, p);
+        gunM.position.y = up * 0.25;
+        gunM.rotation.y = sm(0.15, 0.7, p) * Math.PI * 2;
+        rx += up * 0.2;
+      }
+    }
+    // ---- satchel detonator
+    if (u.det) {
+      const out = !!s.detOut;
+      u.det.visible = out; u.LH.visible = out;
+      if (this.detT > 0) {
+        this.detT = Math.max(0, this.detT - dt / 0.3);
+        const k = Math.sin((1 - this.detT) * Math.PI);
+        u.det.rotation.x = 0.5 + k * 0.5; u.LH.rotation.x = u.LH.userData.rot.x + k * 0.5;
+        rx += k * 0.08;
+      } else { u.det.rotation.x = 0.5; u.LH.rotation.x = u.LH.userData.rot.x; }
+    }
     r.rotation.set(rx, ry, rzz);
     this.flashT -= dt;
     u.flash.visible = this.flashT > 0;
     m.visible = !scope || this.adsAmt < 0.85;
-    if ((w.type === 'throw' || w.type === 'heal') && s.utilLeft <= 0 && this.throwT <= 0) m.visible = false;
+    if ((w.type === 'throw' || w.type === 'heal') && s.utilLeft <= 0 && this.throwT <= 0) {
+      if (u.det && s.detOut) { m.visible = true; gunM.visible = false; u.R.visible = false; } else m.visible = false;
+    } else { gunM.visible = true; u.R.visible = true; }
   }
   render(renderer) { renderer.render(this.scene, this.camera); }
 }

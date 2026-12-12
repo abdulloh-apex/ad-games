@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // =====================================================================================
 // Avatar catalog: skins, faces, hair, hats, face accessories, neck, back, shirts, pants.
@@ -193,20 +194,106 @@ const to = (R, r, c, x, y, z, rx = 0, ry = 0, rz = 0) => part(new THREE.TorusGeo
 const cone = (r, h, c, x, y, z, rx = 0, ry = 0, rz = 0, seg = 12) => part(new THREE.ConeGeometry(r, h, seg), c, x, y, z, rx, ry, rz);
 const GOLD = 0xf2c230, SILV = 0xb8c0ca, DARK = 0x222428, WHT = 0xf4f4f4, PI = Math.PI;
 
+// Hair hugs the rounded head (0.5 cube, corner radius 0.15): a rounded cap over the top and a rounded
+// back piece, then chunks (ellipsoids / rounded blocks) for fringes, curls and tails. Eyes sit at y~0.05,
+// brows at y~0.1, so nothing in front goes below y=0.1.
+const rb = (w, h, d, c, x, y, z, rx = 0, ry = 0, rz = 0, r = 0.03) => part(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)), c, x, y, z, rx, ry, rz);
+const el = (r, c, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => part(new THREE.SphereGeometry(r, 16, 12), c, x, y, z, rx, ry, rz, sx, sy, sz);
+const shadeH = (c, l) => new THREE.Color(c).offsetHSL(0, 0, l).getHex();
+// a thin copy of the head's rounded shape with the face cut out: hair that hugs like it is painted on
+const shellCache = {};
+function cap(c, t = 0.03, front = 0.11, back = -0.1, side = front) {
+  const key = [t, front, back, side].join();
+  if (!shellCache[key]) {
+    const h = 0.25 + t, r = 0.15 + t, n = 26;
+    const g0 = new THREE.BoxGeometry(2 * h, 2 * h, 2 * h, n, n, n).toNonIndexed();
+    const pa = g0.attributes.position.array, na = new Float32Array(pa.length), P = [], N = [];
+    const v = new THREE.Vector3(), inner = new THREE.Vector3(), lim = h - r;
+    for (let i = 0; i < pa.length; i += 3) {
+      v.set(pa[i], pa[i + 1], pa[i + 2]);
+      inner.set(Math.max(-lim, Math.min(lim, v.x)), Math.max(-lim, Math.min(lim, v.y)), Math.max(-lim, Math.min(lim, v.z)));
+      v.sub(inner).normalize();
+      na[i] = v.x; na[i + 1] = v.y; na[i + 2] = v.z;
+      pa[i] = inner.x + v.x * r; pa[i + 1] = inner.y + v.y * r; pa[i + 2] = inner.z + v.z * r;
+    }
+    for (let i = 0; i < pa.length; i += 9) {
+      const x = (pa[i] + pa[i + 3] + pa[i + 6]) / 3, y = (pa[i + 1] + pa[i + 4] + pa[i + 7]) / 3, z = (pa[i + 2] + pa[i + 5] + pa[i + 8]) / 3;
+      const keep = y > -0.235 && (y >= front || (z > 0.03 && y >= back) || (Math.abs(x) > 0.21 && z > -0.13 && y >= side));
+      if (keep) for (let k = 0; k < 9; k++) { P.push(pa[i + k]); N.push(na[i + k]); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    shellCache[key] = g;
+  }
+  return [part(shellCache[key].clone(), c, 0, 0, 0)];
+}
 function hairParts(s, c) {
-  const cap = sp(0.285, c, 0, 0.06, 0.02, 1, 0.75, 1.02);
-  const top = () => [bx(0.56, 0.1, 0.56, c, 0, 0.27, 0.01)];
+  const lt = shadeH(c, 0.05), dk = shadeH(c, -0.05);
   switch (s) {
-    case 'buzz': return [sp(0.272, c, 0, 0.04, 0.01, 1, 0.8, 1)];
-    case 'spiky': return [cap, ...[[0, 0.35, 0], [0.13, 0.32, 0.06], [-0.13, 0.32, 0.06], [0.08, 0.33, -0.12], [-0.08, 0.33, -0.12], [0, 0.31, 0.16], [0.18, 0.25, -0.05], [-0.18, 0.25, -0.05]].map(([x, y, z]) => cone(0.07, 0.2, c, x, y, z, z * 3, 0, -x * 4, 6))];
-    case 'bob': return [...top(), bx(0.58, 0.46, 0.13, c, 0, 0.04, 0.24), bx(0.1, 0.44, 0.5, c, 0.29, 0.05, 0.02), bx(0.1, 0.44, 0.5, c, -0.29, 0.05, 0.02), bx(0.56, 0.07, 0.1, c, 0, 0.23, -0.24)];
-    case 'long': return [...top(), bx(0.58, 1.0, 0.13, c, 0, -0.2, 0.25), bx(0.1, 0.62, 0.48, c, 0.29, -0.04, 0.02), bx(0.1, 0.62, 0.48, c, -0.29, -0.04, 0.02)];
-    case 'mohawk': return [sp(0.27, 0x3a3a3a, 0, 0.02, 0.01, 1, 0.75, 1), ...[-0.18, -0.06, 0.06, 0.18].map((z, i) => bx(0.08, 0.18 + (i % 2) * 0.05, 0.13, c, 0, 0.34, z))];
-    case 'curly': { const out = [cap]; for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2; out.push(sp(0.09, c, Math.cos(a) * 0.24, 0.18 + (i % 3) * 0.04, Math.sin(a) * 0.24 + 0.03)); } out.push(sp(0.12, c, 0, 0.3, 0.02)); return out; }
-    case 'ponytail': return [cap, sp(0.08, c, 0, 0.18, 0.28), cy(0.06, 0.03, 0.45, c, 0, -0.04, 0.33, 0.35)];
-    case 'afro': return [sp(0.4, c, 0, 0.16, 0.13, 1.05, 0.95, 0.9)];
-    case 'swoop': return [cap, bx(0.5, 0.12, 0.22, c, 0.04, 0.24, -0.16, 0.3, 0, -0.18)];
-    case 'bun': return [cap, sp(0.12, c, 0, 0.34, 0.06)];
+    case 'buzz': return cap(shadeH(c, -0.02), 0.012, 0.13, -0.14, 0.02);
+    case 'spiky': {
+      const out = cap(c, 0.03, 0.12, -0.12, 0.0);
+      const sp4 = (x, y, z, h, rx, rz, col) => out.push(cone(0.09, h, col, x, y, z, rx, PI / 4, rz, 4));
+      [[0, 0.37, 0.0, 0.26, -0.3, 0], [0.14, 0.35, 0.03, 0.22, -0.2, -0.5], [-0.14, 0.35, 0.03, 0.22, -0.2, 0.5], [0.07, 0.36, -0.12, 0.22, -0.7, -0.2], [-0.07, 0.36, -0.12, 0.22, -0.7, 0.2],
+        [0, 0.34, 0.15, 0.22, 0.5, 0], [0.18, 0.3, 0.13, 0.18, 0.5, -0.8], [-0.18, 0.3, 0.13, 0.18, 0.5, 0.8], [0.2, 0.29, -0.08, 0.18, -0.4, -1.0], [-0.2, 0.29, -0.08, 0.18, -0.4, 1.0],
+        [0.13, 0.22, -0.25, 0.17, -1.85, -0.3], [-0.13, 0.22, -0.25, 0.17, -1.85, 0.3], [0, 0.23, -0.26, 0.18, -1.95, 0]].forEach(([x, y, z, h, rx, rz], i) => sp4(x, y, z, h, rx, rz, i % 3 === 0 ? lt : c));
+      return out;
+    }
+    case 'bob': return [
+      ...cap(c, 0.035, 0.12, -0.24, -0.2),
+      rb(0.06, 0.42, 0.4, c, 0.287, -0.02, 0.06, 0, 0, 0, 0.035), rb(0.06, 0.42, 0.4, c, -0.287, -0.02, 0.06, 0, 0, 0, 0.03),
+      el(0.08, c, 0.28, -0.21, -0.05, 0.6, 0.5, 1.2), el(0.08, c, -0.28, -0.21, -0.05, 0.6, 0.5, 1.2), el(0.29, c, 0, -0.22, 0.17, 1.02, 0.2, 0.55),
+      el(0.12, lt, -0.14, 0.17, -0.265, 1.15, 0.55, 0.42, 0, 0, 0.15), el(0.12, c, 0.02, 0.165, -0.27, 1.2, 0.55, 0.42), el(0.12, lt, 0.16, 0.17, -0.265, 1.1, 0.55, 0.42, 0, 0, -0.15),
+    ];
+    case 'long': return [
+      ...cap(c, 0.035, 0.12, -0.24, -0.22),
+      el(0.16, c, 0.27, -0.24, 0.1, 0.42, 0.5, 1.05), el(0.16, c, -0.27, -0.24, 0.1, 0.42, 0.5, 1.05),
+      rb(0.58, 0.72, 0.1, c, 0, -0.5, 0.3, 0.08, 0, 0, 0.045), el(0.29, dk, 0, -0.86, 0.33, 1, 0.2, 0.3),
+      el(0.12, lt, -0.15, 0.175, -0.26, 1.2, 0.5, 0.42, 0, 0, 0.3), el(0.12, lt, 0.15, 0.175, -0.26, 1.2, 0.5, 0.42, 0, 0, -0.3), el(0.1, c, 0, 0.2, -0.27, 1.2, 0.5, 0.4),
+      rb(0.07, 0.62, 0.015, lt, 0.13, -0.46, 0.352, 0.08, 0, 0, 0.007), rb(0.07, 0.62, 0.015, lt, -0.14, -0.46, 0.352, 0.08, 0, 0, 0.007),
+    ];
+    case 'mohawk': {
+      const out = cap(shadeH(c, -0.35), 0.01, 0.14, -0.12, 0.02);
+      out.push(rb(0.1, 0.06, 0.56, c, 0, 0.28, 0.02, 0, 0, 0, 0.03));
+      [[-0.22, 0.12], [-0.1, 0.19], [0.02, 0.23], [0.14, 0.21], [0.25, 0.15]].forEach(([z, h], i) => out.push(cone(0.075, h, i % 2 ? lt : c, 0, 0.29 + h / 2, z, -0.25 + z * 1.4, PI / 4, 0, 4)));
+      return out;
+    }
+    case 'curly': {
+      const out = cap(c, 0.03, 0.13, -0.18, -0.02);
+      let k = 0;
+      const curl = (x, y, z, r = 0.07) => { k++; out.push(el(r, k % 2 ? c : dk, x, y, z, 1, 0.9, 1)); };
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) curl(-0.21 + i * 0.084 + (j % 2) * 0.03, 0.28 + ((i + j) % 2) * 0.015, -0.2 + j * 0.084);
+      for (let i = 0; i < 6; i++) curl(-0.22 + i * 0.088, 0.17, -0.265, 0.065);
+      for (let i = 0; i < 4; i++) for (const sx of [1, -1]) curl(sx * 0.285, 0.18 - (i % 2) * 0.1, -0.12 + i * 0.12, 0.065);
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) curl(-0.2 + i * 0.1, 0.17 - j * 0.12, 0.29, 0.07);
+      return out;
+    }
+    case 'ponytail': return [
+      ...cap(c, 0.025, 0.13, -0.1, 0.0),
+      to(0.055, 0.022, 0x2a2a2a, 0, 0.13, 0.3, -0.5),
+      el(0.085, c, 0, 0.05, 0.36, 1, 1.4, 1), el(0.08, c, 0, -0.13, 0.39, 1, 1.3, 1), el(0.065, dk, 0, -0.29, 0.38, 1, 1.3, 1), el(0.045, dk, 0, -0.41, 0.35, 1, 1.2, 1),
+    ];
+    case 'afro': {
+      const out = [el(0.4, c, 0, 0.2, 0.13, 1.08, 0.95, 0.98), ...cap(c, 0.03, 0.12, -0.18, -0.02)];
+      for (let i = 0; i < 30; i++) {
+        const a = i * 2.4, y = 0.04 + (i / 30) * 0.54;
+        const r = Math.sqrt(Math.max(0, 1 - ((y - 0.2) / 0.38) ** 2)) * 0.41;
+        const z = 0.13 + Math.sin(a) * r;
+        if (z < -0.12 && y < 0.3) continue;
+        out.push(el(0.085, i % 3 ? c : dk, Math.cos(a) * r * 1.05, y, z));
+      }
+      return out;
+    }
+    case 'swoop': return [
+      ...cap(c, 0.03, 0.15, -0.12, 0.0),
+      el(0.2, c, 0.04, 0.24, -0.18, 1.45, 0.42, 0.75, 0.15, 0, -0.32), el(0.15, lt, 0.17, 0.2, -0.22, 1.2, 0.38, 0.55, 0.2, 0, -0.55),
+      el(0.1, c, 0.26, 0.16, -0.2, 0.9, 0.4, 0.6, 0.2, 0, -0.9),
+    ];
+    case 'bun': return [
+      ...cap(c, 0.02, 0.13, -0.12, 0.02),
+      el(0.13, c, 0, 0.37, 0.11), el(0.06, lt, 0.05, 0.45, 0.05), to(0.095, 0.022, shadeH(c, -0.2), 0, 0.29, 0.11, PI / 2),
+    ];
   }
   return [];
 }
@@ -283,6 +370,7 @@ function torsoParts(s, c = 0xe03a3a) {
   return [];
 }
 const accMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 });
+const hairMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
 const accCache = {};
 // returns { mesh, slot: 'head'|'torso', glow? }
 export function buildAccessory(id) {
@@ -296,8 +384,8 @@ export function buildAccessory(id) {
   if (!parts.length && it.style !== 'halo') return null;
   const g = new THREE.Group();
   if (parts.length) {
-    if (!accCache[id]) { const m = mergeGeometries(parts); m.computeVertexNormals(); accCache[id] = m; }
-    const mesh = new THREE.Mesh(accCache[id], accMat);
+    if (!accCache[id]) accCache[id] = mergeGeometries(parts);
+    const mesh = new THREE.Mesh(accCache[id], it.cat === 'hair' ? hairMat : accMat);
     mesh.castShadow = true;
     g.add(mesh);
   }

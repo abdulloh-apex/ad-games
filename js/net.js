@@ -1,7 +1,7 @@
 // Leaderboard + names, no sign up. Uses the shared player table (pr_players)
 // and this game's own stats (rv_stats) through safe database functions.
-const URL = 'https://qcwrkqcoehmpftdwwkwj.supabase.co';
-const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjd3JrcWNvZWhtcGZ0ZHd3a3dqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDgxNjAsImV4cCI6MjExMTcyNDE2MH0.jOqumWIX9lEGFMnO-CvPZExtZHdAJIYyrzVqTJi7xGA';
+export const URL = 'https://qcwrkqcoehmpftdwwkwj.supabase.co';
+export const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjd3JrcWNvZWhtcGZ0ZHd3a3dqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDgxNjAsImV4cCI6MjExMTcyNDE2MH0.jOqumWIX9lEGFMnO-CvPZExtZHdAJIYyrzVqTJi7xGA';
 const STORE = 'rv_identity';
 
 async function rpc(fn, args = {}) {
@@ -51,7 +51,7 @@ export const Net = {
   async rename(name) {
     if (!this.me) return { ok: false, msg: 'Offline right now.' };
     try {
-      const r = await rpc('pr_rename', { p_id: this.me.id, p_token: this.me.token, p_name: name });
+      const r = await rpc('rv_rename', { p_id: this.me.id, p_token: this.me.token, p_name: name });
       if (r.ok) { this.me.name = r.name; this.save(); return { ok: true }; }
       return { ok: false, msg: ERR[r.error] || 'Could not save that name.' };
     } catch { return { ok: false, msg: 'Offline right now.' }; }
@@ -68,6 +68,11 @@ export const Net = {
     catch { return { ok: false, error: 'offline' }; }
   },
   profile() { return this.call('rv_profile'); },
+  ping(status, room) { return this.call('rv_ping', { p_status: status, p_room: room || null }); },
+  search(q) { return this.call('rv_search', { p_q: q }); },
+  friendAdd(id) { return this.call('rv_friend_add', { p_other: id }); },
+  friendRemove(id) { return this.call('rv_friend_remove', { p_other: id }); },
+  friends() { return this.call('rv_friends_list'); },
   buy(item) { return this.call('rv_buy', { p_item: item }); },
   redeem(code) { return this.call('rv_redeem', { p_code: code }); },
   codeCreate(code, coins, item, max) { return this.call('rv_code_create', { p_code: code, p_coins: coins, p_item: item || null, p_max: max }); },

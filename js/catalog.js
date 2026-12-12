@@ -6,7 +6,7 @@ export const WEAPON_ITEMS = [
   { id: 'sniper', slot: 0, price: 600 }, { id: 'minigun', slot: 0, price: 900 }, { id: 'rpg', slot: 0, price: 1200 },
   { id: 'pistol', slot: 1, price: 0 }, { id: 'uzi', slot: 1, price: 300 }, { id: 'revolver', slot: 1, price: 350 },
   { id: 'knife', slot: 2, price: 0 }, { id: 'katana', slot: 2, price: 300 }, { id: 'scythe', slot: 2, price: 550 },
-  { id: 'grenade', slot: 3, price: 0 }, { id: 'flashbang', slot: 3, price: 300 }, { id: 'medkit', slot: 3, price: 400 },
+  { id: 'grenade', slot: 3, price: 0 }, { id: 'flashbang', slot: 3, price: 300 }, { id: 'medkit', slot: 3, price: 400 }, { id: 'satchel', slot: 3, price: 500 },
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
@@ -25,6 +25,18 @@ export const WRAPS = [
   { id: 'w_rose', name: 'Rose', price: 300, color: 0xff8fc4 },
   { id: 'w_gold', name: 'Gold', price: 600, color: 0xffd23f, metal: true },
   { id: 'w_void', name: 'Void', price: 900, color: 0x9a7bff, glow: 0x2a1060 },
+  { id: 'w_camo', name: 'Woodland Camo', price: 500, pattern: 'camo' },
+  { id: 'w_zebra', name: 'Zebra', price: 600, pattern: 'zebra', scale: 2.6 },
+  { id: 'w_carbon', name: 'Carbon Fiber', price: 600, pattern: 'carbon', scale: 5, metal: true },
+  { id: 'w_tiger', name: 'Tiger', price: 700, pattern: 'tiger', scale: 2.6 },
+  { id: 'w_candy', name: 'Candy Cane', price: 700, pattern: 'candy', scale: 2.5 },
+  { id: 'w_ocean', name: 'Deep Ocean', price: 800, pattern: 'ocean', scale: 2.4 },
+  { id: 'w_leopard', name: 'Leopard', price: 900, pattern: 'leopard', scale: 2.8 },
+  { id: 'w_damascus', name: 'Damascus Steel', price: 1000, pattern: 'damascus', scale: 2.2, metal: true },
+  { id: 'w_circuit', name: 'Circuit', price: 1100, pattern: 'circuit', scale: 2.6, glow: 0.9 },
+  { id: 'w_lava', name: 'Molten', price: 1200, pattern: 'lava', scale: 2.4, glow: 1.1 },
+  { id: 'w_rainbow', name: 'Rainbow', price: 1300, pattern: 'rainbow', scale: 1.4 },
+  { id: 'w_galaxy', name: 'Galaxy', price: 1500, pattern: 'galaxy', scale: 2.2, glow: 0.8 },
 ];
 export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS];
 export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0 }).price;

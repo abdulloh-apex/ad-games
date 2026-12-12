@@ -21,14 +21,14 @@
     <div class="top-right">
       <div class="coins" id="coinBox"><i></i><b id="coinNum">0</b></div>
       <div class="namebox">
-        <label for="nameInput">YOUR NAME <span id="ownerBadge" class="owner-badge hidden">👑 OWNER</span></label>
+        <label for="nameInput">YOUR NAME <span id="nameBadge"></span> <span id="ownerBadge" class="owner-badge hidden">👑 OWNER</span></label>
         <div class="row"><input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Loading..."><button id="nameSave" class="btn small">SAVE</button></div>
         <div id="nameMsg"></div>
       </div>
     </div>
   </div>
   <div class="tabbar" id="tabbar">
-    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">LOADOUT</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="codes">CODES</button>
+    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">LOADOUT</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="friends">FRIENDS<i id="frDot" class="hidden"></i></button><button data-tab="codes">CODES</button>
   </div>
 
   <div class="menu-main tab" id="tab-play">
@@ -81,6 +81,35 @@
     </div>
   </div>
 
+  <div class="menu-main tab hidden" id="tab-friends">
+    <div class="panel">
+      <h3>FIND PLAYERS</h3>
+      <input id="friendSearch" class="txt wide-in" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Search a name...">
+      <div id="searchResults" class="fr-list"></div>
+      <h3>FRIENDS</h3>
+      <div id="friendList" class="fr-list"><div class="muted">Loading...</div></div>
+    </div>
+    <div class="panel">
+      <h3>PARTY</h3>
+      <div id="partyNone">
+        <div class="muted">Make a party, invite friends, then fight each other online.</div>
+        <button id="partyCreate" class="btn play-btn small-play">CREATE PARTY</button>
+        <div class="row gap2"><input id="partyCode" class="txt" maxlength="8" autocomplete="off" spellcheck="false" placeholder="Party code"><button id="partyJoin" class="btn small">JOIN</button></div>
+      </div>
+      <div id="partyIn" class="hidden">
+        <div class="party-code">CODE <b id="partyCodeShow"></b> <button id="partyCopy" class="btn small ghost">COPY</button></div>
+        <div id="partyMembers" class="fr-list"></div>
+        <button id="partyStart" class="btn play-btn small-play">START MATCH</button>
+        <div id="partyWait" class="muted">Waiting for the host to start...</div>
+        <div class="muted small-note">Map: the host's selected map on the PLAY tab.</div>
+        <div id="partyChat" class="chat-log"></div>
+        <div class="row gap2"><input id="partyChatInput" class="txt" maxlength="120" autocomplete="off" placeholder="Chat with your party..."><button id="partyChatSend" class="btn small">SEND</button></div>
+        <button id="partyLeave" class="btn ghost danger small">LEAVE PARTY</button>
+      </div>
+      <div id="partyMsg"></div>
+    </div>
+  </div>
+
   <div class="menu-main tab hidden" id="tab-codes">
     <div class="panel">
       <h3>REDEEM A CODE</h3>
@@ -122,6 +151,7 @@
   <div id="slots"></div>
   <div id="ammo"><div><span id="ammoMag">30</span><span id="ammoMax">/30</span></div><div id="weaponName">ASSAULT RIFLE</div><div id="reloadHint"></div></div>
   <div id="dmgnums"></div>
+  <div id="gameChat"><div id="gameChatLog"></div><input id="gameChatInput" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Say something... (Enter to send)"></div>
   <div id="fps"></div>
   <button id="pauseBtn" class="touch-only">II</button>
   <div id="touch" class="touch-only">
@@ -132,8 +162,11 @@
     <button id="tJump" class="tb">JUMP</button>
     <button id="tReload" class="tb">R</button>
     <button id="tSlide" class="tb">SLIDE</button>
+    <button id="tChat" class="tb">💬</button>
   </div>
 </div>
+
+<div id="toast" class="hidden"></div>
 
 <div id="clickPrompt" class="overlay hidden"><div class="card small-card"><div class="title">CLICK TO CONTINUE</div></div></div>
 
@@ -188,6 +221,7 @@
       <div><b>C</b> Crouch / Slide</div><div><b>R</b> Reload</div>
       <div><b>1 2 3 4</b> Weapons</div><div><b>Wheel / Q</b> Switch</div>
       <div><b>G</b> Quick utility</div><div><b>Esc</b> Pause</div>
+      <div><b>T</b> Inspect weapon</div><div><b>Enter</b> Chat</div>
     </div>
     <button id="controlsClose" class="btn play-btn">GOT IT</button>
   </div>

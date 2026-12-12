@@ -17,7 +17,7 @@ export function skillFromLevel(lvl) {
 export function botLoadout(level) {
   const pick = (a) => a[(Math.random() * a.length) | 0];
   const prim = level < 40 ? ['rifle', 'rifle', 'burst', 'shotgun'] : ['rifle', 'burst', 'shotgun', 'sniper', 'minigun'];
-  return [pick(prim), pick(['pistol', 'pistol', 'uzi', 'revolver']), pick(['knife', 'knife', 'katana', 'scythe']), pick(['grenade', 'grenade', 'flashbang', 'medkit'])];
+  return [pick(prim), pick(['pistol', 'pistol', 'uzi', 'revolver']), pick(['knife', 'knife', 'katana', 'scythe']), pick(['grenade', 'grenade', 'flashbang', 'medkit', 'satchel'])];
 }
 
 export class Bot {
