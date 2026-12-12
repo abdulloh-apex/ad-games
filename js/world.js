@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surfaceMaterial, waterMaterial } from './textures.js';
 
 // ---------------------------------------------------------------- map building helpers
 // B: solid box (x,z centre, w,d size, h height, y bottom). R: ramp rising toward `dir`.
@@ -34,7 +35,8 @@ function graveyardTombs() {
 // maps inspired by the RIVALS map pool
 export const MAPS = {
   arena: {
-    name: 'Arena', W: 56, D: 48, wallH: 8, spawnZ: 20,
+    name: 'Arena', W: 56, D: 48, wallH: 8, spawnZ: 20, scale: 1.25, clouds: 0.6,
+    floorM: 'tile', wallM: 'concrete', propM: 'plastic', mat: { [YEL]: 'wood', [WHITE]: 'concrete', 0xc8ced6: 'metal', 0xd9dee4: 'concrete' },
     sky: [0x4a9df5, 0xd6ecff], sun: 0xfff3e0, floor: 0xd5dae1, wall: 0x9aa6b5, preview: 'linear-gradient(135deg,#4a9df5,#d5dae1)',
     boxes: [
       ...mX([B(21, 0, 6, 18, 2.4, WHITE), B(18.2, 0, 0.4, 18, 1.0, 0xc8ced6, 2.4)]),
@@ -47,7 +49,9 @@ export const MAPS = {
     ramps: m4([R(21, 12, 6, 6, 2.4, '-z', YEL)]),
   },
   crossroads: merge({
-    name: 'Crossroads', W: 64, D: 64, wallH: 5, spawnZ: 28,
+    name: 'Crossroads', W: 64, D: 64, wallH: 5, spawnZ: 28, scale: 1.15, clouds: 0.75,
+    floorM: 'grass', wallM: 'stone', propM: 'stone',
+    mat: { 0xd94c4c: 'brick', 0x3d7bd9: 'brick', 0xf0c419: 'brick', 0x2e8b57: 'brick', 0xb03a3a: 'brick', 0x2f62b3: 'brick', 0xc9a10f: 'brick', 0x237046: 'brick', 0x9a7650: 'wood', 0x7a5232: 'wood', 0x3f8f3a: 'leaves', 0x4fa548: 'leaves', 0x8d8d8d: 'asphalt', 0xa0a0a0: 'concrete', 0xe33b3b: 'plastic', 0xd0d0d0: 'concrete' },
     sky: [0x5aaef5, 0xe6f3ff], sun: 0xfff1d6, floor: 0x6aa84f, wall: 0x5f8a4e, preview: 'linear-gradient(135deg,#6aa84f,#8d8d8d)',
     boxes: [
       B(20, 20, 12, 12, 2.4, 0xd94c4c), B(-20, 20, 12, 12, 2.4, 0x3d7bd9), B(20, -20, 12, 12, 2.4, 0xf0c419), B(-20, -20, 12, 12, 2.4, 0x2e8b57),
@@ -62,7 +66,8 @@ export const MAPS = {
   backrooms: (() => {
     const W = 0xd9c46b;
     const def = {
-      name: 'Backrooms', W: 48, D: 44, wallH: 4, spawnZ: 19.5, indoor: true,
+      name: 'Backrooms', W: 48, D: 44, wallH: 4, spawnZ: 19.5, indoor: true, scale: 1.1, clouds: 0, env: 0.55,
+      floorM: 'carpet', wallM: 'wallpaper', propM: 'wallpaper', mat: { 0xe2d7a8: 'ceiling' },
       sky: [0xd9c98a, 0xd9c98a], sun: 0xfff1c0, floor: 0xb8a46a, wall: W, preview: 'linear-gradient(135deg,#d9c46b,#b8a46a)',
       light: { sun: 0.15, hemi: 2.3, sky: 0xfff3c8, ground: 0x8a7a45, fog: [0xcfbf80, 12, 52], shadows: false },
       boxes: [
@@ -78,7 +83,9 @@ export const MAPS = {
     return def;
   })(),
   graveyard: merge({
-    name: 'Graveyard', W: 60, D: 52, wallH: 4, spawnZ: 23, stars: true,
+    name: 'Graveyard', W: 60, D: 52, wallH: 4, spawnZ: 23, stars: true, scale: 1.15, clouds: 0.4, cloudColor: 0x33405e, env: 0.22,
+    floorM: 'grass', wallM: 'stone', propM: 'stone',
+    mat: { 0x7a5a44: 'wood', 0x6e5140: 'wood', 0x8a6a54: 'wood', 0x4a3a32: 'shingle', 0x5e463a: 'wood', 0x8a6a50: 'wood', 0x5a4636: 'wood', 0x26262b: 'metal', 0x24262b: 'metal', 0x3b2a20: 'wood' },
     sky: [0x070d22, 0x2b3d63], sun: 0xa9bcff, floor: 0x3f5f3a, wall: 0x5b5f66, preview: 'linear-gradient(135deg,#0a1330,#3f5f3a)',
     light: { sun: 1.4, hemi: 1.0, sky: 0x7a90d0, ground: 0x1d2616, fog: [0x1d2a45, 22, 95], shadows: true },
     boxes: [
@@ -99,7 +106,8 @@ export const MAPS = {
   }, deadTree(14, 18), deadTree(-14, -18), deadTree(-14, 18), deadTree(14, -18), deadTree(27, 15), deadTree(-27, -15),
     lamp(4, 10), lamp(-4, -10), lamp(-4, 10), lamp(4, -10), lamp(12, 21), lamp(-12, -21), lamp(-12, 21), lamp(12, -21)),
   splash: {
-    name: 'Splash', W: 60, D: 48, wallH: 3, spawnZ: 20, water: true,
+    name: 'Splash', W: 60, D: 48, wallH: 3, spawnZ: 20, water: true, scale: 1.2, clouds: 0.85,
+    floorM: 'pool', wallM: 'plastic', propM: 'plastic', mat: {},
     sky: [0x3fa7ff, 0xe0f4ff], sun: 0xfff6e6, floor: 0x1f8fd6, wall: 0xff6fb1, preview: 'linear-gradient(135deg,#3fa7ff,#ff6fb1)',
     boxes: [
       ...mZ([B(0, 19.5, 22, 8, 0.4, 0xf8f8f8)]),
@@ -150,7 +158,7 @@ function rampT(r, x, z) {
 export function rampHeight(r, x, z) { return r.minY + r.h * rampT(r, x, z); }
 
 class GeoBuilder {
-  constructor() { this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = []; }
+  constructor(tile = TILE) { this.tile = tile; this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = []; }
   quad(p, color, shade) {
     _a.set(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]);
     _b.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]);
@@ -167,9 +175,10 @@ class GeoBuilder {
     for (const q of p) {
       this.pos.push(q[0], q[1], q[2]);
       this.nor.push(_a.x, _a.y, _a.z);
-      if (ay >= ax && ay >= az) this.uv.push(q[0] / TILE, -q[2] / TILE);
-      else if (ax >= az) this.uv.push((_a.x > 0 ? -q[2] : q[2]) / TILE, q[1] / TILE);
-      else this.uv.push((_a.z > 0 ? q[0] : -q[0]) / TILE, q[1] / TILE);
+      const T = this.tile;
+      if (ay >= ax && ay >= az) this.uv.push(q[0] / T, -q[2] / T);
+      else if (ax >= az) this.uv.push((_a.x > 0 ? -q[2] : q[2]) / T, q[1] / T);
+      else this.uv.push((_a.z > 0 ? q[0] : -q[0]) / T, q[1] / T);
       const s = shade && q[1] < 0.01 && ay < 0.5 ? 0.78 : 1;
       this.col.push(color.r * s, color.g * s, color.b * s);
     }
@@ -203,14 +212,50 @@ class GeoBuilder {
   }
 }
 
+// dark-to-clear strips around a footprint
+function aoRing(ao, b, y, w, a) {
+  const x0 = b.minX, x1 = b.maxX, z0 = b.minZ, z1 = b.maxZ;
+  const q = (p, al) => { for (const i of [0, 1, 2, 0, 2, 3]) { ao.pos.push(p[i][0], y, p[i][1]); ao.col.push(0, 0, 0, al[i]); } };
+  q([[x0, z1], [x1, z1], [x1, z1 + w], [x0, z1 + w]], [a, a, 0, 0]);
+  q([[x1, z0], [x0, z0], [x0, z0 - w], [x1, z0 - w]], [a, a, 0, 0]);
+  q([[x1, z1], [x1, z0], [x1 + w, z0], [x1 + w, z1]], [a, a, 0, 0]);
+  q([[x0, z0], [x0, z1], [x0 - w, z1], [x0 - w, z0]], [a, a, 0, 0]);
+  q([[x1, z1], [x1 + w, z1], [x1 + w, z1 + w], [x1, z1 + w]], [a, 0, 0, 0]);
+  q([[x0, z1], [x0, z1 + w], [x0 - w, z1 + w], [x0 - w, z1]], [a, 0, 0, 0]);
+  q([[x1, z0], [x1, z0 - w], [x1 + w, z0 - w], [x1 + w, z0]], [a, 0, 0, 0]);
+  q([[x0, z0], [x0 - w, z0], [x0 - w, z0 - w], [x0, z0 - w]], [a, 0, 0, 0]);
+}
 const toAABB = (b) => ({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minY: b.y, maxY: b.y + b.h, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, c: b.c, bounce: !!b.bounce, h: b.h, dir: b.dir });
 
-function skyMaterial(top, bottom) {
+function skyMaterial() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(top) }, bottom: { value: new THREE.Color(bottom) } },
-    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6+0.15,0.0,1.0); gl_FragColor = vec4(mix(bottom, top, pow(h,0.8)),1.0);\n#include <colorspace_fragment>\n}',
+    uniforms: {
+      top: { value: new THREE.Color(0x3d8ff0) }, bottom: { value: new THREE.Color(0xcde8ff) }, sunDir: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() },
+      sunColor: { value: new THREE.Color(0xfff2d0) }, cloudColor: { value: new THREE.Color(0xffffff) }, clouds: { value: 0.6 }, time: { value: 0 }, sunSize: { value: 1 },
+    },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
+    fragmentShader: `uniform vec3 top; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunColor; uniform vec3 cloudColor; uniform float clouds; uniform float time; uniform float sunSize; varying vec3 vP;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+void main(){
+  vec3 d = normalize(vP);
+  float h = clamp(d.y * 1.6 + 0.15, 0.0, 1.0);
+  vec3 col = mix(bottom, top, pow(h, 0.8));
+  float s = max(dot(d, sunDir), 0.0);
+  col += sunColor * (smoothstep(0.9994 - 0.0008 * sunSize, 0.9998, s) * 3.0 + pow(s, 14.0) * 0.28 + pow(s, 3.0) * 0.08);
+  if (clouds > 0.0 && d.y > 0.0) {
+    vec2 uv = d.xz / (d.y + 0.12) * 0.9 + vec2(time * 0.006, time * 0.002);
+    float n = fbm(uv);
+    float c = smoothstep(0.62 - clouds * 0.22, 0.85, n) * smoothstep(0.0, 0.18, d.y);
+    vec3 cc = cloudColor * (0.82 + 0.18 * fbm(uv * 2.0 + 3.0)) + sunColor * pow(s, 6.0) * 0.25;
+    col = mix(col, cc, c * 0.92);
+  }
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}`,
   });
 }
 
@@ -230,7 +275,7 @@ export class World {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     scene.add(this.hemi, this.sun, this.sun.target);
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), skyMaterial(0x3d8ff0, 0xcde8ff));
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), skyMaterial());
     this.sky.frustumCulled = false;
     this.sky.renderOrder = -1;
     scene.add(this.sky);
@@ -251,6 +296,7 @@ export class World {
     this.quality = quality;
     this.renderer.shadowMap.enabled = quality !== 'low';
     this.sun.castShadow = quality !== 'low' && !(this.def && this.def.light && this.def.light.shadows === false);
+    this.sun.shadow.radius = quality === 'high' ? 3 : 2;
     const size = quality === 'high' ? 2048 : 1024;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
@@ -263,28 +309,33 @@ export class World {
     if (this.mapId === id) return;
     this.mapId = id;
     const def = (this.def = MAPS[id]);
-    for (const m of [this.mesh, this.glowMesh, this.water]) if (m) { this.group.remove(m); m.geometry.dispose(); }
-    this.glowMesh = this.water = null;
-    const W = def.W, D = def.D, H = def.wallH, T = 2;
+    for (const m of this.meshes || []) { this.group.remove(m); m.geometry.dispose(); }
+    this.meshes = [];
+    const S = def.scale || 1;
+    const sc = (b) => ({ ...b, x: b.x * S, z: b.z * S, w: b.w * S, d: b.d * S });
+    const W = def.W * S, D = def.D * S, H = def.wallH, T = 2;
+    this.W = W; this.D = D;
+    const fl = { m: def.floorM }, wl = { m: def.wallM };
     const raw = [
-      { minX: -W / 2 - 6, maxX: W / 2 + 6, minY: -1, maxY: 0, minZ: -D / 2 - 6, maxZ: D / 2 + 6, c: def.floor },
-      { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2 - T, maxZ: -D / 2, c: def.wall },
-      { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: D / 2, maxZ: D / 2 + T, c: def.wall },
-      { minX: -W / 2 - T, maxX: -W / 2, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall },
-      { minX: W / 2, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall },
+      { minX: -W / 2 - 6, maxX: W / 2 + 6, minY: -1, maxY: 0, minZ: -D / 2 - 6, maxZ: D / 2 + 6, c: def.floor, ...fl },
+      { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2 - T, maxZ: -D / 2, c: def.wall, ...wl },
+      { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: D / 2, maxZ: D / 2 + T, c: def.wall, ...wl },
+      { minX: -W / 2 - T, maxX: -W / 2, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
+      { minX: W / 2, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
     ];
     if (!def.indoor) {
-      const tc = 0xf2f2f2, e = 0.2;
+      const tc = 0xf2f2f2, e = 0.2, m = 'concrete';
       raw.push(
-        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2 - T - e, maxZ: -D / 2 + e, c: tc },
-        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: D / 2 - e, maxZ: D / 2 + T + e, c: tc },
-        { minX: -W / 2 - T - e, maxX: -W / 2 + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc },
-        { minX: W / 2 - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc },
+        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2 - T - e, maxZ: -D / 2 + e, c: tc, m },
+        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: D / 2 - e, maxZ: D / 2 + T + e, c: tc, m },
+        { minX: -W / 2 - T - e, maxX: -W / 2 + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc, m },
+        { minX: W / 2 - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc, m },
       );
     }
-    for (const b of def.boxes) raw.push(toAABB(b));
+    const matOf = (b) => b.m || (def.mat && def.mat[b.c]) || def.propM || 'plastic';
+    for (const b of def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b) });
     this.boxes = raw;
-    this.ramps = (def.ramps || []).map(toAABB);
+    this.ramps = (def.ramps || []).map((r) => ({ ...toAABB(sc(r)), m: matOf(r) }));
     this.rayBoxes = [...raw];
     for (const r of this.ramps) {
       const N = 6, alongX = r.dir === '+x' || r.dir === '-x';
@@ -296,51 +347,89 @@ export class World {
         this.rayBoxes.push(s);
       }
     }
-    const gb = new GeoBuilder();
-    for (const b of raw) gb.box(b);
-    for (const r of this.ramps) gb.ramp(r);
-    for (const d of def.deco || []) gb.box(toAABB(d));
-    const sz = def.spawnZ, py = def.water ? 0.4 : 0;
-    gb.box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
-    gb.box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: -sz - 1.7, maxZ: -sz - 1.2, c: 0xe33b3b });
-    const mat = new THREE.MeshStandardMaterial({ map: getGridTexture(this.renderer), vertexColors: true, roughness: 0.82, metalness: 0 });
-    this.mesh = new THREE.Mesh(gb.geometry(), mat);
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = true;
-    this.group.add(this.mesh);
+    // one geometry per surface material
+    const builders = {};
+    const gbFor = (m) => (builders[m] ||= new GeoBuilder(surfaceMaterial(m, this.renderer).userData.tile));
+    for (const b of raw) gbFor(b.m).box(b);
+    for (const r of this.ramps) gbFor(r.m).ramp(r);
+    for (const d of def.deco || []) { const a = toAABB(sc(d)); a.m = matOf(d); gbFor(a.m).box(a); }
+    const sz = def.spawnZ * S, py = def.water ? 0.4 : 0;
+    gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
+    gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: -sz - 1.7, maxZ: -sz - 1.2, c: 0xe33b3b });
+    for (const [m, gb] of Object.entries(builders)) {
+      const mesh = new THREE.Mesh(gb.geometry(), surfaceMaterial(m, this.renderer));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.meshes.push(mesh);
+    }
+    // soft contact shadows (ambient occlusion) where objects meet the ground
+    const ao = { pos: [], col: [] };
+    for (const b of raw) {
+      if (b.minY < -0.5 || b.maxY - b.minY < 0.3) continue;
+      let y = null;
+      if (Math.abs(b.minY) < 0.01) y = 0.015;
+      else for (const s2 of raw) if (s2 !== b && Math.abs(s2.maxY - b.minY) < 0.01 && s2.minX < b.maxX && s2.maxX > b.minX && s2.minZ < b.maxZ && s2.maxZ > b.minZ) { y = b.minY + 0.015; break; }
+      if (y !== null) aoRing(ao, b, y, Math.min(1.2, 0.35 + (b.maxY - b.minY) * 0.2), def.indoor ? 0.38 : 0.5);
+    }
+    for (const r of this.ramps) aoRing(ao, r, 0.015, 0.5, 0.35);
+    if (ao.pos.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(ao.pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(ao.col, 4));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.renderOrder = 1;
+      this.group.add(m);
+      this.meshes.push(m);
+    }
     if (def.glow && def.glow.length) {
       const g2 = new GeoBuilder();
-      for (const g of def.glow) g2.box(toAABB(g));
-      this.glowMesh = new THREE.Mesh(g2.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
-      this.group.add(this.glowMesh);
+      for (const g of def.glow) g2.box(toAABB(sc(g)));
+      const gm = new THREE.Mesh(g2.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+      this.group.add(gm);
+      this.meshes.push(gm);
     }
+    this.water = null;
     if (def.water) {
-      this.water = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.1, depthWrite: false }));
+      this.water = new THREE.Mesh(new THREE.PlaneGeometry(W, D), waterMaterial(this.renderer));
       this.water.rotation.x = -Math.PI / 2;
       this.water.position.y = 0.16;
       this.water.receiveShadow = true;
+      this.water.renderOrder = 2;
       this.group.add(this.water);
+      this.meshes.push(this.water);
     }
     const L = def.light || {};
-    this.sky.material.uniforms.top.value.setHex(def.sky[0]);
-    this.sky.material.uniforms.bottom.value.setHex(def.sky[1]);
+    const u = this.sky.material.uniforms;
+    u.top.value.setHex(def.sky[0]);
+    u.bottom.value.setHex(def.sky[1]);
+    u.sunColor.value.setHex(def.stars ? 0xdfe8ff : 0xfff0c8);
+    u.cloudColor.value.setHex(def.cloudColor || 0xffffff);
+    u.clouds.value = def.clouds || 0;
+    u.sunSize.value = def.stars ? 2.5 : 1;
+    u.sunDir.value.copy(this.sun.position).normalize();
     this.sun.color.setHex(def.sun);
     this.sun.intensity = L.sun ?? 2.6;
-    this.hemi.intensity = L.hemi ?? 1.15;
+    this.hemi.intensity = (L.hemi ?? 1.15) * 0.8;
     this.hemi.color.setHex(L.sky ?? 0xdfefff);
     this.hemi.groundColor.setHex(L.ground ?? 0x6b6250);
-    const fog = L.fog || [def.sky[1], 70, 220];
+    this.scene.environmentIntensity = def.env ?? 0.45;
+    const fog = L.fog || [def.sky[1], 80, 260];
     this.scene.fog = new THREE.Fog(fog[0], fog[1], fog[2]);
     this.stars.visible = !!def.stars;
-    const sc = this.sun.shadow.camera, ext = Math.hypot(W, D) / 2 + 3;
-    sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 130;
-    sc.updateProjectionMatrix();
+    const cam = this.sun.shadow.camera, ext = Math.hypot(W, D) / 2 + 3;
+    cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.near = 1; cam.far = 150;
+    cam.updateProjectionMatrix();
     this.setShadows(this.quality);
     this.spawns = {
       A: [0, -3, 3].map((x) => ({ x, y: py, z: sz, yaw: 0 })),
       B: [0, 3, -3].map((x) => ({ x, y: py, z: -sz, yaw: Math.PI })),
     };
     this.buildNav();
+  }
+  update(dt) {
+    this.sky.material.uniforms.time.value += dt;
+    if (this.water) { const nm = this.water.material.normalMap; nm.offset.x += dt * 0.02; nm.offset.y += dt * 0.012; }
   }
 
   raycast(o, d, maxT) {
@@ -376,8 +465,8 @@ export class World {
   buildNav() {
     const def = this.def, CS = 0.5;
     this.cs = CS;
-    this.nx = Math.round(def.W / CS); this.nz = Math.round(def.D / CS);
-    this.ox = -def.W / 2; this.oz = -def.D / 2;
+    this.nx = Math.round(this.W / CS); this.nz = Math.round(this.D / CS);
+    this.ox = -this.W / 2; this.oz = -this.D / 2;
     const n = this.nx * this.nz, m = 0.42;
     this.blocked = new Uint8Array(n);
     const solids = [...this.boxes.filter((b) => b.maxY > 0.05 && b.minY <= 1.0 && !b.bounce && b.maxY - b.minY > 0.5), ...this.ramps];

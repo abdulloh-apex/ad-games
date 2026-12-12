@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { World, MAPS, moveBody } from './world.js';
 import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
@@ -20,10 +21,15 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.autoClear = false;
 
 const scene = new THREE.Scene();
+{
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  pm.dispose();
+}
 const camera = new THREE.PerspectiveCamera(Settings.fov, 1, 0.05, 900);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
@@ -32,6 +38,8 @@ const fx = new FX(scene);
 const debris = new Debris(scene);
 
 const vm = new ViewModel();
+vm.scene.environment = scene.environment;
+vm.scene.environmentIntensity = 0.5;
 const SKINS = [0xf5cd30, 0xf2c79b, 0xd9a066, 0xa8754f, 0x7a4e33, 0xffd9b8];
 const SHIRTS = [0xe33b3b, 0x3aa0ff, 0x58b368, 0xf2b33d, 0x9b59d6, 0x1f2937, 0xff7ab6, 0x18b4a8, 0xffffff, 0xf26b1d];
 const PANTS = [0x2b3445, 0x1f2937, 0x3b5998, 0x5b4636, 0x6b7280, 0x14532d, 0x111111];
@@ -346,9 +354,10 @@ const hud = {
     const el = document.createElement('div');
     el.className = 'kf';
     const tc = (c) => (c.team === 'A' ? 'kA' : 'kB');
+    const nm = (c) => (c.isPlayer && Profile.admin ? '👑 ' : '') + esc(c.name);
     el.innerHTML = killer && killer !== victim
-      ? `<span class="${tc(killer)}">${esc(killer.name)}</span><span class="w">${WEAPONS[wkey].short}${head ? ' <span class="hs">HS</span>' : ''}</span><span class="${tc(victim)}">${esc(victim.name)}</span>`
-      : `<span class="${tc(victim)}">${esc(victim.name)}</span><span class="w">SELF</span>`;
+      ? `<span class="${tc(killer)}">${nm(killer)}</span><span class="w">${WEAPONS[wkey].short}${head ? ' <span class="hs">HS</span>' : ''}</span><span class="${tc(victim)}">${nm(victim)}</span>`
+      : `<span class="${tc(victim)}">${nm(victim)}</span><span class="w">SELF</span>`;
     kf.prepend(el);
     while (kf.children.length > 5) kf.lastChild.remove();
     setTimeout(() => el.remove(), 5500);
@@ -1228,7 +1237,7 @@ function _look(target, dt, k) {
 
 function updateMenu(dt) {
   G.menuAngle += dt * 0.06;
-  const R = world.def ? Math.max(world.def.W, world.def.D) * 0.55 : 30;
+  const R = world.W ? Math.max(world.W, world.D) * 0.55 : 30;
   camera.position.set(Math.sin(G.menuAngle) * R, 13, Math.cos(G.menuAngle) * R);
   camera.lookAt(0, 0, 0);
   if (Math.abs(camera.fov - 60) > 0.01) { camera.fov = 60; camera.updateProjectionMatrix(); }
@@ -1241,6 +1250,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
+  if (!G.paused) world.update(dt);
   if (G.state === 'match' && !G.paused) updateMatch(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
   hud.frame(G.state === 'match' && !G.paused ? dt : 0);
@@ -1278,7 +1288,7 @@ async function loadBoard(tab) {
   if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
   if (!r.rows.length) list.innerHTML = '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
-    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${esc(x.name)}${x.verified ? ' ✔' : ''}</span><span class="v">${x.value}</span></div>`).join('');
+    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${x.owner ? '<b class="crown">👑</b> ' : ''}${esc(x.name)}${x.verified ? ' <b class="vf">✔</b>' : ''}${x.owner ? ' <b class="own-tag">OWNER</b>' : ''}</span><span class="v">${x.value}</span></div>`).join('');
   }
   const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak' }[tab];
   $('boardMe').textContent = r.me ? `You: #${r.me.rank} · ${r.me.value} ${label}` : `You are not ranked yet · ${r.total} players`;
