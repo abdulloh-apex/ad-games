@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Net } from './net.js';
+import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
-import { WEAPONS, drawIcon } from './weapons.js';
+import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
@@ -13,7 +14,8 @@ export const Profile = { coins: 0, admin: false, online: false };
 let tab = 'play', shopTab = 'weapons';
 let preview = null; // { item } what the preview character shows
 const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || AV_BY_ID[id] || { name: id }).name);
-let avCat = 'hat', avTry = null;
+let avCat = 'hat', avTry = null, onFriends = null;
+export function onFriendsTab(f) { onFriends = f; }
 
 export function setCoins(n, bump = false) {
   Profile.coins = n;
@@ -26,6 +28,8 @@ export async function refreshProfile() {
   if (r && r.ok) {
     Profile.online = true;
     Profile.admin = !!r.admin;
+    Profile.verified = !!r.verified;
+    if (r.name && Net.me && r.name !== Net.me.name) { Net.me.name = r.name; Net.save(); if (document.activeElement !== $('nameInput')) $('nameInput').value = r.name; }
     setOwned(r.owned);
     saveEquip();
     setCoins(r.coins);
@@ -35,6 +39,7 @@ export async function refreshProfile() {
   }
   $('adminPanel').classList.toggle('hidden', !Profile.admin);
   $('ownerBadge').classList.toggle('hidden', !Profile.admin);
+  $('nameBadge').innerHTML = Profile.verified || Profile.admin ? VBADGE : '';
   setCoins(Profile.coins);
   renderAll();
   if (Profile.admin) loadCodes();
@@ -49,11 +54,12 @@ function renderAll() {
 
 // ---------------------------------------------------------------- tabs
 export function currentTab() { return tab; }
-function setTab(t) {
+export function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  for (const id of ['play', 'loadout', 'avatar', 'shop', 'codes']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  for (const id of ['play', 'loadout', 'avatar', 'shop', 'friends', 'codes']) $('tab-' + id).classList.toggle('hidden', id !== t);
   if (t === 'avatar') { avTry = null; renderAvatar(); }
+  if (t === 'friends' && onFriends) onFriends();
   if (t === 'loadout' || t === 'shop' || t === 'avatar') {
     const host = $(t === 'loadout' ? 'preview' : t === 'shop' ? 'preview2' : 'preview3');
     host.appendChild(pv.renderer.domElement);
@@ -97,7 +103,7 @@ function renderLoadout() {
       const own = Owned.has(o.id);
       const b = document.createElement('button');
       b.className = 'chip' + (Equip[key] === o.id ? ' on' : '') + (own ? '' : ' locked');
-      const sw = key === 'outfit' ? `linear-gradient(135deg,${hex(o.skin)} 0 33%,${hex(o.shirt)} 33% 66%,${hex(o.pants)} 66%)` : hex(o.color);
+      const sw = key === 'outfit' ? `linear-gradient(135deg,${hex(o.skin)} 0 33%,${hex(o.shirt)} 33% 66%,${hex(o.pants)} 66%)` : wrapSwatch(o);
       b.innerHTML = `<span class="sw" style="background:${sw}"></span>${o.name}${own ? '' : ' · ' + o.price}`;
       b.onclick = () => {
         if (!own) { setTab('shop'); setShopTab(key === 'outfit' ? 'outfits' : 'wraps'); return; }
@@ -133,8 +139,8 @@ function renderShop() {
     let vis;
     if (shopTab === 'weapons') vis = '<canvas></canvas>';
     else if (shopTab === 'outfits') vis = `<div class="sw3"><span style="background:${hex(it.skin)}"></span><span style="background:${hex(it.shirt)}"></span><span style="background:${hex(it.pants)}"></span></div>`;
-    else vis = `<div class="sw3"><span style="background:${hex(it.color)};width:60px;border-radius:8px"></span></div>`;
-    const desc = shopTab === 'weapons' ? `${SLOTS[it.slot]} · ${WEAPONS[it.id].desc}` : shopTab === 'outfits' ? 'Character outfit' : 'Color wrap for all your weapons';
+    else vis = `<div class="sw3"><span style="background:${wrapSwatch(it)};width:60px;border-radius:8px"></span></div>`;
+    const desc = shopTab === 'weapons' ? `${SLOTS[it.slot]} · ${WEAPONS[it.id].desc}` : shopTab === 'outfits' ? 'Character outfit' : it.pattern ? 'Patterned skin for all your weapons' : 'Color wrap for all your weapons';
     c.innerHTML = `${vis}<div class="nm">${esc(itemName(it.id))}</div><div class="ds">${desc}</div><button class="bt ${own ? 'own' : poor ? 'poor' : ''}">${own ? 'OWNED' : '● ' + it.price}</button>`;
     if (shopTab === 'weapons') drawIcon(c.querySelector('canvas'), it.id, 130, 64);
     c.onclick = () => { preview = { item: it.id }; rebuildPreview(); };
