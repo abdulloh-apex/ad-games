@@ -254,3 +254,7 @@ body.touch .kf{font-size:11px;padding:4px 8px}
 #flashWhite{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 @media (max-width:820px){.lo-slots{grid-template-columns:repeat(2,1fr)}.tabbar button{padding:8px 12px;font-size:13px}#preview,#preview2{height:260px}.form{grid-template-columns:1fr}}
 @media (max-height:520px){.tabbar button{padding:6px 12px;font-size:12px}.coins{padding:6px 10px;font-size:16px}.shop-grid{max-height:48vh}#preview,#preview2{height:70vh}}
+
+.owner-badge{margin-left:6px;background:linear-gradient(#ffe27a,#f2b33d);color:#3a2600;border-radius:6px;padding:2px 7px;font-size:10px;letter-spacing:1px;font-weight:900}
+.lb-row .crown{font-weight:400}.lb-row .vf{color:#3aa0ff}
+.lb-row .own-tag{background:#ffd23f;color:#3a2600;border-radius:4px;padding:1px 5px;font-size:9px;letter-spacing:1px;margin-left:4px}

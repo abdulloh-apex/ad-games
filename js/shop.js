@@ -15,7 +15,7 @@ const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => 
 
 export function setCoins(n, bump = false) {
   Profile.coins = n;
-  $('coinNum').textContent = Profile.online ? n.toLocaleString() : '—';
+  $('coinNum').textContent = !Profile.online ? '—' : Profile.admin ? '∞' : n.toLocaleString();
   if (bump) { const b = $('coinBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
 }
 
@@ -32,6 +32,8 @@ export async function refreshProfile() {
     setCoins(0);
   }
   $('adminPanel').classList.toggle('hidden', !Profile.admin);
+  $('ownerBadge').classList.toggle('hidden', !Profile.admin);
+  setCoins(Profile.coins);
   renderAll();
   if (Profile.admin) loadCodes();
 }
@@ -121,7 +123,7 @@ function renderShop() {
   grid.innerHTML = '';
   const list = shopTab === 'weapons' ? WEAPON_ITEMS.filter((w) => w.price > 0) : shopTab === 'outfits' ? OUTFITS.filter((o) => o.price > 0) : WRAPS.filter((o) => o.price > 0);
   for (const it of list) {
-    const own = Owned.has(it.id), poor = Profile.coins < it.price;
+    const own = Owned.has(it.id), poor = !Profile.admin && Profile.coins < it.price;
     const c = document.createElement('div');
     c.className = 'scard';
     let vis;
@@ -169,11 +171,10 @@ async function redeem() {
   msg.className = ''; msg.textContent = 'Checking...';
   const r = await Net.redeem(v);
   if (r && r.ok && r.admin) {
-    msg.className = 'ok'; msg.textContent = 'Admin unlocked on this device. You can now create codes.';
+    msg.className = 'ok'; msg.textContent = '👑 Confirmed: you are the OWNER on this device. Everything is unlocked and your coins are infinite.';
     $('codeInput').value = '';
-    Profile.admin = true;
-    $('adminPanel').classList.remove('hidden');
-    loadCodes();
+    Sound.play('win', 0.7);
+    await refreshProfile();
     return;
   }
   if (r && r.ok) {
