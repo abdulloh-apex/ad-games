@@ -39,14 +39,14 @@ const ROCK = 0x4a4650;
 
 export const MAPS = {
   arena: {
-    name: 'Arena', W: 56, D: 48, wallH: 8, spawnZ: 20, scale: 1.2, clouds: 0.5,
+    name: 'Arena', W: 56, D: 48, wallH: 12, spawnZ: 20, scale: 1.2, clouds: 0.5,
     sky: [0x7fa8e8, 0xe4e8f6], sun: 0xfff6ea, floor: 0xd9dbe6, wall: 0xcfd2df, preview: 'linear-gradient(135deg,#c9ccda,#eef0f6)',
     light: { sun: 2.3, hemi: 1.4, sky: 0xe8eeff, ground: 0x8a8ca0, fog: [0xe4e8f6, 80, 260] },
     floorM: 'grid', wallM: 'grid', propM: 'grid', mat: {},
     boxes: [
       ...mX([B(3, 0, 1.6, 4, 3.2, 0xc8cbd9)]), B(0, 0, 7.6, 4, 1.0, GRID, 3.2),
-      ...mZ([B(0, 8, 8, 1.6, 1.2, 0xd6d8e4), B(0, 14, 10, 1.6, 2.8, 0xcdd0dd)]),
-      ...m4([B(9, 5, 3, 3, 4.5, 0xc4c7d6), B(14, 10, 5, 1.6, 2.8, 0xcfd2df), B(16, 7.5, 1.6, 4, 2.8, 0xcfd2df), B(8.5, 12, 3, 1.6, 1.2, 0xd6d8e4), B(10, 18, 2.4, 2.4, 3.2, 0xc4c7d6)]),
+      ...mZ([B(0, 8, 8, 1.6, 1.2, 0xd6d8e4), B(0, 14, 10, 1.6, 3.8, 0xcdd0dd)]),
+      ...m4([B(9, 5, 3, 3, 5.5, 0xc4c7d6), B(14, 10, 5, 1.6, 3.8, 0xcfd2df), B(16, 7.5, 1.6, 4, 3.8, 0xcfd2df), B(8.5, 12, 3, 1.6, 1.2, 0xd6d8e4), B(10, 18, 2.4, 2.4, 4.4, 0xc4c7d6)]),
       ...mX([B(12, 0, 1.6, 4.5, 1.2, 0xd6d8e4), B(23, 0, 6, 16, 2.4, GRID), B(20.2, 0, 0.4, 16, 1.0, 0xc8cbd9, 2.4)]),
     ],
     ramps: m4([R(23, 11, 6, 6, 2.4, '-z', GRID)]),
@@ -69,7 +69,7 @@ export const MAPS = {
   })(),
 
   crossroads: merge({
-    name: 'Crossroads', W: 64, D: 64, wallH: 2, spawnZ: 28, scale: 1.1, clouds: 0.75,
+    name: 'Crossroads', W: 64, D: 64, wallH: 10, spawnZ: 28, scale: 1.1, clouds: 0.75,
     sky: [0x5aaef5, 0xe6f3ff], sun: 0xfff3dc, floor: 0x5fbf5a, wall: 0xc9ccd2, preview: 'linear-gradient(135deg,#5fbf5a,#c9ccd2)',
     floorM: 'grass', wallM: 'stone', propM: 'plastic',
     mat: { 0x9a6a3a: 'grass', 0x5fbf5a: 'grass', 0x4fae4c: 'grass', 0xb9bdc4: 'stone', 0xa7abb3: 'stone', 0xc9ccd2: 'stone', 0x8d5f35: 'wood' },
@@ -81,15 +81,15 @@ export const MAPS = {
       // scaffold tower in the middle (walk through the bottom)
       ...m4([B(2.6, 2.6, 0.5, 0.5, 11, 0x2b3550)]),
       B(0, 0, 6, 6, 0.3, 0x8fd0f0, 3.2), B(0, 0, 6, 6, 0.3, 0x8fd0f0, 6.4), B(0, 0, 6, 6, 0.3, 0x8fd0f0, 9.6),
-      ...mZ([B(0, 9, 6, 1.2, 1.2, 0xb9bdc4), B(0, 18, 4, 1.2, 2.6, 0xb9bdc4)]),
+      ...mZ([B(0, 9, 6, 1.2, 1.2, 0xb9bdc4), B(0, 18, 4, 1.2, 3.8, 0xb9bdc4)]),
       ...m4([B(7, 20, 2, 2, 1.2, IY)]),
     ],
-    deco: [B(0, 0, 4, 64, 0.02, 0x9a6a3a), B(0, 0, 64, 4, 0.02, 0x9a6a3a), ...crenels(64, 64, 2, 0xe8e8ea),
+    deco: [B(0, 0, 4, 64, 0.02, 0x9a6a3a), B(0, 0, 64, 4, 0.02, 0x9a6a3a), ...crenels(64, 64, 10, 0xe8e8ea),
       B(-2.1, 0.3, 0.3, 0.3, 3.0, IY, 0.2), B(2.1, -0.3, 0.3, 0.3, 3.0, IY, 3.5), B(-2.1, 0.3, 0.3, 0.3, 3.0, IY, 6.7)],
   }, ...[[10, 26], [-10, 26], [10, -26], [-10, -26], [28, 18], [-28, -18], [28, -16], [-28, 16]].map(([x, z]) => roundTree(x, z))),
 
   graveyard: merge({
-    name: 'Graveyard', W: 60, D: 52, wallH: 4, spawnZ: 23, stars: true, scale: 1.15, clouds: 0.4, cloudColor: 0x33405e, env: 0.22,
+    name: 'Graveyard', W: 60, D: 52, wallH: 8, spawnZ: 23, stars: true, scale: 1.15, clouds: 0.4, cloudColor: 0x33405e, env: 0.22,
     sky: [0x070d22, 0x2b3d63], sun: 0xa9bcff, floor: 0x3f5f3a, wall: 0x5b5f66, preview: 'linear-gradient(135deg,#0a1330,#3f5f3a)',
     light: { sun: 1.4, hemi: 1.0, sky: 0x7a90d0, ground: 0x1d2616, fog: [0x1d2a45, 22, 95], shadows: true },
     floorM: 'grass', wallM: 'stone', propM: 'stone',
@@ -105,7 +105,7 @@ export const MAPS = {
       ...[13, 16.2, 25.8].flatMap((x) => [-10, -6, -2, 2, 6, 10].flatMap((z, i) => mX([i % 4 === 3 ? B(x, z, 0.26, 0.26, 1.6, 0x9aa0a8) : B(x, z, 1.0, 0.3, 1.15 + (i % 3) * 0.12, 0x8a9098)]))),
       ...mX([B(21, 0, 5, 5, 3.4, 0x6b7078), B(21, 0, 5.8, 5.8, 0.4, 0x50555c, 3.4)]),
       ...m4([B(11, 8, 0.2, 9, 1.1, 0x26262b)]),
-      ...mZ([B(0, 14, 4, 1, 2.6, 0x5b5f66), B(6, 19, 3, 1, 1.2, 0x5b5f66), B(-6, 19, 3, 1, 1.2, 0x5b5f66)]),
+      ...mZ([B(0, 14, 4, 1, 3.6, 0x5b5f66), B(6, 19, 3, 1, 1.2, 0x5b5f66), B(-6, 19, 3, 1, 1.2, 0x5b5f66)]),
     ],
     ramps: [R(6.5, 0.5, 1.8, 7, 3.6, '-z', 0x8a6a50), R(-6.5, -0.5, 1.8, 7, 3.6, '+z', 0x8a6a50)],
     deco: [B(0, 0, 15.4, 11.4, 0.02, 0x5a4636)],
@@ -113,15 +113,15 @@ export const MAPS = {
     ...[[4, 10], [-4, -10], [-4, 10], [4, -10], [12, 21], [-12, -21], [-12, 21], [12, -21]].map(([x, z]) => lamp(x, z))),
 
   splash: merge({
-    name: 'Splash', W: 60, D: 48, wallH: 1.6, spawnZ: 20, water: true, ocean: true, floorExt: 320, scale: 1.2, clouds: 0.7,
+    name: 'Splash', W: 60, D: 48, wallH: 5, spawnZ: 20, water: true, ocean: true, floorExt: 320, scale: 1.2, clouds: 0.7,
     sky: [0x3fa7ff, 0xe0f4ff], sun: 0xfff6e6, floor: 0x1f8fd6, wall: IY, preview: 'linear-gradient(135deg,#3c6fe0,#f5c838,#3cc24a)',
     floorM: 'pool', wallM: 'plastic', propM: 'plastic', mat: {},
     boxes: [
       ...mZ([B(0, 19.5, 22, 8, 0.4, IB), B(0, 15.3, 22, 0.6, 0.45, IY)]),
       B(0, 0, 5, 5, 0.4, 0x2a2a2e, 0, { bounce: true }),
       ...mZ([B(0, 2.8, 6.2, 0.6, 0.45, IG)]), ...mX([B(2.8, 0, 0.6, 5, 0.45, IY)]),
-      ...m4([B(8, 7, 6, 1.6, 2.4, IG), B(12, 15.5, 2, 2, 1.2, IR), B(5, 11.5, 3, 1.4, 1.2, IY)]),
-      ...mX([B(16, 0, 1.6, 8, 2.4, IR), B(25, 0, 6, 10, 2.4, IY), B(22.2, 0, 0.4, 10, 1.0, IG, 2.4)]),
+      ...m4([B(8, 7, 6, 1.6, 3.4, IG), B(12, 15.5, 2, 2, 1.2, IR), B(5, 11.5, 3, 1.4, 1.2, IY)]),
+      ...mX([B(16, 0, 1.6, 8, 3.4, IR), B(25, 0, 6, 10, 2.4, IY), B(22.2, 0, 0.4, 10, 1.0, IG, 2.4)]),
       ...mZ([B(0, 10.5, 8, 1.6, 1.2, IB)]),
     ],
     ramps: m4([R(25, 7.5, 6, 5, 2.4, '-z', IR)]),
@@ -129,14 +129,14 @@ export const MAPS = {
     all([[-26, 30], [-12, 32], [6, 31], [22, 30], [36, 14], [37, -6], [-37, 4], [-36, -16], [-20, -31], [0, -32], [18, -31], [34, -26]], palm)),
 
   playground: merge({
-    name: 'Playground', W: 56, D: 48, wallH: 3.2, spawnZ: 20, scale: 1.15, clouds: 0.6,
+    name: 'Playground', W: 56, D: 48, wallH: 7, spawnZ: 20, scale: 1.15, clouds: 0.6,
     sky: [0x4aa0f0, 0xdff0ff], sun: 0xfff1d0, floor: 0x9cbf4c, wall: WOOD, preview: 'linear-gradient(135deg,#9cbf4c,#a8743f)',
     floorM: 'grass', wallM: 'wood', propM: 'wood', mat: {},
     boxes: [
-      ...m4([B(8, 6, 6, 0.4, 2.8, WOOD), B(14, 12, 0.4, 7, 2.8, WOOD), B(20, 4, 6, 0.4, 2.8, WOOD), B(5, 15, 0.4, 5, 2.8, WOOD),
-        B(11, 6, 0.5, 0.5, 3.1, 0x8a5a30), B(5, 6, 0.5, 0.5, 3.1, 0x8a5a30), B(14, 15.5, 0.5, 0.5, 3.1, 0x8a5a30),
+      ...m4([B(8, 6, 6, 0.4, 3.8, WOOD), B(14, 12, 0.4, 7, 3.8, WOOD), B(20, 4, 6, 0.4, 3.8, WOOD), B(5, 15, 0.4, 5, 3.8, WOOD),
+        B(11, 6, 0.5, 0.5, 4.1, 0x8a5a30), B(5, 6, 0.5, 0.5, 4.1, 0x8a5a30), B(14, 15.5, 0.5, 0.5, 4.1, 0x8a5a30),
         B(11, 2.5, 1.6, 1.6, 1.6, CRATE), B(12.8, 2.5, 1.6, 1.6, 1.6, CRATE), B(11.9, 2.5, 1.2, 1.2, 1.2, CRATE, 1.6), B(22, 15, 1.6, 1.6, 1.6, CRATE), B(3, 9, 1.6, 1.6, 1.6, CRATE), B(23.6, 15, 1.2, 1.2, 1.2, CRATE)]),
-      ...mX([B(17, 0, 0.4, 6, 2.8, WOOD)]),
+      ...mX([B(17, 0, 0.4, 6, 3.8, WOOD)]),
       ...m4([B(3, 3, 0.4, 0.4, 3.2, 0x8a5a30)]), B(0, 0, 7.4, 7.4, 0.4, 0x7a4f2a, 3.2), B(0, 0, 2, 2, 1.2, CRATE),
     ],
     logos: [{ x: 11, y: 0.8, z: 1.69, w: 1.2, ry: Math.PI }, { x: -11, y: 0.8, z: -1.69, w: 1.2 }, { x: 0, y: 0.6, z: 1.01, w: 1 }, { x: 0, y: 0.6, z: -1.01, w: 1, ry: Math.PI }, { x: 22, y: 0.8, z: 14.19, w: 1.2, ry: Math.PI }, { x: -22, y: 0.8, z: -14.19, w: 1.2 }],
@@ -144,7 +144,7 @@ export const MAPS = {
     all([[-24, 30], [-12, 31], [0, 32], [12, 30], [26, 31], [35, 14], [36, 0], [35, -14], [-35, 12], [-36, -2], [-35, -16], [-22, -31], [-6, -32], [10, -30], [24, -31]], (x, z) => pine(x, z, 1.3))),
 
   docks: merge({
-    name: 'Docks', W: 64, D: 52, wallH: 2.4, spawnZ: 23, ocean: true, scale: 1.1, clouds: 0.65,
+    name: 'Docks', W: 64, D: 52, wallH: 8, spawnZ: 23, ocean: true, scale: 1.1, clouds: 0.65,
     sky: [0x4a9ef0, 0xe8f2ff], sun: 0xfff2dc, floor: 0xa9b3bf, wall: 0x7d8794, preview: 'linear-gradient(135deg,#c0392b,#e0b030,#2f5fb0)',
     floorM: 'concrete', wallM: 'metal', propM: 'corrugated', mat: { [CRATE]: 'wood', 0x8f969f: 'metal', 0xe8eaee: 'corrugated' },
     boxes: [
@@ -161,7 +161,7 @@ export const MAPS = {
   }, all([[0, 0], [-1, 1.2], [8, -12], [-8, 12], [16, 9], [-16, -9]], (x, z) => barrel(x, z))),
 
   construction: merge({
-    name: 'Construction', W: 56, D: 48, wallH: 3, spawnZ: 20, scale: 1.15, clouds: 0.6,
+    name: 'Construction', W: 56, D: 48, wallH: 9, spawnZ: 20, scale: 1.15, clouds: 0.6,
     sky: [0x6aa8ef, 0xeaf2ff], sun: 0xfff3e0, floor: 0xd2d6db, wall: 0xb8bec7, preview: 'linear-gradient(135deg,#d2d6db,#2a62c9,#c0392b)',
     floorM: 'tile', wallM: 'concrete', propM: 'block', mat: { 0x8a93a6: 'metal', [WOOD]: 'wood', 0xc9ccd2: 'concrete', 0x2a62c9: 'plastic', 0xc0392b: 'corrugated' },
     boxes: [
@@ -180,7 +180,7 @@ export const MAPS = {
   }, all([[4, -1.5], [-4, 1.5], [21, 9], [-21, -9]], (x, z) => barrel(x, z, 0xd23a3a))),
 
   onyx: merge({
-    name: 'Onyx', W: 60, D: 52, wallH: 1.2, spawnZ: 20, spawnY: 0.4, lava: true, scale: 1.1, clouds: 0.3, cloudColor: 0xffb070, env: 0.3,
+    name: 'Onyx', W: 60, D: 52, wallH: 9, spawnZ: 20, spawnY: 0.4, lava: true, scale: 1.1, clouds: 0.3, cloudColor: 0xffb070, env: 0.3,
     sky: [0xc8501a, 0xffb048], sun: 0xffd08a, floor: 0xffffff, wall: ROCK, preview: 'linear-gradient(135deg,#ff8a1a,#2c2a2f)',
     light: { sun: 1.8, hemi: 1.1, sky: 0xffb070, ground: 0xff6a00, fog: [0xd8742a, 30, 140] },
     floorM: 'lava', wallM: 'stone', propM: 'stone', mat: {},
