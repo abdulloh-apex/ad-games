@@ -55,13 +55,14 @@ export class Character {
     this.crouch = 0; this.slideT = 0; this.sprinting = false; this.ads = false; this.blindT = 0;
     this.walkPhase = 0; this.moveAmt = 0; this.sprintAmt = 0; this.kick = 0; this.air = 0; this.landT = 0; this.flinch = 0; this.swingDir = 1;
     this.t = Math.random() * 10;
+    this.size = 1;
     this.stats = { kills: 0, deaths: 0, dmg: 0, shots: 0, hits: 0, heads: 0 };
     this.buildModel();
   }
 
   get weaponKey() { return this.loadout[this.slot]; }
   get weapon() { return WEAPONS[this.loadout[this.slot]]; }
-  get eyeY() { return this.slideT > 0 ? 1.05 : 1.82 - this.crouch * 0.55; }
+  get eyeY() { return (this.slideT > 0 ? 1.05 : 1.82 - this.crouch * 0.55) * this.size; }
 
   buildModel() {
     const av = this.av, opt = av.skinOpt;
@@ -146,12 +147,12 @@ export class Character {
   }
 
   headBox() {
-    const y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5);
-    return { minX: this.pos.x - 0.3, maxX: this.pos.x + 0.3, minY: y - 0.3, maxY: y + 0.3, minZ: this.pos.z - 0.3, maxZ: this.pos.z + 0.3 };
+    const k = this.size, y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5) * k, h = 0.3 * k;
+    return { minX: this.pos.x - h, maxX: this.pos.x + h, minY: y - h, maxY: y + h, minZ: this.pos.z - h, maxZ: this.pos.z + h };
   }
   bodyBox() {
-    const top = this.slideT > 0 ? 0.9 : 1.6 - this.crouch * 0.5;
-    return { minX: this.pos.x - 0.46, maxX: this.pos.x + 0.46, minY: this.pos.y, maxY: this.pos.y + top, minZ: this.pos.z - 0.46, maxZ: this.pos.z + 0.46 };
+    const k = this.size, top = (this.slideT > 0 ? 0.9 : 1.6 - this.crouch * 0.5) * k, w = 0.46 * k;
+    return { minX: this.pos.x - w, maxX: this.pos.x + w, minY: this.pos.y, maxY: this.pos.y + top, minZ: this.pos.z - w, maxZ: this.pos.z + w };
   }
 
   // procedural animation: walk/strafe/sprint cycles, leaning, landing, recoil, reload, swings
