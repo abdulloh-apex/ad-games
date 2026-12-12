@@ -32,6 +32,13 @@ function heightToNormal(src, strength) {
 }
 
 const GEN = {
+  grid(g, n) {
+    g.fillStyle = '#f3f3f7'; g.fillRect(0, 0, n, n); noise(g, n, 6); blotches(g, n, 8, 30, 80, false, 0.025);
+    g.fillStyle = 'rgba(40,44,70,0.16)';
+    for (const p of [0, n / 2]) { g.fillRect(p - 1, 0, 2, n); g.fillRect(0, p - 1, n, 2); }
+    g.fillStyle = 'rgba(40,44,70,0.42)';
+    for (const x of [0, n / 2, n]) for (const y of [0, n / 2, n]) { g.fillRect(x - 9, y - 1.5, 18, 3); g.fillRect(x - 1.5, y - 9, 3, 18); }
+  },
   tile(g, n) {
     g.fillStyle = '#ececec'; g.fillRect(0, 0, n, n); noise(g, n, 12); blotches(g, n, 10, 20, 60, false, 0.04);
     g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, 0, n, 3); g.fillRect(0, 0, 3, n);
@@ -128,6 +135,7 @@ const GEN = {
 };
 // tile = world units one texture covers; ns = normal strength
 const SPEC = {
+  grid: { tile: 3, ns: 1.6, rough: 0.6 },
   tile: { tile: 4, ns: 2, rough: 0.55 }, concrete: { tile: 4, ns: 1.5, rough: 0.85 }, grass: { tile: 3, ns: 2.5, rough: 0.95 }, leaves: { tile: 2, ns: 3, rough: 0.9 },
   asphalt: { tile: 3, ns: 2, rough: 0.95 }, brick: { tile: 3, ns: 4, rough: 0.9 }, wood: { tile: 2.4, ns: 3, rough: 0.75 }, stone: { tile: 3, ns: 3, rough: 0.9 },
   carpet: { tile: 2, ns: 2.5, rough: 1 }, wallpaper: { tile: 2, ns: 1, rough: 0.8 }, ceiling: { tile: 2.4, ns: 2, rough: 0.9 }, metal: { tile: 1.5, ns: 1, rough: 0.35, metal: 0.65 },
