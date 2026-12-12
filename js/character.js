@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial } from './weapons.js';
 import { damp, rand } from './util.js';
+import { resolveAvatar, buildAccessory } from './avatar.js';
 
 export const RADIUS = 0.42, HEIGHT = 2.1;
 
@@ -30,13 +31,15 @@ function getFaceMat() {
   return faceMat;
 }
 const faceGeo = new THREE.PlaneGeometry(0.44, 0.44);
+const decalGeo = new THREE.PlaneGeometry(0.76, 0.76);
 
 export class Character {
-  constructor({ name, team, outfit, wrap, isPlayer = false, loadout }) {
+  constructor({ name, team, outfit, avatar, wrap, isPlayer = false, loadout }) {
     this.name = name;
     this.team = team;
     this.outfit = outfit;
-    this.colors = { skin: outfit.skin, shirt: outfit.shirt, pants: outfit.pants };
+    this.av = avatar || resolveAvatar(null, outfit);
+    this.colors = { skin: this.av.skinColor };
     this.wrap = wrap;
     this.isPlayer = isPlayer;
     this.loadout = loadout;
@@ -61,13 +64,12 @@ export class Character {
   get eyeY() { return this.slideT > 0 ? 1.05 : 1.82 - this.crouch * 0.55; }
 
   buildModel() {
-    const o = this.outfit;
-    const opt = { metal: o.metal, glow: o.glow };
+    const av = this.av, opt = av.skinOpt;
     const root = (this.root = new THREE.Group());
     const body = (this.body = new THREE.Group());
     root.add(body);
     const m = (geo, color, parent, x, y, z) => {
-      const mesh = new THREE.Mesh(geo, mat(color, opt));
+      const mesh = new THREE.Mesh(geo, typeof color === 'number' ? mat(color, opt) : color);
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
       parent.add(mesh);
@@ -81,10 +83,11 @@ export class Character {
       return p;
     };
     this.upper = pivot(body, 0, 0.8, 0);
-    this.torso = m(rgeo('torso', 0.8, 0.8, 0.4, 0.05), o.shirt, this.upper, 0, 0.4, 0);
+    this.torso = m(rgeo('torso', 0.8, 0.8, 0.4, 0.05), av.shirtMat, this.upper, 0, 0.4, 0);
+    if (av.decalMat) { const d = new THREE.Mesh(decalGeo, av.decalMat); d.position.set(0, 0, -0.202); d.rotation.y = Math.PI; this.torso.add(d); }
     this.headPivot = pivot(this.upper, 0, 0.8, 0);
-    this.head = m(rgeo('head', 0.5, 0.5, 0.5, 0.15, 3), o.skin, this.headPivot, 0, 0.27, 0);
-    const face = new THREE.Mesh(faceGeo, getFaceMat());
+    this.head = m(rgeo('head', 0.5, 0.5, 0.5, 0.15, 3), av.skinColor, this.headPivot, 0, 0.27, 0);
+    const face = new THREE.Mesh(faceGeo, av.faceMat || getFaceMat());
     face.position.set(0, 0, -0.252);
     face.rotation.y = Math.PI;
     this.head.add(face);
@@ -93,10 +96,14 @@ export class Character {
     this.armL = pivot(this.upper, -0.6, 0.72, 0);
     this.legR = pivot(body, 0.2, 0.8, 0);
     this.legL = pivot(body, -0.2, 0.8, 0);
-    this.armRMesh = m(limb, o.skin, this.armR, 0, -0.32, 0);
-    this.armLMesh = m(limb, o.skin, this.armL, 0, -0.32, 0);
-    this.legRMesh = m(limb, o.pants, this.legR, 0, -0.4, 0);
-    this.legLMesh = m(limb, o.pants, this.legL, 0, -0.4, 0);
+    this.armRMesh = m(limb, av.armMat, this.armR, 0, -0.32, 0);
+    this.armLMesh = m(limb, av.armMat, this.armL, 0, -0.32, 0);
+    this.legRMesh = m(limb, av.pantsMat, this.legR, 0, -0.4, 0);
+    this.legLMesh = m(limb, av.pantsMat, this.legL, 0, -0.4, 0);
+    for (const id of av.acc) {
+      const a = buildAccessory(id);
+      if (a) (a.slot === 'head' ? this.head : this.torso).add(a.mesh);
+    }
     this.hand = new THREE.Group();
     this.hand.position.set(0, -0.7, -0.02);
     this.armR.add(this.hand);

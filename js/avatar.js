@@ -1,0 +1,373 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// =====================================================================================
+// Avatar catalog: skins, faces, hair, hats, face accessories, neck, back, shirts, pants.
+// Everything is generated from a few style lists x colours, so there are hundreds of items.
+// =====================================================================================
+const COL = { Red: 0xe03a3a, Blue: 0x2f7fe0, Green: 0x34b04a, Yellow: 0xf2c230, Purple: 0x8a4fd6, Black: 0x26282e, White: 0xf2f2f2, Orange: 0xf27a1d, Pink: 0xff7ab6, Teal: 0x18b4a8 };
+const C10 = Object.keys(COL);
+const C6 = ['Red', 'Blue', 'Green', 'Black', 'White', 'Pink'];
+const HAIRC = { Black: 0x1f1b18, Brown: 0x6b3f22, Blonde: 0xe8c46a, Ginger: 0xc8562a, White: 0xeeeeee, Blue: 0x3a7be0, Pink: 0xff7ab6 };
+const SKINC = [0xf5cd30, 0xffe0bd, 0xffdbac, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xd9d9d9, 0x9be38a, 0x9fd4ff, 0xff9eb5];
+const SKINN = ['Classic', 'Porcelain', 'Light', 'Warm', 'Tan', 'Caramel', 'Brown', 'Deep', 'Robot Grey', 'Alien Green', 'Ice Blue', 'Bubblegum'];
+
+export const AV_SLOTS = ['skin', 'face', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants'];
+export const AV_CATS = [
+  { key: 'skin', label: 'Skin' }, { key: 'face', label: 'Faces' }, { key: 'hair', label: 'Hair' }, { key: 'hat', label: 'Hats' },
+  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' },
+];
+export const AV_ITEMS = [];
+const add = (it) => AV_ITEMS.push(it);
+
+SKINC.forEach((c, i) => add({ id: 'sk_' + i, cat: 'skin', name: SKINN[i], price: 0, color: c }));
+const FACES = [['smile', 'Smile', 0], ['grin', 'Big Grin', 80], ['happy', 'Joyful', 80], ['wink', 'Wink', 120], ['smug', 'Smug', 150], ['angry', 'Angry', 150], ['surprised', 'Surprised', 120],
+  ['sleepy', 'Sleepy', 120], ['tongue', 'Silly', 150], ['kawaii', 'Cute', 250], ['nervous', 'Nervous', 150], ['robot', 'Robot', 300], ['evil', 'Evil Grin', 400], ['cool', 'Too Cool', 300], ['star', 'Star Eyes', 500]];
+FACES.forEach(([k, n, p]) => add({ id: 'f_' + k, cat: 'face', name: n, price: p, style: k }));
+const HAIRS = [['buzz', 'Buzz Cut', 0], ['spiky', 'Spiky', 120], ['bob', 'Bob', 120], ['long', 'Long Hair', 200], ['mohawk', 'Mohawk', 250], ['curly', 'Curly', 200], ['ponytail', 'Ponytail', 180], ['afro', 'Afro', 250], ['swoop', 'Side Swoop', 150], ['bun', 'Top Bun', 150]];
+for (const [k, n, p] of HAIRS) for (const c of Object.keys(HAIRC)) add({ id: `hr_${k}_${c.toLowerCase()}`, cat: 'hair', name: `${c} ${n}`, price: p, style: k, color: HAIRC[c] });
+const HATS_C = [['cap', 'Cap', 100], ['backcap', 'Backwards Cap', 100], ['beanie', 'Beanie', 120], ['tophat', 'Top Hat', 300], ['cowboy', 'Cowboy Hat', 250], ['fedora', 'Fedora', 250], ['bucket', 'Bucket Hat', 150], ['headband', 'Headband', 80], ['party', 'Party Hat', 120]];
+for (const [k, n, p] of HATS_C) for (const c of C6) add({ id: `h_${k}_${c.toLowerCase()}`, cat: 'hat', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+const HATS = [['crown', 'Royal Crown', 2500], ['viking', 'Viking Helmet', 700], ['knight', 'Knight Helmet', 900], ['wizard', 'Wizard Hat', 600], ['witch', 'Witch Hat', 600], ['chef', 'Chef Hat', 300],
+  ['headphones', 'Headphones', 400], ['halo', 'Halo', 2000], ['horns', 'Devil Horns', 800], ['catears', 'Cat Ears', 350], ['bunny', 'Bunny Ears', 350], ['propeller', 'Propeller Cap', 450],
+  ['hardhat', 'Hard Hat', 250], ['pirate', 'Pirate Hat', 600], ['santa', 'Santa Hat', 400], ['cone', 'Traffic Cone', 300], ['grad', 'Graduation Cap', 350], ['antlers', 'Antlers', 500], ['flowers', 'Flower Crown', 450]];
+for (const [k, n, p] of HATS) add({ id: 'h_' + k, cat: 'hat', name: n, price: p, style: k });
+const FACEACC = [['shades', 'Shades', 200], ['aviators', 'Aviators', 350], ['nerd', 'Nerd Glasses', 150], ['3d', '3D Glasses', 200], ['goggles', 'Ski Goggles', 300], ['eyepatch', 'Eye Patch', 150],
+  ['bandana', 'Bandit Mask', 250], ['gasmask', 'Gas Mask', 600], ['mustache', 'Mustache', 120], ['clown', 'Clown Nose', 100], ['visor', 'Cyber Visor', 900], ['monocle', 'Monocle', 400]];
+for (const [k, n, p] of FACEACC) add({ id: 'fa_' + k, cat: 'faceAcc', name: n, price: p, style: k });
+for (const c of ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Black']) add({ id: 'n_scarf_' + c.toLowerCase(), cat: 'neck', name: c + ' Scarf', price: 150, style: 'scarf', color: COL[c] });
+for (const c of ['Red', 'Black', 'Blue']) add({ id: 'n_bowtie_' + c.toLowerCase(), cat: 'neck', name: c + ' Bow Tie', price: 120, style: 'bowtie', color: COL[c] });
+add({ id: 'n_chain', cat: 'neck', name: 'Gold Chain', price: 800, style: 'chain' });
+add({ id: 'n_medal', cat: 'neck', name: 'Champion Medal', price: 1200, style: 'medal' });
+for (const c of ['Red', 'Blue', 'Green', 'Black']) add({ id: 'b_backpack_' + c.toLowerCase(), cat: 'back', name: c + ' Backpack', price: 200, style: 'backpack', color: COL[c] });
+for (const c of ['Red', 'Purple', 'Black', 'Blue']) add({ id: 'b_cape_' + c.toLowerCase(), cat: 'back', name: c + ' Cape', price: 400, style: 'cape', color: COL[c] });
+const BACKS = [['angel', 'Angel Wings', 2000], ['bat', 'Bat Wings', 1200], ['dragon', 'Dragon Wings', 2500], ['butterfly', 'Butterfly Wings', 900], ['jetpack', 'Jetpack', 1500],
+  ['sword', 'Back Sword', 700], ['guitar', 'Guitar', 600], ['quiver', 'Quiver', 450], ['shield', 'Round Shield', 500], ['foxtail', 'Fox Tail', 700]];
+for (const [k, n, p] of BACKS) add({ id: 'b_' + k, cat: 'back', name: n, price: p, style: k });
+const SHIRTS = [['plain', 'Tee', 0], ['stripes', 'Striped Tee', 80], ['hoodie', 'Hoodie', 200], ['jacket', 'Zip Jacket', 250], ['camo', 'Camo Shirt', 200], ['plaid', 'Flannel', 180],
+  ['polka', 'Polka Shirt', 120], ['tiedye', 'Tie-Dye', 250], ['jersey', 'Jersey', 220], ['checker', 'Checker Shirt', 150], ['twotone', 'Two-Tone', 100], ['tank', 'Tank Top', 80]];
+for (const [k, n, p] of SHIRTS) for (const c of C10) add({ id: `s_${k}_${c.toLowerCase()}`, cat: 'shirt', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+add({ id: 's_tuxedo', cat: 'shirt', name: 'Tuxedo', price: 800, style: 'tuxedo', color: 0x1c1d22 });
+add({ id: 's_logo_black', cat: 'shirt', name: 'AD Logo Tee', price: 300, style: 'logo', color: 0x1c1d22 });
+add({ id: 's_logo_white', cat: 'shirt', name: 'AD Logo Tee (White)', price: 300, style: 'logo', color: 0xf2f2f2 });
+add({ id: 's_space', cat: 'shirt', name: 'Galaxy Shirt', price: 700, style: 'space', color: 0x111633 });
+add({ id: 's_flames', cat: 'shirt', name: 'Flame Shirt', price: 600, style: 'flames', color: 0x1c1d22 });
+add({ id: 's_rainbow', cat: 'shirt', name: 'Rainbow Shirt', price: 500, style: 'rainbow', color: 0xffffff });
+const PANTS = [['plain', 'Pants', 0], ['cargo', 'Cargo Pants', 150], ['stripe', 'Track Pants', 120], ['camo', 'Camo Pants', 180], ['plaid', 'Plaid Pants', 150], ['checker', 'Checker Pants', 150]];
+for (const [k, n, p] of PANTS) for (const c of C10) add({ id: `p_${k}_${c.toLowerCase()}`, cat: 'pants', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+for (const [c, n] of [[0x3b5f9a, 'Blue Jeans'], [0x22252c, 'Black Jeans'], [0x8fb0d8, 'Light Jeans']]) add({ id: 'p_jeans_' + n.split(' ')[0].toLowerCase(), cat: 'pants', name: n, price: 120, style: 'jeans', color: c });
+
+export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
+export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black' };
+
+// =====================================================================================
+// textures
+// =====================================================================================
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+const shade = (n, k) => { const c = new THREE.Color(n); c.offsetHSL(0, 0, k); return '#' + c.getHexString(); };
+function cv(n = 128) { const c = document.createElement('canvas'); c.width = c.height = n; return c; }
+function grain(g, n, a = 10) {
+  const img = g.getImageData(0, 0, n, n), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (Math.random() - 0.5) * a; d[i] += v; d[i + 1] += v; d[i + 2] += v; }
+  g.putImageData(img, 0, 0);
+}
+function blobs(g, n, cols, count, r0, r1) {
+  for (let i = 0; i < count; i++) {
+    g.fillStyle = cols[i % cols.length];
+    const x = Math.random() * n, y = Math.random() * n, rx = r0 + Math.random() * (r1 - r0), ry = r0 + Math.random() * (r1 - r0);
+    for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, Math.random() * 3, 0, Math.PI * 2); g.fill(); }
+  }
+}
+function pattern(style, color) {
+  const c = cv(), g = c.getContext('2d'), n = 128, base = hex(color);
+  g.fillStyle = base; g.fillRect(0, 0, n, n);
+  switch (style) {
+    case 'stripes': g.fillStyle = color === COL.White ? '#26282e' : '#f4f4f4'; for (let y = 0; y < n; y += 32) g.fillRect(0, y, n, 14); break;
+    case 'hoodie': g.fillStyle = shade(color, -0.08); g.fillRect(0, n - 14, n, 14); break;
+    case 'camo': case 'camoP': blobs(g, n, [shade(color, -0.15), shade(color, 0.12), '#5a6b3a', shade(color, -0.3)], 26, 8, 22); break;
+    case 'plaid': {
+      g.fillStyle = shade(color, -0.2); for (let i = 0; i < n; i += 32) { g.fillRect(i, 0, 12, n); g.fillRect(0, i, n, 12); }
+      g.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 20; i < n; i += 32) { g.fillRect(i, 0, 2, n); g.fillRect(0, i, n, 2); }
+      break;
+    }
+    case 'polka': g.fillStyle = color === COL.White ? '#e03a3a' : '#ffffff'; for (let y = 8; y < n; y += 32) for (let x = (y / 32) % 2 ? 24 : 8; x < n; x += 32) { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); } break;
+    case 'tiedye': for (let r = 90; r > 0; r -= 9) { g.fillStyle = `hsl(${(r * 7) % 360},80%,60%)`; g.globalAlpha = 0.55; g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1; g.fillStyle = base; g.globalAlpha = 0.25; g.fillRect(0, 0, n, n); g.globalAlpha = 1; break;
+    case 'jersey': g.fillStyle = '#ffffff'; g.fillRect(0, 0, 10, n); g.fillRect(n - 10, 0, 10, n); g.fillRect(0, n - 10, n, 10); break;
+    case 'checker': case 'checkerP': for (let y = 0; y < n; y += 16) for (let x = 0; x < n; x += 16) if ((x + y) / 16 % 2) { g.fillStyle = color === COL.Black ? '#f2f2f2' : '#1c1d22'; g.fillRect(x, y, 16, 16); } break;
+    case 'twotone': g.fillStyle = shade(color, -0.22); g.fillRect(0, n / 2, n, n / 2); break;
+    case 'space': g.fillStyle = '#ffffff'; for (let i = 0; i < 80; i++) { const s = Math.random() * 2 + 0.5; g.globalAlpha = Math.random(); g.fillRect(Math.random() * n, Math.random() * n, s, s); } g.globalAlpha = 1; g.fillStyle = '#7a4fd6'; g.beginPath(); g.arc(90, 40, 14, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.ellipse(90, 40, 24, 6, -0.4, 0, Math.PI * 2); g.stroke(); break;
+    case 'flames': { const gr = g.createLinearGradient(0, n, 0, n * 0.3); gr.addColorStop(0, '#ffdd33'); gr.addColorStop(0.5, '#ff6a00'); gr.addColorStop(1, 'rgba(255,40,0,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, n); for (let x = 0; x <= n; x += 16) g.lineTo(x, n * (0.35 + Math.random() * 0.3)), g.lineTo(x + 8, n * 0.8); g.lineTo(n, n); g.fill(); break; }
+    case 'rainbow': ['#e03a3a', '#f27a1d', '#f2c230', '#34b04a', '#2f7fe0', '#8a4fd6'].forEach((col, i) => { g.fillStyle = col; g.fillRect(0, (i * n) / 6, n, n / 6 + 1); }); break;
+    case 'jeans': g.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = -n; i < n; i += 3) { g.save(); g.translate(i, 0); g.rotate(0.6); g.fillRect(0, -n, 1, n * 3); g.restore(); } g.strokeStyle = '#d9a640'; g.setLineDash([4, 3]); g.lineWidth = 2; g.strokeRect(6, -2, n - 12, n + 4); g.setLineDash([]); break;
+    case 'cargo': g.fillStyle = shade(color, -0.12); g.fillRect(30, 48, 68, 40); g.fillStyle = shade(color, -0.22); g.fillRect(30, 48, 68, 8); break;
+    case 'stripe': g.fillStyle = '#ffffff'; g.fillRect(0, 0, 10, n); g.fillRect(n - 10, 0, 10, n); break;
+  }
+  grain(g, n, 8);
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 0, n, 2); g.fillRect(0, n - 2, n, 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+let logoImg = null;
+function getLogo(cb) {
+  if (!logoImg) { logoImg = new Image(); logoImg.src = 'assets/logo.jpg'; }
+  if (logoImg.complete && logoImg.naturalWidth) cb(logoImg); else logoImg.addEventListener('load', () => cb(logoImg), { once: true });
+}
+// front-of-torso decals for some shirts
+function decal(style, color) {
+  const c = cv(), g = c.getContext('2d'), n = 128;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (style === 'hoodie') {
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 5; g.beginPath(); g.arc(64, 0, 40, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+    g.strokeStyle = '#f2f2f2'; g.lineWidth = 3; g.beginPath(); g.moveTo(52, 30); g.lineTo(50, 62); g.moveTo(76, 30); g.lineTo(78, 62); g.stroke();
+    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(30, 80, 68, 30);
+  } else if (style === 'jacket') {
+    g.fillStyle = '#c8ccd2'; g.fillRect(62, 0, 4, n); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(14, 70, 30, 4); g.fillRect(84, 70, 30, 4);
+    g.fillStyle = shade(color, -0.2); g.beginPath(); g.moveTo(40, 0); g.lineTo(64, 34); g.lineTo(88, 0); g.fill();
+  } else if (style === 'jersey') {
+    g.font = '900 64px Arial'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 4;
+    const num = String(((color * 7) % 98) + 1); g.strokeText(num, 64, 92); g.fillText(num, 64, 92);
+  } else if (style === 'tuxedo') {
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(40, 0); g.lineTo(64, 110); g.lineTo(88, 0); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.moveTo(50, 14); g.lineTo(64, 20); g.lineTo(50, 26); g.fill(); g.beginPath(); g.moveTo(78, 14); g.lineTo(64, 20); g.lineTo(78, 26); g.fill();
+    for (const y of [42, 62, 82]) { g.beginPath(); g.arc(64, y, 3, 0, Math.PI * 2); g.fill(); }
+  } else if (style === 'logo') {
+    getLogo((img) => {
+      const s = 72; g.save(); g.beginPath(); g.roundRect(64 - s / 2, 26, s, s, 12); g.clip();
+      if (color === 0xf2f2f2) g.filter = 'invert(1)';
+      g.drawImage(img, 64 - s / 2, 26, s, s); g.restore(); t.needsUpdate = true;
+    });
+  } else return null;
+  return t;
+}
+function faceTexture(style) {
+  const c = cv(), g = c.getContext('2d');
+  const ink = '#111';
+  g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = 7; g.lineCap = 'round';
+  const eyes = (rx = 7, ry = 12, y = 50) => { g.beginPath(); g.ellipse(46, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(82, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  const arc = (r, a0, a1, y = 64) => { g.beginPath(); g.arc(64, y, r, a0 * Math.PI, a1 * Math.PI); g.stroke(); };
+  switch (style) {
+    case 'grin': eyes(); g.beginPath(); g.moveTo(34, 70); g.quadraticCurveTo(64, 110, 94, 70); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(44, 72, 40, 8); break;
+    case 'happy': g.beginPath(); g.moveTo(36, 54); g.lineTo(46, 44); g.lineTo(56, 54); g.moveTo(72, 54); g.lineTo(82, 44); g.lineTo(92, 54); g.stroke(); arc(30, 0.15, 0.85, 62); break;
+    case 'wink': g.beginPath(); g.ellipse(46, 50, 7, 12, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(74, 52); g.lineTo(90, 50); g.stroke(); arc(28, 0.2, 0.8); break;
+    case 'smug': g.fillRect(36, 48, 20, 6); g.fillRect(72, 48, 20, 6); g.beginPath(); g.moveTo(48, 86); g.quadraticCurveTo(70, 92, 90, 76); g.stroke(); break;
+    case 'angry': eyes(7, 10, 54); g.beginPath(); g.moveTo(32, 34); g.lineTo(56, 42); g.moveTo(96, 34); g.lineTo(72, 42); g.stroke(); arc(24, 1.2, 1.8, 104); break;
+    case 'surprised': g.lineWidth = 5; g.beginPath(); g.arc(46, 50, 10, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(82, 50, 10, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.ellipse(64, 90, 9, 12, 0, 0, Math.PI * 2); g.fill(); break;
+    case 'sleepy': g.beginPath(); g.moveTo(36, 52); g.lineTo(56, 52); g.moveTo(72, 52); g.lineTo(92, 52); g.stroke(); g.beginPath(); g.arc(64, 88, 6, 0, Math.PI * 2); g.fill(); g.font = '900 20px Arial'; g.fillText('z', 100, 30); g.font = '900 14px Arial'; g.fillText('z', 112, 18); break;
+    case 'tongue': eyes(); arc(28, 0.15, 0.85); g.fillStyle = '#e8577a'; g.beginPath(); g.ellipse(70, 94, 9, 11, 0, 0, Math.PI * 2); g.fill(); break;
+    case 'kawaii': eyes(9, 13); g.fillStyle = '#fff'; g.beginPath(); g.arc(49, 45, 4, 0, Math.PI * 2); g.arc(85, 45, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,120,150,0.6)'; g.beginPath(); g.ellipse(30, 72, 9, 5, 0, 0, Math.PI * 2); g.ellipse(98, 72, 9, 5, 0, 0, Math.PI * 2); g.fill(); g.lineWidth = 4; g.beginPath(); g.moveTo(56, 78); g.quadraticCurveTo(60, 84, 64, 78); g.quadraticCurveTo(68, 84, 72, 78); g.stroke(); break;
+    case 'nervous': eyes(6, 10); arc(20, 1.15, 1.85, 104); g.fillStyle = '#5fb2ff'; g.beginPath(); g.moveTo(100, 30); g.quadraticCurveTo(110, 48, 100, 52); g.quadraticCurveTo(90, 48, 100, 30); g.fill(); break;
+    case 'robot': g.fillRect(34, 40, 22, 16); g.fillRect(72, 40, 22, 16); g.fillStyle = '#3af'; g.fillRect(38, 44, 14, 8); g.fillRect(76, 44, 14, 8); g.fillStyle = ink; for (let x = 40; x <= 84; x += 11) g.fillRect(x, 78, 6, 14); break;
+    case 'evil': g.fillStyle = '#e02020'; g.beginPath(); g.moveTo(34, 44); g.lineTo(58, 52); g.lineTo(36, 58); g.fill(); g.beginPath(); g.moveTo(94, 44); g.lineTo(70, 52); g.lineTo(92, 58); g.fill(); g.fillStyle = ink; g.beginPath(); g.moveTo(32, 72); g.quadraticCurveTo(64, 112, 96, 72); g.quadraticCurveTo(64, 92, 32, 72); g.fill(); g.fillStyle = '#fff'; for (let x = 42; x < 88; x += 10) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x + 5, 88); g.lineTo(x + 10, 80); g.fill(); } break;
+    case 'cool': g.beginPath(); g.moveTo(32, 44); g.lineTo(58, 40); g.stroke(); eyes(7, 10, 54); g.beginPath(); g.moveTo(44, 84); g.quadraticCurveTo(66, 90, 88, 78); g.stroke(); break;
+    case 'star': { const st = (x, y) => { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = (i / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); }; g.fillStyle = '#ffc61a'; st(46, 50); st(82, 50); g.fillStyle = ink; arc(28, 0.15, 0.85); break; }
+    default: eyes(); arc(30, 0.2, 0.8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// =====================================================================================
+// 3D accessories (built from simple parts with vertex colours)
+// head space: head centre at 0, top y=0.25, face at z=-0.25. torso space: top y=0.4, front z=-0.2, back z=0.2
+// =====================================================================================
+const _c = new THREE.Color();
+function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  let g = geo.index ? geo.toNonIndexed() : geo;
+  g.scale(sx, sy, sz);
+  if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)));
+  g.translate(x, y, z);
+  _c.setHex(color);
+  const n = g.attributes.position.count, c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { c[i * 3] = _c.r; c[i * 3 + 1] = _c.g; c[i * 3 + 2] = _c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  if (g.attributes.uv) g.deleteAttribute('uv');
+  return g;
+}
+const bx = (w, h, d, c, x, y, z, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz);
+const cy = (r0, r1, h, c, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.CylinderGeometry(r1, r0, h, seg), c, x, y, z, rx, ry, rz);
+const sp = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => part(new THREE.SphereGeometry(r, 14, 10), c, x, y, z, 0, 0, 0, sx, sy, sz);
+const to = (R, r, c, x, y, z, rx = 0, ry = 0, rz = 0) => part(new THREE.TorusGeometry(R, r, 6, 20), c, x, y, z, rx, ry, rz);
+const cone = (r, h, c, x, y, z, rx = 0, ry = 0, rz = 0, seg = 12) => part(new THREE.ConeGeometry(r, h, seg), c, x, y, z, rx, ry, rz);
+const GOLD = 0xf2c230, SILV = 0xb8c0ca, DARK = 0x222428, WHT = 0xf4f4f4, PI = Math.PI;
+
+function hairParts(s, c) {
+  const cap = sp(0.285, c, 0, 0.06, 0.02, 1, 0.75, 1.02);
+  const top = () => [bx(0.56, 0.1, 0.56, c, 0, 0.27, 0.01)];
+  switch (s) {
+    case 'buzz': return [sp(0.272, c, 0, 0.04, 0.01, 1, 0.8, 1)];
+    case 'spiky': return [cap, ...[[0, 0.35, 0], [0.13, 0.32, 0.06], [-0.13, 0.32, 0.06], [0.08, 0.33, -0.12], [-0.08, 0.33, -0.12], [0, 0.31, 0.16], [0.18, 0.25, -0.05], [-0.18, 0.25, -0.05]].map(([x, y, z]) => cone(0.07, 0.2, c, x, y, z, z * 3, 0, -x * 4, 6))];
+    case 'bob': return [...top(), bx(0.58, 0.46, 0.13, c, 0, 0.04, 0.24), bx(0.1, 0.44, 0.5, c, 0.29, 0.05, 0.02), bx(0.1, 0.44, 0.5, c, -0.29, 0.05, 0.02), bx(0.56, 0.07, 0.1, c, 0, 0.23, -0.24)];
+    case 'long': return [...top(), bx(0.58, 1.0, 0.13, c, 0, -0.2, 0.25), bx(0.1, 0.62, 0.48, c, 0.29, -0.04, 0.02), bx(0.1, 0.62, 0.48, c, -0.29, -0.04, 0.02)];
+    case 'mohawk': return [sp(0.27, 0x3a3a3a, 0, 0.02, 0.01, 1, 0.75, 1), ...[-0.18, -0.06, 0.06, 0.18].map((z, i) => bx(0.08, 0.18 + (i % 2) * 0.05, 0.13, c, 0, 0.34, z))];
+    case 'curly': { const out = [cap]; for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2; out.push(sp(0.09, c, Math.cos(a) * 0.24, 0.18 + (i % 3) * 0.04, Math.sin(a) * 0.24 + 0.03)); } out.push(sp(0.12, c, 0, 0.3, 0.02)); return out; }
+    case 'ponytail': return [cap, sp(0.08, c, 0, 0.18, 0.28), cy(0.06, 0.03, 0.45, c, 0, -0.04, 0.33, 0.35)];
+    case 'afro': return [sp(0.4, c, 0, 0.16, 0.13, 1.05, 0.95, 0.9)];
+    case 'swoop': return [cap, bx(0.5, 0.12, 0.22, c, 0.04, 0.24, -0.16, 0.3, 0, -0.18)];
+    case 'bun': return [cap, sp(0.12, c, 0, 0.34, 0.06)];
+  }
+  return [];
+}
+function hatParts(s, c = 0xe03a3a) {
+  const dk = new THREE.Color(c).offsetHSL(0, 0, -0.18).getHex();
+  switch (s) {
+    case 'cap': return [cy(0.29, 0.27, 0.13, c, 0, 0.3, 0), sp(0.27, c, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.24, c, 0, 0.25, -0.36), sp(0.025, dk, 0, 0.47, 0)];
+    case 'backcap': return [cy(0.29, 0.27, 0.13, c, 0, 0.3, 0), sp(0.27, c, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.24, c, 0, 0.27, 0.36), sp(0.025, dk, 0, 0.47, 0)];
+    case 'beanie': return [cy(0.295, 0.28, 0.2, c, 0, 0.32, 0), sp(0.28, c, 0, 0.42, 0, 1, 0.55, 1), cy(0.305, 0.305, 0.08, dk, 0, 0.24, 0), sp(0.07, WHT, 0, 0.59, 0)];
+    case 'tophat': return [cy(0.4, 0.4, 0.03, c, 0, 0.27, 0), cy(0.25, 0.25, 0.45, c, 0, 0.51, 0), cy(0.257, 0.257, 0.07, c === COL.Black ? COL.Red : DARK, 0, 0.32, 0)];
+    case 'cowboy': return [part(new THREE.CylinderGeometry(0.48, 0.48, 0.03, 20), c, 0, 0.27, 0, 0, 0, 0, 1.05, 1, 0.9), cy(0.26, 0.22, 0.26, c, 0, 0.41, 0), cy(0.262, 0.262, 0.05, dk, 0, 0.31, 0)];
+    case 'fedora': return [cy(0.38, 0.38, 0.025, c, 0, 0.27, 0), cy(0.24, 0.21, 0.22, c, 0, 0.39, 0), cy(0.245, 0.245, 0.05, DARK, 0, 0.31, 0)];
+    case 'bucket': return [cy(0.42, 0.3, 0.07, c, 0, 0.26, 0), cy(0.29, 0.26, 0.2, c, 0, 0.36, 0)];
+    case 'headband': return [cy(0.268, 0.268, 0.07, c, 0, 0.13, 0, 0, 0, 0, 20)];
+    case 'party': return [cone(0.17, 0.42, c, 0, 0.47, 0), sp(0.05, WHT, 0, 0.69, 0), cy(0.172, 0.172, 0.03, WHT, 0, 0.29, 0)];
+    case 'crown': return [cy(0.27, 0.27, 0.1, GOLD, 0, 0.3, 0, 0, 0, 0, 10), ...[0, 1, 2, 3, 4].map((i) => cone(0.05, 0.16, GOLD, Math.cos((i / 5) * PI * 2) * 0.22, 0.42, Math.sin((i / 5) * PI * 2) * 0.22, 0, 0, 0, 4)), sp(0.035, 0xe03a3a, 0, 0.3, -0.27), sp(0.03, 0x2f7fe0, 0.2, 0.3, -0.18), sp(0.03, 0x34b04a, -0.2, 0.3, -0.18)];
+    case 'viking': return [sp(0.3, SILV, 0, 0.12, 0, 1, 0.85, 1), cy(0.305, 0.305, 0.06, 0x8a6a3a, 0, 0.08, 0), cone(0.06, 0.3, WHT, 0.32, 0.3, 0, 0, 0, -0.9), cone(0.06, 0.3, WHT, -0.32, 0.3, 0, 0, 0, 0.9), bx(0.06, 0.2, 0.04, SILV, 0, 0.0, -0.3)];
+    case 'knight': return [bx(0.58, 0.62, 0.58, SILV, 0, 0.03, 0), bx(0.42, 0.05, 0.02, DARK, 0, 0.06, -0.29), bx(0.06, 0.25, 0.02, DARK, 0, -0.08, -0.29), bx(0.06, 0.16, 0.36, 0xe03a3a, 0, 0.42, 0.04)];
+    case 'wizard': return [cy(0.42, 0.42, 0.03, 0x5a3fb0, 0, 0.27, 0), cone(0.25, 0.7, 0x5a3fb0, 0, 0.62, 0.02, 0.12), sp(0.03, GOLD, 0.1, 0.5, -0.15), sp(0.025, GOLD, -0.08, 0.65, -0.08), sp(0.025, GOLD, 0.05, 0.38, -0.23)];
+    case 'witch': return [cy(0.44, 0.44, 0.03, DARK, 0, 0.27, 0), cone(0.24, 0.72, DARK, 0, 0.63, 0.04, 0.2), cy(0.245, 0.245, 0.06, 0x8a4fd6, 0, 0.32, 0), bx(0.08, 0.06, 0.02, GOLD, 0, 0.32, -0.25)];
+    case 'chef': return [cy(0.27, 0.27, 0.12, WHT, 0, 0.31, 0), sp(0.32, WHT, 0, 0.5, 0, 1, 0.7, 1)];
+    case 'headphones': return [to(0.29, 0.03, DARK, 0, 0.05, 0, 0, PI / 2, 0), cy(0.1, 0.1, 0.08, DARK, 0.28, 0, 0, 0, 0, PI / 2), cy(0.1, 0.1, 0.08, DARK, -0.28, 0, 0, 0, 0, PI / 2), cy(0.07, 0.07, 0.09, 0x2f7fe0, 0.29, 0, 0, 0, 0, PI / 2), cy(0.07, 0.07, 0.09, 0x2f7fe0, -0.29, 0, 0, 0, 0, PI / 2)];
+    case 'horns': return [cone(0.06, 0.2, 0xd02020, 0.15, 0.33, -0.05, 0, 0, -0.45), cone(0.06, 0.2, 0xd02020, -0.15, 0.33, -0.05, 0, 0, 0.45)];
+    case 'catears': return [cone(0.09, 0.17, DARK, 0.16, 0.32, 0, 0, 0, -0.25, 4), cone(0.09, 0.17, DARK, -0.16, 0.32, 0, 0, 0, 0.25, 4), cone(0.05, 0.1, 0xff9eb5, 0.155, 0.31, -0.03, 0, 0, -0.25, 4), cone(0.05, 0.1, 0xff9eb5, -0.155, 0.31, -0.03, 0, 0, 0.25, 4)];
+    case 'bunny': return [bx(0.09, 0.4, 0.04, WHT, 0.1, 0.46, 0, 0, 0, -0.12), bx(0.09, 0.4, 0.04, WHT, -0.1, 0.46, 0, 0, 0, 0.12), bx(0.05, 0.3, 0.01, 0xff9eb5, 0.1, 0.46, -0.025, 0, 0, -0.12), bx(0.05, 0.3, 0.01, 0xff9eb5, -0.1, 0.46, -0.025, 0, 0, 0.12)];
+    case 'propeller': return [cy(0.29, 0.27, 0.13, 0xe03a3a, 0, 0.3, 0), sp(0.27, 0x2f7fe0, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.22, 0xf2c230, 0, 0.25, -0.35), cy(0.015, 0.015, 0.12, DARK, 0, 0.5, 0), bx(0.5, 0.02, 0.06, 0xf2c230, 0, 0.56, 0)];
+    case 'hardhat': return [sp(0.3, 0xf2c230, 0, 0.27, 0, 1, 0.6, 1), cy(0.37, 0.37, 0.03, 0xf2c230, 0, 0.26, 0), bx(0.06, 0.06, 0.5, 0xe0b020, 0, 0.44, 0)];
+    case 'pirate': return [cy(0.42, 0.42, 0.12, DARK, 0, 0.33, 0, 0, PI / 6, 0, 3), cy(0.26, 0.24, 0.15, DARK, 0, 0.36, 0), sp(0.05, WHT, 0, 0.39, -0.28)];
+    case 'santa': return [cy(0.29, 0.29, 0.08, WHT, 0, 0.27, 0), cone(0.27, 0.46, 0xd62828, 0.04, 0.5, 0.04, 0.2, 0, -0.3), sp(0.07, WHT, 0.16, 0.7, 0.1)];
+    case 'cone': return [bx(0.5, 0.04, 0.5, 0xff6a00, 0, 0.27, 0), cone(0.22, 0.56, 0xff6a00, 0, 0.56, 0), cy(0.14, 0.11, 0.09, WHT, 0, 0.58, 0)];
+    case 'grad': return [cy(0.27, 0.27, 0.12, DARK, 0, 0.31, 0), bx(0.56, 0.03, 0.56, DARK, 0, 0.38, 0, 0, PI / 4, 0), cy(0.01, 0.01, 0.24, GOLD, 0.25, 0.27, 0), sp(0.03, GOLD, 0.25, 0.15, 0)];
+    case 'antlers': return [...[1, -1].flatMap((sx) => [cy(0.025, 0.03, 0.3, 0x7a5232, sx * 0.14, 0.38, 0, 0, 0, -sx * 0.4), cy(0.02, 0.025, 0.16, 0x7a5232, sx * 0.24, 0.48, 0, 0, 0, -sx * 1.1), cy(0.02, 0.025, 0.14, 0x7a5232, sx * 0.17, 0.53, 0, 0, 0, -sx * 0.1)])];
+    case 'flowers': { const out = []; const cs = [0xff7ab6, 0xf2c230, 0xffffff, 0x8a4fd6, 0xe03a3a]; for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; out.push(sp(0.05, cs[i % 5], Math.cos(a) * 0.27, 0.24, Math.sin(a) * 0.27)); } out.push(to(0.27, 0.015, 0x34b04a, 0, 0.23, 0, PI / 2)); return out; }
+  }
+  return [];
+}
+function faceAccParts(s) {
+  const lens = (w, h, c, x, y = 0.03) => bx(w, h, 0.03, c, x, y, -0.27);
+  switch (s) {
+    case 'shades': return [lens(0.17, 0.09, DARK, 0.1), lens(0.17, 0.09, DARK, -0.1), bx(0.06, 0.02, 0.02, DARK, 0, 0.05, -0.27), bx(0.02, 0.02, 0.28, DARK, 0.27, 0.05, -0.13), bx(0.02, 0.02, 0.28, DARK, -0.27, 0.05, -0.13)];
+    case 'aviators': return [lens(0.15, 0.11, 0x3b3020, 0.1, 0.02), lens(0.15, 0.11, 0x3b3020, -0.1, 0.02), bx(0.38, 0.015, 0.02, GOLD, 0, 0.075, -0.275), bx(0.02, 0.02, 0.28, GOLD, 0.27, 0.06, -0.13), bx(0.02, 0.02, 0.28, GOLD, -0.27, 0.06, -0.13)];
+    case 'nerd': return [...[0.1, -0.1].flatMap((x) => [bx(0.15, 0.025, 0.03, DARK, x, 0.09, -0.27), bx(0.15, 0.025, 0.03, DARK, x, -0.02, -0.27), bx(0.025, 0.11, 0.03, DARK, x + 0.065, 0.035, -0.27), bx(0.025, 0.11, 0.03, DARK, x - 0.065, 0.035, -0.27)]), bx(0.27, 0.02, 0.02, DARK, 0, 0.07, -0.13, 0, PI / 2, 0)];
+    case '3d': return [bx(0.44, 0.13, 0.025, WHT, 0, 0.03, -0.265), lens(0.15, 0.08, 0xe02020, 0.1), lens(0.15, 0.08, 0x2f9be0, -0.1)];
+    case 'goggles': return [cy(0.27, 0.27, 0.07, DARK, 0, 0.05, 0, 0, 0, 0, 20), cy(0.07, 0.07, 0.05, 0xff8a1a, 0.1, 0.05, -0.27, PI / 2), cy(0.07, 0.07, 0.05, 0xff8a1a, -0.1, 0.05, -0.27, PI / 2)];
+    case 'eyepatch': return [bx(0.13, 0.12, 0.03, DARK, -0.1, 0.04, -0.265), cy(0.262, 0.262, 0.02, DARK, 0, 0.06, 0, 0.25, 0, 0, 20)];
+    case 'bandana': return [bx(0.54, 0.2, 0.04, 0xd02020, 0, -0.12, -0.265), cone(0.12, 0.12, 0xd02020, 0, -0.27, -0.265, PI, 0, 0, 3)];
+    case 'gasmask': return [bx(0.4, 0.3, 0.06, DARK, 0, -0.07, -0.27), cy(0.07, 0.08, 0.12, 0x4a5a3a, 0, -0.12, -0.34, PI / 2), cy(0.05, 0.05, 0.08, 0x4a5a3a, 0.16, -0.14, -0.3, PI / 2, 0, -0.6), cy(0.05, 0.05, 0.08, 0x4a5a3a, -0.16, -0.14, -0.3, PI / 2, 0, 0.6), lens(0.11, 0.08, 0x8fd0f0, 0.1, 0.05), lens(0.11, 0.08, 0x8fd0f0, -0.1, 0.05)];
+    case 'mustache': return [bx(0.12, 0.04, 0.03, 0x4a2a14, 0.06, -0.06, -0.265, 0, 0, -0.25), bx(0.12, 0.04, 0.03, 0x4a2a14, -0.06, -0.06, -0.265, 0, 0, 0.25)];
+    case 'clown': return [sp(0.065, 0xe02020, 0, -0.01, -0.29)];
+    case 'visor': return [bx(0.54, 0.11, 0.05, 0x1a1a1a, 0, 0.04, -0.27), bx(0.48, 0.06, 0.01, 0x22e0ff, 0, 0.04, -0.3)];
+    case 'monocle': return [to(0.06, 0.012, GOLD, 0.1, 0.04, -0.27), cy(0.004, 0.004, 0.3, GOLD, 0.15, -0.12, -0.26)];
+  }
+  return [];
+}
+function torsoParts(s, c = 0xe03a3a) {
+  switch (s) {
+    case 'scarf': return [bx(0.62, 0.12, 0.46, c, 0, 0.42, 0), bx(0.12, 0.38, 0.04, c, 0.15, 0.2, -0.22, 0.1, 0, 0.06)];
+    case 'bowtie': return [cone(0.07, 0.11, c, 0.06, 0.33, -0.22, 0, 0, PI / 2, 3), cone(0.07, 0.11, c, -0.06, 0.33, -0.22, 0, 0, -PI / 2, 3), bx(0.04, 0.05, 0.03, c, 0, 0.33, -0.22)];
+    case 'chain': return [part(new THREE.TorusGeometry(0.22, 0.018, 6, 24), GOLD, 0, 0.36, -0.06, PI / 2 - 0.5, 0, 0, 1, 1, 1), sp(0.05, GOLD, 0, 0.22, -0.22, 1, 1, 0.5)];
+    case 'medal': return [bx(0.05, 0.25, 0.02, 0x2f7fe0, 0.06, 0.3, -0.21, 0, 0, 0.3), bx(0.05, 0.25, 0.02, 0xe03a3a, -0.06, 0.3, -0.21, 0, 0, -0.3), cy(0.07, 0.07, 0.02, GOLD, 0, 0.14, -0.22, PI / 2)];
+    case 'backpack': return [bx(0.56, 0.56, 0.22, c, 0, 0.02, 0.31), bx(0.4, 0.2, 0.06, new THREE.Color(c).offsetHSL(0, 0, -0.15).getHex(), 0, -0.1, 0.44), bx(0.06, 0.62, 0.03, DARK, 0.2, 0.05, -0.215), bx(0.06, 0.62, 0.03, DARK, -0.2, 0.05, -0.215)];
+    case 'cape': return [bx(0.78, 1.15, 0.03, c, 0, -0.2, 0.25, -0.12), bx(0.8, 0.08, 0.06, GOLD, 0, 0.38, 0.22)];
+    case 'angel': return [1, -1].flatMap((sx) => [0, 1, 2, 3].map((i) => bx(0.5 - i * 0.08, 0.14, 0.05, WHT, sx * (0.32 + i * 0.05), 0.25 - i * 0.14, 0.3, 0, 0, sx * (0.5 - i * 0.15))));
+    case 'bat': return [1, -1].flatMap((sx) => [bx(0.6, 0.06, 0.04, 0x2a1a3a, sx * 0.4, 0.3, 0.3, 0, 0, sx * 0.45), cone(0.3, 0.5, 0x3a2050, sx * 0.42, 0.05, 0.3, 0, 0, sx * 0.4, 3)]);
+    case 'dragon': return [1, -1].flatMap((sx) => [bx(0.85, 0.07, 0.05, 0x1f6b3a, sx * 0.55, 0.42, 0.32, 0, 0, sx * 0.55), cone(0.45, 0.8, 0x2f8a4a, sx * 0.55, 0.05, 0.32, 0, 0, sx * 0.35, 3), cone(0.04, 0.12, WHT, sx * 0.9, 0.7, 0.32, 0, 0, sx * -0.4, 4)]);
+    case 'butterfly': return [1, -1].flatMap((sx) => [part(new THREE.CircleGeometry(0.3, 12), 0xff7ab6, sx * 0.3, 0.2, 0.25, 0, 0, 0, 1, 1.2, 1), part(new THREE.CircleGeometry(0.2, 10), 0x5fb2ff, sx * 0.26, -0.2, 0.25)]);
+    case 'jetpack': return [cy(0.12, 0.12, 0.6, SILV, 0.14, 0, 0.32), cy(0.12, 0.12, 0.6, SILV, -0.14, 0, 0.32), cone(0.12, 0.16, 0xe03a3a, 0.14, 0.38, 0.32), cone(0.12, 0.16, 0xe03a3a, -0.14, 0.38, 0.32), cy(0.07, 0.1, 0.1, DARK, 0.14, -0.35, 0.32), cy(0.07, 0.1, 0.1, DARK, -0.14, -0.35, 0.32)];
+    case 'sword': return [bx(0.06, 1.0, 0.02, 0xdfe5ec, 0, 0.05, 0.24, 0, 0, 0.7), bx(0.2, 0.04, 0.05, GOLD, -0.23, -0.2, 0.25, 0, 0, 0.7), bx(0.05, 0.22, 0.05, 0x1a1a1a, -0.31, -0.3, 0.25, 0, 0, 0.7)];
+    case 'guitar': return [cy(0.22, 0.22, 0.08, 0xc0392b, 0.05, -0.18, 0.28, PI / 2), cy(0.16, 0.16, 0.08, 0xc0392b, 0.15, 0.04, 0.28, PI / 2), bx(0.06, 0.6, 0.03, 0x6b3f22, 0.3, 0.38, 0.29, 0, 0, -0.45), cy(0.05, 0.05, 0.09, DARK, 0.05, -0.18, 0.28, PI / 2)];
+    case 'quiver': return [cy(0.1, 0.1, 0.6, 0x7a4f2a, 0.12, 0.05, 0.3, 0, 0, -0.4), ...[0, 1, 2].map((i) => cy(0.01, 0.01, 0.3, 0xdddddd, 0.24 + i * 0.03, 0.42, 0.3 - i * 0.03, 0, 0, -0.4)), ...[0, 1, 2].map((i) => cone(0.03, 0.08, 0xe03a3a, 0.3 + i * 0.03, 0.56, 0.3 - i * 0.03, 0, 0, -0.4, 4))];
+    case 'shield': return [cy(0.36, 0.36, 0.05, 0x8a5a33, 0, 0, 0.27, PI / 2), cy(0.3, 0.3, 0.06, 0xb0b8c4, 0, 0, 0.27, PI / 2), cy(0.08, 0.08, 0.08, GOLD, 0, 0, 0.3, PI / 2)];
+    case 'foxtail': return [cone(0.13, 0.6, 0xf27a1d, 0, -0.45, 0.4, -2.2), sp(0.08, WHT, 0, -0.62, 0.62)];
+  }
+  return [];
+}
+const accMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 });
+const accCache = {};
+// returns { mesh, slot: 'head'|'torso', glow? }
+export function buildAccessory(id) {
+  const it = AV_BY_ID[id];
+  if (!it) return null;
+  let parts = [], slot = 'head';
+  if (it.cat === 'hair') parts = hairParts(it.style, it.color);
+  else if (it.cat === 'hat') parts = hatParts(it.style, it.color);
+  else if (it.cat === 'faceAcc') parts = faceAccParts(it.style);
+  else if (it.cat === 'neck' || it.cat === 'back') { parts = torsoParts(it.style, it.color); slot = 'torso'; }
+  if (!parts.length && it.style !== 'halo') return null;
+  const g = new THREE.Group();
+  if (parts.length) {
+    if (!accCache[id]) { const m = mergeGeometries(parts); m.computeVertexNormals(); accCache[id] = m; }
+    const mesh = new THREE.Mesh(accCache[id], accMat);
+    mesh.castShadow = true;
+    g.add(mesh);
+  }
+  if (it.style === 'halo' || it.style === 'visor') {
+    const glow = new THREE.Mesh(it.style === 'halo' ? new THREE.TorusGeometry(0.22, 0.025, 8, 24) : new THREE.BoxGeometry(0.48, 0.06, 0.012), new THREE.MeshBasicMaterial({ color: it.style === 'halo' ? 0xfff27a : 0x22e0ff }));
+    if (it.style === 'halo') { glow.rotation.x = PI / 2; glow.position.y = 0.48; } else glow.position.set(0, 0.04, -0.302);
+    g.add(glow);
+  }
+  return { mesh: g, slot };
+}
+
+// =====================================================================================
+// resolve an equipped avatar into ready-to-use materials
+// =====================================================================================
+const matCache = {};
+const M = (key, make) => (matCache[key] ||= make());
+export function resolveAvatar(av, bundle) {
+  const a = { ...AV_DEFAULT, ...(av || {}) };
+  const skinIt = AV_BY_ID[a.skin] || AV_BY_ID.sk_0;
+  const out = { acc: [] };
+  if (bundle && bundle.id && bundle.id !== 'o_default') {
+    const o = { metal: bundle.metal, glow: bundle.glow };
+    out.skinColor = bundle.skin;
+    out.skinOpt = o;
+    out.shirtMat = solid(bundle.shirt, o);
+    out.pantsMat = solid(bundle.pants, o);
+    out.armMat = solid(bundle.skin, o);
+    out.decalMat = null;
+  } else {
+    out.skinColor = skinIt.color;
+    out.skinOpt = {};
+    const sh = AV_BY_ID[a.shirt] || AV_BY_ID.s_plain_blue, pa = AV_BY_ID[a.pants] || AV_BY_ID.p_plain_black;
+    out.shirtMat = M('s:' + sh.id, () => new THREE.MeshStandardMaterial({ map: pattern(sh.style, sh.color), roughness: 0.8 }));
+    out.pantsMat = M('p:' + pa.id, () => new THREE.MeshStandardMaterial({ map: pattern(pa.style === 'camo' ? 'camoP' : pa.style === 'checker' ? 'checkerP' : pa.style, pa.color), roughness: 0.85 }));
+    out.armMat = sh.style === 'tank' ? solid(skinIt.color) : out.shirtMat;
+    const dt = M('d:' + sh.id, () => { const t = decal(sh.style, sh.color); return t ? new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) : 'none'; });
+    out.decalMat = dt === 'none' ? null : dt;
+  }
+  const fc = AV_BY_ID[a.face] || AV_BY_ID.f_smile;
+  out.faceMat = M('f:' + fc.id, () => new THREE.MeshStandardMaterial({ map: faceTexture(fc.style), transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  for (const s of ['hair', 'hat', 'faceAcc', 'neck', 'back']) if (a[s] && a[s] !== 'none') out.acc.push(a[s]);
+  // the knight helmet replaces hair
+  if (a.hat === 'h_knight') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
+  return out;
+}
+function solid(color, o = {}) {
+  return M(`c:${color}:${o.metal ? 1 : 0}:${o.glow || 0}`, () => new THREE.MeshStandardMaterial({ color, roughness: o.metal ? 0.28 : 0.6, metalness: o.metal ? 0.7 : 0, emissive: o.glow || 0 }));
+}
+export function randomAvatar() {
+  const pick = (cat, chance = 1) => {
+    if (Math.random() > chance) return 'none';
+    const l = AV_ITEMS.filter((i) => i.cat === cat);
+    return l[(Math.random() * l.length) | 0].id;
+  };
+  return { skin: pick('skin'), face: pick('face'), hair: pick('hair', 0.75), hat: pick('hat', 0.4), faceAcc: pick('faceAcc', 0.3), neck: pick('neck', 0.2), back: pick('back', 0.3), shirt: pick('shirt'), pants: pick('pants') };
+}
+// small 2D thumbnails for flat items
+export function drawFlatThumb(canvas, it) {
+  const g = canvas.getContext('2d');
+  canvas.width = canvas.height = 96;
+  g.clearRect(0, 0, 96, 96);
+  if (it.cat === 'skin') { g.fillStyle = hex(it.color); g.beginPath(); g.roundRect(18, 18, 60, 60, 14); g.fill(); return; }
+  if (it.cat === 'face') { g.fillStyle = '#f5cd30'; g.beginPath(); g.roundRect(10, 10, 76, 76, 16); g.fill(); g.drawImage(faceTexture(it.style).image, 10, 10, 76, 76); return; }
+  const tex = pattern(it.cat === 'pants' && it.style === 'camo' ? 'camoP' : it.style, it.color).image;
+  g.save();
+  g.beginPath();
+  if (it.cat === 'shirt') { g.moveTo(26, 14); g.lineTo(70, 14); g.lineTo(90, 32); g.lineTo(78, 44); g.lineTo(70, 38); g.lineTo(70, 86); g.lineTo(26, 86); g.lineTo(26, 38); g.lineTo(18, 44); g.lineTo(6, 32); g.closePath(); }
+  else { g.moveTo(24, 10); g.lineTo(72, 10); g.lineTo(76, 88); g.lineTo(52, 88); g.lineTo(48, 40); g.lineTo(44, 88); g.lineTo(20, 88); g.closePath(); }
+  g.clip();
+  g.drawImage(tex, 0, 0, 96, 96);
+  if (it.cat === 'shirt') { const d = decal(it.style, it.color); if (d) g.drawImage(d.image, 28, 16, 40, 40); }
+  g.restore();
+}
