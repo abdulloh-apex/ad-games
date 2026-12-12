@@ -1,0 +1,69 @@
+// Leaderboard + names, no sign up. Uses the shared player table (pr_players)
+// and this game's own stats (rv_stats) through safe database functions.
+const URL = 'https://qcwrkqcoehmpftdwwkwj.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjd3JrcWNvZWhtcGZ0ZHd3a3dqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDgxNjAsImV4cCI6MjExMTcyNDE2MH0.jOqumWIX9lEGFMnO-CvPZExtZHdAJIYyrzVqTJi7xGA';
+const STORE = 'rv_identity';
+
+async function rpc(fn, args = {}) {
+  const r = await fetch(`${URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  return r.json();
+}
+
+const ERR = {
+  taken: 'That name is taken. Try another one.',
+  short: 'Name must be at least 3 characters.',
+  long: 'Name must be 16 characters or less.',
+  chars: 'Use letters, numbers, spaces, _ . - only.',
+  rude: 'Please choose a different name.',
+  reserved: 'That name is not allowed.',
+  auth: 'Could not save. Refresh and try again.',
+};
+
+export const Net = {
+  me: null,
+  async init() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (saved && saved.id && saved.token) {
+        const r = await rpc('pr_me', { p_id: saved.id, p_token: saved.token });
+        if (r && r.ok) {
+          this.me = { id: saved.id, token: saved.token, name: r.name };
+          this.save();
+          return this.me;
+        }
+      }
+      const j = await rpc('pr_join');
+      this.me = { id: j.id, token: j.token, name: j.name };
+      this.save();
+    } catch (e) {
+      console.warn('offline', e);
+    }
+    return this.me;
+  },
+  save() {
+    try { localStorage.setItem(STORE, JSON.stringify(this.me)); } catch {}
+  },
+  async rename(name) {
+    if (!this.me) return { ok: false, msg: 'Offline right now.' };
+    try {
+      const r = await rpc('pr_rename', { p_id: this.me.id, p_token: this.me.token, p_name: name });
+      if (r.ok) { this.me.name = r.name; this.save(); return { ok: true }; }
+      return { ok: false, msg: ERR[r.error] || 'Could not save that name.' };
+    } catch { return { ok: false, msg: 'Offline right now.' }; }
+  },
+  async submit(mode, win, kills, deaths) {
+    if (!this.me) return { ok: false, error: 'offline' };
+    try {
+      return await rpc('rv_submit', { p_id: this.me.id, p_token: this.me.token, p_mode: mode, p_win: win, p_kills: kills, p_deaths: deaths });
+    } catch { return { ok: false, error: 'offline' }; }
+  },
+  async board(tab) {
+    try { return await rpc('rv_board', { p_tab: tab, p_limit: 50, p_id: this.me ? this.me.id : null }); }
+    catch { return null; }
+  },
+};
