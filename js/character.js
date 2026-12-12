@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { WEAPONS, makeWeaponMesh } from './weapons.js';
+import { WEAPONS, makeWeaponMesh, wrapMaterial } from './weapons.js';
 import { damp, rand } from './util.js';
 
 export const RADIUS = 0.42, HEIGHT = 2.1;
@@ -8,11 +8,11 @@ export const RADIUS = 0.42, HEIGHT = 2.1;
 const geos = {};
 const rgeo = (k, w, h, d, r, s = 2) => (geos[k] ||= new RoundedBoxGeometry(w, h, d, s, r));
 const mats = new Map();
-const mat = (c) => {
-  if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }));
-  return mats.get(c);
-};
-
+function mat(c, o = {}) {
+  const k = c + '|' + (o.metal ? 1 : 0) + '|' + (o.glow || 0);
+  if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: o.metal ? 0.28 : 0.55, metalness: o.metal ? 0.7 : 0, emissive: o.glow || 0 }));
+  return mats.get(k);
+}
 let faceMat = null;
 function getFaceMat() {
   if (faceMat) return faceMat;
@@ -32,25 +32,26 @@ function getFaceMat() {
 const faceGeo = new THREE.PlaneGeometry(0.44, 0.44);
 
 export class Character {
-  constructor({ name, team, colors, isPlayer = false, loadout }) {
+  constructor({ name, team, outfit, wrap, isPlayer = false, loadout }) {
     this.name = name;
     this.team = team;
-    this.colors = colors;
+    this.outfit = outfit;
+    this.colors = { skin: outfit.skin, shirt: outfit.shirt, pants: outfit.pants };
+    this.wrap = wrap;
     this.isPlayer = isPlayer;
-    this.loadout = loadout || ['rifle', 'pistol', 'knife', 'grenade'];
+    this.loadout = loadout;
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
-    this.radius = RADIUS;
-    this.height = HEIGHT;
-    this.curHeight = HEIGHT;
+    this.radius = RADIUS; this.height = HEIGHT; this.curHeight = HEIGHT;
     this.yaw = 0; this.pitch = 0;
     this.health = 100; this.alive = true;
     this.slot = 0; this.prevSlot = 1;
-    this.mags = {};
-    this.grenades = 2;
-    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1;
-    this.crouch = 0; this.slideT = 0; this.sprinting = false; this.ads = false;
-    this.walkPhase = 0; this.moveAmt = 0; this.kick = 0; this.air = 0;
+    this.mags = {}; this.util = 0;
+    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0;
+    this.burstLeft = 0; this.burstT = 0; this.spin = 0; this.boltT = 0; this.pumpT = 0;
+    this.crouch = 0; this.slideT = 0; this.sprinting = false; this.ads = false; this.blindT = 0;
+    this.walkPhase = 0; this.moveAmt = 0; this.sprintAmt = 0; this.kick = 0; this.air = 0; this.landT = 0; this.flinch = 0; this.swingDir = 1;
+    this.t = Math.random() * 10;
     this.stats = { kills: 0, deaths: 0, dmg: 0, shots: 0, hits: 0, heads: 0 };
     this.buildModel();
   }
@@ -60,12 +61,13 @@ export class Character {
   get eyeY() { return this.slideT > 0 ? 1.05 : 1.82 - this.crouch * 0.55; }
 
   buildModel() {
-    const { skin, shirt, pants } = this.colors;
+    const o = this.outfit;
+    const opt = { metal: o.metal, glow: o.glow };
     const root = (this.root = new THREE.Group());
     const body = (this.body = new THREE.Group());
     root.add(body);
     const m = (geo, color, parent, x, y, z) => {
-      const mesh = new THREE.Mesh(geo, mat(color));
+      const mesh = new THREE.Mesh(geo, mat(color, opt));
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
       parent.add(mesh);
@@ -78,32 +80,32 @@ export class Character {
       parent.add(p);
       return p;
     };
-    this.torso = m(rgeo('torso', 0.8, 0.8, 0.4, 0.05), shirt, body, 0, 1.2, 0);
-    this.headPivot = pivot(body, 0, 1.6, 0);
-    this.head = m(rgeo('head', 0.5, 0.5, 0.5, 0.15, 3), skin, this.headPivot, 0, 0.27, 0);
+    this.upper = pivot(body, 0, 0.8, 0);
+    this.torso = m(rgeo('torso', 0.8, 0.8, 0.4, 0.05), o.shirt, this.upper, 0, 0.4, 0);
+    this.headPivot = pivot(this.upper, 0, 0.8, 0);
+    this.head = m(rgeo('head', 0.5, 0.5, 0.5, 0.15, 3), o.skin, this.headPivot, 0, 0.27, 0);
     const face = new THREE.Mesh(faceGeo, getFaceMat());
     face.position.set(0, 0, -0.252);
     face.rotation.y = Math.PI;
     this.head.add(face);
     const limb = rgeo('limb', 0.4, 0.8, 0.4, 0.05);
-    this.armR = pivot(body, 0.6, 1.52, 0);
-    this.armL = pivot(body, -0.6, 1.52, 0);
+    this.armR = pivot(this.upper, 0.6, 0.72, 0);
+    this.armL = pivot(this.upper, -0.6, 0.72, 0);
     this.legR = pivot(body, 0.2, 0.8, 0);
     this.legL = pivot(body, -0.2, 0.8, 0);
-    this.armRMesh = m(limb, skin, this.armR, 0, -0.32, 0);
-    this.armLMesh = m(limb, skin, this.armL, 0, -0.32, 0);
-    this.legRMesh = m(limb, pants, this.legR, 0, -0.4, 0);
-    this.legLMesh = m(limb, pants, this.legL, 0, -0.4, 0);
-    // weapons held in right hand
+    this.armRMesh = m(limb, o.skin, this.armR, 0, -0.32, 0);
+    this.armLMesh = m(limb, o.skin, this.armL, 0, -0.32, 0);
+    this.legRMesh = m(limb, o.pants, this.legR, 0, -0.4, 0);
+    this.legLMesh = m(limb, o.pants, this.legL, 0, -0.4, 0);
     this.hand = new THREE.Group();
     this.hand.position.set(0, -0.7, -0.02);
     this.armR.add(this.hand);
     this.guns = {};
+    const wm = wrapMaterial(this.wrap);
     for (const k of this.loadout) {
-      const g = makeWeaponMesh(k);
+      const g = makeWeaponMesh(k, { material: wm, shadow: true });
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
-      g.castShadow = true;
       g.visible = false;
       this.hand.add(g);
       this.guns[k] = g;
@@ -112,9 +114,7 @@ export class Character {
     this.showWeapon();
   }
 
-  showWeapon() {
-    for (const k in this.guns) this.guns[k].visible = k === this.weaponKey;
-  }
+  showWeapon() { for (const k in this.guns) this.guns[k].visible = k === this.weaponKey; }
 
   muzzleWorld(out) {
     const g = this.guns[this.weaponKey];
@@ -123,21 +123,21 @@ export class Character {
   }
 
   resetForRound(sp) {
-    this.pos.set(sp.x, 0, sp.z);
+    this.pos.set(sp.x, sp.y || 0, sp.z);
     this.vel.set(0, 0, 0);
     this.yaw = sp.yaw; this.pitch = 0;
     this.health = 100; this.alive = true;
     for (const k of this.loadout) if (WEAPONS[k].mag) this.mags[k] = WEAPONS[k].mag;
-    this.grenades = WEAPONS.grenade.count;
+    this.util = WEAPONS[this.loadout[3]].count || 0;
     this.slot = 0; this.prevSlot = 1;
-    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1;
-    this.crouch = 0; this.slideT = 0; this.ads = false; this.kick = 0;
+    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0;
+    this.burstLeft = 0; this.spin = 0; this.boltT = 0; this.pumpT = 0; this.blindT = 0;
+    this.crouch = 0; this.slideT = 0; this.ads = false; this.kick = 0; this.flinch = 0;
     this.onGround = true;
     this.root.visible = !this.isPlayer;
     this.showWeapon();
   }
 
-  // hitboxes (axis aligned, good enough for blocky characters)
   headBox() {
     const y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5);
     return { minX: this.pos.x - 0.3, maxX: this.pos.x + 0.3, minY: y - 0.3, maxY: y + 0.3, minZ: this.pos.z - 0.3, maxZ: this.pos.z + 0.3 };
@@ -147,68 +147,106 @@ export class Character {
     return { minX: this.pos.x - 0.46, maxX: this.pos.x + 0.46, minY: this.pos.y, maxY: this.pos.y + top, minZ: this.pos.z - 0.46, maxZ: this.pos.z + 0.46 };
   }
 
+  // procedural animation: walk/strafe/sprint cycles, leaning, landing, recoil, reload, swings
   animate(dt) {
+    this.t += dt;
+    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    const vf = -this.vel.x * sy - this.vel.z * cy, vr = this.vel.x * cy - this.vel.z * sy;
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    this.moveAmt = damp(this.moveAmt, this.onGround && this.slideT <= 0 ? Math.min(1, hs / 7) : 0, 12, dt);
-    this.walkPhase += hs * dt * 1.55;
-    this.air = damp(this.air, this.onGround ? 0 : 1, 12, dt);
-    const sw = Math.sin(this.walkPhase) * 0.85 * this.moveAmt;
+    const ground = this.onGround && this.slideT <= 0;
+    this.moveAmt = damp(this.moveAmt, ground ? Math.min(1, hs / 7) : 0, 10, dt);
+    this.sprintAmt = damp(this.sprintAmt, this.sprinting && hs > 6 ? 1 : 0, 8, dt);
+    this.air = damp(this.air, this.onGround ? 0 : 1, 10, dt);
+    this.landT = damp(this.landT, 0, 9, dt);
+    this.flinch = damp(this.flinch, 0, 10, dt);
+    this.kick = damp(this.kick, 0, 14, dt);
+    this.walkPhase += hs * dt * 1.5;
+    const ph = this.walkPhase, s = Math.sin(ph), mv = this.moveAmt;
+    const fwdK = hs > 0.5 ? Math.abs(vf) / hs : 1, sideK = hs > 0.5 ? vr / hs : 0;
+    const amp = 0.8 * mv * (1 + 0.4 * this.sprintAmt);
+    const slide = this.slideT > 0 ? 1 : 0;
+
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
-    const slide = this.slideT > 0 ? 1 : 0;
-    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75, 14, dt);
-    this.body.position.y = damp(this.body.position.y, -slide * 0.42 - this.crouch * 0.38, 14, dt);
+    // body bob, lean and landing squash
+    const bob = -Math.abs(Math.cos(ph)) * 0.07 * mv + Math.sin(this.t * 2.1) * 0.012 * (1 - mv);
+    this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.18, 18, dt);
     this.body.position.z = damp(this.body.position.z, slide * 0.3, 14, dt);
-    const crouchLeg = this.crouch * 0.6;
-    this.legR.rotation.x = damp(this.legR.rotation.x, sw + this.air * 0.45 - crouchLeg + slide * -1.1, 18, dt);
-    this.legL.rotation.x = damp(this.legL.rotation.x, -sw - this.air * 0.3 + crouchLeg + slide * -1.3, 18, dt);
-    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.55, 15, dt);
-    this.kick = damp(this.kick, 0, 14, dt);
+    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 + (vf / 7) * 0.06 * mv + this.sprintAmt * 0.12 - this.flinch * 0.25, 10, dt);
+    this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv, 8, dt);
+    this.upper.rotation.y = damp(this.upper.rotation.y, s * 0.08 * mv + this.flinch * 0.3 * this.swingDir, 12, dt);
+    this.upper.rotation.x = damp(this.upper.rotation.x, this.pitch * 0.12, 12, dt);
+    this.torso.scale.y = 1 + Math.sin(this.t * 2.1) * 0.012;
+    // legs
+    const crouchLeg = this.crouch * 0.6 + this.landT * 0.4;
+    const lp = s * amp * fwdK, lr = s * amp * 0.45 * sideK;
+    this.legR.rotation.x = damp(this.legR.rotation.x, lp + this.air * 0.55 - crouchLeg + slide * -1.1, 20, dt);
+    this.legL.rotation.x = damp(this.legL.rotation.x, -lp - this.air * 0.3 + crouchLeg * 0.6 + slide * -1.3, 20, dt);
+    this.legR.rotation.z = damp(this.legR.rotation.z, lr + this.air * 0.08, 20, dt);
+    this.legL.rotation.z = damp(this.legL.rotation.z, -lr - this.air * 0.08, 20, dt);
+    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5, 15, dt);
+    this.headPivot.rotation.y = damp(this.headPivot.rotation.y, -this.upper.rotation.y * 0.8, 15, dt);
 
+    // arms
     const w = this.weapon;
-    let rx, ry, lx, ly, lz = 0;
-    const aim = Math.PI / 2 + this.pitch - slide * 0.7;
-    if (w.type === 'gun') {
-      rx = aim + this.kick; ry = 0.12;
-      lx = aim - 0.05 + this.kick; ly = w.key === 'rifle' ? -0.62 : -0.42;
+    let rx, ry, rz = 0, lx, ly, lz = 0, hz = 0;
+    const aim = Math.PI / 2 + this.pitch * 0.88 - slide * 0.7;
+    const sp = this.sprintAmt * (this.ads ? 0 : 1);
+    if (w.type === 'gun' || w.type === 'rocket') {
+      const one = w.hands === 'one';
+      rx = aim + this.kick - sp * 0.75; ry = 0.12 + sp * 0.35;
+      lx = aim - 0.05 + this.kick * 0.6 - sp * 0.7; ly = one ? -0.42 : w.hands === 'two' ? -0.62 : -0.5;
+      if (w.hands === 'shoulder') { rx = aim + 0.1 + this.kick; lx = aim - 0.1; ly = -0.55; }
       if (this.reloadT > 0) {
-        const p = 1 - this.reloadT / w.reload, s = Math.sin(p * Math.PI);
-        rx -= s * 0.7; lx -= s * 1.0; ly += s * 0.3;
+        const p = 1 - this.reloadT / w.reload, k = Math.sin(p * Math.PI);
+        rx -= k * 0.45; hz = k * 0.6;
+        lx -= k * (0.9 + Math.sin(p * Math.PI * 4) * 0.12); ly += k * 0.45;
       }
+      if (this.pumpT > 0 || this.boltT > 0) { const k = Math.sin(Math.max(this.pumpT, this.boltT) * Math.PI); lx -= k * 0.25; ly += k * 0.1; }
     } else if (w.type === 'melee') {
-      rx = 0.5 + sw * 0.4; ry = 0;
-      if (this.attackT > 0) { const p = 1 - this.attackT / 0.32; rx = p < 0.35 ? 0.5 + p / 0.35 * 2.2 : 2.7 - (p - 0.35) / 0.65 * 2.4; ry = -0.4 + p * 0.8; }
-      lx = -sw * 0.6 + this.air * 0.4; ly = 0; lz = -0.1;
+      rx = 0.45 + s * 0.35 * mv + this.air * 0.3; ry = 0.05;
+      lx = -s * 0.6 * mv + this.air * 0.5; ly = 0; lz = -0.08 - this.air * 0.2;
+      if (this.attackT > 0) {
+        const p = 1 - this.attackT / w.swing;
+        const e = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
+        rx = 0.5 + e * 2.3 * (p < 0.3 ? 1 : 1);
+        ry = this.swingDir * (-0.6 + p * 1.2);
+        rz = this.swingDir * e * 0.4;
+      }
+    } else if (w.type === 'heal') {
+      rx = 1.2; ry = -0.45; lx = 1.0; ly = 0.4;
+      if (this.healT > 0) { const k = Math.sin((1 - this.healT / w.use) * Math.PI); rx += k * 0.3; lx += k * 0.4; }
     } else {
-      rx = this.attackT > 0 ? 2.6 - (1 - this.attackT / 0.3) * 2.2 : 2.4 + this.pitch * 0.5; ry = 0.1;
-      lx = 0.8 + this.pitch; ly = -0.3;
+      rx = this.attackT > 0 ? 2.8 - (1 - this.attackT / 0.3) * 2.3 : 0.9 + this.pitch * 0.4 + s * 0.2 * mv; ry = 0.1;
+      lx = -s * 0.5 * mv + 0.3; ly = -0.2;
     }
-    if (this.switchT > 0) rx -= this.switchT / w.draw * 0.9;
+    if (this.switchT > 0) { const k = this.switchT / w.draw; rx -= k * 1.1; lx -= k * 0.6; }
     this.armR.rotation.x = damp(this.armR.rotation.x, rx, 22, dt);
     this.armR.rotation.y = damp(this.armR.rotation.y, ry, 22, dt);
+    this.armR.rotation.z = damp(this.armR.rotation.z, rz, 22, dt);
     this.armL.rotation.x = damp(this.armL.rotation.x, lx, 18, dt);
     this.armL.rotation.y = damp(this.armL.rotation.y, ly, 18, dt);
     this.armL.rotation.z = damp(this.armL.rotation.z, lz, 18, dt);
+    this.hand.rotation.z = damp(this.hand.rotation.z, hz, 14, dt);
+    const g = this.guns[this.weaponKey];
+    if (g && g.userData.subs.barrels) g.userData.subs.barrels.rotation.z += this.spin * dt * 30;
   }
 }
 
 // Roblox-style "break apart" when a character is eliminated
 export class Debris {
-  constructor(scene) {
-    this.scene = scene;
-    this.items = [];
-  }
+  constructor(scene) { this.scene = scene; this.items = []; }
   burst(c, dir) {
     c.root.updateMatrixWorld(true);
     const list = [...c.parts, c.guns[c.weaponKey]];
     for (const p of list) {
       const m = p.clone();
       p.matrixWorld.decompose(m.position, m.quaternion, m.scale);
-      m.castShadow = true;
+      m.traverse((o) => { o.castShadow = true; });
       this.scene.add(m);
       const v = new THREE.Vector3(dir.x * rand(3, 7) + rand(-2.5, 2.5), rand(2.5, 6.5), dir.z * rand(3, 7) + rand(-2.5, 2.5));
       const av = new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9));
-      this.items.push({ m, v, av, life: 0, half: p === c.head ? 0.25 : 0.2, s0: m.scale.x });
+      this.items.push({ m, v, av, life: 0, half: p === c.head ? 0.25 : 0.2, s0: m.scale.x, floor: c.pos.y });
     }
   }
   update(dt) {
@@ -218,22 +256,19 @@ export class Debris {
       it.life += dt;
       it.v.y -= 26 * dt;
       it.m.position.addScaledVector(it.v, dt);
-      if (it.m.position.y < it.half) {
-        it.m.position.y = it.half;
+      if (it.m.position.y < it.floor + it.half) {
+        it.m.position.y = it.floor + it.half;
         it.v.y = Math.abs(it.v.y) > 2 ? -it.v.y * 0.35 : 0;
         it.v.x *= 0.75; it.v.z *= 0.75; it.av.multiplyScalar(0.7);
       }
       e.set(it.av.x * dt, it.av.y * dt, it.av.z * dt);
       it.m.quaternion.multiply(q.setFromEuler(e));
       if (it.life > 4) {
-        const s = Math.max(0, 1 - (it.life - 4) / 0.6) * it.s0;
-        it.m.scale.setScalar(s);
-        if (s <= 0) { this.scene.remove(it.m); this.items.splice(i, 1); }
+        const sc = Math.max(0, 1 - (it.life - 4) / 0.6) * it.s0;
+        it.m.scale.setScalar(sc);
+        if (sc <= 0) { this.scene.remove(it.m); this.items.splice(i, 1); }
       }
     }
   }
-  clear() {
-    for (const it of this.items) this.scene.remove(it.m);
-    this.items.length = 0;
-  }
+  clear() { for (const it of this.items) this.scene.remove(it.m); this.items.length = 0; }
 }

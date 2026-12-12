@@ -1,53 +1,119 @@
 import * as THREE from 'three';
 
-// box: x,z = center, w,d = size, h = height, y = bottom
-const B = (x, z, w, d, h, c, y = 0) => ({ x, z, w, d, h, c, y });
-const mX = (l) => l.flatMap((b) => (b.x === 0 ? [b] : [b, { ...b, x: -b.x }]));
-const mZ = (l) => l.flatMap((b) => (b.z === 0 ? [b] : [b, { ...b, z: -b.z }]));
+// ---------------------------------------------------------------- map building helpers
+// B: solid box (x,z centre, w,d size, h height, y bottom). R: ramp rising toward `dir`.
+const B = (x, z, w, d, h, c, y = 0, o = {}) => ({ x, z, w, d, h, c, y, ...o });
+const R = (x, z, w, d, h, dir, c, y = 0) => ({ x, z, w, d, h, dir, c, y });
+const flipX = (b) => ({ ...b, x: -b.x, dir: b.dir === '+x' ? '-x' : b.dir === '-x' ? '+x' : b.dir });
+const flipZ = (b) => ({ ...b, z: -b.z, dir: b.dir === '+z' ? '-z' : b.dir === '-z' ? '+z' : b.dir });
+const mX = (l) => l.flatMap((b) => (b.x === 0 ? [b] : [b, flipX(b)]));
+const mZ = (l) => l.flatMap((b) => (b.z === 0 ? [b] : [b, flipZ(b)]));
 const m4 = (l) => mZ(mX(l));
 
-const STEP = 0xdfe4ea;
+const WHITE = 0xe9ecf0, YEL = 0xf2b33d;
+const tree = (x, z) => ({ boxes: [B(x, z, 0.6, 0.6, 3, 0x7a5232)], deco: [B(x, z, 2.6, 2.6, 2.4, 0x3f8f3a, 2.6), B(x, z, 1.6, 1.6, 1.0, 0x4fa548, 5)] });
+const deadTree = (x, z) => ({ boxes: [B(x, z, 0.5, 0.5, 4.5, 0x3b2a20)], deco: [B(x + 0.8, z, 1.6, 0.22, 0.22, 0x3b2a20, 3.1), B(x - 0.6, z + 0.3, 1.2, 0.2, 0.2, 0x3b2a20, 3.7), B(x, z - 0.7, 0.2, 1.4, 0.2, 0x3b2a20, 2.6)] });
+const lamp = (x, z, h = 3.2) => ({ boxes: [B(x, z, 0.22, 0.22, h, 0x24262b)], glow: [B(x, z, 0.5, 0.5, 0.55, 0xffd27a, h)], deco: [B(x, z, 0.7, 0.7, 0.12, 0x24262b, h + 0.55)] });
+function merge(def, ...extras) {
+  for (const e of extras) for (const k of ['boxes', 'deco', 'glow', 'ramps']) if (e[k]) def[k] = [...(def[k] || []), ...e[k]];
+  return def;
+}
+function graveyardTombs() {
+  const out = [];
+  for (const sx of [1, -1]) {
+    let i = 0;
+    for (const x of [13, 16.2, 25.8]) for (const z of [-10, -6, -2, 2, 6, 10]) {
+      i++;
+      if (i % 4 === 0) out.push(B(sx * x, z, 0.26, 0.26, 1.6, 0x9aa0a8));
+      else out.push(B(sx * x, z, 1.0, 0.3, 1.15 + (i % 3) * 0.12, 0x8a9098));
+    }
+  }
+  return out;
+}
+
+// maps inspired by the RIVALS map pool
 export const MAPS = {
   arena: {
-    name: 'Arena', W: 64, D: 48, wallH: 7,
-    sky: [0x3d8ff0, 0xcde8ff], sun: 0xfff2dc, floor: 0xc3cad2, wall: 0x8d9aab, preview: 'linear-gradient(135deg,#4f8bd6,#bcc4cd)',
+    name: 'Arena', W: 56, D: 48, wallH: 8, spawnZ: 20,
+    sky: [0x4a9df5, 0xd6ecff], sun: 0xfff3e0, floor: 0xd5dae1, wall: 0x9aa6b5, preview: 'linear-gradient(135deg,#4a9df5,#d5dae1)',
     boxes: [
-      B(0, 0, 8, 8, 1.6, 0x4f8bd6),
-      ...mX([B(4.4, 0, 0.8, 3.2, 1.2, STEP), B(5.2, 0, 0.8, 3.2, 0.8, STEP), B(6, 0, 0.8, 3.2, 0.4, STEP)]),
-      ...mZ([B(0, 12, 9, 1, 2.6, 0xe0704a)]),
-      ...m4([
-        B(8, 7, 2.4, 2.4, 1.2, 0xf2b33d), B(16, 4.5, 1, 7, 2.6, 0xd9dee4), B(23, 12, 3.2, 3.2, 3.2, 0x58b368),
-        B(12, 16, 2, 2, 1.2, 0xf2b33d), B(6.5, 19, 2.2, 2.2, 1.2, 0xf2b33d), B(28, 17, 2, 2, 1.2, 0xf2b33d),
-      ]),
-      ...mX([B(26, 0, 4, 1, 2.6, 0xd9dee4), B(20, 0, 2.4, 2.4, 1.2, 0xf2b33d)]),
+      ...mX([B(21, 0, 6, 18, 2.4, WHITE), B(18.2, 0, 0.4, 18, 1.0, 0xc8ced6, 2.4)]),
+      B(0, 0, 2.4, 2.4, 4, 0x3a8ee6),
+      ...mX([B(3.6, 0, 3, 0.8, 2.6, WHITE)]), ...mZ([B(0, 3.6, 0.8, 3, 2.6, WHITE)]),
+      ...m4([B(9, 6, 2.4, 2.4, 1.2, YEL), B(8, 17, 2.4, 2.4, 1.2, YEL), B(14, 14, 1.2, 1.2, 2.6, 0xd9dee4)]),
+      ...mX([B(12, 0, 1.2, 4, 1.2, YEL)]),
+      B(0, 13, 10, 1, 2.6, 0x2f8fea), B(0, -13, 10, 1, 2.6, 0xe33b3b),
     ],
+    ramps: m4([R(21, 12, 6, 6, 2.4, '-z', YEL)]),
   },
-  crossroads: {
-    name: 'Crossroads', W: 60, D: 56, wallH: 8,
-    sky: [0x5aa6e8, 0xf4e6d2], sun: 0xffe7c2, floor: 0x8e959e, wall: 0x7c6a5a, preview: 'linear-gradient(135deg,#c9744f,#8e959e)',
+  crossroads: merge({
+    name: 'Crossroads', W: 64, D: 64, wallH: 5, spawnZ: 28,
+    sky: [0x5aaef5, 0xe6f3ff], sun: 0xfff1d6, floor: 0x6aa84f, wall: 0x5f8a4e, preview: 'linear-gradient(135deg,#6aa84f,#8d8d8d)',
     boxes: [
-      B(17, 16, 14, 12, 7, 0xc9744f), B(-17, 16, 14, 12, 7, 0x5f8fc7), B(17, -16, 14, 12, 7, 0x6fae6a), B(-17, -16, 14, 12, 7, 0xd0a14a),
-      B(0, 0, 3, 3, 2.6, 0x4a5868),
-      ...mZ([B(0, 7, 7, 0.8, 1.2, 0xf0c419), B(-5, 16, 2.4, 4.6, 1.5, 0xd94c4c), B(5, 13, 2.4, 4.6, 1.5, 0x3d7bd9), B(0, 22, 4, 1, 1.2, 0xf0c419)]),
-      ...m4([B(9, 4, 1.6, 1.6, 1.2, 0x9a7650), B(27, 6, 2, 2, 1.2, 0x9a7650), B(14, 0, 1, 6, 2.4, 0xe6e6e6), B(27, 24, 2.2, 2.2, 1.2, 0x9a7650)]),
+      B(20, 20, 12, 12, 2.4, 0xd94c4c), B(-20, 20, 12, 12, 2.4, 0x3d7bd9), B(20, -20, 12, 12, 2.4, 0xf0c419), B(-20, -20, 12, 12, 2.4, 0x2e8b57),
+      B(23, 23, 4, 4, 3.6, 0xb03a3a, 2.4), B(-23, 23, 4, 4, 3.6, 0x2f62b3, 2.4), B(23, -23, 4, 4, 3.6, 0xc9a10f, 2.4), B(-23, -23, 4, 4, 3.6, 0x237046, 2.4),
+      B(0, 0, 10, 10, 0.4, 0xb4b4b4), B(0, 0, 2, 2, 7, 0x7a7a7a),
+      ...m4([B(3.5, 3.5, 1.6, 1.6, 1.2, 0xd0d0d0), B(6, 11, 2, 2, 1.2, 0x9a7650)]),
+      ...mZ([B(0, 16, 5, 1, 2.6, 0xd0d0d0)]),
     ],
-  },
-  warehouse: {
-    name: 'Warehouse', W: 56, D: 44, wallH: 9,
-    sky: [0xff8a50, 0xffe0c0], sun: 0xffd2a8, floor: 0x83868c, wall: 0x9a8a78, preview: 'linear-gradient(135deg,#ff8a50,#83868c)',
+    ramps: m4([R(11.5, 20, 5, 4, 2.4, '+x', 0xa0a0a0)]),
+    deco: [B(0, 0, 8, 64, 0.02, 0x8d8d8d), B(0, 0, 64, 8, 0.02, 0x8d8d8d), B(1.1, 0, 1.6, 0.1, 1.0, 0xe33b3b, 6)],
+  }, tree(12, 28), tree(-12, 28), tree(12, -28), tree(-12, -28), tree(28, 4), tree(-28, -4), tree(28, -9), tree(-28, 9)),
+  backrooms: (() => {
+    const W = 0xd9c46b;
+    const def = {
+      name: 'Backrooms', W: 48, D: 44, wallH: 4, spawnZ: 19.5, indoor: true,
+      sky: [0xd9c98a, 0xd9c98a], sun: 0xfff1c0, floor: 0xb8a46a, wall: W, preview: 'linear-gradient(135deg,#d9c46b,#b8a46a)',
+      light: { sun: 0.15, hemi: 2.3, sky: 0xfff3c8, ground: 0x8a7a45, fog: [0xcfbf80, 12, 52], shadows: false },
+      boxes: [
+        ...m4([B(4.5, 2.5, 0.5, 5, 4, W), B(11, 5.5, 6, 0.5, 4, W), B(17, 2, 0.5, 4, 4, W), B(20, 8, 8, 0.5, 4, W),
+          B(8, 11, 0.5, 6, 4, W), B(14, 13, 0.5, 6, 4, W), B(19, 16, 0.5, 6, 4, W), B(6, 16, 5, 0.5, 4, W),
+          B(2, 12, 1, 1, 4, 0xcbb65e), B(22, 3, 1, 1, 4, 0xcbb65e)]),
+        ...mZ([B(0, 7, 5, 0.5, 4, W)]),
+        B(0, 0, 48, 44, 0.5, 0xe2d7a8, 4),
+      ],
+      glow: [],
+    };
+    for (let x = -21; x <= 21; x += 6) for (let z = -18; z <= 18; z += 6) def.glow.push(B(x, z, 1.6, 0.8, 0.06, 0xfffbe8, 3.94));
+    return def;
+  })(),
+  graveyard: merge({
+    name: 'Graveyard', W: 60, D: 52, wallH: 4, spawnZ: 23, stars: true,
+    sky: [0x070d22, 0x2b3d63], sun: 0xa9bcff, floor: 0x3f5f3a, wall: 0x5b5f66, preview: 'linear-gradient(135deg,#0a1330,#3f5f3a)',
+    light: { sun: 1.4, hemi: 1.0, sky: 0x7a90d0, ground: 0x1d2616, fog: [0x1d2a45, 22, 95], shadows: true },
     boxes: [
-      ...mZ([B(0, 3.2, 8, 2.5, 2.6, 0x3d7bd9)]),
-      ...m4([
-        B(11, 8, 6, 2.5, 2.6, 0xd94c4c), B(20, 2.5, 2.5, 6, 2.6, 0x4caf6a), B(9, 16, 2, 2, 1.2, 0xb08a5a),
-        B(22, 15, 4, 2, 3.4, 0x6b7380), B(4, 12, 1.6, 1.6, 1.2, 0xb08a5a),
-      ]),
-      B(11, 8, 6, 2.5, 2.6, 0xe7a33d, 2.6), B(-11, -8, 6, 2.5, 2.6, 0xe7a33d, 2.6),
-      ...mX([B(17, 0, 1.2, 1.2, 9, 0x8f8f96)]),
-      ...mX([B(26, 0, 2, 2, 1.2, 0xb08a5a)]),
+      ...mZ([B(-4.6, 6, 6.8, 0.6, 3.6, 0x7a5a44), B(4.6, 6, 6.8, 0.6, 3.6, 0x7a5a44), B(0, 6, 2.4, 0.6, 0.8, 0x7a5a44, 2.8)]),
+      ...mX([B(8, -3.75, 0.6, 4.5, 3.6, 0x6e5140), B(8, 3.75, 0.6, 4.5, 3.6, 0x6e5140), B(8, 0, 0.6, 3, 1.2, 0x6e5140), B(8, 0, 0.6, 3, 1.2, 0x6e5140, 2.4)]),
+      B(0, -3.6, 0.4, 4.8, 3.6, 0x8a6a54), B(0, 3.6, 0.4, 4.8, 3.6, 0x8a6a54), B(0, 0, 0.4, 2.4, 0.8, 0x8a6a54, 2.8),
+      B(0, 0, 10.8, 12.6, 0.4, 0x4a3a32, 3.6),
+      B(6.85, -4.65, 2.9, 3.3, 0.4, 0x4a3a32, 3.6), B(6.85, 5.15, 2.9, 2.3, 0.4, 0x4a3a32, 3.6),
+      B(-6.85, 4.65, 2.9, 3.3, 0.4, 0x4a3a32, 3.6), B(-6.85, -5.15, 2.9, 2.3, 0.4, 0x4a3a32, 3.6),
+      ...mZ([B(0, 6.15, 16.6, 0.3, 0.9, 0x5e463a, 4)]), ...mX([B(8.15, 0, 0.3, 12, 0.9, 0x5e463a, 4)]),
+      ...graveyardTombs(),
+      ...mX([B(21, 0, 5, 5, 3.4, 0x6b7078), B(21, 0, 5.8, 5.8, 0.4, 0x50555c, 3.4)]),
+      ...m4([B(11, 8, 0.2, 9, 1.1, 0x26262b)]),
+      ...mZ([B(0, 14, 4, 1, 2.6, 0x5b5f66), B(6, 19, 3, 1, 1.2, 0x5b5f66), B(-6, 19, 3, 1, 1.2, 0x5b5f66)]),
     ],
+    ramps: [R(6.5, 0.5, 1.8, 7, 3.6, '-z', 0x8a6a50), R(-6.5, -0.5, 1.8, 7, 3.6, '+z', 0x8a6a50)],
+    deco: [B(0, 0, 15.4, 11.4, 0.02, 0x5a4636)],
+  }, deadTree(14, 18), deadTree(-14, -18), deadTree(-14, 18), deadTree(14, -18), deadTree(27, 15), deadTree(-27, -15),
+    lamp(4, 10), lamp(-4, -10), lamp(-4, 10), lamp(4, -10), lamp(12, 21), lamp(-12, -21), lamp(-12, 21), lamp(12, -21)),
+  splash: {
+    name: 'Splash', W: 60, D: 48, wallH: 3, spawnZ: 20, water: true,
+    sky: [0x3fa7ff, 0xe0f4ff], sun: 0xfff6e6, floor: 0x1f8fd6, wall: 0xff6fb1, preview: 'linear-gradient(135deg,#3fa7ff,#ff6fb1)',
+    boxes: [
+      ...mZ([B(0, 19.5, 22, 8, 0.4, 0xf8f8f8)]),
+      B(0, 0, 5, 5, 0.4, 0x3fd6e8, 0, { bounce: true }),
+      ...mZ([B(0, 2.75, 6, 0.5, 0.45, YEL)]), ...mX([B(2.75, 0, 0.5, 5, 0.45, YEL)]),
+      ...m4([B(8, 7, 6, 1.6, 2.4, 0xff6fb1), B(22, 12.5, 3, 3, 3.2, 0x3fd6e8), B(12, 15.5, 1.4, 1.4, 1.2, YEL)]),
+      ...mX([B(16, 0, 1.6, 8, 2.4, YEL), B(25, 0, 6, 10, 2.4, 0xf8f8f8), B(22.2, 0, 0.4, 10, 1.0, 0xff8a3d, 2.4)]),
+      ...mZ([B(0, 11, 8, 1.6, 1.2, 0xff8a3d)]),
+    ],
+    ramps: m4([R(25, 7.5, 6, 5, 2.4, '-z', 0xff8a3d)]),
   },
 };
 
+// ---------------------------------------------------------------- textures / geometry
 let gridTex = null;
 function getGridTexture(renderer) {
   if (gridTex) return gridTex;
@@ -57,10 +123,7 @@ function getGridTexture(renderer) {
   g.fillStyle = '#f4f4f4';
   g.fillRect(0, 0, 256, 256);
   const img = g.getImageData(0, 0, 256, 256);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() * 14) | 0;
-    img.data[i] -= n; img.data[i + 1] -= n; img.data[i + 2] -= n;
-  }
+  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() * 14) | 0; img.data[i] -= n; img.data[i + 1] -= n; img.data[i + 2] -= n; }
   g.putImageData(img, 0, 0);
   g.fillStyle = 'rgba(0,0,0,0.13)';
   g.fillRect(0, 0, 256, 4); g.fillRect(0, 0, 4, 256);
@@ -74,48 +137,73 @@ function getGridTexture(renderer) {
 }
 
 const TILE = 2;
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
-function buildGeometry(boxes) {
-  const pos = [], nor = [], uv = [], col = [], idx = [];
-  const face = (corners, n, uvs, color, shadeBottom) => {
-    const base = pos.length / 3;
-    for (let i = 0; i < 4; i++) {
-      const p = corners[i];
-      pos.push(p[0], p[1], p[2]);
-      nor.push(n[0], n[1], n[2]);
-      uv.push(uvs[i][0], uvs[i][1]);
-      const s = shadeBottom && p[1] < 0.01 && n[1] === 0 ? 0.78 : 1;
-      col.push(color.r * s, color.g * s, color.b * s);
-    }
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  };
-  for (const b of boxes) {
-    _c.setHex(b.c);
-    const color = { r: _c.r, g: _c.g, b: _c.b };
-    const x0 = b.minX, x1 = b.maxX, y0 = b.minY, y1 = b.maxY, z0 = b.minZ, z1 = b.maxZ;
-    const t = TILE;
-    // +Y
-    face([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], [[x0 / t, -z1 / t], [x1 / t, -z1 / t], [x1 / t, -z0 / t], [x0 / t, -z0 / t]], color, false);
-    if (y0 > 0.01) face([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], [[x0 / t, z0 / t], [x1 / t, z0 / t], [x1 / t, z1 / t], [x0 / t, z1 / t]], color, false);
-    // +Z
-    face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], [[x0 / t, y0 / t], [x1 / t, y0 / t], [x1 / t, y1 / t], [x0 / t, y1 / t]], color, true);
-    // -Z
-    face([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], [[-x1 / t, y0 / t], [-x0 / t, y0 / t], [-x0 / t, y1 / t], [-x1 / t, y1 / t]], color, true);
-    // +X
-    face([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], [[-z1 / t, y0 / t], [-z0 / t, y0 / t], [-z0 / t, y1 / t], [-z1 / t, y1 / t]], color, true);
-    // -X
-    face([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], [[z0 / t, y0 / t], [z1 / t, y0 / t], [z1 / t, y1 / t], [z0 / t, y1 / t]], color, true);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.setIndex(idx);
-  geo.computeBoundingSphere();
-  return geo;
+function rampT(r, x, z) {
+  let t;
+  if (r.dir === '+x') t = (x - r.minX) / (r.maxX - r.minX);
+  else if (r.dir === '-x') t = (r.maxX - x) / (r.maxX - r.minX);
+  else if (r.dir === '+z') t = (z - r.minZ) / (r.maxZ - r.minZ);
+  else t = (r.maxZ - z) / (r.maxZ - r.minZ);
+  return t < 0 ? 0 : t > 1 ? 1 : t;
 }
+export function rampHeight(r, x, z) { return r.minY + r.h * rampT(r, x, z); }
+
+class GeoBuilder {
+  constructor() { this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = []; }
+  quad(p, color, shade) {
+    _a.set(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]);
+    _b.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]);
+    _a.cross(_b);
+    if (_a.lengthSq() < 1e-10) {
+      _a.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]);
+      _b.set(p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2]);
+      _a.cross(_b);
+    }
+    if (_a.lengthSq() < 1e-10) return;
+    _a.normalize();
+    const ax = Math.abs(_a.x), ay = Math.abs(_a.y), az = Math.abs(_a.z);
+    const base = this.pos.length / 3;
+    for (const q of p) {
+      this.pos.push(q[0], q[1], q[2]);
+      this.nor.push(_a.x, _a.y, _a.z);
+      if (ay >= ax && ay >= az) this.uv.push(q[0] / TILE, -q[2] / TILE);
+      else if (ax >= az) this.uv.push((_a.x > 0 ? -q[2] : q[2]) / TILE, q[1] / TILE);
+      else this.uv.push((_a.z > 0 ? q[0] : -q[0]) / TILE, q[1] / TILE);
+      const s = shade && q[1] < 0.01 && ay < 0.5 ? 0.78 : 1;
+      this.col.push(color.r * s, color.g * s, color.b * s);
+    }
+    this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  // block with 4 top heights: t00 (minX,minZ) t10 (maxX,minZ) t11 (maxX,maxZ) t01 (minX,maxZ)
+  block(x0, x1, z0, z1, y0, t00, t10, t11, t01, hex) {
+    _c.setHex(hex);
+    const c = { r: _c.r, g: _c.g, b: _c.b };
+    this.quad([[x0, t01, z1], [x1, t11, z1], [x1, t10, z0], [x0, t00, z0]], c, false);
+    if (y0 > 0.01) this.quad([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], c, false);
+    this.quad([[x0, y0, z1], [x1, y0, z1], [x1, t11, z1], [x0, t01, z1]], c, true);
+    this.quad([[x1, y0, z0], [x0, y0, z0], [x0, t00, z0], [x1, t10, z0]], c, true);
+    this.quad([[x1, y0, z1], [x1, y0, z0], [x1, t10, z0], [x1, t11, z1]], c, true);
+    this.quad([[x0, y0, z0], [x0, y0, z1], [x0, t01, z1], [x0, t00, z0]], c, true);
+  }
+  box(b) { this.block(b.minX, b.maxX, b.minZ, b.maxZ, b.minY, b.maxY, b.maxY, b.maxY, b.maxY, b.c); }
+  ramp(r) {
+    const h = (x, z) => rampHeight(r, x, z);
+    this.block(r.minX, r.maxX, r.minZ, r.maxZ, r.minY, h(r.minX, r.minZ), h(r.maxX, r.minZ), h(r.maxX, r.maxZ), h(r.minX, r.maxZ), r.c);
+  }
+  geometry() {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.setIndex(this.idx);
+    geo.computeBoundingSphere();
+    return geo;
+  }
+}
+
+const toAABB = (b) => ({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minY: b.y, maxY: b.y + b.h, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, c: b.c, bounce: !!b.bounce, h: b.h, dir: b.dir });
 
 function skyMaterial(top, bottom) {
   return new THREE.ShaderMaterial({
@@ -126,16 +214,15 @@ function skyMaterial(top, bottom) {
   });
 }
 
+// ---------------------------------------------------------------- world
 export class World {
   constructor(scene, renderer) {
     this.scene = scene;
     this.renderer = renderer;
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.boxes = [];
-    this.def = null;
-    this.mapId = null;
-
+    this.boxes = []; this.ramps = []; this.rayBoxes = [];
+    this.def = null; this.mapId = null; this.quality = 'high';
     this.hemi = new THREE.HemisphereLight(0xdfefff, 0x6b6250, 1.15);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.6);
     this.sun.position.set(18, 40, 14);
@@ -143,30 +230,41 @@ export class World {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     scene.add(this.hemi, this.sun, this.sun.target);
-
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), skyMaterial(0x3d8ff0, 0xcde8ff));
     this.sky.frustumCulled = false;
     this.sky.renderOrder = -1;
     scene.add(this.sky);
+    const sp = [];
+    for (let i = 0; i < 700; i++) {
+      const u = Math.random() * Math.PI * 2, v = Math.random() * 0.9 + 0.08;
+      sp.push(Math.cos(u) * Math.cos(v) * 380, Math.sin(v) * 380, Math.sin(u) * Math.cos(v) * 380);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 }));
+    this.stars.frustumCulled = false;
+    this.stars.visible = false;
+    scene.add(this.stars);
   }
 
   setShadows(quality) {
-    const on = quality !== 'low';
-    this.renderer.shadowMap.enabled = on;
-    this.sun.castShadow = on;
+    this.quality = quality;
+    this.renderer.shadowMap.enabled = quality !== 'low';
+    this.sun.castShadow = quality !== 'low' && !(this.def && this.def.light && this.def.light.shadows === false);
     const size = quality === 'high' ? 2048 : 1024;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     }
-    this.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+    this.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   }
 
   load(id) {
     if (this.mapId === id) return;
     this.mapId = id;
     const def = (this.def = MAPS[id]);
-    if (this.mesh) { this.group.remove(this.mesh); this.mesh.geometry.dispose(); }
+    for (const m of [this.mesh, this.glowMesh, this.water]) if (m) { this.group.remove(m); m.geometry.dispose(); }
+    this.glowMesh = this.water = null;
     const W = def.W, D = def.D, H = def.wallH, T = 2;
     const raw = [
       { minX: -W / 2 - 6, maxX: W / 2 + 6, minY: -1, maxY: 0, minZ: -D / 2 - 6, maxZ: D / 2 + 6, c: def.floor },
@@ -174,52 +272,83 @@ export class World {
       { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: D / 2, maxZ: D / 2 + T, c: def.wall },
       { minX: -W / 2 - T, maxX: -W / 2, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall },
       { minX: W / 2, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall },
-      // trim on top of the walls
-      { minX: -W / 2 - T - 0.2, maxX: W / 2 + T + 0.2, minY: H, maxY: H + 0.4, minZ: -D / 2 - T - 0.2, maxZ: -D / 2 + 0.2, c: 0xf2f2f2 },
-      { minX: -W / 2 - T - 0.2, maxX: W / 2 + T + 0.2, minY: H, maxY: H + 0.4, minZ: D / 2 - 0.2, maxZ: D / 2 + T + 0.2, c: 0xf2f2f2 },
-      { minX: -W / 2 - T - 0.2, maxX: -W / 2 + 0.2, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: 0xf2f2f2 },
-      { minX: W / 2 - 0.2, maxX: W / 2 + T + 0.2, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: 0xf2f2f2 },
     ];
-    for (const b of def.boxes) {
-      raw.push({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minY: b.y, maxY: b.y + b.h, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, c: b.c });
+    if (!def.indoor) {
+      const tc = 0xf2f2f2, e = 0.2;
+      raw.push(
+        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2 - T - e, maxZ: -D / 2 + e, c: tc },
+        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: D / 2 - e, maxZ: D / 2 + T + e, c: tc },
+        { minX: -W / 2 - T - e, maxX: -W / 2 + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc },
+        { minX: W / 2 - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc },
+      );
     }
-    // floor stripes / spawn pads (visual only, slightly above floor)
-    const deco = [];
-    for (const s of [1, -1]) {
-      deco.push({ minX: -6, maxX: 6, minY: 0, maxY: 0.02, minZ: s * (D / 2 - 7.5), maxZ: s * (D / 2 - 7.5) + s * 0.6, c: s > 0 ? 0x2f8fea : 0xe33b3b });
-    }
-    for (const d of deco) if (d.minZ > d.maxZ) { const t = d.minZ; d.minZ = d.maxZ; d.maxZ = t; }
+    for (const b of def.boxes) raw.push(toAABB(b));
     this.boxes = raw;
+    this.ramps = (def.ramps || []).map(toAABB);
+    this.rayBoxes = [...raw];
+    for (const r of this.ramps) {
+      const N = 6, alongX = r.dir === '+x' || r.dir === '-x';
+      for (let i = 0; i < N; i++) {
+        const a = i / N, b = (i + 1) / N, s = { ...r };
+        if (alongX) { s.minX = r.minX + (r.maxX - r.minX) * a; s.maxX = r.minX + (r.maxX - r.minX) * b; }
+        else { s.minZ = r.minZ + (r.maxZ - r.minZ) * a; s.maxZ = r.minZ + (r.maxZ - r.minZ) * b; }
+        s.maxY = rampHeight(r, (s.minX + s.maxX) / 2, (s.minZ + s.maxZ) / 2);
+        this.rayBoxes.push(s);
+      }
+    }
+    const gb = new GeoBuilder();
+    for (const b of raw) gb.box(b);
+    for (const r of this.ramps) gb.ramp(r);
+    for (const d of def.deco || []) gb.box(toAABB(d));
+    const sz = def.spawnZ, py = def.water ? 0.4 : 0;
+    gb.box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
+    gb.box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: -sz - 1.7, maxZ: -sz - 1.2, c: 0xe33b3b });
     const mat = new THREE.MeshStandardMaterial({ map: getGridTexture(this.renderer), vertexColors: true, roughness: 0.82, metalness: 0 });
-    this.mesh = new THREE.Mesh(buildGeometry([...raw, ...deco]), mat);
+    this.mesh = new THREE.Mesh(gb.geometry(), mat);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.group.add(this.mesh);
-
-    // lighting / sky per map
+    if (def.glow && def.glow.length) {
+      const g2 = new GeoBuilder();
+      for (const g of def.glow) g2.box(toAABB(g));
+      this.glowMesh = new THREE.Mesh(g2.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+      this.group.add(this.glowMesh);
+    }
+    if (def.water) {
+      this.water = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.1, depthWrite: false }));
+      this.water.rotation.x = -Math.PI / 2;
+      this.water.position.y = 0.16;
+      this.water.receiveShadow = true;
+      this.group.add(this.water);
+    }
+    const L = def.light || {};
     this.sky.material.uniforms.top.value.setHex(def.sky[0]);
     this.sky.material.uniforms.bottom.value.setHex(def.sky[1]);
     this.sun.color.setHex(def.sun);
-    this.scene.fog = new THREE.Fog(def.sky[1], 70, 220);
-    const sc = this.sun.shadow.camera;
-    const ext = Math.hypot(W, D) / 2 + 3;
-    sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 120;
+    this.sun.intensity = L.sun ?? 2.6;
+    this.hemi.intensity = L.hemi ?? 1.15;
+    this.hemi.color.setHex(L.sky ?? 0xdfefff);
+    this.hemi.groundColor.setHex(L.ground ?? 0x6b6250);
+    const fog = L.fog || [def.sky[1], 70, 220];
+    this.scene.fog = new THREE.Fog(fog[0], fog[1], fog[2]);
+    this.stars.visible = !!def.stars;
+    const sc = this.sun.shadow.camera, ext = Math.hypot(W, D) / 2 + 3;
+    sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 130;
     sc.updateProjectionMatrix();
-
+    this.setShadows(this.quality);
     this.spawns = {
-      A: [0, -4, 4].map((x) => ({ x, z: D / 2 - 5, yaw: 0 })),
-      B: [0, 4, -4].map((x) => ({ x, z: -D / 2 + 5, yaw: Math.PI })),
+      A: [0, -3, 3].map((x) => ({ x, y: py, z: sz, yaw: 0 })),
+      B: [0, 3, -3].map((x) => ({ x, y: py, z: -sz, yaw: Math.PI })),
     };
     this.buildNav();
   }
 
-  // ---------- raycasting ----------
-  // returns {t, nx, ny, nz} or null
   raycast(o, d, maxT) {
     let best = maxT, bn = -1, bs = 0;
     const ix = 1 / (d.x || 1e-9), iy = 1 / (d.y || 1e-9), iz = 1 / (d.z || 1e-9);
-    for (let i = 0; i < this.boxes.length; i++) {
-      const b = this.boxes[i];
+    const list = this.rayBoxes;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
       let t1 = (b.minX - o.x) * ix, t2 = (b.maxX - o.x) * ix;
       let tmin = Math.min(t1, t2), tmax = Math.max(t1, t2), ax = 0, sg = t1 < t2 ? -1 : 1;
       t1 = (b.minY - o.y) * iy; t2 = (b.maxY - o.y) * iy;
@@ -236,103 +365,71 @@ export class World {
     if (bn < 0) return null;
     return { t: best, nx: bn === 0 ? bs : 0, ny: bn === 1 ? bs : 0, nz: bn === 2 ? bs : 0 };
   }
-
   clear(a, b) {
-    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-    const len = Math.hypot(dx, dy, dz);
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
     if (len < 1e-4) return true;
     _d.set(dx / len, dy / len, dz / len);
     return !this.raycast(a, _d, len);
   }
 
-  // ---------- navigation grid ----------
+  // navigation grid, 0.5 m cells
   buildNav() {
-    const def = this.def;
-    this.nx = def.W; this.nz = def.D;
+    const def = this.def, CS = 0.5;
+    this.cs = CS;
+    this.nx = Math.round(def.W / CS); this.nz = Math.round(def.D / CS);
     this.ox = -def.W / 2; this.oz = -def.D / 2;
-    const n = this.nx * this.nz;
+    const n = this.nx * this.nz, m = 0.42;
     this.blocked = new Uint8Array(n);
-    const m = 0.55;
-    for (let j = 0; j < this.nz; j++) {
-      for (let i = 0; i < this.nx; i++) {
-        const x0 = this.ox + i, z0 = this.oz + j;
-        let bl = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1;
-        if (!bl) {
-          for (const b of this.boxes) {
-            if (b.maxY <= 0.05 || b.minY > 1.0) continue;
-            if (x0 + 1 + m > b.minX && x0 - m < b.maxX && z0 + 1 + m > b.minZ && z0 - m < b.maxZ) { bl = true; break; }
-          }
-        }
-        this.blocked[j * this.nx + i] = bl ? 1 : 0;
-      }
+    const solids = [...this.boxes.filter((b) => b.maxY > 0.05 && b.minY <= 1.0 && !b.bounce && b.maxY - b.minY > 0.5), ...this.ramps];
+    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
+      const x0 = this.ox + i * CS, z0 = this.oz + j * CS;
+      let bl = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1;
+      if (!bl) for (const b of solids) if (x0 + CS + m > b.minX && x0 - m < b.maxX && z0 + CS + m > b.minZ && z0 - m < b.maxZ) { bl = true; break; }
+      this.blocked[j * this.nx + i] = bl ? 1 : 0;
     }
-    this.g = new Float32Array(n);
-    this.f = new Float32Array(n);
-    this.came = new Int32Array(n);
-    this.state = new Uint8Array(n);
-    this.heap = new Int32Array(n * 8);
+    this.g = new Float32Array(n); this.f = new Float32Array(n); this.came = new Int32Array(n); this.state = new Uint8Array(n); this.heap = new Int32Array(n * 8);
   }
   cellOf(x, z) {
-    const i = Math.floor(x - this.ox), j = Math.floor(z - this.oz);
+    const i = Math.floor((x - this.ox) / this.cs), j = Math.floor((z - this.oz) / this.cs);
     if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1;
     return j * this.nx + i;
   }
-  walkable(x, z) {
-    const c = this.cellOf(x, z);
-    return c >= 0 && !this.blocked[c];
-  }
+  walkable(x, z) { const c = this.cellOf(x, z); return c >= 0 && !this.blocked[c]; }
   nearestFree(c) {
     if (c < 0) return -1;
     if (!this.blocked[c]) return c;
     const ci = c % this.nx, cj = (c / this.nx) | 0;
-    for (let r = 1; r < 8; r++) {
-      for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
-        if (Math.abs(di) !== r && Math.abs(dj) !== r) continue;
-        const i = ci + di, j = cj + dj;
-        if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue;
-        const k = j * this.nx + i;
-        if (!this.blocked[k]) return k;
-      }
+    for (let r = 1; r < 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.abs(di) !== r && Math.abs(dj) !== r) continue;
+      const i = ci + di, j = cj + dj;
+      if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue;
+      const k = j * this.nx + i;
+      if (!this.blocked[k]) return k;
     }
     return -1;
   }
   lineWalkable(ax, az, bx, bz) {
-    const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
-    const steps = Math.ceil(len / 0.35);
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps;
-      if (!this.walkable(ax + dx * t, az + dz * t)) return false;
-    }
+    const dx = bx - ax, dz = bz - az, steps = Math.ceil(Math.hypot(dx, dz) / 0.25);
+    for (let s = 1; s <= steps; s++) { const t = s / steps; if (!this.walkable(ax + dx * t, az + dz * t)) return false; }
     return true;
   }
   findPath(sx, sz, tx, tz) {
-    const s = this.nearestFree(this.cellOf(sx, sz));
-    const goal = this.nearestFree(this.cellOf(tx, tz));
+    const s = this.nearestFree(this.cellOf(sx, sz)), goal = this.nearestFree(this.cellOf(tx, tz));
     if (s < 0 || goal < 0) return null;
-    const nx = this.nx, g = this.g, f = this.f, came = this.came, st = this.state, heap = this.heap;
+    const nx = this.nx, g = this.g, f = this.f, came = this.came, st = this.state, heap = this.heap, CS = this.cs;
     st.fill(0);
     const gi = goal % nx, gj = (goal / nx) | 0;
     const h = (k) => { const di = Math.abs((k % nx) - gi), dj = Math.abs(((k / nx) | 0) - gj); return Math.max(di, dj) + 0.414 * Math.min(di, dj); };
     let hs = 0;
-    const push = (k) => {
-      let i = hs++; heap[i] = k;
-      while (i > 0) { const p = (i - 1) >> 1; if (f[heap[p]] <= f[heap[i]]) break; const t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; }
-    };
+    const push = (k) => { let i = hs++; heap[i] = k; while (i > 0) { const p = (i - 1) >> 1; if (f[heap[p]] <= f[heap[i]]) break; const t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; } };
     const pop = () => {
-      const top = heap[0]; heap[0] = heap[--hs];
-      let i = 0;
-      for (;;) {
-        const l = i * 2 + 1, r = l + 1; let m = i;
-        if (l < hs && f[heap[l]] < f[heap[m]]) m = l;
-        if (r < hs && f[heap[r]] < f[heap[m]]) m = r;
-        if (m === i) break;
-        const t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m;
-      }
+      const top = heap[0]; heap[0] = heap[--hs]; let i = 0;
+      for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < hs && f[heap[l]] < f[heap[m]]) m = l; if (r < hs && f[heap[r]] < f[heap[m]]) m = r; if (m === i) break; const t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m; }
       return top;
     };
     g[s] = 0; f[s] = h(s); came[s] = -1; st[s] = 1; push(s);
     let found = false, iter = 0;
-    while (hs > 0 && iter++ < 6000) {
+    while (hs > 0 && iter++ < 25000) {
       const k = pop();
       if (st[k] === 2) continue;
       st[k] = 2;
@@ -347,86 +444,87 @@ export class World {
         if (di && dj && (this.blocked[kj * nx + i] || this.blocked[j * nx + ki])) continue;
         const ng = g[k] + (di && dj ? 1.414 : 1);
         if (st[nk] === 1 && ng >= g[nk]) continue;
-        g[nk] = ng; f[nk] = ng + h(nk); came[nk] = k; st[nk] = 1; push(nk);
-        if (hs >= heap.length - 2) break;
+        g[nk] = ng; f[nk] = ng + h(nk); came[nk] = k; st[nk] = 1;
+        if (hs < heap.length - 1) push(nk);
       }
     }
     if (!found) return null;
     const cells = [];
     for (let k = goal; k !== -1; k = came[k]) cells.push(k);
     cells.reverse();
-    const pts = cells.map((k) => ({ x: this.ox + (k % nx) + 0.5, z: this.oz + ((k / nx) | 0) + 0.5 }));
-    pts[pts.length - 1] = this.walkable(tx, tz) ? { x: tx, z: tz } : pts[pts.length - 1];
-    // string pulling
+    const pts = cells.map((k) => ({ x: this.ox + ((k % nx) + 0.5) * CS, z: this.oz + (((k / nx) | 0) + 0.5) * CS }));
+    if (this.walkable(tx, tz)) pts[pts.length - 1] = { x: tx, z: tz };
     const out = [];
     let cur = { x: sx, z: sz }, i = 0;
     while (i < pts.length) {
       let far = i;
-      for (let k = pts.length - 1; k > i; k--) {
-        if (this.lineWalkable(cur.x, cur.z, pts[k].x, pts[k].z)) { far = k; break; }
-      }
-      out.push(pts[far]);
-      cur = pts[far];
-      i = far + 1;
+      for (let k = Math.min(pts.length - 1, i + 60); k > i; k--) if (this.lineWalkable(cur.x, cur.z, pts[k].x, pts[k].z)) { far = k; break; }
+      out.push(pts[far]); cur = pts[far]; i = far + 1;
     }
     return out;
   }
 }
 const _d = new THREE.Vector3();
 
-// ---------- character physics ----------
+// ---------------------------------------------------------------- character physics
 export const GRAVITY = 26;
-
+const STEP = 0.45, RAMP_STEP = 0.75;
 function overlaps(b, p, r, h) {
   return p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ && p.y + h > b.minY && p.y < b.maxY;
 }
-
-export function moveBody(c, world, dt) {
-  const boxes = world.boxes, p = c.pos, v = c.vel, r = c.radius, h = c.curHeight || c.height;
-  const grounded = c.onGround;
-  // X
-  p.x += v.x * dt;
-  for (const b of boxes) {
-    if (!overlaps(b, p, r, h)) continue;
-    const step = b.maxY - p.y;
-    if (grounded && step > 0 && step <= 0.45 && canStand(boxes, p, r, h, b.maxY)) { p.y = b.maxY; c.stepped = step; continue; }
-    if (v.x > 0) p.x = b.minX - r - 1e-4; else if (v.x < 0) p.x = b.maxX + r + 1e-4;
-    else p.x = p.x < (b.minX + b.maxX) / 2 ? b.minX - r - 1e-4 : b.maxX + r + 1e-4;
-    v.x = 0;
-  }
-  // Z
-  p.z += v.z * dt;
-  for (const b of boxes) {
-    if (!overlaps(b, p, r, h)) continue;
-    const step = b.maxY - p.y;
-    if (grounded && step > 0 && step <= 0.45 && canStand(boxes, p, r, h, b.maxY)) { p.y = b.maxY; c.stepped = step; continue; }
-    if (v.z > 0) p.z = b.minZ - r - 1e-4; else if (v.z < 0) p.z = b.maxZ + r + 1e-4;
-    else p.z = p.z < (b.minZ + b.maxZ) / 2 ? b.minZ - r - 1e-4 : b.maxZ + r + 1e-4;
-    v.z = 0;
-  }
-  // Y
-  v.y -= GRAVITY * dt;
-  if (v.y < -40) v.y = -40;
-  p.y += v.y * dt;
-  c.onGround = false;
-  for (const b of boxes) {
-    if (!overlaps(b, p, r, h)) continue;
-    if (v.y <= 0) { p.y = b.maxY; c.onGround = true; }
-    else p.y = b.minY - h - 1e-4;
-    v.y = 0;
-  }
-  // ground snap (walking down small steps without "floating")
-  if (!c.onGround && grounded && v.y <= 0) {
-    const y0 = p.y;
-    p.y -= 0.42;
-    let land = -Infinity;
-    for (const b of boxes) if (overlaps(b, p, r, h) && b.maxY <= y0 + 1e-3) land = Math.max(land, b.maxY);
-    if (land > -Infinity) { p.y = land; c.onGround = true; v.y = 0; } else p.y = y0;
-  }
-}
-
 function canStand(boxes, p, r, h, y) {
   const q = { x: p.x, y: y + 0.001, z: p.z };
   for (const b of boxes) if (overlaps(b, q, r - 0.02, h)) return false;
   return true;
+}
+function rampBlocks(rp, p, r, h) {
+  const cx = Math.max(rp.minX, Math.min(p.x, rp.maxX)), cz = Math.max(rp.minZ, Math.min(p.z, rp.maxZ));
+  if ((p.x - cx) ** 2 + (p.z - cz) ** 2 >= r * r * 0.8) return false;
+  return p.y + h > rp.minY && p.y < rampHeight(rp, cx, cz) - RAMP_STEP;
+}
+function axisMove(c, world, k, dt, grounded) {
+  const p = c.pos, v = c.vel, r = c.radius, h = c.curHeight || c.height;
+  const mn = k === 'x' ? 'minX' : 'minZ', mx = k === 'x' ? 'maxX' : 'maxZ';
+  const prev = p[k];
+  p[k] += v[k] * dt;
+  for (const b of world.boxes) {
+    if (!overlaps(b, p, r, h)) continue;
+    const step = b.maxY - p.y;
+    if (grounded && step > 0 && step <= STEP && canStand(world.boxes, p, r, h, b.maxY)) { p.y = b.maxY; c.stepped = (c.stepped || 0) + step; continue; }
+    if (v[k] > 0) p[k] = b[mn] - r - 1e-4; else if (v[k] < 0) p[k] = b[mx] + r + 1e-4;
+    else p[k] = p[k] < (b[mn] + b[mx]) / 2 ? b[mn] - r - 1e-4 : b[mx] + r + 1e-4;
+    v[k] = 0;
+  }
+  for (const rp of world.ramps) if (rampBlocks(rp, p, r, h)) { p[k] = prev; v[k] = 0; break; }
+}
+export function moveBody(c, world, dt) {
+  const p = c.pos, v = c.vel, r = c.radius, h = c.curHeight || c.height;
+  const grounded = c.onGround;
+  c.groundBox = null;
+  axisMove(c, world, 'x', dt, grounded);
+  axisMove(c, world, 'z', dt, grounded);
+  v.y -= GRAVITY * dt;
+  if (v.y < -40) v.y = -40;
+  p.y += v.y * dt;
+  c.onGround = false;
+  for (const b of world.boxes) {
+    if (!overlaps(b, p, r, h)) continue;
+    if (v.y <= 0) { p.y = b.maxY; c.onGround = true; c.groundBox = b; }
+    else p.y = b.minY - h - 1e-4;
+    v.y = 0;
+  }
+  for (const rp of world.ramps) {
+    if (p.x < rp.minX || p.x > rp.maxX || p.z < rp.minZ || p.z > rp.maxZ) continue;
+    const s = rampHeight(rp, p.x, p.z);
+    if (p.y <= s + 0.02 && p.y >= s - RAMP_STEP - 0.2) {
+      if (v.y <= 0 || p.y < s) { p.y = s; if (v.y < 0) v.y = 0; c.onGround = true; c.groundBox = null; }
+    } else if (grounded && v.y <= 0 && p.y > s && p.y - s < 0.6) { p.y = s; v.y = 0; c.onGround = true; }
+  }
+  if (!c.onGround && grounded && v.y <= 0) {
+    const y0 = p.y;
+    p.y -= 0.42;
+    let land = -Infinity, gb = null;
+    for (const b of world.boxes) if (overlaps(b, p, r, h) && b.maxY <= y0 + 1e-3 && b.maxY > land) { land = b.maxY; gb = b; }
+    if (land > -Infinity) { p.y = land; c.onGround = true; c.groundBox = gb; v.y = 0; } else p.y = y0;
+  }
 }

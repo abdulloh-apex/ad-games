@@ -1,0 +1,46 @@
+// Everything that can be owned. Prices must match the rv_items table on the server.
+export const SLOTS = ['PRIMARY', 'SECONDARY', 'MELEE', 'UTILITY'];
+export const WEAPON_ITEMS = [
+  { id: 'rifle', slot: 0, price: 0 }, { id: 'burst', slot: 0, price: 250 }, { id: 'shotgun', slot: 0, price: 400 },
+  { id: 'sniper', slot: 0, price: 600 }, { id: 'minigun', slot: 0, price: 900 }, { id: 'rpg', slot: 0, price: 1200 },
+  { id: 'pistol', slot: 1, price: 0 }, { id: 'uzi', slot: 1, price: 300 }, { id: 'revolver', slot: 1, price: 350 },
+  { id: 'knife', slot: 2, price: 0 }, { id: 'katana', slot: 2, price: 300 }, { id: 'scythe', slot: 2, price: 550 },
+  { id: 'grenade', slot: 3, price: 0 }, { id: 'flashbang', slot: 3, price: 300 }, { id: 'medkit', slot: 3, price: 400 },
+];
+export const OUTFITS = [
+  { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
+  { id: 'o_noob', name: 'Classic Noob', price: 150, skin: 0xf5cd30, shirt: 0x0d69ac, pants: 0x4b974b },
+  { id: 'o_shadow', name: 'Shadow', price: 300, skin: 0x3a3a3a, shirt: 0x141414, pants: 0x1e1e1e },
+  { id: 'o_lava', name: 'Lava', price: 400, skin: 0xff7a1a, shirt: 0x9b1c1c, pants: 0x2a0d0d },
+  { id: 'o_frost', name: 'Frost', price: 400, skin: 0xc6ecff, shirt: 0x4fb6f0, pants: 0x1e4f9a },
+  { id: 'o_royal', name: 'Royal', price: 600, skin: 0xffd9b8, shirt: 0x6a1b9a, pants: 0xe8b830 },
+  { id: 'o_gold', name: 'Golden', price: 1000, skin: 0xffc83d, shirt: 0xe0a419, pants: 0xb8860b, metal: true },
+  { id: 'o_galaxy', name: 'Galaxy', price: 1500, skin: 0x9d8cff, shirt: 0x24186b, pants: 0x0d0b2e, glow: 0x3b2aa8 },
+];
+export const WRAPS = [
+  { id: 'w_none', name: 'Factory', price: 0, color: 0xffffff },
+  { id: 'w_ice', name: 'Glacier', price: 300, color: 0x9fe3ff },
+  { id: 'w_toxic', name: 'Toxic', price: 300, color: 0x86ff5a, glow: 0x123d05 },
+  { id: 'w_rose', name: 'Rose', price: 300, color: 0xff8fc4 },
+  { id: 'w_gold', name: 'Gold', price: 600, color: 0xffd23f, metal: true },
+  { id: 'w_void', name: 'Void', price: 900, color: 0x9a7bff, glow: 0x2a1060 },
+];
+export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS];
+export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0 }).price;
+
+const KEY = 'rv_equip';
+export const Equip = Object.assign(
+  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none' },
+  (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
+);
+export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} }
+export const Owned = new Set(ALL_ITEMS.filter((i) => i.price === 0).map((i) => i.id));
+export function setOwned(list) {
+  for (const id of list || []) Owned.add(id);
+  // drop anything equipped that is not owned (e.g. a different device)
+  Equip.loadout = Equip.loadout.map((id, s) => (Owned.has(id) ? id : WEAPON_ITEMS.find((w) => w.slot === s && w.price === 0).id));
+  if (!Owned.has(Equip.outfit)) Equip.outfit = 'o_default';
+  if (!Owned.has(Equip.wrap)) Equip.wrap = 'w_none';
+}
+export const outfitById = (id) => OUTFITS.find((o) => o.id === id) || OUTFITS[0];
+export const wrapById = (id) => WRAPS.find((o) => o.id === id) || WRAPS[0];

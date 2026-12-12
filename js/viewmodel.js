@@ -1,42 +1,38 @@
 import * as THREE from 'three';
-import { makeWeaponMesh, WEAPONS } from './weapons.js';
+import { makeWeaponMesh, WEAPONS, wrapMaterial } from './weapons.js';
 import { damp, clamp, rand } from './util.js';
 
-// First person arms + weapon, rendered in its own pass so it never clips into walls.
-const HIP = {
-  rifle: new THREE.Vector3(0.16, -0.165, -0.42),
-  pistol: new THREE.Vector3(0.15, -0.15, -0.42),
-  knife: new THREE.Vector3(0.17, -0.18, -0.4),
-  grenade: new THREE.Vector3(0.17, -0.17, -0.4),
-};
-const ADS = {
-  rifle: new THREE.Vector3(0, -0.0708, -0.24),
-  pistol: new THREE.Vector3(0, -0.055, -0.3),
-};
+// First-person arms + weapon in their own render pass. Motion uses damped springs for a weighty feel.
+class Spring {
+  constructor(k = 170, c = 16) { this.x = 0; this.v = 0; this.k = k; this.c = c; }
+  update(dt, target = 0) {
+    const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
+    for (let i = 0; i < n; i++) { this.v += (-this.k * (this.x - target) - this.c * this.v) * h; this.x += this.v * h; }
+    return this.x;
+  }
+}
+const HIP = { two: [0.16, -0.165, -0.42], heavy: [0.19, -0.21, -0.46], shoulder: [0.17, -0.14, -0.38], one: [0.15, -0.15, -0.42], melee: [0.17, -0.18, -0.4], long: [0.2, -0.2, -0.36], util: [0.17, -0.17, -0.4] };
+const S = 0.6; // weapon scale in first person
 
 function flashTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,230,1)');
-  gr.addColorStop(0.25, 'rgba(255,210,90,0.95)');
-  gr.addColorStop(1, 'rgba(255,120,0,0)');
+  gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(0.25, 'rgba(255,210,90,0.95)'); gr.addColorStop(1, 'rgba(255,120,0,0)');
   g.fillStyle = gr;
   g.translate(32, 32);
-  for (let i = 0; i < 6; i++) {
-    g.rotate(Math.PI / 3);
-    g.beginPath(); g.moveTo(-4, 0); g.lineTo(0, -31); g.lineTo(4, 0); g.fill();
-  }
+  for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(-4, 0); g.lineTo(0, -31); g.lineTo(4, 0); g.fill(); }
   g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 export const FLASH_TEX = flashTexture();
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export class ViewModel {
-  constructor(colors) {
+  constructor() {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.01, 10);
     this.scene.add(new THREE.HemisphereLight(0xeef6ff, 0x5a5448, 1.4));
@@ -46,132 +42,195 @@ export class ViewModel {
     this.root = new THREE.Group();
     this.scene.add(this.root);
     this.models = {};
-    const skinM = new THREE.MeshStandardMaterial({ color: colors.skin, roughness: 0.55 });
+    this.key = null;
+    this.flashMat = new THREE.MeshBasicMaterial({ map: FLASH_TEX, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.flashGeo = new THREE.PlaneGeometry(0.22, 0.22);
+    this.sw = { x: new Spring(120, 14), y: new Spring(120, 14) };
+    this.rc = { z: new Spring(260, 20), x: new Spring(200, 16), y: new Spring(200, 16), r: new Spring(200, 16) };
+    this.landS = new Spring(160, 14);
+    this.equip = new Spring(140, 15);
+    this.pos = new THREE.Vector3();
+    this.adsAmt = 0; this.sprintAmt = 0; this.flashT = 0; this.slash = 0; this.slashDir = 1; this.throwT = 0; this.cylRot = 0; this.t = 0;
+  }
+
+  // (re)build the four weapon models for this loadout, wrap and outfit
+  setup(loadout, outfit, wrap) {
+    for (const k in this.models) this.root.remove(this.models[k]);
+    this.models = {};
+    const skin = new THREE.MeshStandardMaterial({ color: outfit.skin, roughness: outfit.metal ? 0.3 : 0.55, metalness: outfit.metal ? 0.6 : 0, emissive: outfit.glow || 0 });
     const handGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
-    const sleeveGeo = new THREE.BoxGeometry(0.14, 0.14, 0.62).translate(0, 0, 0.37);
+    const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.62).translate(0, 0, 0.37);
     const arm = (x, y, z, rx, ry) => {
       const g = new THREE.Group();
-      g.add(new THREE.Mesh(handGeo, skinM));
-      g.add(new THREE.Mesh(sleeveGeo, skinM));
+      g.add(new THREE.Mesh(handGeo, skin), new THREE.Mesh(armGeo, skin));
       g.position.set(x, y, z);
       g.rotation.set(rx, ry, 0, 'YXZ');
+      g.userData.base = g.position.clone();
+      g.userData.rot = g.rotation.clone();
       return g;
     };
-    const flashMat = new THREE.MeshBasicMaterial({ map: FLASH_TEX, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const flashGeo = new THREE.PlaneGeometry(0.22, 0.22);
-    for (const k of ['rifle', 'pistol', 'knife', 'grenade']) {
+    const wm = wrapMaterial(wrap);
+    for (const k of loadout) {
+      const w = WEAPONS[k];
       const g = new THREE.Group();
-      const gun = makeWeaponMesh(k, true);
-      g.add(gun);
-      if (k === 'rifle') {
-        g.add(arm(0.0, -0.1, 0.05, 0.5, 0.18));
-        g.add(arm(-0.01, -0.04, -0.4, 0.55, -0.55));
-      } else if (k === 'pistol') {
-        g.add(arm(0.0, -0.09, 0.03, 0.45, 0.2));
-        g.add(arm(-0.045, -0.08, 0.0, 0.5, -0.5));
-      } else if (k === 'knife') {
-        g.add(arm(0, 0, 0.06, 0.45, 0.25));
-      } else {
-        g.add(arm(0, -0.05, 0.06, 0.45, 0.25));
-      }
+      const inner = new THREE.Group();
+      inner.scale.setScalar(S);
+      g.add(inner);
+      const gun = makeWeaponMesh(k, { material: wm, dot: true });
+      inner.add(gun);
+      const h = w.hands;
+      let R, L = null;
+      if (h === 'two' || h === 'shoulder') { R = arm(0, -0.1, 0.05, 0.5, 0.18); L = arm(-0.01, -0.04, w.fore, 0.55, -0.55); }
+      else if (h === 'heavy') { R = arm(0, -0.1, 0.07, 0.45, 0.2); L = arm(-0.09, 0.14, -0.05, 0.2, -0.75); }
+      else if (h === 'one') { R = arm(0, -0.09, 0.03, 0.45, 0.2); L = arm(-0.045, -0.08, 0.0, 0.5, -0.5); }
+      else R = arm(0, 0, 0.06, 0.45, 0.25);
+      inner.add(R);
+      if (L) inner.add(L);
       const fl = new THREE.Group();
-      const p1 = new THREE.Mesh(flashGeo, flashMat), p2 = new THREE.Mesh(flashGeo, flashMat);
+      const p1 = new THREE.Mesh(this.flashGeo, this.flashMat), p2 = new THREE.Mesh(this.flashGeo, this.flashMat);
       p2.rotation.y = Math.PI / 2;
       fl.add(p1, p2);
       fl.position.copy(gun.userData.muzzle);
       fl.visible = false;
-      g.add(fl);
-      g.userData.flash = fl;
-      g.scale.setScalar(0.6);
+      inner.add(fl);
+      const sight = w.sight;
+      let ads = null;
+      if (sight) {
+        const one = h === 'one';
+        const dist = Math.max(one ? 0.42 : 0.3, -sight[1] * S + 0.22);
+        ads = new THREE.Vector3(0, -sight[0] * S, -dist - sight[1] * S);
+        if (h === 'heavy') ads = new THREE.Vector3(0.09, -0.19, -0.44);
+      }
+      const hipKey = w.type === 'melee' && w.long ? 'long' : h;
+      Object.assign(g.userData, { gun, inner, R, L, flash: fl, ads, hip: new THREE.Vector3(...HIP[hipKey]), w });
       g.visible = false;
       this.root.add(g);
       this.models[k] = g;
     }
-    this.key = 'rifle';
-    this.models.rifle.visible = true;
-    this.pos = HIP.rifle.clone();
-    this.sway = new THREE.Vector2();
-    this.kickZ = 0; this.kickR = 0; this.kickY = 0;
-    this.flashT = 0;
-    this.slash = 0;
-    this.throwT = 0;
-    this.adsAmt = 0;
-    this.sprintAmt = 0;
-    this.land = 0;
+    this.key = null;
+    this.setWeapon(loadout[0]);
   }
-  resize(aspect) {
-    this.camera.aspect = aspect;
-    this.camera.updateProjectionMatrix();
-  }
+  resize(aspect) { this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); }
   setWeapon(k) {
-    if (this.key === k) return;
-    this.models[this.key].visible = false;
+    if (this.key === k || !this.models[k]) return;
+    if (this.key) this.models[this.key].visible = false;
     this.key = k;
     this.models[k].visible = true;
+    this.equip.x = 1; this.equip.v = 0;
+    this.pos.copy(this.models[k].userData.hip);
   }
-  fire(kind) {
+  fire(kind, w) {
+    const m = this.models[this.key];
     if (kind === 'gun') {
-      const pistol = this.key === 'pistol';
-      this.kickZ += pistol ? 0.06 : 0.035;
-      this.kickR += pistol ? 0.16 : 0.05;
-      this.kickY += rand(-0.012, 0.012);
+      const r = (w && w.recoil) || 0.01;
+      const heavy = r * 40;
+      this.rc.z.v += 0.6 + heavy * 0.9;
+      this.rc.x.v += 2 + heavy * 4;
+      this.rc.y.v += rand(-1, 1) * (0.6 + heavy);
+      this.rc.r.v += rand(-1, 1) * (0.8 + heavy);
       this.flashT = 0.045;
-      const f = this.models[this.key].userData.flash;
-      f.rotation.z = Math.random() * Math.PI;
-      f.scale.setScalar(rand(0.8, 1.25) * (pistol ? 0.75 : 1));
-    } else if (kind === 'melee') this.slash = 1;
+      m.userData.flash.rotation.z = Math.random() * Math.PI;
+      m.userData.flash.scale.setScalar(rand(0.8, 1.25) * (w && w.hands === 'one' ? 0.75 : w && w.key === 'shotgun' ? 1.5 : 1));
+      if (w && w.rel === 'cyl') this.cylRot += Math.PI / 3;
+    } else if (kind === 'melee') { this.slash = 1; this.slashDir = -this.slashDir; }
     else if (kind === 'throw') this.throwT = 1;
   }
-  landed(v) { this.land = Math.min(0.08, v * 0.006); }
+  landed(v) { this.landS.v -= Math.min(2.5, v * 0.12); }
 
   update(dt, s) {
-    // s: {moveAmt, phase, ads, sprint, dx, dy, onGround, reloadP, switchP, slide, crouch}
-    const k = this.key;
-    this.adsAmt = damp(this.adsAmt, s.ads && ADS[k] ? 1 : 0, 16, dt);
-    this.sprintAmt = damp(this.sprintAmt, s.sprint ? 1 : 0, 10, dt);
-    const target = HIP[k].clone();
-    if (ADS[k]) target.lerp(ADS[k], this.adsAmt);
-    this.pos.lerp(target, 1 - Math.exp(-30 * dt));
-    this.sway.x = damp(this.sway.x, clamp(-s.dx * 0.0009, -0.06, 0.06), 9, dt);
-    this.sway.y = damp(this.sway.y, clamp(s.dy * 0.0009, -0.06, 0.06), 9, dt);
-    this.kickZ = damp(this.kickZ, 0, 18, dt);
-    this.kickR = damp(this.kickR, 0, 14, dt);
-    this.kickY = damp(this.kickY, 0, 14, dt);
-    this.land = damp(this.land, 0, 8, dt);
-    const bobK = (1 - this.adsAmt * 0.85) * s.moveAmt;
-    const bx = Math.sin(s.phase) * 0.014 * bobK * (1 + this.sprintAmt);
-    const by = -Math.abs(Math.cos(s.phase)) * 0.012 * bobK * (1 + this.sprintAmt) + Math.sin(performance.now() * 0.0018) * 0.0025 * (1 - this.adsAmt);
-    const swayK = 1 - this.adsAmt * 0.7;
+    this.t += dt;
+    const m = this.models[this.key];
+    if (!m) return;
+    const u = m.userData, w = u.w;
+    const scope = w.scope && s.ads;
+    this.adsAmt = damp(this.adsAmt, s.ads && u.ads ? 1 : 0, w.scope ? 12 : 16, dt);
+    this.sprintAmt = damp(this.sprintAmt, s.sprint ? 1 : 0, 9, dt);
+    const target = u.hip.clone();
+    if (u.ads) target.lerp(u.ads, this.adsAmt);
+    this.pos.lerp(target, 1 - Math.exp(-28 * dt));
+    const ads = this.adsAmt;
+    const sx = this.sw.x.update(dt, clamp(-s.dx * 0.0011, -0.07, 0.07));
+    const sy = this.sw.y.update(dt, clamp(s.dy * 0.0011, -0.07, 0.07));
+    const rz = this.rc.z.update(dt), rxk = this.rc.x.update(dt), ryk = this.rc.y.update(dt), rr = this.rc.r.update(dt);
+    const land = this.landS.update(dt);
+    const eq = this.equip.update(dt);
+    const sprint = this.sprintAmt;
+    const bobK = (1 - ads * 0.88) * s.moveAmt * (1 + sprint * 0.9);
+    const bx = Math.sin(s.phase) * 0.013 * bobK;
+    const by = -Math.abs(Math.cos(s.phase)) * 0.011 * bobK;
+    const idle = Math.sin(this.t * 1.7) * 0.0025 * (1 - ads), idle2 = Math.sin(this.t * 1.1) * 0.0015 * (1 - ads);
+    const swayK = 1 - ads * 0.75;
+    const air = clamp(-s.velY * 0.0025, -0.03, 0.03) * (1 - ads);
     const r = this.root;
-    r.position.set(this.pos.x + bx + this.sway.x * swayK, this.pos.y + by + this.sway.y * swayK - this.land - this.sprintAmt * 0.04, this.pos.z + this.kickZ);
-    let rx = this.kickR + this.sway.y * 1.5 * swayK - this.sprintAmt * 0.35;
-    let ry = this.sway.x * 2 * swayK + this.kickY + this.sprintAmt * 0.55;
-    let rz = this.sway.x * 2.5 * swayK + bx * 2 - s.slide * 0.25;
-    if (s.reloadP >= 0) {
-      const sn = Math.sin(s.reloadP * Math.PI);
-      rx -= sn * 0.55; rz += sn * 0.45;
-      r.position.y -= sn * 0.1;
+    r.position.set(this.pos.x + bx + sx * swayK + idle2, this.pos.y + by + sy * swayK + idle + land * 0.04 + air - sprint * 0.05 - eq * 0.32, this.pos.z + rz * 0.02 * (1 - ads * 0.5));
+    let rx = rxk * 0.03 * (1 - ads * 0.5) + sy * 1.5 * swayK - sprint * 0.4 - eq * 0.9 + land * 0.05;
+    let ry = sx * 2 * swayK + ryk * 0.02 + sprint * 0.6;
+    let rzz = sx * 2.5 * swayK + bx * 2 - s.slide * 0.3 + rr * 0.02 - s.strafe * 0.05 * (1 - ads) + sprint * 0.2;
+
+    // reload animations
+    const subs = u.gun.userData.subs;
+    const rp = s.reloadP;
+    if (u.L) { u.L.position.copy(u.L.userData.base); }
+    if (subs.mag) { subs.mag.position.copy(subs.mag.userData.base); subs.mag.visible = true; }
+    if (subs.rocket) subs.rocket.visible = !s.empty || (rp >= 0.6);
+    if (rp >= 0) {
+      const env = Math.sin(clamp(rp, 0, 1) * Math.PI);
+      if (w.rel === 'mag') {
+        rzz += env * 0.55; rx -= env * 0.3;
+        r.position.y -= env * 0.06;
+        if (subs.mag) {
+          const out = sm(0.12, 0.32, rp), back = sm(0.55, 0.75, rp);
+          subs.mag.position.y -= (out - back) * 0.35 + (out > 0.99 && back < 0.01 ? 0.2 : 0);
+          subs.mag.visible = !(out > 0.99 && back < 0.01);
+        }
+        if (u.L) { const k = sm(0.05, 0.3, rp) - sm(0.7, 0.92, rp); u.L.position.y -= k * 0.22; u.L.position.z += k * 0.25; }
+        if (rp > 0.8) rx += Math.sin((rp - 0.8) / 0.2 * Math.PI) * 0.12;
+      } else if (w.rel === 'shell') {
+        rzz += env * 0.7; rx -= env * 0.15;
+        if (u.L) { const k = env * (0.5 + 0.5 * Math.abs(Math.sin(rp * Math.PI * 6))); u.L.position.y -= k * 0.12; u.L.position.z += k * 0.18; }
+      } else if (w.rel === 'cyl') {
+        rzz += env * 1.0; rx -= env * 0.2;
+        if (subs.cyl) { subs.cyl.position.x = subs.cyl.userData.base.x - env * 0.07; this.cylRot += dt * 12 * env; }
+      } else if (w.rel === 'rocket') {
+        rx -= env * 0.5; r.position.y -= env * 0.1; rzz += env * 0.2;
+      }
     }
-    if (s.switchP > 0) { r.position.y -= s.switchP * 0.35; rx -= s.switchP * 0.8; }
+    if (subs.cyl) subs.cyl.rotation.z = damp(subs.cyl.rotation.z, this.cylRot, 16, dt);
+    if (subs.pump) {
+      const k = s.pumpP > 0 ? Math.sin(s.pumpP * Math.PI) : 0;
+      subs.pump.position.z = subs.pump.userData.base.z + k * 0.12;
+      if (u.L) u.L.position.z += k * 0.12 * S;
+      rx += k * 0.06;
+    }
+    if (subs.bolt) {
+      const k = s.boltP > 0 ? Math.sin(s.boltP * Math.PI) : 0;
+      subs.bolt.position.z = subs.bolt.userData.base.z + k * 0.1;
+      subs.bolt.rotation.z = -k * 0.8;
+      rzz += k * 0.15;
+    }
+    if (subs.barrels) subs.barrels.rotation.z += s.spin * dt * 40;
+    // melee swings alternate direction
     if (this.slash > 0) {
-      this.slash = Math.max(0, this.slash - dt / 0.32);
-      const p = 1 - this.slash;
-      const e = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
-      ry += e * 1.1 - 0.2 * e; rz += e * 0.9; rx += e * 0.3;
-      r.position.x -= e * 0.22; r.position.z -= e * 0.12;
+      this.slash = Math.max(0, this.slash - dt / (w.swing || 0.32));
+      const p = 1 - this.slash, e = p < 0.28 ? sm(0, 0.28, p) : 1 - sm(0.28, 1, p), d = this.slashDir;
+      const big = w.long ? 1.4 : 1;
+      ry += d * (e * 1.1 * big - 0.2 * e); rzz += d * e * 0.9 * big; rx += e * 0.35;
+      r.position.x -= d * e * 0.2 * big; r.position.z -= e * 0.12;
     }
     if (this.throwT > 0) {
       this.throwT = Math.max(0, this.throwT - dt / 0.35);
-      const e = Math.sin((1 - this.throwT) * Math.PI);
-      rx += e * 0.9; r.position.z -= e * 0.2; r.position.y += e * 0.08;
+      const p = 1 - this.throwT, e = p < 0.35 ? -sm(0, 0.35, p) * 0.6 : Math.sin((p - 0.35) / 0.65 * Math.PI);
+      rx += e * 0.9; r.position.z -= Math.max(0, e) * 0.22; r.position.y += e * 0.08;
     }
-    r.rotation.set(rx, ry, rz);
-    const fl = this.models[k].userData.flash;
+    if (s.healP >= 0 && w.type === 'heal') {
+      const k = Math.sin(s.healP * Math.PI);
+      r.position.x -= k * 0.14; r.position.y += k * 0.06; rx += k * 0.5; ry -= k * 0.5;
+    }
+    r.rotation.set(rx, ry, rzz);
     this.flashT -= dt;
-    fl.visible = this.flashT > 0;
-    this.models[k].visible = !(k === 'grenade' && s.noGrenade);
+    u.flash.visible = this.flashT > 0;
+    m.visible = !scope || this.adsAmt < 0.85;
+    if ((w.type === 'throw' || w.type === 'heal') && s.utilLeft <= 0 && this.throwT <= 0) m.visible = false;
   }
-  render(renderer) {
-    renderer.render(this.scene, this.camera);
-  }
+  render(renderer) { renderer.render(this.scene, this.camera); }
 }

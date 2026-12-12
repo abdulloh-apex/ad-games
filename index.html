@@ -18,13 +18,20 @@
 <div id="menu" class="screen">
   <div class="menu-top">
     <div class="logo">RIVALS<span>ARENA DUELS</span></div>
-    <div class="namebox">
-      <label for="nameInput">YOUR NAME</label>
-      <div class="row"><input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Loading..."><button id="nameSave" class="btn small">SAVE</button></div>
-      <div id="nameMsg"></div>
+    <div class="top-right">
+      <div class="coins" id="coinBox"><i></i><b id="coinNum">0</b></div>
+      <div class="namebox">
+        <label for="nameInput">YOUR NAME</label>
+        <div class="row"><input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Loading..."><button id="nameSave" class="btn small">SAVE</button></div>
+        <div id="nameMsg"></div>
+      </div>
     </div>
   </div>
-  <div class="menu-main">
+  <div class="tabbar" id="tabbar">
+    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">LOADOUT</button><button data-tab="shop">SHOP</button><button data-tab="codes">CODES</button>
+  </div>
+
+  <div class="menu-main tab" id="tab-play">
     <div class="panel play">
       <h3>MODE</h3>
       <div class="seg" id="modeSeg"><button data-v="1" class="on">1v1</button><button data-v="2">2v2</button><button data-v="3">3v3</button></div>
@@ -42,10 +49,52 @@
       <div id="boardMe"></div>
     </div>
   </div>
+
+  <div class="menu-main tab hidden" id="tab-loadout">
+    <div class="panel wide">
+      <div id="loadoutSlots" class="lo-slots"></div>
+      <h3>OUTFIT</h3><div id="outfitList" class="chips"></div>
+      <h3>WEAPON WRAP</h3><div id="wrapList" class="chips"></div>
+    </div>
+    <div class="preview-wrap"><div id="preview"></div><div id="previewName" class="muted"></div></div>
+  </div>
+
+  <div class="menu-main tab hidden" id="tab-shop">
+    <div class="panel wide">
+      <div class="shop-head"><h3>SHOP</h3><div class="muted">Win matches to earn coins. Win = 25, loss = 8, +4 per elimination.</div></div>
+      <div class="tabs" id="shopTabs"><button data-s="weapons" class="on">Weapons</button><button data-s="outfits">Outfits</button><button data-s="wraps">Wraps</button></div>
+      <div id="shopGrid" class="shop-grid"></div>
+      <div id="shopMsg" class="muted"></div>
+    </div>
+    <div class="preview-wrap"><div id="preview2"></div></div>
+  </div>
+
+  <div class="menu-main tab hidden" id="tab-codes">
+    <div class="panel">
+      <h3>REDEEM A CODE</h3>
+      <div class="row gap2"><input id="codeInput" class="txt" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Enter code"><button id="codeBtn" class="btn small">REDEEM</button></div>
+      <div id="codeMsg"></div>
+    </div>
+    <div class="panel hidden" id="adminPanel">
+      <h3>ADMIN · CREATE CODE</h3>
+      <div class="form">
+        <label>Code<input id="acCode" class="txt" maxlength="24" placeholder="e.g. FREE500"></label>
+        <label>Coins<input id="acCoins" class="txt" type="number" min="0" value="100"></label>
+        <label>Item (optional)<select id="acItem" class="txt"></select></label>
+        <label>Max uses (0 = unlimited)<input id="acMax" class="txt" type="number" min="0" value="0"></label>
+      </div>
+      <button id="acCreate" class="btn play-btn small-play">CREATE CODE</button>
+      <div id="acMsg"></div>
+      <h3>YOUR CODES</h3>
+      <div id="acList"></div>
+    </div>
+  </div>
 </div>
 
 <div id="hud" class="hidden">
   <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><b></b></div>
+  <div id="scope"><div class="ring"></div></div>
+  <div id="flashWhite"></div>
   <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
   <div id="elim"></div>
   <div id="dmgdir"></div>
@@ -90,6 +139,7 @@
     <div id="resTitle" class="title">VICTORY</div>
     <div id="resScore"></div>
     <div id="resStats" class="stats"></div>
+    <div id="resCoins"></div>
     <div id="resSave" class="muted"></div>
     <div class="row gap"><button id="againBtn" class="btn play-btn">PLAY AGAIN</button><button id="menuBtn" class="btn ghost">MENU</button></div>
   </div>
@@ -115,8 +165,8 @@
       <div><b>Left click</b> Shoot</div><div><b>Right click</b> Aim</div>
       <div><b>Space</b> Jump</div><div><b>Shift</b> Sprint</div>
       <div><b>C</b> Crouch / Slide</div><div><b>R</b> Reload</div>
-      <div><b>1 2 3 4</b> Weapons</div><div><b>Wheel</b> Switch weapon</div>
-      <div><b>G</b> Quick grenade</div><div><b>Esc</b> Pause</div>
+      <div><b>1 2 3 4</b> Weapons</div><div><b>Wheel / Q</b> Switch</div>
+      <div><b>G</b> Quick utility</div><div><b>Esc</b> Pause</div>
     </div>
     <button id="controlsClose" class="btn play-btn">GOT IT</button>
   </div>
