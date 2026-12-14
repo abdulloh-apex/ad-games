@@ -540,3 +540,15 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .rv-card .rv-vis img.wthumb{width:100%;height:auto;max-height:100%}
 .reel-it img.wthumb{width:100px;height:auto}
 .chip img.sk-ic{width:42px;height:30px;object-fit:contain;margin:-4px 0}
+/* ---- player level stars ---- */
+.lvl-star{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;font:800 13px var(--rv-font);font-style:normal;color:#fff;-webkit-text-stroke:2px #0b2f6e;paint-order:stroke fill;
+  background:#2f8fff;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);vertical-align:middle;padding-top:3px}
+.lvl-star.sm{width:24px;height:24px;font-size:10px;-webkit-text-stroke:1.5px #0b2f6e;margin-right:2px}
+.lvl-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.lvl-row .lvl-star{width:40px;height:40px;font-size:15px}
+.lvl-bar{flex:1;height:10px;border-radius:5px;background:rgba(0,0,0,.4);overflow:hidden}.lvl-bar b{display:block;height:100%;background:linear-gradient(90deg,#2f8fff,#7cc2ff)}
+.lvl-row small{font:700 11px var(--rv-font);color:rgba(255,255,255,.7)}
+.aura-orb{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--ac) 35%,transparent 70%);box-shadow:0 0 24px 8px var(--ac);animation:auraPulse 1.6s ease-in-out infinite}
+.aura-orb.rb{background:radial-gradient(circle,#fff 0%,#ff3bd0 30%,transparent 70%);animation:auraPulse 1.6s ease-in-out infinite,auraHue 3s linear infinite}
+@keyframes auraPulse{50%{transform:scale(1.12)}}@keyframes auraHue{to{filter:hue-rotate(360deg)}}
+.aura-dot{display:inline-block;width:14px;height:14px;border-radius:50%;box-shadow:0 0 8px currentColor;vertical-align:middle}

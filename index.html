@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797290713">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797290713","./js/avatar.js":"./js/avatar.js?v=1797290713","./js/badge.js":"./js/badge.js?v=1797290713","./js/bot.js":"./js/bot.js?v=1797290713","./js/catalog.js":"./js/catalog.js?v=1797290713","./js/character.js":"./js/character.js?v=1797290713","./js/friends.js":"./js/friends.js?v=1797290713","./js/fx.js":"./js/fx.js?v=1797290713","./js/main.js":"./js/main.js?v=1797290713","./js/maps.js":"./js/maps.js?v=1797290713","./js/net.js":"./js/net.js?v=1797290713","./js/online.js":"./js/online.js?v=1797290713","./js/shop.js":"./js/shop.js?v=1797290713","./js/textures.js":"./js/textures.js?v=1797290713","./js/util.js":"./js/util.js?v=1797290713","./js/viewmodel.js":"./js/viewmodel.js?v=1797290713","./js/weapons.js":"./js/weapons.js?v=1797290713","./js/world.js":"./js/world.js?v=1797290713","./js/binds.js":"./js/binds.js?v=1797290713","./js/items2.js":"./js/items2.js?v=1797290713","./js/tabicons.js":"./js/tabicons.js?v=1797290713"}}</script>
+<link rel="stylesheet" href="style.css?v=1797291279">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797291279","./js/avatar.js":"./js/avatar.js?v=1797291279","./js/badge.js":"./js/badge.js?v=1797291279","./js/bot.js":"./js/bot.js?v=1797291279","./js/catalog.js":"./js/catalog.js?v=1797291279","./js/character.js":"./js/character.js?v=1797291279","./js/friends.js":"./js/friends.js?v=1797291279","./js/fx.js":"./js/fx.js?v=1797291279","./js/main.js":"./js/main.js?v=1797291279","./js/maps.js":"./js/maps.js?v=1797291279","./js/net.js":"./js/net.js?v=1797291279","./js/online.js":"./js/online.js?v=1797291279","./js/shop.js":"./js/shop.js?v=1797291279","./js/textures.js":"./js/textures.js?v=1797291279","./js/util.js":"./js/util.js?v=1797291279","./js/viewmodel.js":"./js/viewmodel.js?v=1797291279","./js/weapons.js":"./js/weapons.js?v=1797291279","./js/world.js":"./js/world.js?v=1797291279","./js/binds.js":"./js/binds.js?v=1797291279","./js/items2.js":"./js/items2.js?v=1797291279","./js/tabicons.js":"./js/tabicons.js?v=1797291279"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -21,7 +21,8 @@
     <div class="top-right">
       <div class="coins" id="coinBox"><i class="key"></i><b id="coinNum">0</b></div>
       <div class="namebox">
-        <label for="nameInput">YOUR NAME <span id="nameBadge"></span> <span id="ownerBadge" class="owner-badge hidden">👑 OWNER</span></label>
+        <div id="lvlStar" class="lvl-row"></div>
+      <label for="nameInput">YOUR NAME <span id="nameBadge"></span> <span id="ownerBadge" class="owner-badge hidden">👑 OWNER</span></label>
         <div class="row"><input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Loading..."><button id="nameSave" class="btn small">SAVE</button></div>
         <div id="nameMsg"></div>
       </div>
@@ -55,6 +56,7 @@
       <h3>OUTFIT</h3><div id="outfitList" class="chips"></div>
       <h3>WEAPON SKIN <span class="lo-for">for <select id="wrapFor"></select></span></h3><div id="wrapList" class="chips"></div>
       <h3>MODEL SKIN</h3><div id="skinList" class="chips"></div>
+      <h3>AURA</h3><div id="auraList" class="chips"></div>
       <h3>FINISHER</h3><div id="finList" class="chips"></div>
       <h3>CHARM</h3><div id="charmList" class="chips"></div>
       <label id="myCharmRow" class="set check hidden"><input type="checkbox" id="myCharmOn"> Players who eliminate me win my charm</label>
@@ -65,7 +67,7 @@
   <div class="menu-main tab hidden" id="tab-shop">
     <div class="panel wide">
       <div class="rv-tabs" id="shopTabs">
-        <button data-s="home" class="on"><span></span>Home</button><button data-s="outfits"><span></span>Bundles</button><button data-s="wraps"><span></span>Skins</button><button data-s="daily"><span></span>Daily</button><button data-s="keys"><span></span>Keys</button><button data-s="weapons" class="more2"><span></span>Weapons</button><button data-s="wrapsx" class="more2"><span></span>Wraps</button><button data-s="emotes" class="more2"><span></span>Emotes</button><button data-s="finishers" class="more2"><span></span>Finishers</button><button id="shopMore" data-m="1"><span></span>More →</button><button class="rv-x" id="shopClose">✖</button>
+        <button data-s="home" class="on"><span></span>Home</button><button data-s="outfits"><span></span>Bundles</button><button data-s="wraps"><span></span>Skins</button><button data-s="daily"><span></span>Daily</button><button data-s="keys"><span></span>Keys</button><button data-s="weapons" class="more2"><span></span>Weapons</button><button data-s="wrapsx" class="more2"><span></span>Wraps</button><button data-s="auras" class="more2"><span></span>Auras</button><button data-s="emotes" class="more2"><span></span>Emotes</button><button data-s="finishers" class="more2"><span></span>Finishers</button><button id="shopMore" data-m="1"><span></span>More →</button><button class="rv-x" id="shopClose">✖</button>
       </div>
       <div id="shopGrid" class="shop-grid"></div>
       <div id="shopMsg" class="muted"></div>
@@ -256,6 +258,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797290713"></script>
+<script type="module" src="js/main.js?v=1797291279"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm } from './weapons.js';
+import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { wrapFor, skinTheme } from './catalog.js';
 import { damp, rand } from './util.js';
 import { resolveAvatar, buildAccessory } from './avatar.js';
@@ -35,7 +35,7 @@ const faceGeo = new THREE.PlaneGeometry(0.44, 0.44);
 const decalGeo = new THREE.PlaneGeometry(0.76, 0.76);
 
 export class Character {
-  constructor({ name, team, outfit, avatar, wrap, wraps, skins, charm, isPlayer = false, loadout }) {
+  constructor({ name, team, outfit, avatar, wrap, wraps, skins, charm, aura, isPlayer = false, loadout }) {
     this.name = name;
     this.team = team;
     this.outfit = outfit;
@@ -45,6 +45,7 @@ export class Character {
     this.wraps = wraps || {};
     this.skins = skins || {};
     this.charm = charm || null;
+    this.aura = aura || null;
     this.emote = null;
     this.isPlayer = isPlayer;
     this.loadout = loadout;
@@ -117,6 +118,7 @@ export class Character {
     for (const k of this.loadout) {
       const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true });
       if (this.charm && /gun|rocket|melee/.test(WEAPONS[k].type)) attachCharm(g, this.charm);
+      if (this.aura) attachAura(g, this.aura);
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
       g.visible = false;

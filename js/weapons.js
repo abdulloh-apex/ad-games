@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // hands: two (rifle style) | heavy | shoulder | one (pistol style) | melee | util
 // sight: [height, z] of the sight point in gun space (used to line up aiming)
@@ -61,8 +62,9 @@ function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
   if (g.attributes.uv) g.deleteAttribute('uv');
   return g;
 }
-const bx = (w, h, d, color, x, y, z, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
-const cyl = (r, h, color, x, y, z, rx = 0, ry = 0, rz = 0, seg = 10) => part(new THREE.CylinderGeometry(r, r, h, seg), color, x, y, z, rx, ry, rz);
+const bx = (w, h, d, color, x, y, z, rx, ry, rz) => { const r = Math.min(w, h, d) * 0.22; return part(r > 0.0025 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, 0.012)) : new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz); };
+const cube = (w, h, d, color, x, y, z) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z);
+const cyl = (r, h, color, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.CylinderGeometry(r, r, h, seg), color, x, y, z, rx, ry, rz);
 
 const DARK = 0x4a515c, MID = 0x5d6572, BLACK = 0x2c3036, ACC = 0xf2b33d, TAN = 0xc9b48a, WOOD = 0x8a5a33, OLIVE = 0x56663f, SILVER = 0xc9d0d8, RED = 0xd63a3a, GOLD = 0xe8b830;
 const HALF = Math.PI / 2;
@@ -306,71 +308,98 @@ const BUILD = {
 
 const cache = {};
 // ---------------------------------------------------------------- weapon SKINS (new looks for each weapon)
-export const SKIN_THEMES = {
-  toy: { name: 'Toy', price: 40 }, candy: { name: 'Candy', price: 50 }, bone: { name: 'Boneclaw', price: 60 },
-  snow: { name: 'Snowflake', price: 70 }, magma: { name: 'Magma', price: 90 }, gold: { name: 'Golden', price: 120 },
-};
-const _c2 = new THREE.Color(), _hsl = {};
-const H = (x) => new THREE.Color(x);
-const THEME_COL = {
-  snow: (l, sat) => (sat > 0.45 ? H(0x2f7fe0) : l < 0.3 ? H(0x5aa9e6) : l < 0.55 ? H(0xbfe6ff) : H(0xffffff)),
-  toy: (l, sat, i) => { const P = [0xff3b3b, 0x2f7fe0, 0xffd23f, 0x34b04a]; return H(P[(l < 0.25 ? i + 1 : i) % 4]); },
-  bone: (l, sat) => (sat > 0.45 ? H(0x8a1c1c) : l < 0.22 ? H(0x3b2a1e) : H(0xefe6cc)),
-  gold: (l) => (l < 0.3 ? H(0x7a5a10) : l < 0.6 ? H(0xd9a520) : H(0xffe28a)),
-  candy: (l, sat, i) => (sat > 0.5 ? H(0x3fd17a) : i % 2 ? H(0xffffff) : H(0xe8283a)),
-  magma: (l, sat, i) => (sat > 0.45 ? H(0xffc21a) : l < 0.4 ? H(0x2a1a14) : H(0xff5a1a)),
-};
-function recolor(geo, theme, idx) {
-  const c = geo.attributes.color;
-  _c2.setRGB(c.getX(0), c.getY(0), c.getZ(0));
-  _c2.getHSL(_hsl, THREE.SRGBColorSpace);
-  const out = THEME_COL[theme](_hsl.l, _hsl.s, idx);
-  for (let i = 0; i < c.count; i++) c.setXYZ(i, out.r, out.g, out.b);
-  return geo;
-}
-function snowflake(r, color, x, y, z) {
+export const SKIN_THEMES = { pixel: { name: 'Pixel', price: 75 } };
+// named skins: the weapon becomes a different object (like Rivals skins)
+export const NAMED_SKINS = [
+  ['knife', 'chancla', 'Chancla', 80], ['knife', 'karambit', 'Karambit', 120], ['knife', 'cane', 'Candy Cane', 60],
+  ['daggers', 'aces', 'Aces', 90], ['daggers', 'snow', 'Snowflakes', 80], ['daggers', 'shuriken', 'Shurikens', 70], ['daggers', 'planes', 'Paper Planes', 60],
+  ['katana', 'keytana', 'Keytana', 150], ['katana', 'saber', 'Light Saber', 140], ['scythe', 'anchor', 'Anchor', 110], ['scythe', 'keythe', 'Keythe', 140],
+  ['fists', 'boxing', 'Boxing Gloves', 60], ['fists', 'brass', 'Brass Knuckles', 80], ['rpg', 'pencil', 'Pencil Launcher', 100], ['rpg', 'firework', 'Firework Launcher', 120],
+  ['shotgun', 'broom', 'Broomstick', 90], ['shotgun', 'present', 'Wrapped Shotgun', 70], ['grenade', 'balloon', 'Water Balloon', 50], ['grenade', 'whoopee', 'Whoopee Cushion', 60],
+  ['medkit', 'sandwich', 'Sandwich', 50], ['medkit', 'briefcase', 'Briefcase', 60], ['pistol', 'blaster', 'Blaster', 70], ['pistol', 'hand', 'Hand Gun', 90],
+  ['paintball', 'boba', 'Boba Gun', 100], ['slingshot', 'goal', 'Goalpost', 70], ['rifle', 'ak', 'AK-47', 90], ['rifle', 'tommy', 'Tommy Gun', 110],
+  ['axe', 'shred', 'The Shred', 130], ['chainsaw', 'handsaw', 'Handsaw', 70], ['bow', 'compound', 'Compound Bow', 90], ['flashbang', 'disco', 'Disco Ball', 80],
+  ['flashbang', 'camera', 'Camera', 60], ['minigun', 'laser', 'Laser Gun 3000', 140], ['uzi', 'water', 'Water Uzi', 70],
+];
+const G_CYAN = 0x00ffff, G_PINK = 0xff00ff, G_GREEN = 0x00ff66;
+const sg = (geo, sx, sy, sz) => geo.scale(sx, sy, sz);
+const sph = (r, color, x, y, z, sx = 1, sy = 1, sz = 1) => part(sg(new THREE.SphereGeometry(r, 16, 12), sx, sy, sz), color, x, y, z);
+const tor = (r, t, color, x, y, z, rx = 0, ry = 0, rz = 0, arc = Math.PI * 2) => part(new THREE.TorusGeometry(r, t, 8, 24, arc), color, x, y, z, rx, ry, rz);
+const cone = (r, h, color, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.ConeGeometry(r, h, seg), color, x, y, z, rx, ry, rz);
+function flake(r, color, x, y, z) {
   const P = [];
   for (let k = 0; k < 3; k++) {
     const a = (k * Math.PI) / 3;
-    P.push(bx(0.012, r * 2, 0.012, color, x, y, z, a, 0, 0));
-    for (const sgn of [1, -1]) for (const sb of [1, -1]) {
-      const cy = y + Math.cos(a) * r * 0.55 * sgn, cz = z + Math.sin(a) * r * 0.55 * sgn;
-      P.push(bx(0.01, r * 0.45, 0.01, color, x, cy, cz, a + sb * 0.8, 0, 0));
-    }
+    P.push(cube(0.012, r * 2, 0.012, color, 0, 0, 0).rotateX(a).translate(x, y, z));
+    for (const sgn of [1, -1]) for (const sb of [1, -1]) P.push(cube(0.01, r * 0.45, 0.01, color, 0, 0, 0).rotateX(a + sb * 0.8).translate(x, y + Math.cos(a) * r * 0.55 * sgn, z + Math.sin(a) * r * 0.55 * sgn));
   }
   return P;
 }
-function decorate(key, theme, parts, box, muzzle) {
-  const w = WEAPONS[key], midY = (box.min.y + box.max.y) / 2, midZ = (box.min.z + box.max.z) / 2, side = box.max.x + 0.004;
-  if (theme === 'snow') {
-    if (key === 'knife' || key === 'daggers' || key === 'katana' || key === 'axe') {
-      // the blade becomes a big snowflake
-      const keep = parts.filter((g) => { const c = g.attributes.color; _c2.setRGB(c.getX(0), c.getY(0), c.getZ(0)); _c2.getHSL(_hsl, THREE.SRGBColorSpace); return !(_hsl.l > 0.8); });
-      const r = key === 'katana' ? 0.16 : key === 'axe' ? 0.14 : 0.1, z = key === 'katana' ? -0.75 : key === 'axe' ? -0.64 : key === 'knife' ? -0.2 : -0.16;
-      if (key === 'katana') keep.push(bx(0.012, 0.04, 0.6, 0xbfe6ff, 0, 0.005, -0.4));
-      return [...keep, ...snowflake(r, 0xffffff, 0, key === 'axe' ? 0.08 : 0, z), ...snowflake(r * 0.6, 0x9fd8ff, 0.008, key === 'axe' ? 0.08 : 0, z)];
-    }
-    return [...parts, ...snowflake(0.07, 0xffffff, side + 0.004, midY, midZ + 0.08), ...snowflake(0.07, 0xffffff, -side - 0.004, midY, midZ + 0.08)];
+const SKIN_BUILD = {
+  chancla: () => [bx(0.036, 0.042, 0.11, BLACK, 0, 0, 0.02), bx(0.09, 0.025, 0.28, 0x2f7fe0, 0, -0.01, -0.16), bx(0.092, 0.008, 0.28, 0x9fd4ff, 0, 0.006, -0.16), bx(0.012, 0.03, 0.12, 0xff7a1d, 0.03, 0.02, -0.17, 0, 0.5), bx(0.012, 0.03, 0.12, 0xff7a1d, -0.03, 0.02, -0.17, 0, -0.5)],
+  karambit: () => { const P = [bx(0.034, 0.05, 0.12, 0x1a1a1a, 0, 0, 0.02), tor(0.03, 0.008, SILVER, 0, 0, 0.11, 0, HALF)]; for (let i = 0; i < 6; i++) { const a = i * 0.22; P.push(bx(0.01, 0.035, 0.05, 0xd4dbe3, 0, -Math.sin(a) * 0.12 + 0.02, -0.06 - Math.sin(a + 0.3) * 0.1 - i * 0.012, -a)); } return P; },
+  cane: () => { const P = []; for (let i = 0; i < 10; i++) P.push(cyl(0.018, 0.035, i % 2 ? 0xf2f2f2 : 0xe8283a, 0, 0, 0.06 - i * 0.034, HALF)); P.push(tor(0.05, 0.018, 0xe8283a, 0, 0.05, -0.29, 0, HALF, 0, Math.PI)); return P; },
+  aces: () => [bx(0.03, 0.035, 0.08, BLACK, 0, 0, 0.02), bx(0.006, 0.1, 0.15, 0xf2f2f2, 0, 0, -0.1), bx(0.008, 0.03, 0.03, 0xd61f1f, 0, 0, -0.1, HALF / 2), bx(0.008, 0.014, 0.014, 0x111111, 0, 0.035, -0.04), bx(0.008, 0.014, 0.014, 0x111111, 0, -0.035, -0.16)],
+  snow: () => [bx(0.03, 0.035, 0.1, 0x9fd8ff, 0, 0, 0.02), ...flake(0.09, 0xf2f2f2, 0, 0, -0.14), ...flake(0.05, 0x7cc2ff, 0.008, 0, -0.14)],
+  shuriken: () => { const P = [bx(0.03, 0.035, 0.08, BLACK, 0, 0, 0.03), cyl(0.025, 0.012, DARK, 0, 0, -0.1, 0, 0, HALF)]; for (let k = 0; k < 4; k++) P.push(cone(0.022, 0.1, SILVER, 0, 0, 0, 0, 0, 0, 4).rotateX(k * HALF).translate(0, Math.cos(k * HALF) * 0.05, -0.1 + Math.sin(k * HALF) * 0.05)); return P; },
+  planes: () => [bx(0.03, 0.035, 0.08, 0x3aa0ff, 0, 0, 0.03), cone(0.07, 0.24, 0xf2f2f2, 0, 0, -0.12, -HALF, 0, 0, 3), bx(0.004, 0.05, 0.18, 0xdcdcdc, 0, -0.02, -0.1)],
+  keytana: () => [tor(0.07, 0.016, GOLD, 0, 0, 0.12, 0, HALF), bx(0.03, 0.03, 0.82, GOLD, 0, 0, -0.35), bx(0.012, 0.06, 0.04, GOLD, 0, -0.04, -0.62), bx(0.012, 0.08, 0.04, GOLD, 0, -0.05, -0.7), bx(0.012, 0.05, 0.04, GOLD, 0, -0.035, -0.76), bx(0.05, 0.05, 0.03, 0xb88a10, 0, 0, 0.0)],
+  saber: () => [cyl(0.03, 0.26, 0x9aa3b2, 0, 0, 0.05, HALF), cyl(0.034, 0.03, BLACK, 0, 0, -0.07, HALF), bx(0.012, 0.03, 0.04, RED, 0.03, 0, 0.05), cyl(0.022, 0.85, G_CYAN, 0, 0, -0.52, HALF), sph(0.022, G_CYAN, 0, 0, -0.945)],
+  anchor: () => [cyl(0.02, 0.9, 0x6e4426, 0, 0, -0.3, HALF), cyl(0.03, 0.5, 0x4a515c, 0, 0, -0.95, HALF), bx(0.035, 0.3, 0.035, 0x4a515c, 0, 0, -0.85), tor(0.18, 0.025, 0x4a515c, 0, -0.06, -1.15, 0, HALF, 0, Math.PI), cone(0.04, 0.08, 0x4a515c, 0, 0.12, -1.15, 0, 0, 0, 4), cone(0.04, 0.08, 0x4a515c, 0, -0.24, -1.15, Math.PI, 0, 0, 4), tor(0.04, 0.012, 0x4a515c, 0, 0, -0.7, 0, HALF)],
+  keythe: () => [cyl(0.022, 1.0, GOLD, 0, 0, -0.35, HALF), tor(0.08, 0.02, GOLD, 0, 0, 0.2, 0, HALF), bx(0.015, 0.06, 0.2, GOLD, 0, -0.06, -0.9), bx(0.015, 0.06, 0.05, GOLD, 0, -0.1, -0.82), bx(0.012, 0.36, 0.06, 0xffe28a, 0, 0.14, -0.86, 0.3)],
+  boxing: () => [sph(0.075, 0xd62828, 0, 0.005, -0.04, 1, 1, 1.15), sph(0.035, 0xd62828, 0.05, -0.02, -0.02), cyl(0.055, 0.06, 0xf2f2f2, 0, 0, 0.06, HALF)],
+  brass: () => [bx(0.1, 0.09, 0.1, 0xf5cd30, 0, 0, -0.02), ...[-0.036, -0.012, 0.012, 0.036].map((x) => tor(0.016, 0.006, GOLD, x, 0.02, -0.075, 0, 0, HALF)), bx(0.1, 0.012, 0.02, GOLD, 0, -0.005, -0.075)],
+  pencil: () => [cyl(0.07, 0.75, 0xffc61f, 0, 0.04, -0.12, HALF, 0, 0, 6), cone(0.07, 0.18, 0xe6c48a, 0, 0.04, -0.585, -HALF, 0, 0, 6), cone(0.024, 0.06, 0x333333, 0, 0.04, -0.66, -HALF, 0, 0, 6), cyl(0.072, 0.05, SILVER, 0, 0.04, 0.27, HALF), cyl(0.07, 0.07, 0xff7ab6, 0, 0.04, 0.33, HALF), bx(0.05, 0.12, 0.06, BLACK, 0, -0.08, 0.05, -0.2)],
+  firework: () => [cyl(0.075, 0.7, 0xd62828, 0, 0.04, -0.12, HALF), ...[-0.3, -0.1, 0.1].map((z) => cyl(0.077, 0.03, GOLD, 0, 0.04, z, HALF)), cone(0.075, 0.14, 0x2f7fe0, 0, 0.04, -0.54, -HALF), ...[0, 1, 2, 3].map((k) => bx(0.01, 0.08, 0.1, GOLD, Math.cos(k * HALF) * 0.08, 0.04 + Math.sin(k * HALF) * 0.08, 0.22)), bx(0.05, 0.12, 0.06, BLACK, 0, -0.08, 0.05, -0.2)],
+  broom: () => { const P = [cyl(0.022, 1.0, 0x8a5a33, 0, 0.02, -0.2, HALF), bx(0.05, 0.12, 0.06, 0x6e4426, 0, -0.08, 0.05, -0.3), cyl(0.05, 0.04, 0xc0392b, 0, 0.02, -0.68, HALF)]; for (let k = 0; k < 10; k++) P.push(cyl(0.008, 0.26, k % 2 ? 0xe8c46a : 0xd9b04f, Math.cos(k) * 0.035, 0.02 + Math.sin(k) * 0.035, -0.82, HALF + Math.cos(k) * 0.08, 0, Math.sin(k) * 0.08)); return P; },
+  present: () => [bx(0.16, 0.16, 0.3, 0xd62828, 0, 0.02, -0.05), bx(0.162, 0.03, 0.302, 0x34b04a, 0, 0.02, -0.05), bx(0.03, 0.162, 0.302, 0x34b04a, 0, 0.02, -0.05), tor(0.03, 0.01, 0x34b04a, 0.03, 0.11, -0.05, 0, 0, HALF), tor(0.03, 0.01, 0x34b04a, -0.03, 0.11, -0.05, 0, 0, HALF), cyl(0.03, 0.3, DARK, 0, 0.03, -0.33, HALF), bx(0.05, 0.12, 0.06, BLACK, 0, -0.1, 0.06, -0.25)],
+  balloon: () => [sph(0.085, 0x3aa0ff, 0, 0, 0, 1, 1.15, 1), cone(0.02, 0.03, 0x3aa0ff, 0, 0.1, 0), sph(0.012, 0x2a7ed0, 0, 0.12, 0)],
+  whoopee: () => [sph(0.1, 0xff7ab6, 0, 0, 0, 1, 0.4, 1), cyl(0.02, 0.07, 0xe05a9a, 0, 0, 0.11, HALF)],
+  sandwich: () => [bx(0.18, 0.04, 0.16, 0xd9a35b, 0, 0.06, 0), bx(0.2, 0.015, 0.18, 0x4be05b, 0, 0.033, 0), bx(0.17, 0.02, 0.15, 0xe03a3a, 0, 0.015, 0), bx(0.19, 0.01, 0.17, 0xffd23f, 0, 0.0, 0), bx(0.18, 0.04, 0.16, 0xd9a35b, 0, -0.025, 0)],
+  briefcase: () => [bx(0.22, 0.16, 0.07, 0x6b3f22, 0, 0, 0), bx(0.08, 0.03, 0.02, BLACK, 0, 0.1, 0), bx(0.03, 0.02, 0.072, GOLD, 0.06, 0.06, 0), bx(0.03, 0.02, 0.072, GOLD, -0.06, 0.06, 0)],
+  blaster: () => [bx(0.06, 0.08, 0.22, 0xf2f2f2, 0, 0.03, -0.07), cyl(0.03, 0.12, 0x2f7fe0, 0, 0.03, -0.22, HALF), cyl(0.034, 0.02, G_CYAN, 0, 0.03, -0.27, HALF), bx(0.062, 0.02, 0.14, G_CYAN, 0, 0.065, -0.07), bx(0.045, 0.11, 0.05, 0x2f7fe0, 0, -0.05, 0.03, -0.3)],
+  hand: () => [bx(0.08, 0.09, 0.1, 0xf5cd30, 0, 0, 0), bx(0.028, 0.028, 0.14, 0xf5cd30, 0, 0.03, -0.11), bx(0.026, 0.06, 0.026, 0xf5cd30, 0.03, 0.07, -0.01), bx(0.06, 0.03, 0.06, 0xe8b830, 0, -0.035, -0.05)],
+  boba: () => [cyl(0.075, 0.2, 0xf2e6d0, 0, 0.03, -0.1, HALF), cyl(0.08, 0.02, 0xd8c4a0, 0, 0.03, -0.21, HALF), cyl(0.02, 0.3, 0x111111, 0, 0.06, -0.33, HALF), ...[0, 1, 2, 3, 4].map((k) => sph(0.02, 0x2a1a10, Math.cos(k * 1.3) * 0.04, -0.01, -0.02 - k * 0.02)), bx(0.05, 0.12, 0.06, BLACK, 0, -0.08, 0.04, -0.25)],
+  goal: () => [bx(0.02, 0.18, 0.02, 0xf2f2f2, 0.06, 0.05, 0), bx(0.02, 0.18, 0.02, 0xf2f2f2, -0.06, 0.05, 0), bx(0.14, 0.02, 0.02, 0xf2f2f2, 0, 0.14, 0), bx(0.02, 0.1, 0.02, 0xf2f2f2, 0, -0.06, 0), bx(0.12, 0.12, 0.004, 0xcfd6de, 0, 0.07, 0.05)],
+  ak: () => [bx(0.075, 0.1, 0.4, 0x2c3036, 0, 0.02, -0.1), bx(0.07, 0.07, 0.22, 0x8a5a33, 0, 0.0, -0.4), cyl(0.016, 0.24, BLACK, 0, 0.03, -0.62, HALF), bx(0.012, 0.06, 0.012, BLACK, 0, 0.07, -0.68), bx(0.05, 0.13, 0.06, 0x8a5a33, 0, -0.09, 0.05, -0.3),
+    bx(0.06, 0.12, 0.26, 0x8a5a33, 0, -0.03, 0.24, 0.15), ...[0, 1, 2].map((k) => bx(0.05, 0.07, 0.06, 0xd9a520, 0, -0.1 - k * 0.055, -0.12 - k * 0.02, 0.3 + k * 0.12))],
+  tommy: () => [bx(0.075, 0.1, 0.38, 0x2c3036, 0, 0.02, -0.12), cyl(0.03, 0.28, BLACK, 0, 0.03, -0.42, HALF), ...[0, 1, 2, 3, 4].map((k) => cyl(0.036, 0.012, DARK, 0, 0.03, -0.32 - k * 0.04, HALF)), cyl(0.11, 0.07, 0x2c3036, 0, -0.1, -0.12, 0, 0, HALF),
+    bx(0.05, 0.11, 0.05, 0x8a5a33, 0, -0.09, 0.07, -0.3), bx(0.05, 0.1, 0.05, 0x8a5a33, 0, -0.08, -0.3, -0.3), bx(0.06, 0.11, 0.25, 0x8a5a33, 0, -0.02, 0.22, 0.1)],
+  shred: () => [bx(0.03, 0.03, 0.55, 0x2a1a10, 0, 0, -0.15), bx(0.05, 0.3, 0.24, 0xd62828, 0, 0.04, -0.55), bx(0.052, 0.12, 0.12, 0xf2f2f2, 0, 0.02, -0.53), bx(0.04, 0.05, 0.1, BLACK, 0, 0.0, 0.16), ...[-0.008, 0, 0.008].map((y) => bx(0.034, 0.002, 0.65, SILVER, 0, y, -0.25))],
+  handsaw: () => [bx(0.04, 0.12, 0.12, 0x8a5a33, 0, 0, 0.04), part(sg(new THREE.ConeGeometry(0.12, 0.55, 3), 1, 1, 0.12).rotateZ(HALF), 0xc9d0d8, 0, -0.02, -0.3, 0, HALF, 0), ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => cone(0.012, 0.02, 0x9aa3b2, 0, -0.08 + k * 0.004, -0.1 - k * 0.06, Math.PI, 0, 0, 4))],
+  compound: () => { const P = [bx(0.04, 0.2, 0.05, BLACK, 0, 0, 0), bx(0.03, 0.5, 0.04, 0x2c3036, 0, 0.32, -0.08, -0.3), bx(0.03, 0.5, 0.04, 0x2c3036, 0, -0.32, -0.08, 0.3), cyl(0.05, 0.02, RED, 0, 0.56, -0.17, 0, 0, HALF), cyl(0.05, 0.02, RED, 0, -0.56, -0.17, 0, 0, HALF)];
+    P.push(bx(0.004, 1.1, 0.004, 0xeeeeee, 0, 0, 0.2), bx(0.004, 1.0, 0.004, 0xbbbbbb, 0.006, 0, 0.17), bx(0.012, 0.012, 0.75, 0x333333, 0.02, 0, -0.08), bx(0.03, 0.03, 0.05, G_GREEN, 0.02, 0, -0.46)); return P; },
+  disco: () => [part(new THREE.IcosahedronGeometry(0.08, 1), 0xdfe5ec, 0, 0, 0), cyl(0.01, 0.05, SILVER, 0, 0.09, 0)],
+  camera: () => [bx(0.16, 0.1, 0.07, 0x1a1a1a, 0, 0, 0), cyl(0.035, 0.05, 0x333333, 0, 0, -0.05, HALF), cyl(0.025, 0.052, 0x3a7be0, 0, 0, -0.051, HALF), bx(0.04, 0.025, 0.02, 0xf2f2f2, 0.05, 0.065, 0)],
+  laser: () => [bx(0.14, 0.15, 0.5, 0x1a1a24, 0, 0.0, -0.05), ...[0, 1, 2].map((k) => tor(0.06, 0.012, G_PINK, 0, 0.0, -0.36 - k * 0.07)), cyl(0.04, 0.25, 0x2a2a3a, 0, 0, -0.45, HALF), sph(0.035, G_PINK, 0, 0, -0.58), bx(0.06, 0.12, 0.08, BLACK, 0, -0.12, 0.08, -0.2), bx(0.142, 0.02, 0.4, G_PINK, 0, 0.06, -0.05)],
+  water: () => [bx(0.05, 0.08, 0.2, 0xff7a1d, 0, 0.02, -0.06), cyl(0.05, 0.14, 0x3aa0ff, 0, 0.1, -0.06, HALF), cyl(0.015, 0.1, 0xffd23f, 0, 0.03, -0.2, HALF), bx(0.04, 0.12, 0.05, 0x2f7fe0, 0, -0.07, 0.02, -0.2)],
+};
+// Pixel skin: the weapon rebuilt out of little cubes
+function voxelize(parts) {
+  const S = 0.026, cells = new Map(), box = new THREE.Box3(), cc = new THREE.Color();
+  for (const g of parts) {
+    g.computeBoundingBox();
+    const b = g.boundingBox, c = g.attributes.color;
+    for (let x = Math.floor(b.min.x / S); x <= Math.floor(b.max.x / S); x++)
+      for (let y = Math.floor(b.min.y / S); y <= Math.floor(b.max.y / S); y++)
+        for (let z = Math.floor(b.min.z / S); z <= Math.floor(b.max.z / S); z++) cells.set(x + ',' + y + ',' + z, [c.getX(0), c.getY(0), c.getZ(0)]);
   }
-  if (theme === 'bone' && w.type !== 'melee') {
-    const z = box.max.z - 0.08;
-    return [...parts, bx(0.012, 0.08, 0.08, 0xefe6cc, side, midY, z), bx(0.014, 0.02, 0.02, 0x111111, side + 0.001, midY + 0.01, z - 0.02), bx(0.014, 0.02, 0.02, 0x111111, side + 0.001, midY + 0.01, z + 0.02)];
+  const out = [];
+  for (const [k, col] of cells) {
+    const [x, y, z] = k.split(',').map(Number);
+    if (cells.has(x + 1 + ',' + y + ',' + z) && cells.has(x - 1 + ',' + y + ',' + z) && cells.has(x + ',' + (y + 1) + ',' + z) && cells.has(x + ',' + (y - 1) + ',' + z) && cells.has(x + ',' + y + ',' + (z + 1)) && cells.has(x + ',' + y + ',' + (z - 1))) continue;
+    const f = (x + y + z) & 1 ? 1 : 0.85;
+    cc.setRGB(col[0] * f, col[1] * f, col[2] * f);
+    out.push(part(new THREE.BoxGeometry(S, S, S), cc.getHex(), (x + 0.5) * S, (y + 0.5) * S, (z + 0.5) * S));
   }
-  if (theme === 'toy' && w.type === 'gun') return [...parts, cyl(0.03, 0.04, 0xff7a1d, muzzle[0], muzzle[1], muzzle[2] + 0.015, HALF)];
-  if (theme === 'magma' && w.type !== 'melee') return [...parts, bx(0.006, 0.02, (box.max.z - box.min.z) * 0.7, 0xffc21a, side, midY, midZ), bx(0.006, 0.02, (box.max.z - box.min.z) * 0.7, 0xffc21a, -side, midY, midZ)];
-  return parts;
+  return out;
 }
 export function getWeaponData(key, theme) {
   const ck = theme ? key + '|' + theme : key;
   if (!cache[ck]) {
     const b = BUILD[key]();
-    if (theme && THEME_COL[theme]) {
-      b.parts.forEach((g, i) => recolor(g, theme, i));
-      for (const sp of Object.values(b.sub || {})) sp.parts.forEach((g, i) => recolor(g, theme, i + 1));
-      const box = new THREE.Box3();
-      for (const g of b.parts) { g.computeBoundingBox(); box.union(g.boundingBox); }
-      b.parts = decorate(key, theme, b.parts, box, b.muzzle);
-    }
+    if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
+    else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); b.sub = {}; }
     const sub = {};
     const subParts = [];
     for (const [n, sp] of Object.entries(b.sub || {})) {
@@ -390,14 +419,16 @@ export function getWeaponData(key, theme) {
 }
 const skinMats = {};
 export function skinMaterial(theme) {
-  return (skinMats[theme] ||= new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: { gold: 0.22, snow: 0.25, toy: 0.35, candy: 0.3, bone: 0.7, magma: 0.55 }[theme] ?? 0.5,
-    metalness: theme === 'gold' ? 0.9 : 0.1,
-    emissive: theme === 'magma' ? 0x3a1200 : theme === 'snow' ? 0x0a1a26 : 0x000000,
-  }));
+  if (!skinMats[theme]) {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: theme === 'keytana' || theme === 'keythe' || theme === 'brass' ? 0.25 : 0.42, metalness: theme === 'keytana' || theme === 'keythe' || theme === 'brass' || theme === 'disco' ? 0.85 : 0.2, flatShading: theme === 'disco' || theme === 'pixel' });
+    // pure neon colours (like a light saber blade) glow
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { vec3 vc = vColor.rgb; float neon = step(0.98, max(vc.r, max(vc.g, vc.b))) * step(min(vc.r, min(vc.g, vc.b)), 0.02); totalEmissiveRadiance += vc * neon * 2.2; }'); };
+    m.customProgramCacheKey = () => 'skin_neon_' + (m.flatShading ? 1 : 0);
+    skinMats[theme] = m;
+  }
+  return skinMats[theme];
 }
-export const baseGunMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
+export const baseGunMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.28 });
 const wrapMats = {};
 const wrapTex = {};
 function wrapTexture(wrap) {
@@ -741,4 +772,44 @@ export function makeProjMesh(kind) {
   }
   const glow = kind === 'flare';
   return new THREE.Mesh(projGeo[kind], glow ? new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xff7a00, emissiveIntensity: 1.5 }) : baseGunMaterial);
+}
+
+// ---------------------------------------------------------------- weapon auras (glow shell + floating sparks)
+const AURA_LIST = [];
+export function attachAura(gun, aura) {
+  if (!aura || !gun) return;
+  const main = gun.children.find((o) => o.isMesh);
+  if (!main) return;
+  const g = main.geometry.clone();
+  const p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.012, p.getY(i) + n.getY(i) * 0.012, p.getZ(i) + n.getZ(i) * 0.012);
+  const shellMat = new THREE.MeshBasicMaterial({ color: aura.color, transparent: true, opacity: 0.35, blending: aura.kind === 'shadow' ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false });
+  const shell = new THREE.Mesh(g, shellMat);
+  gun.add(shell);
+  g.computeBoundingBox();
+  const b = g.boundingBox, N = 26, pos = new Float32Array(N * 3), spd = [];
+  for (let i = 0; i < N; i++) { pos[i * 3] = THREE.MathUtils.randFloat(b.min.x, b.max.x); pos[i * 3 + 1] = THREE.MathUtils.randFloat(b.min.y, b.max.y); pos[i * 3 + 2] = THREE.MathUtils.randFloat(b.min.z, b.max.z); spd.push(0.05 + Math.random() * 0.12); }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: aura.kind === 'galaxy' ? 0xffffff : aura.color, size: 0.025, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  gun.add(pts);
+  AURA_LIST.push({ shell, pts, b, spd, aura, ph: Math.random() * 6 });
+}
+const _ac = new THREE.Color();
+export function updateAuras(t, dt) {
+  for (let i = AURA_LIST.length - 1; i >= 0; i--) {
+    const a = AURA_LIST[i];
+    if (!a.shell.parent || !a.shell.parent.parent) { AURA_LIST.splice(i, 1); continue; }
+    if (!a.shell.parent.visible) continue;
+    const k = a.aura.kind;
+    a.shell.material.opacity = 0.25 + Math.sin(t * 3 + a.ph) * 0.1 + (k === 'electric' ? (Math.random() < 0.15 ? 0.3 : 0) : 0);
+    if (k === 'rainbow') { _ac.setHSL((t * 0.25 + a.ph) % 1, 1, 0.55); a.shell.material.color.copy(_ac); a.pts.material.color.copy(_ac); }
+    const p = a.pts.geometry.attributes.position, h = a.b.max.y - a.b.min.y + 0.12;
+    for (let j = 0; j < p.count; j++) {
+      let y = p.getY(j) + a.spd[j] * dt * (k === 'shadow' ? -1 : 1);
+      if (y > a.b.max.y + 0.08) y -= h; else if (y < a.b.min.y - 0.04) y += h;
+      p.setY(j, y);
+    }
+    p.needsUpdate = true;
+  }
 }

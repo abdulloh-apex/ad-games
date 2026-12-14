@@ -1,6 +1,6 @@
 import { NEW_WRAPS, EMOTES, FINISHERS } from './items2.js';
 // Everything that can be owned. Prices must match the rv_items table on the server.
-import { WEAPONS, SKIN_THEMES } from './weapons.js';
+import { WEAPONS, NAMED_SKINS } from './weapons.js';
 import { AV_ITEMS, AV_DEFAULT, AV_BY_ID, AV_SLOTS } from './avatar.js';
 export const SLOTS = ['PRIMARY', 'SECONDARY', 'MELEE', 'UTILITY'];
 export const WEAPON_ITEMS = [
@@ -47,11 +47,15 @@ export const WRAPS = [
 ];
 WRAPS.push(...NEW_WRAPS, { id: 'w_owner', name: "Abdulloh's Crown", price: 99999, keys: true, pattern: 'owner', scale: 2.4, metal: true, owner: true });
 export { EMOTES, FINISHERS };
-// weapon skins: every gun and melee weapon in 6 looks (Toy, Candy, Boneclaw, Snowflake, Magma, Golden)
-export const SKINS = [];
-for (const w of WEAPON_ITEMS) if (w.slot < 3 || WEAPONS[w.id].type === 'melee') for (const t in SKIN_THEMES) SKINS.push({ id: `ws_${w.id}_${t}`, weapon: w.id, theme: t, name: `${SKIN_THEMES[t].name} ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: SKIN_THEMES[t].price, keys: true });
+// weapon skins: special object skins (Chancla knife, Snowflake daggers, Keytana...) + a Pixel version of every weapon
+export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `ws_${weapon}_${theme}`, weapon, theme, name, price, keys: true }));
+for (const w of WEAPON_ITEMS) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id, theme: 'pixel', name: `Pixel ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: 75, keys: true });
+// auras: glowing effects around your weapons
+export const AURAS = [['fire', 'Fire Aura', 120, 0xff6a1a], ['ice', 'Frost Aura', 120, 0x7fe0ff], ['electric', 'Electric Aura', 150, 0xfff04a], ['shadow', 'Shadow Aura', 150, 0x8a2be2],
+  ['galaxy', 'Galaxy Aura', 180, 0xc04cff], ['rainbow', 'Rainbow Aura', 200, 0xff3bd0], ['gold', 'Golden Aura', 250, 0xffd23f]].map(([k, name, price, color]) => ({ id: 'au_' + k, kind: k, name, price, color, keys: true }));
+export const auraById = (id) => AURAS.find((a) => a.id === id) || null;
 export const skinTheme = (skins, key) => { const id = skins && skins[key]; return id && id.startsWith('ws_') ? id.split('_').pop() : null; };
-export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS];
+export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS, ...AURAS];
 // charms are given out by the owner; the list comes from the server
 export const CHARMS = {};
 export const charmById = (id) => CHARMS[id] || null;
@@ -69,7 +73,7 @@ export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0
 
 const KEY = 'rv_equip';
 export const Equip = Object.assign(
-  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
+  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, aura: 'none', avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
 export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} }
@@ -86,6 +90,7 @@ export function setOwned(list) {
   for (const k in Equip.skins) if (!Owned.has(Equip.skins[k])) delete Equip.skins[k];
   if (Equip.finisher !== 'none' && !Owned.has(Equip.finisher)) Equip.finisher = 'none';
   if (Equip.charm !== 'none' && !Owned.has(Equip.charm)) Equip.charm = 'none';
+  if (!Equip.aura || (Equip.aura !== 'none' && !Owned.has(Equip.aura))) Equip.aura = 'none';
   Equip.avatar = { ...AV_DEFAULT, ...(Equip.avatar || {}) };
   for (const s of AV_SLOTS) { const id = Equip.avatar[s]; if (id !== 'none' && (!AV_BY_ID[id] || !Owned.has(id))) Equip.avatar[s] = AV_DEFAULT[s]; }
 }
