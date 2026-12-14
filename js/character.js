@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { WEAPONS, makeWeaponMesh, wrapMaterial } from './weapons.js';
+import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm } from './weapons.js';
+import { wrapFor } from './catalog.js';
 import { damp, rand } from './util.js';
 import { resolveAvatar, buildAccessory } from './avatar.js';
 
@@ -34,13 +35,16 @@ const faceGeo = new THREE.PlaneGeometry(0.44, 0.44);
 const decalGeo = new THREE.PlaneGeometry(0.76, 0.76);
 
 export class Character {
-  constructor({ name, team, outfit, avatar, wrap, isPlayer = false, loadout }) {
+  constructor({ name, team, outfit, avatar, wrap, wraps, charm, isPlayer = false, loadout }) {
     this.name = name;
     this.team = team;
     this.outfit = outfit;
     this.av = avatar || resolveAvatar(null, outfit);
     this.colors = { skin: this.av.skinColor };
     this.wrap = wrap;
+    this.wraps = wraps || {};
+    this.charm = charm || null;
+    this.emote = null;
     this.isPlayer = isPlayer;
     this.loadout = loadout;
     this.pos = new THREE.Vector3();
@@ -109,9 +113,9 @@ export class Character {
     this.hand.position.set(0, -0.7, -0.02);
     this.armR.add(this.hand);
     this.guns = {};
-    const wm = wrapMaterial(this.wrap);
     for (const k of this.loadout) {
-      const g = makeWeaponMesh(k, { material: wm, shadow: true });
+      const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), shadow: true });
+      if (this.charm && /gun|rocket|melee/.test(WEAPONS[k].type)) attachCharm(g, this.charm);
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
       g.visible = false;
@@ -238,23 +242,68 @@ export class Character {
     this.hand.rotation.z = damp(this.hand.rotation.z, hz, 14, dt);
     const g = this.guns[this.weaponKey];
     if (g && g.userData.subs.barrels) g.userData.subs.barrels.rotation.z += this.spin * dt * 30;
+    if (this.emote) this.emotePose(dt);
+    else if (this._emoHid) { this._emoHid = false; this.showWeapon(); this.body.rotation.y = 0; this.body.position.x = 0; }
+  }
+  // emotes: full-body poses driven by time (t)
+  emotePose(dt) {
+    const e = this.emote, t = (e.t += dt), id = e.id, S = Math.sin, PI = Math.PI;
+    if (!this._emoHid) { this._emoHid = true; for (const k in this.guns) this.guns[k].visible = false; }
+    let rR = [0, 0, 0], rL = [0, 0, 0], lR = 0, lL = 0, by = 0, bry = 0, brx = 0, brz = 0, hx = 0, hy = 0, bx = 0;
+    switch (id) {
+      case 'em_wave': rR = [0, 0, 2.7 + S(t * 9) * 0.35]; rL = [0.1, 0, -0.1]; hy = 0.2; break;
+      case 'em_crown': rR = [0.3, 0, 2.5 + S(t * 6) * 0.25]; rL = [0.9, 0, -0.5]; hx = -0.15; by = 0.03 * S(t * 6); brx = -0.05; break;
+      case 'em_dance': { const b = S(t * 8); rR = [b * 1.2 + 1, 0, 0.5]; rL = [-b * 1.2 + 1, 0, -0.5]; lR = b * 0.4; lL = -b * 0.4; by = Math.abs(b) * 0.12; bry = S(t * 4) * 0.4; hy = S(t * 4) * 0.3; break; }
+      case 'em_flex': { const p = 0.1 * S(t * 7); rR = [0, -1.2, 1.7 + p]; rL = [0, 1.2, -1.7 - p]; by = -0.05; brx = -0.08; break; }
+      case 'em_laugh': { const b = S(t * 14); rR = [0.7, 0, 0.2]; rL = [0.7, 0, -0.2]; brx = 0.2 + b * 0.08; hx = -0.3 + b * 0.1; break; }
+      case 'em_spin': rR = [0, 0, 1.5]; rL = [0, 0, -1.5]; bry = t * 12; by = 0.05; break;
+      case 'em_sit': rR = [0.5, 0, 0.1]; rL = [0.5, 0, -0.1]; lR = -1.55; lL = -1.55; by = -0.78; break;
+      case 'em_salute': rR = [2.3, -0.4, 0.9]; rL = [0, 0, -0.05]; hx = -0.05; break;
+      case 'em_clap': { const c = Math.abs(S(t * 9)); rR = [1.45, 0.5 - c * 0.5, 0]; rL = [1.45, -0.5 + c * 0.5, 0]; break; }
+      case 'em_robot': { const st = Math.floor(t * 3) % 4; rR = [st % 2 ? 1.57 : 0, 0, st > 1 ? 0.3 : 0]; rL = [st % 2 ? 0 : 1.57, 0, st > 1 ? -0.3 : 0]; hy = [0.6, 0, -0.6, 0][st]; break; }
+      case 'em_shuffle': { const b = S(t * 10); rR = [0.2, 0, 0.6 + b * 0.5]; rL = [0.2, 0, -0.6 + b * 0.5]; bx = b * 0.12; brz = -b * 0.1; lR = b * 0.3; lL = -b * 0.3; by = Math.abs(S(t * 20)) * 0.06; break; }
+      case 'em_backflip': { const p = Math.min(1, (t % 1.6) / 0.9); rR = [0, 0, 2.6]; rL = [0, 0, -2.6]; by = S(p * PI) * 1.6; brx = -p * PI * 2; lR = lL = -S(p * PI) * 1.2; break; }
+    }
+    const d = (o, k, v, sp = 16) => { o[k] = damp(o[k], v, sp, dt); };
+    d(this.armR.rotation, 'x', rR[0]); d(this.armR.rotation, 'y', rR[1]); d(this.armR.rotation, 'z', rR[2]);
+    d(this.armL.rotation, 'x', rL[0]); d(this.armL.rotation, 'y', rL[1]); d(this.armL.rotation, 'z', rL[2]);
+    d(this.legR.rotation, 'x', lR); d(this.legL.rotation, 'x', lL); this.legR.rotation.z = 0; this.legL.rotation.z = 0;
+    d(this.body.position, 'y', by, 20); d(this.body.position, 'x', bx, 20);
+    if (id === 'em_spin' || id === 'em_backflip') { this.body.rotation.y = id === 'em_spin' ? bry : 0; this.body.rotation.x = brx; } else { d(this.body.rotation, 'y', bry, 10); d(this.body.rotation, 'x', brx, 10); }
+    d(this.body.rotation, 'z', brz, 10);
+    d(this.headPivot.rotation, 'x', hx, 10); d(this.headPivot.rotation, 'y', hy, 10);
   }
 }
 
+// finisher materials (what the body turns into when you get eliminated with a finisher)
+const FIN_MATS = {
+  fin_gold: () => new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 1, roughness: 0.22 }),
+  fin_ice: () => new THREE.MeshStandardMaterial({ color: 0xbfefff, transparent: true, opacity: 0.75, roughness: 0.05, emissive: 0x1d4f6e }),
+  fin_ascend: () => new THREE.MeshStandardMaterial({ color: 0xfff6d0, emissive: 0xffe9a0, emissiveIntensity: 1.2, transparent: true, opacity: 0.85 }),
+  fin_ghost: () => new THREE.MeshStandardMaterial({ color: 0xd8f0ff, emissive: 0x6fb8ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.45, depthWrite: false }),
+  fin_lightning: () => new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }),
+  fin_pixel: () => new THREE.MeshStandardMaterial({ color: 0x55ffcc, emissive: 0x119966, roughness: 0.6, flatShading: true }),
+};
 // Roblox-style "break apart" when a character is eliminated
 export class Debris {
   constructor(scene) { this.scene = scene; this.items = []; }
-  burst(c, dir) {
+  burst(c, dir, fin) {
     c.root.updateMatrixWorld(true);
     const list = [...c.parts, c.guns[c.weaponKey]];
+    const mat = FIN_MATS[fin] ? FIN_MATS[fin]() : null;
     for (const p of list) {
+      if (!p) continue;
       const m = p.clone();
       p.matrixWorld.decompose(m.position, m.quaternion, m.scale);
-      m.traverse((o) => { o.castShadow = true; });
+      m.traverse((o) => { o.castShadow = true; if (mat && o.isMesh) o.material = mat; });
       this.scene.add(m);
-      const v = new THREE.Vector3(dir.x * rand(3, 7) + rand(-2.5, 2.5), rand(2.5, 6.5), dir.z * rand(3, 7) + rand(-2.5, 2.5));
-      const av = new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9));
-      this.items.push({ m, v, av, life: 0, half: p === c.head ? 0.25 : 0.2, s0: m.scale.x, floor: c.pos.y });
+      let v = new THREE.Vector3(dir.x * rand(3, 7) + rand(-2.5, 2.5), rand(2.5, 6.5), dir.z * rand(3, 7) + rand(-2.5, 2.5));
+      let av = new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)), grav = 26;
+      if (fin === 'fin_gold') { v.multiplyScalar(0.25); v.y = 1; av.multiplyScalar(0.15); }
+      else if (fin === 'fin_ice') { v.multiplyScalar(1.6); }
+      else if (fin === 'fin_ascend' || fin === 'fin_ghost') { v.set(rand(-0.4, 0.4), rand(1.2, 2.2), rand(-0.4, 0.4)); av.multiplyScalar(0.08); grav = fin === 'fin_ghost' ? -0.5 : -1.2; }
+      else if (fin === 'fin_pixel') { v.multiplyScalar(0.4); av.set(0, 0, 0); grav = 6; }
+      this.items.push({ m, v, av, grav, fin, life: 0, half: p === c.head ? 0.25 : 0.2, s0: m.scale.x, floor: c.pos.y });
     }
   }
   update(dt) {
@@ -262,7 +311,9 @@ export class Debris {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i];
       it.life += dt;
-      it.v.y -= 26 * dt;
+      it.v.y -= (it.grav ?? 26) * dt;
+      if (it.fin === 'fin_pixel' && it.life > 0.25) { const k = Math.max(0, 1 - (it.life - 0.25) / 0.7); it.m.scale.setScalar(it.s0 * (Math.floor(k * 6) / 6)); if (k <= 0) { this.scene.remove(it.m); this.items.splice(i, 1); continue; } }
+      if ((it.fin === 'fin_ascend' || it.fin === 'fin_ghost') && it.life > 1.6) { const k = Math.max(0, 1 - (it.life - 1.6) / 1.2); it.m.scale.setScalar(it.s0 * k); if (k <= 0) { this.scene.remove(it.m); this.items.splice(i, 1); continue; } }
       it.m.position.addScaledVector(it.v, dt);
       if (it.m.position.y < it.floor + it.half) {
         it.m.position.y = it.floor + it.half;

@@ -207,8 +207,9 @@ export function getWeaponData(key) {
 export const baseGunMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
 const wrapMats = {};
 const wrapTex = {};
-function wrapTexture(kind) {
-  if (wrapTex[kind]) return wrapTex[kind];
+function wrapTexture(wrap) {
+  const kind = wrap.pattern, P = wrap.pal || [];
+  if (wrapTex[wrap.id]) return wrapTex[wrap.id];
   const N = 256, c = document.createElement('canvas');
   c.width = c.height = N;
   const g = c.getContext('2d');
@@ -233,7 +234,7 @@ function wrapTexture(kind) {
     }
   };
   switch (kind) {
-    case 'camo': g.fillStyle = '#5d6b3a'; g.fillRect(0, 0, N, N); blobs(['#3e4a26', '#8a7d52', '#2a2f1c', '#6e7c45'], 9, 14, 34); break;
+    case 'camo_': break;
     case 'tiger': stripes('#f08a1c', '#1a1208', 9, 10, 18); break;
     case 'zebra': stripes('#f4f4f4', '#151515', 10, 11, 22); break;
     case 'carbon': {
@@ -292,6 +293,93 @@ function wrapTexture(kind) {
       break;
     }
     case 'leopard': g.fillStyle = '#e0b060'; g.fillRect(0, 0, N, N); blobs(['#2a1a0c'], 26, 6, 11); g.globalAlpha = 0.6; blobs(['#a86b2a'], 20, 4, 7); g.globalAlpha = 1; break;
+    case 'camo': { const pl = P.length ? P : ['#5d6b3a', '#3e4a26', '#8a7d52', '#2a2f1c', '#6e7c45']; g.fillStyle = pl[0]; g.fillRect(0, 0, N, N); blobs(pl.slice(1), 9, 14, 34); break; }
+    case 'digital': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N);
+      for (let i = 0; i < 900; i++) { g.fillStyle = P[1 + Math.floor(R() * 3)]; const x = Math.floor(R() * 32) * 8, y = Math.floor(R() * 32) * 8; g.fillRect(x, y, 8 * (1 + Math.floor(R() * 3)), 8); }
+      break;
+    }
+    case 'stripes': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N); g.fillStyle = P[1];
+      for (let i = -N; i < N * 2; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 28, 0); g.lineTo(i + 28 - N, N); g.lineTo(i - N, N); g.fill(); }
+      break;
+    }
+    case 'dots': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N); g.fillStyle = P[1];
+      const big = wrap.id === 'w_dalmatian';
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { if (big && R() < 0.5) continue; g.beginPath(); g.arc(x * 32 + (y % 2) * 16 + 16, y * 32 + 16, big ? 5 + R() * 8 : 8, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'checker': for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = P[(x + y) % 2]; g.fillRect(x * 32, y * 32, 32, 32); } break;
+    case 'hex': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N); g.strokeStyle = P[1]; g.lineWidth = 3;
+      const r = 16, h = r * Math.sqrt(3);
+      for (let row = -1; row < 11; row++) for (let col = -1; col < 11; col++) {
+        const cx = col * r * 1.5, cy = row * h + (col % 2 ? h / 2 : 0);
+        g.beginPath(); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); g.stroke();
+      }
+      break;
+    }
+    case 'grad': { const gr = g.createLinearGradient(0, 0, N, N); P.forEach((c, i) => gr.addColorStop(i / Math.max(1, P.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, N, N); if (wrap.metal) { g.globalAlpha = 0.25; g.fillStyle = '#fff'; for (let i = 0; i < 30; i++) g.fillRect(R() * N, R() * N, 2, 2); g.globalAlpha = 1; } break; }
+    case 'marble': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N); g.strokeStyle = P[1];
+      for (let i = 0; i < 16; i++) { g.lineWidth = 0.6 + R() * 2.2; g.globalAlpha = 0.4 + R() * 0.6; g.beginPath(); let x = R() * N, y = R() * N; g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (R() - 0.3) * 40; y += (R() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); }
+      g.globalAlpha = 1;
+      break;
+    }
+    case 'snake': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = (x * 7 + y * 3) % 5 === 0 ? P[1] : 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x * 16 + (y % 2) * 8, y * 16, 7, 6, 0, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'flames': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N);
+      for (const [col, sc] of [[P[1], 1], [P[2], 0.55]]) {
+        g.fillStyle = col;
+        for (let i = 0; i < 6; i++) { const x0 = i * 46 + 10; g.beginPath(); g.moveTo(x0 - 20 * sc, N); g.quadraticCurveTo(x0 - 30 * sc, N * (1 - 0.5 * sc), x0, N * (1 - 0.95 * sc)); g.quadraticCurveTo(x0 + 26 * sc, N * (1 - 0.45 * sc), x0 + 20 * sc, N); g.fill(); }
+      }
+      break;
+    }
+    case 'hearts': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N); g.fillStyle = P[1]; g.font = '28px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) g.fillText('❤', x * 44 + (y % 2) * 22 + 12, y * 44 + 20);
+      break;
+    }
+    case 'stars': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N); g.fillStyle = P[1];
+      const star = (cx, cy, r) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r * 0.45 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); };
+      for (let i = 0; i < 22; i++) star(R() * N, R() * N, 4 + R() * 9);
+      break;
+    }
+    case 'plaid': {
+      g.fillStyle = P[0]; g.fillRect(0, 0, N, N);
+      g.globalAlpha = 0.55; g.fillStyle = P[1];
+      for (let i = 0; i < N; i += 64) { g.fillRect(i, 0, 26, N); g.fillRect(0, i, N, 26); }
+      g.globalAlpha = 0.35; g.fillStyle = '#fff';
+      for (let i = 40; i < N; i += 64) { g.fillRect(i, 0, 3, N); g.fillRect(0, i, N, 3); }
+      g.globalAlpha = 1;
+      break;
+    }
+    case 'owner': {
+      // Abdulloh's owner skin: black + gold with the AD logo
+      g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, N, N);
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 3;
+      for (let i = -N; i < N * 2; i += 48) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + N, N); g.stroke(); }
+      g.globalAlpha = 0.5; g.lineWidth = 1;
+      for (let i = -N + 24; i < N * 2; i += 48) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + N, N); g.stroke(); }
+      g.globalAlpha = 1;
+      const img = new Image();
+      img.onload = () => {
+        for (const [x, y] of [[64, 64], [192, 192], [192, 64], [64, 192]]) {
+          g.save(); g.beginPath(); g.arc(x, y, 34, 0, Math.PI * 2); g.fillStyle = '#ffd23f'; g.fill(); g.clip();
+          g.drawImage(img, x - 30, y - 30, 60, 60); g.restore();
+          g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 34, 0, Math.PI * 2); g.stroke();
+        }
+        if (wrapTex[wrap.id]) wrapTex[wrap.id].needsUpdate = true;
+      };
+      img.src = 'assets/logo.jpg';
+      break;
+    }
     case 'rainbow': {
       const gr = g.createLinearGradient(0, 0, N, N);
       ['#ff3b3b', '#ff9b2b', '#ffe23b', '#4be05b', '#3aa0ff', '#8a4fff', '#ff3b3b'].forEach((col, i, a) => gr.addColorStop(i / (a.length - 1), col));
@@ -309,7 +397,7 @@ export function wrapMaterial(wrap) {
   if (!wrap || wrap.id === 'w_none') return baseGunMaterial;
   if (!wrapMats[wrap.id]) {
     if (wrap.pattern) {
-      const tex = wrapTexture(wrap.pattern);
+      const tex = wrapTexture(wrap);
       const m = new THREE.MeshStandardMaterial({
         vertexColors: true, map: tex, roughness: wrap.metal ? 0.3 : 0.5, metalness: wrap.metal ? 0.6 : 0.1,
         emissive: wrap.glow ? 0xffffff : 0x000000, emissiveMap: wrap.glow ? tex : null, emissiveIntensity: wrap.glow || 0,
@@ -335,7 +423,7 @@ export function wrapMaterial(wrap) {
   return wrapMats[wrap.id];
 }
 export function wrapSwatch(wrap) {
-  if (wrap.pattern) { const t = wrapTexture(wrap.pattern); return `url(${t.image.toDataURL()}) center/cover`; }
+  if (wrap.pattern) { const t = wrapTexture(wrap); return `url(${t.image.toDataURL()}) center/cover`; }
   return '#' + (wrap.color || 0xffffff).toString(16).padStart(6, '0');
 }
 const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
@@ -386,5 +474,58 @@ export function drawIcon(canvas, key, W = 116, H = 60) {
     g.lineTo(ox - p[i + 8] * s, oy - p[i + 7] * s);
     g.closePath();
     g.fill();
+  }
+}
+
+// ---------------------------------------------------------------- charms (little keychains that hang off your weapons)
+const charmTex = {};
+export function charmTexture(ch) {
+  if (charmTex[ch.id]) return charmTex[ch.id];
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const draw = (img) => {
+    g.clearRect(0, 0, 128, 128);
+    g.fillStyle = ch.color || '#ffd23f'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.fill();
+    if (img) { g.save(); g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.clip(); g.drawImage(img, 14, 14, 100, 100); g.restore(); }
+    else { g.font = '64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch.emoji || '⭐', 64, 70); }
+  };
+  draw(null);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (ch.logo) { const img = new Image(); img.onload = () => { draw(img); t.needsUpdate = true; }; img.src = 'assets/logo.jpg'; }
+  return (charmTex[ch.id] = t);
+}
+const linkGeo = new THREE.TorusGeometry(0.012, 0.004, 6, 12), discGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.014, 24);
+const chainMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, metalness: 0.9, roughness: 0.3 });
+export const CHARM_SWING = [];
+export function attachCharm(gun, ch) {
+  if (!ch || !gun) return null;
+  const box = new THREE.Box3();
+  gun.traverse((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone(); if (o !== gun) b.applyMatrix4(o.matrix); box.union(b); } });
+  if (box.isEmpty()) return null;
+  const pivot = new THREE.Group();
+  pivot.position.set(box.min.x - 0.01, box.min.y + (box.max.y - box.min.y) * 0.35, box.max.z - (box.max.z - box.min.z) * 0.3);
+  const holder = new THREE.Group();
+  pivot.add(holder);
+  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(linkGeo, chainMat); l.position.y = -0.016 - i * 0.02; l.rotation.y = i % 2 ? Math.PI / 2 : 0; holder.add(l); }
+  const rimMat = new THREE.MeshStandardMaterial({ color: ch.color || '#ffd23f', metalness: 0.7, roughness: 0.3 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: charmTexture(ch), roughness: 0.4 });
+  const disc = new THREE.Mesh(discGeo, [rimMat, faceMat, faceMat]);
+  disc.rotation.z = Math.PI / 2;
+  disc.position.y = -0.11;
+  holder.add(disc);
+  pivot.userData.charm = true;
+  gun.add(pivot);
+  CHARM_SWING.push(holder);
+  holder.userData.ph = Math.random() * 6;
+  return pivot;
+}
+export function swingCharms(t) {
+  for (let i = CHARM_SWING.length - 1; i >= 0; i--) {
+    const h = CHARM_SWING[i];
+    if (!h.parent || !h.parent.parent) { CHARM_SWING.splice(i, 1); continue; }
+    h.rotation.x = Math.sin(t * 3.1 + h.userData.ph) * 0.35;
+    h.rotation.z = Math.sin(t * 2.3 + h.userData.ph * 1.7) * 0.25;
   }
 }

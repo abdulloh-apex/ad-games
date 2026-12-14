@@ -6,12 +6,14 @@ import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh, drawIcon } from './weapons.js';
-import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, outfitById, wrapById, setOwned } from './catalog.js';
+import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, outfitById, wrapById, setOwned } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID } from './avatar.js';
 import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab } from './shop.js';
 import { Online } from './online.js';
 import { initFriends, addPartyChat, friendsTabShown } from './friends.js';
 import { VBADGE, nameHTML, drawBadge } from './badge.js';
+import { swingCharms } from './weapons.js';
+import { mapKey, initBinds, bindLabel } from './binds.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
 import { clamp, damp, rand, pick, wrapAngle, Settings, saveSettings, isTouch } from './util.js';
@@ -70,12 +72,17 @@ const locked = () => document.pointerLockElement === canvas;
 
 addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
-  if (G.state === 'match' && (e.code === 'Enter' || e.code === 'Slash') && !G.paused) { e.preventDefault(); openChat(); return; }
-  if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(e.code)) e.preventDefault();
-  if (!input.keys[e.code]) input.pressed.add(e.code);
-  input.keys[e.code] = true;
+  if (window.__rebinding) return;
+  const code = mapKey(e.code);
+  if (!code) return;
+  if (G.state === 'match' && (code === 'Enter' || code === 'Slash') && !G.paused) { e.preventDefault(); openChat(); return; }
+  if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
+  if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
+  if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
+  if (!input.keys[code]) input.pressed.add(code);
+  input.keys[code] = true;
 });
-addEventListener('keyup', (e) => { input.keys[e.code] = false; });
+addEventListener('keyup', (e) => { const code = mapKey(e.code); if (code) input.keys[code] = false; });
 addEventListener('blur', () => { input.keys = {}; input.fire = false; input.ads = false; });
 canvas.addEventListener('mousedown', (e) => {
   Sound.unlock();
@@ -456,7 +463,8 @@ function startMatch(online) {
   world.load(G.mapId);
   const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
   const me = (Net.me && Net.me.name) || 'You';
-  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), loadout: [...Equip.loadout], isPlayer: true });
+  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), wraps: { ...Equip.wraps }, charm: charmById(Equip.charm), loadout: [...Equip.loadout], isPlayer: true });
+  player.finisher = Equip.finisher;
   player.owner = Profile.admin;
   player.verified = Profile.admin || Profile.verified;
   vm.setup(player.loadout, player, player.wrap);
@@ -471,7 +479,10 @@ function startMatch(online) {
       const m = Online.party && Online.party.members.get(id);
       if (!m) continue;
       const team = online.teams[id] === NET.localTeam ? 'A' : 'B';
-      const c = new Character({ name: String(m.name || 'Player').slice(0, 20), team, outfit: outfitById(m.outfit), avatar: resolveAvatar(safeAvatar(m.avatar), outfitById(m.outfit)), wrap: wrapById(m.wrap), loadout: safeLoadout(m.loadout) });
+      const wr = {}; if (m.wraps && typeof m.wraps === 'object') for (const k in m.wraps) if (WEAPONS[k] && typeof m.wraps[k] === 'string') wr[k] = m.wraps[k];
+      const c = new Character({ name: String(m.name || 'Player').slice(0, 20), team, outfit: outfitById(m.outfit), avatar: resolveAvatar(safeAvatar(m.avatar), outfitById(m.outfit)), wrap: wrapById(m.wrap), wraps: wr, charm: charmById(m.charm), loadout: safeLoadout(m.loadout) });
+      c.finisher = FINISHERS.some((f) => f.id === m.finisher) ? m.finisher : 'none';
+      c.myCharm = typeof m.myCharm === 'string' ? m.myCharm : null;
       c.spawnTeam = online.teams[id];
       c.remote = id;
       c.owner = !!m.owner;
@@ -489,6 +500,7 @@ function startMatch(online) {
       const level = 10 + Math.floor(Math.random() * 191);
       const c = new Character({ name: names.pop(), team, avatar: resolveAvatar(randomAvatar(), Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(level) });
       c.level = level;
+      c.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
       G.chars.push(c);
       G.bots.push(new Bot(c, skillFromLevel(level)));
       makeTag(c, team === 'A');
@@ -531,6 +543,10 @@ function nextRound() {
     if (c.tag) { c.tag.sp.visible = true; c.tag.hp = -1; drawTag(c); }
   }
   for (const c of G.chars) if (c.adm && c.adm.jail) c.adm.jail.copy(c.pos);
+  if (G.povChar) { G.povChar = null; }
+  G.killer = null;
+  for (const c of G.chars) c.emote = null;
+  closeEmoteMenu();
   for (const b of G.bots) b.reset();
   const p = G.player;
   vm.setWeapon(p.weaponKey);
@@ -553,6 +569,7 @@ function endRound(winner, fromNet) {
     NET.sendT = 0;
   }
   const won = winner === 'A';
+  for (const c of G.chars) if (!c.isPlayer && !c.remote && c.alive && c.team === winner && Math.random() < 0.6) setTimeout(() => { if (c.alive && G.phase === 'roundEnd') c.emote = { id: pick(EMOTES).id, t: 0 }; }, 400 + Math.random() * 900);
   if (G.score.A >= 5 || G.score.B >= 5) {
     G.matchOver = true;
     G.phaseT = 3;
@@ -852,8 +869,12 @@ function kill(t, attacker, wkey, head, dir) {
   t.health = 0;
   t.stats.deaths++;
   if (attacker && attacker !== t) attacker.stats.kills++;
-  debris.burst(t, dir || _d.set(0, 0, 0));
+  const fin = attacker && attacker !== t && attacker.finisher && attacker.finisher !== 'none' ? attacker.finisher : null;
+  t.emote = null;
+  debris.burst(t, dir || _d.set(0, 0, 0), fin);
+  if (fin) finisherFx(t, fin);
   t.root.visible = false;
+  if (NET.on && attacker === G.player && t.remote && t.myCharm && !Owned.has(t.myCharm)) claimCharm(t);
   hud.feed(attacker, t, wkey, head);
   if (attacker && attacker.isPlayer && attacker !== t) {
     Sound.play('kill', 0.8);
@@ -863,10 +884,37 @@ function kill(t, attacker, wkey, head, dir) {
   if (t.isPlayer) {
     G.deathPos.copy(camera.position);
     G.killer = attacker && attacker !== t ? attacker : null;
+    G.deadAt = performance.now();
     if (NET.on) { netEv('k', attacker ? (attacker === t ? Online.myId : attacker.remote || 0) : 0, wkey, head ? 1 : 0, dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, G.round); NET.sendT = 0; }
   }
   soundAt('land', t.pos, 0.8);
   checkRoundEnd();
+}
+
+function finisherFx(t, fin) {
+  _e.set(t.pos.x, t.pos.y + 1.1, t.pos.z);
+  switch (fin) {
+    case 'fin_gold': fx.emit(_e, 26, { color: [0xffd23f, 0xfff3b0], speed: 3, up: 2, life: 1.2, size: 0.07, grav: 1 }); soundAt('buy', t.pos, 0.7); break;
+    case 'fin_ice': fx.emit(_e, 30, { color: [0xbfefff, 0xffffff, 0x6fd0ff], speed: 6, up: 3, life: 0.9, size: 0.1, grav: 14 }); soundAt('bounce', t.pos, 0.8); break;
+    case 'fin_ascend': for (let i = 0; i < 4; i++) fx.emit(_e, 10, { color: [0xfff6d0, 0xffffff], speed: 0.5, up: 4 + i, life: 1.6, size: 0.08, grav: -2 }); soundAt('heal', t.pos, 0.8); break;
+    case 'fin_ghost': fx.emit(_e, 20, { color: [0xd8f0ff, 0x9fd0ff], speed: 1.5, up: 2.5, life: 1.4, size: 0.12, grav: -1.5 }); break;
+    case 'fin_confetti': fx.emit(_e, 60, { color: [0xff3b3b, 0xffd23f, 0x4be05b, 0x3aa0ff, 0xc04cff, 0xff8ad8], speed: 7, up: 6, life: 1.6, size: 0.08, grav: 9 }); soundAt('boing', t.pos, 0.7); break;
+    case 'fin_lightning': {
+      const top = new THREE.Vector3(t.pos.x, t.pos.y + 40, t.pos.z);
+      let prev = top.clone();
+      for (let i = 1; i <= 6; i++) { const nx = new THREE.Vector3(t.pos.x + rand(-1.2, 1.2) * (i < 6 ? 1 : 0), t.pos.y + 40 - (40 * i) / 6, t.pos.z + rand(-1.2, 1.2) * (i < 6 ? 1 : 0)); fx.tracer(prev, nx, 0xbfe6ff); prev = nx; }
+      fx.flashLight(_e, 60, 0.15);
+      fx.emit(_e, 24, { color: [0xbfe6ff, 0xffffff], speed: 6, up: 3, life: 0.5, size: 0.08, grav: 8 });
+      soundAt('rpg', t.pos, 0.9);
+      G.shake = Math.max(G.shake, t.pos.distanceTo(camera.position) < 25 ? 0.03 : 0);
+      break;
+    }
+    case 'fin_pixel': fx.emit(_e, 40, { color: [0x55ffcc, 0x22aa88, 0xffffff], speed: 2.5, up: 2, life: 1, size: 0.12, grav: 3 }); break;
+  }
+}
+async function claimCharm(t) {
+  const r = await Net.call('rv_charm_claim', { p_victim: t.remote });
+  if (r && r.ok) { setOwned(r.owned); const ch = charmById(r.id); hud.banner('NEW CHARM!', ch ? ch.name : 'You won a charm', '#ffd23f', 2.2); Sound.play('buy', 0.8); }
 }
 
 function startReload(c) {
@@ -1253,6 +1301,7 @@ function playerInput() {
   if (pr.has('KeyN') && Profile.admin) { G.cheats.noclip = !G.cheats.noclip; syncCheats(); hud.banner(G.cheats.noclip ? 'NOCLIP ON' : 'NOCLIP OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyF') && Profile.admin) { G.cheats.fly = !G.cheats.fly; syncCheats(); hud.banner(G.cheats.fly ? 'FLY ON' : 'FLY OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyT') && p.alive) vm.inspect();
+  if (p.emote && (Math.abs(f) > 0.2 || Math.abs(s) > 0.2 || input.fire || input.ads || k.Space || touch.jump)) stopEmote();
   if (pr.has('KeyG') && p.slot !== 3 && p.weapon && WEAPONS[p.loadout[3]].kind === 'satchel' && hasSatchel(p)) { detonate(p); pr.delete('KeyG'); }
   const quickNade = pr.has('KeyG') && p.util > 0 && p.slot !== 3;
   if (quickNade) { slot = 3; G.quickNade = true; }
@@ -1352,7 +1401,7 @@ function netTick(dt, force) {
     p: [r2(p.pos.x), r2(p.pos.y), r2(p.pos.z)], v: [r2(p.vel.x), r2(p.vel.y), r2(p.vel.z)], y: r2(p.yaw), a: r2(p.pitch),
     sl: p.slot, c: r2(p.crouch), sd: p.slideT > 0 ? 1 : 0, g: p.onGround ? 1 : 0, h: Math.max(0, Math.round(p.health)), al: p.alive ? 1 : 0,
     sp: p.sprinting ? 1 : 0, ad: p.ads ? 1 : 0, rl: p.reloadT > 0 ? 1 : 0, iv: G.cheats.invis ? 1 : 0, r: G.round,
-    fz: p.adm && p.adm.freeze ? 1 : 0, jl: p.adm && p.adm.jail ? [r2(p.adm.jail.x), r2(p.adm.jail.y), r2(p.adm.jail.z)] : 0, sz: p.size,
+    em: p.emote ? p.emote.id : 0, fz: p.adm && p.adm.freeze ? 1 : 0, jl: p.adm && p.adm.jail ? [r2(p.adm.jail.x), r2(p.adm.jail.y), r2(p.adm.jail.z)] : 0, sz: p.size,
   };
   Online.send('u', { s: st, e: NET.q });
   NET.q = [];
@@ -1379,6 +1428,7 @@ function netState(c, st) {
   c.netAt = performance.now();
   if (first && st.r === G.round) c.pos.set(st.p[0], st.p[1], st.p[2]);
   if (c.alive && st.r === G.round) { c.health = clamp(+st.h || 0, 1, 100); if (c.tag) drawTag(c); }
+  if (st.em && EMOTES.some((e) => e.id === st.em)) { if (!c.emote || c.emote.id !== st.em) c.emote = { id: st.em, t: 0 }; } else c.emote = null;
   const ad = admOf(c);
   ad.freeze = !!st.fz;
   ad.jail = Array.isArray(st.jl) ? (ad.jail || new THREE.Vector3()).set(+st.jl[0], +st.jl[1], +st.jl[2]) : null;
@@ -1622,6 +1672,36 @@ function renderAdmin() {
   }
 }
 
+// ---------------------------------------------------------------- emotes (B)
+const ownedEmotes = () => EMOTES.filter((e) => Owned.has(e.id));
+function emoteMenuOpen() { return !$('emoteMenu').classList.contains('hidden'); }
+function closeEmoteMenu() { $('emoteMenu').classList.add('hidden'); }
+function toggleEmoteMenu() {
+  if (emoteMenuOpen()) { closeEmoteMenu(); return; }
+  if (!G.player || !G.player.alive) return;
+  const box = $('emoteList');
+  box.innerHTML = '';
+  ownedEmotes().forEach((e, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<b>${i + 1}</b>${esc(e.name)}`;
+    b.onclick = () => pickEmote(i);
+    box.appendChild(b);
+  });
+  $('emoteMenu').classList.remove('hidden');
+}
+function pickEmote(i) {
+  const e = ownedEmotes()[i];
+  closeEmoteMenu();
+  const p = G.player;
+  if (!e || !p || !p.alive || G.state !== 'match') return;
+  p.emote = { id: e.id, t: 0 };
+  p.reloadT = 0; p.ads = false;
+  Sound.play('click', 0.5);
+}
+function stopEmote() { const p = G.player; if (p && p.emote) { p.emote = null; p.root.visible = false; } }
+$('tEmote').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); toggleEmoteMenu(); }, { passive: false });
+$('tEmote').addEventListener('click', () => toggleEmoteMenu());
+
 // ---------------------------------------------------------------- chat
 const BOT_LINES = ['gg', 'lol', 'nice shot', 'ez', 'bruh', "let's go!", 'who is lagging', 'gg wp', 'nooo', 'u good bro?', ':)', 'run it back', 'one more round', 'how did u hit that', 'W', 'nah thats crazy'];
 function chatSys(text) { addPartyChat('', text, true); }
@@ -1667,7 +1747,20 @@ function updateCamera(dt) {
   G.recoilP = damp(G.recoilP, 0, 9, dt);
   G.recoilY = damp(G.recoilY, 0, 9, dt);
   const w = p.weapon;
-  if (p.alive) {
+  if (p.alive && p.emote) {
+    // emotes are shown in third person, like Rivals
+    p.root.visible = true;
+    const bx = Math.sin(p.yaw), bz = Math.cos(p.yaw);
+    _o.set(p.pos.x, p.pos.y + 1.7, p.pos.z);
+    _e.set(p.pos.x + bx * 3.8, p.pos.y + 2.2, p.pos.z + bz * 3.8);
+    _d.subVectors(_e, _o); const len = _d.length(); _d.divideScalar(len);
+    const hit = world.raycast(_o, _d, len);
+    if (hit) _e.copy(_o).addScaledVector(_d, Math.max(0.4, hit.t - 0.3));
+    camera.position.lerp(_e, 1 - Math.exp(-8 * dt));
+    _f.set(p.pos.x, p.pos.y + 1.3, p.pos.z);
+    _look(_f, dt, 12);
+  } else if (p.alive) {
+    if (p.root.visible && !p.emote) p.root.visible = false;
     G.eyeOff = damp(G.eyeOff, p.eyeY, 16, dt);
     G.stepOff = damp(G.stepOff, 0, 14, dt);
     camera.position.set(p.pos.x, p.pos.y + G.eyeOff + G.stepOff, p.pos.z);
@@ -1681,8 +1774,19 @@ function updateCamera(dt) {
     const nf = damp(camera.fov, target, 14, dt);
     if (Math.abs(nf - camera.fov) > 0.01) { camera.fov = nf; camera.updateProjectionMatrix(); }
   } else {
-    const mate = G.chars.find((c) => c.team === 'A' && c.alive && !c.isPlayer);
-    if (mate && G.phase === 'fight') {
+    const k = G.killer;
+    const pov = k && k.alive && G.phase !== 'countdown' && performance.now() - G.deadAt > 900 ? k : null;
+    if (G.povChar !== pov) { if (G.povChar) G.povChar.root.visible = G.povChar.alive; G.povChar = pov; }
+    const mate = !pov && G.chars.find((c) => c.team === 'A' && c.alive && !c.isPlayer);
+    if (pov) {
+      pov.root.visible = false;
+      camera.position.set(pov.pos.x, pov.pos.y + pov.eyeY, pov.pos.z);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pov.pitch, pov.yaw, 0, 'YXZ'));
+      camera.quaternion.slerp(q, 1 - Math.exp(-18 * dt));
+      $('elim').innerHTML = `👁 VIEWING <span style="color:#ff6b6b">${esc(pov.name)}</span>`;
+      $('elim').style.opacity = 1;
+      hud.elimT = 0.2;
+    } else if (mate && G.phase === 'fight') {
       const bx = Math.sin(mate.yaw), bz = Math.cos(mate.yaw);
       _o.set(mate.pos.x, mate.pos.y + 2.2, mate.pos.z);
       _e.set(mate.pos.x + bx * 3.6, mate.pos.y + 2.9, mate.pos.z + bz * 3.6);
@@ -1751,6 +1855,7 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   if (!G.paused) world.update(dt);
+  swingCharms(now / 1000);
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
   hud.frame(G.state === 'match' && !G.paused ? dt : 0);
@@ -1766,7 +1871,7 @@ function frame(now) {
       strafe: (p.vel.x * cy - p.vel.z * sy) / 7, spin: p.spin,
       pumpP: p.pumpT > 0 ? Math.max(0, Math.min(1, (0.5 - p.pumpT) / 0.45)) : 0,
       boltP: p.boltT > 0 ? Math.max(0, Math.min(1, (0.6 - p.boltT) / 0.55)) : 0,
-      healP: p.healT > 0 ? 1 - p.healT / w.use : -1, empty: (w.type === 'rocket') && p.mags[w.key] <= 0, utilLeft: p.util, detOut: hasSatchel(p),
+      emote: !!p.emote, healP: p.healT > 0 ? 1 - p.healT / w.use : -1, empty: (w.type === 'rocket') && p.mags[w.key] <= 0, utilLeft: p.util, detOut: hasSatchel(p),
     });
     renderer.clearDepth();
     vm.render(renderer);
@@ -1867,8 +1972,10 @@ function syncSettings() {
 // ---------------------------------------------------------------- boot
 initMenu();
 initShop();
+initBinds($('bindList'));
 initFriends({
-  meta: () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, loadout: Equip.loadout }),
+  meta: () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, loadout: Equip.loadout,
+    finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm && Profile.charm.enabled ? Profile.charm.id : null }),
   onStart: (m) => startMatch(m), mapId: () => G.mapId, inMatch: () => G.state === 'match', tab: currentTab, showTab: setTab,
 });
 onFriendsTab(() => friendsTabShown());

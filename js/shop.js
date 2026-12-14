@@ -5,7 +5,7 @@ import { Sound } from './audio.js';
 import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { CASES, rarity, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { CASES, rarity, EMOTES, FINISHERS, CHARMS, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -13,7 +13,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export const Profile = { coins: 0, admin: false, online: false };
 let tab = 'play', shopTab = 'home';
 let preview = null; // { item } what the preview character shows
-const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || AV_BY_ID[id] || { name: id }).name);
+const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
+const EMO_ICON = { em_wave: '👋', em_dance: '🕺', em_flex: '💪', em_laugh: '😂', em_spin: '🌀', em_sit: '🪑', em_salute: '🫡', em_clap: '👏', em_robot: '🤖', em_shuffle: '🦶', em_backflip: '🤸', em_crown: '👑' };
+const FIN_ICON = { fin_gold: '🥇', fin_ice: '🧊', fin_ascend: '😇', fin_confetti: '🎉', fin_lightning: '⚡', fin_pixel: '👾', fin_ghost: '👻' };
 let avCat = 'hat', avTry = null, onFriends = null;
 export function onFriendsTab(f) { onFriends = f; }
 
@@ -30,6 +32,8 @@ export async function refreshProfile() {
     Profile.admin = !!r.admin;
     Profile.verified = !!r.verified;
     if (r.name && Net.me && r.name !== Net.me.name) { Net.me.name = r.name; Net.save(); if (document.activeElement !== $('nameInput')) $('nameInput').value = r.name; }
+    Profile.charm = r.charm || null;
+    try { const list = await Net.charms(); if (Array.isArray(list)) for (const ch of list) CHARMS[ch.id] = ch; } catch {}
     setOwned(r.owned);
     saveEquip();
     setCoins(r.coins);
@@ -42,7 +46,7 @@ export async function refreshProfile() {
   $('nameBadge').innerHTML = Profile.verified || Profile.admin ? VBADGE : '';
   setCoins(Profile.coins);
   renderAll();
-  if (Profile.admin) loadCodes();
+  if (Profile.admin) { loadCodes(); loadCharms(); }
 }
 
 function renderAll() {
@@ -117,9 +121,63 @@ function renderLoadout() {
     }
   };
   chips($('outfitList'), OUTFITS, 'outfit');
-  chips($('wrapList'), WRAPS, 'wrap');
+  // weapon skins: for all weapons, or one weapon only
+  const sel = $('wrapFor');
+  const cur = sel.value || 'all';
+  sel.innerHTML = '<option value="all">All weapons</option>' + Equip.loadout.map((k) => `<option value="${k}">${WEAPONS[k].name}</option>`).join('');
+  sel.value = [...sel.options].some((o) => o.value === cur) ? cur : 'all';
+  sel.onchange = () => renderLoadout();
+  const wl = $('wrapList');
+  wl.innerHTML = '';
+  const forK = sel.value;
+  const curWrap = forK === 'all' ? Equip.wrap : Equip.wraps[forK] || '';
+  if (forK !== 'all') {
+    const b = document.createElement('button');
+    b.className = 'chip' + (!curWrap ? ' on' : '');
+    b.textContent = 'Same as all weapons';
+    b.onclick = () => { delete Equip.wraps[forK]; saveEquip(); renderLoadout(); rebuildPreview(); };
+    wl.appendChild(b);
+  }
+  for (const o of WRAPS) {
+    const own = Owned.has(o.id);
+    if (o.price >= 9999 && !own) continue;
+    const b = document.createElement('button');
+    b.className = 'chip' + (curWrap === o.id ? ' on' : '') + (own ? '' : ' locked');
+    b.innerHTML = `<span class="sw" style="background:${wrapSwatch(o)}"></span>${esc(o.name)}${own ? '' : ' · ' + o.price}`;
+    b.onclick = () => {
+      if (!own) { setTab('shop'); setShopTab('wraps'); return; }
+      if (forK === 'all') Equip.wrap = o.id; else Equip.wraps[forK] = o.id;
+      saveEquip(); Sound.play('click', 0.6);
+      preview = { item: forK === 'all' ? Equip.loadout[0] : forK };
+      renderLoadout(); rebuildPreview();
+    };
+    wl.appendChild(b);
+  }
+  const simple = (el, list, key, icon) => {
+    el.innerHTML = '';
+    for (const o of [{ id: 'none', name: 'None' }, ...list]) {
+      const own = o.id === 'none' || Owned.has(o.id);
+      if (!own && key === 'charm') continue;
+      const b = document.createElement('button');
+      b.className = 'chip' + (Equip[key] === o.id ? ' on' : '') + (own ? '' : ' locked');
+      b.innerHTML = `<span class="em">${icon(o)}</span>${esc(o.name)}${own ? '' : ' · ' + o.price}`;
+      b.onclick = () => {
+        if (!own) { setTab('shop'); setShopTab('finishers'); return; }
+        Equip[key] = o.id; saveEquip(); Sound.play('click', 0.6); renderLoadout(); rebuildPreview();
+      };
+      el.appendChild(b);
+    }
+    if (key === 'charm' && !list.some((o) => Owned.has(o.id))) el.insertAdjacentHTML('beforeend', '<span class="muted">Eliminate a content creator online to win their charm!</span>');
+  };
+  simple($('finList'), FINISHERS, 'finisher', (o) => FIN_ICON[o.id] || '✖');
+  simple($('charmList'), Object.values(CHARMS), 'charm', (o) => (o.id === 'none' ? '✖' : o.emoji || '⭐'));
+  $('myCharmRow').classList.toggle('hidden', !Profile.charm);
+  if (Profile.charm) {
+    $('myCharmOn').checked = !!Profile.charm.enabled;
+    $('myCharmOn').onchange = async () => { const r = await Net.call('rv_charm_toggle', { p_enabled: $('myCharmOn').checked }); if (r && r.ok) Profile.charm.enabled = r.enabled; };
+  }
   const o = outfitById(Equip.outfit), w = wrapById(Equip.wrap);
-  $('previewName').textContent = `${o.name} · ${w.name} wrap`;
+  $('previewName').textContent = `${o.name} · ${w.name} skin`;
 }
 
 // ---------------------------------------------------------------- shop
@@ -129,12 +187,13 @@ function setShopTab(s) {
   renderShop();
 }
 const KEY = '<i class="key"></i>';
-const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : 'avatar');
-const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || AV_BY_ID[id];
+const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : id.startsWith('em_') ? 'emotes' : id.startsWith('fin_') ? 'finishers' : 'avatar');
+const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || AV_BY_ID[id];
 function itemVisual(it) {
   const k = ITEM_KIND(it.id);
   if (k === 'weapons') { const c = document.createElement('canvas'); drawIcon(c, it.id, 130, 64); return c; }
   if (k === 'wraps') { const d = document.createElement('div'); d.className = 'sw-wrap'; d.style.background = wrapSwatch(it); return d; }
+  if (k === 'emotes' || k === 'finishers') { const d = document.createElement('div'); d.className = 'big-emo'; d.textContent = (k === 'emotes' ? EMO_ICON : FIN_ICON)[it.id] || '✨'; return d; }
   if (k === 'outfits') { const d = document.createElement('div'); d.className = 'sw3'; d.innerHTML = `<span style="background:${hex(it.skin)}"></span><span style="background:${hex(it.shirt)}"></span><span style="background:${hex(it.pants)}"></span>`; return d; }
   return thumbFor(it);
 }
@@ -143,6 +202,8 @@ function equipItem(it) {
   if (k === 'weapons') Equip.loadout[it.slot] = it.id;
   else if (k === 'outfits') Equip.outfit = it.id;
   else if (k === 'wraps') Equip.wrap = it.id;
+  else if (k === 'finishers') Equip.finisher = it.id;
+  else if (k === 'emotes') {}
   else if (it.cat && AV_SLOTS.includes(it.cat)) { Equip.avatar[it.cat] = it.id; Equip.outfit = 'o_default'; }
   saveEquip();
 }
@@ -182,7 +243,7 @@ function dailyItems() {
   const day = Math.floor(Date.now() / 86400000), who = (Net.me && Net.me.id) || 1;
   let seed = (day * 7919 + who * 104729) % 2147483647 || 1;
   const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const pool = [...WRAPS, ...OUTFITS, ...AV_ITEMS, ...WEAPON_ITEMS].filter((x) => x.price > 0);
+  const pool = [...WRAPS, ...OUTFITS, ...AV_ITEMS, ...WEAPON_ITEMS, ...EMOTES, ...FINISHERS].filter((x) => x.price > 0 && x.price < 9999);
   const out = [], used = new Set();
   while (out.length < 10 && used.size < pool.length) { const x = pool[Math.floor(R() * pool.length)]; if (!used.has(x.id)) { used.add(x.id); out.push(x); } }
   return out.sort((a, b) => a.price - b.price);
@@ -216,7 +277,7 @@ function renderShop() {
     section(grid, '📅 DAILY PICKS', `<span>refreshes in </span><b id="dailyTimer">${dailyLeft()}</b> ⏱`);
     add(dailyItems().slice(0, 5));
     section(grid, '⭐ FEATURED', '');
-    add([...WEAPON_ITEMS, ...WRAPS].filter((x) => x.price >= 40).sort((a, b) => b.price - a.price).slice(0, 5));
+    add([...WEAPON_ITEMS, ...WRAPS, ...FINISHERS].filter((x) => x.price >= 40 && x.price < 9999).sort((a, b) => b.price - a.price).slice(0, 5));
   } else if (shopTab === 'daily') {
     section(grid, '📅 DAILY SHOP', `<span>shop will refresh in </span><b id="dailyTimer">${dailyLeft()}</b> ⏱`);
     add(dailyItems());
@@ -229,7 +290,9 @@ function renderShop() {
     grid.appendChild(d);
   } else if (shopTab === 'weapons') add(WEAPON_ITEMS.filter((w) => w.price > 0), (it) => SLOTS[it.slot]);
   else if (shopTab === 'outfits') add(OUTFITS.filter((o) => o.price > 0), () => 'Bundle');
-  else add(WRAPS.filter((o) => o.price > 0), (it) => (it.pattern ? 'Weapon skin' : 'Color wrap'));
+  else if (shopTab === 'emotes') add(EMOTES.filter((o) => o.price > 0), () => 'Emote · press B in a match');
+  else if (shopTab === 'finishers') add(FINISHERS, () => 'Finisher');
+  else add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Weapon skin' : 'Color wrap'));
 }
 // case opening: a spinning reel that slows down on what you won
 async function openCase(cs) {
@@ -241,7 +304,7 @@ async function openCase(cs) {
   if (!r || !r.ok) { msg.className = 'err'; msg.textContent = r && r.error === 'all' ? 'You already own everything in this case!' : r && r.error === 'coins' ? 'Not enough keys.' : 'Could not open right now.'; return; }
   msg.textContent = '';
   const won = itemById(r.item) || { id: r.item, price: 1, name: r.item };
-  const pool = [...WRAPS, ...AV_ITEMS].filter((x) => x.price > 0 && cs.pool(x));
+  const pool = [...WRAPS, ...AV_ITEMS].filter((x) => x.price > 0 && x.price < 9999 && cs.pool(x));
   const reel = $('reel');
   reel.innerHTML = '';
   reel.style.transition = 'none';
@@ -280,6 +343,34 @@ async function openCase(cs) {
   }, 4400);
 }
 $('caseOk').onclick = () => $('caseOpen').classList.add('hidden');
+
+// ---------------------------------------------------------------- charms (owner gives them out)
+async function loadCharms() {
+  const list = await Net.charms();
+  if (Array.isArray(list)) for (const ch of list) CHARMS[ch.id] = ch;
+  const box = $('chList');
+  if (!box || !Profile.admin) return;
+  box.innerHTML = '';
+  for (const ch of Object.values(CHARMS)) {
+    const row = document.createElement('div');
+    row.className = 'fr-row';
+    row.innerHTML = `<span style="font-size:20px">${esc(ch.emoji)}</span><span class="nm">${esc(ch.name)}<small>${ch.enabled ? 'drops on' : 'drops off'}</small></span><span class="acts"></span>`;
+    if (ch.owner !== (Net.me && Net.me.id)) {
+      const b = document.createElement('button');
+      b.className = 'btn small ghost'; b.textContent = 'REMOVE';
+      b.onclick = async () => { if (!confirm(`Remove ${ch.name}?`)) return; await Net.call('rv_charm_revoke', { p_owner: ch.owner }); delete CHARMS[ch.id]; loadCharms(); };
+      row.querySelector('.acts').appendChild(b);
+    }
+    box.appendChild(row);
+  }
+}
+document.getElementById('chGive').onclick = async () => {
+  const msg = $('chMsg');
+  const r = await Net.call('rv_charm_grant', { p_name: $('chName').value.trim(), p_emoji: $('chEmoji').value.trim(), p_color: $('chColor').value });
+  msg.className = r && r.ok ? 'ok' : 'err';
+  msg.textContent = r && r.ok ? `Gave a charm to ${r.name}!` : r && r.error === 'name' ? 'No Rivals player with that name.' : 'Could not give the charm.';
+  if (r && r.ok) { $('chName').value = ''; loadCharms(); }
+};
 
 // ---------------------------------------------------------------- codes + admin
 async function redeem() {
@@ -386,7 +477,7 @@ function rebuildPreview() {
   const av = { ...Equip.avatar };
   let bundle = outfit;
   if (avTry) { const it = AV_BY_ID[avTry]; av[it.cat] = avTry; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') bundle = null; }
-  const c = new Character({ name: 'preview', team: 'A', outfit, avatar: resolveAvatar(av, bundle), wrap, loadout });
+  const c = new Character({ name: 'preview', team: 'A', outfit, avatar: resolveAvatar(av, bundle), wrap, wraps: item && item.startsWith('w_') ? {} : Equip.wraps, charm: charmById(Equip.charm), loadout });
   c.slot = slot;
   c.showWeapon();
   c.root.traverse((o) => { o.castShadow = false; });
