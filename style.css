@@ -518,3 +518,22 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .rv-tabs.more .more2{display:block}
 .rv-tabs .rv-x{height:32px;border-radius:4px;background:#e5343b;border:2px solid #9e1a20;-webkit-text-stroke:0;font-size:22px}
 .rv-tabs button span{top:-34px;width:56px;height:56px}.rv-tabs button span img{width:56px;height:56px}
+/* ---- cards v3: copy of Rivals daily-shop cards ---- */
+.rv-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 9px}
+@media (max-width:900px){.rv-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
+.rv-card{position:relative;aspect-ratio:1.22/1;min-height:0;padding:0;border-radius:6px;border:3px solid;overflow:visible;display:block}
+.rv-card.r1{background:radial-gradient(ellipse at 50% 35%,#95ff5e 0%,#55e221 55%,#3cc614 100%);border-color:#8eff58;box-shadow:0 0 0 2px #17690a,0 3px 0 2px rgba(0,0,0,.35)}
+.rv-card.r2{background:radial-gradient(ellipse at 50% 35%,#8af2ff 0%,#1fc8f3 55%,#0aa6dc 100%);border-color:#86ecff;box-shadow:0 0 0 2px #06567e,0 3px 0 2px rgba(0,0,0,.35)}
+.rv-card.r3{background:radial-gradient(ellipse at 50% 35%,#e3a6ff 0%,#ae48f2 55%,#8a26d6 100%);border-color:#dca4ff;box-shadow:0 0 0 2px #430f6e,0 3px 0 2px rgba(0,0,0,.35)}
+.rv-card.r4{background:radial-gradient(ellipse at 50% 35%,#ff7a6a 0%,#e8261f 55%,#c81512 100%);border-color:#ff7366;box-shadow:0 0 0 2px #6e0707,0 3px 0 2px rgba(0,0,0,.35)}
+.rv-card.r5{background:radial-gradient(ellipse at 50% 35%,#fff2a0 0%,#ffbf1f 55%,#f09a00 100%);border-color:#ffe788;box-shadow:0 0 0 2px #7a4c00,0 3px 0 2px rgba(0,0,0,.35)}
+.rv-card .rv-nm{position:absolute;top:3px;left:4px;right:4px;z-index:2;font:700 13px var(--rv-font);-webkit-text-stroke:3px #000;line-height:15px;max-height:30px;text-align:center}
+.rv-card .rv-sub{display:none}
+.rv-card .rv-vis{position:absolute;inset:8px 6px 14px;display:flex;align-items:center;justify-content:center;min-height:0}
+.rv-card .rv-vis img{width:auto;height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
+.rv-card .rv-vis canvas{width:92%;height:auto;max-height:100%}
+.rv-card .rv-vis .sw-wrap{width:74%;height:46%}
+.rv-card .rv-vis .big-emo{font-size:54px}
+.rv-card .rv-price{bottom:-14px;height:26px;min-width:66px;justify-content:center;font-size:16px;z-index:3}
+.rv-tabs{padding-top:32px}
+.rv-tabs button span{top:-38px;width:50px;height:50px}.rv-tabs button span img{width:50px;height:50px}
