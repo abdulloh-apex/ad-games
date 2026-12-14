@@ -8,9 +8,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23e33b3b%22/%3E%3Ctext x=%2216%22 y=%2224%22 font-size=%2222%22 font-weight=%22900%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22%3ER%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797288925">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797288925","./js/avatar.js":"./js/avatar.js?v=1797288925","./js/badge.js":"./js/badge.js?v=1797288925","./js/bot.js":"./js/bot.js?v=1797288925","./js/catalog.js":"./js/catalog.js?v=1797288925","./js/character.js":"./js/character.js?v=1797288925","./js/friends.js":"./js/friends.js?v=1797288925","./js/fx.js":"./js/fx.js?v=1797288925","./js/main.js":"./js/main.js?v=1797288925","./js/maps.js":"./js/maps.js?v=1797288925","./js/net.js":"./js/net.js?v=1797288925","./js/online.js":"./js/online.js?v=1797288925","./js/shop.js":"./js/shop.js?v=1797288925","./js/textures.js":"./js/textures.js?v=1797288925","./js/util.js":"./js/util.js?v=1797288925","./js/viewmodel.js":"./js/viewmodel.js?v=1797288925","./js/weapons.js":"./js/weapons.js?v=1797288925","./js/world.js":"./js/world.js?v=1797288925","./js/binds.js":"./js/binds.js?v=1797288925","./js/items2.js":"./js/items2.js?v=1797288925"}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1797289373">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797289373","./js/avatar.js":"./js/avatar.js?v=1797289373","./js/badge.js":"./js/badge.js?v=1797289373","./js/bot.js":"./js/bot.js?v=1797289373","./js/catalog.js":"./js/catalog.js?v=1797289373","./js/character.js":"./js/character.js?v=1797289373","./js/friends.js":"./js/friends.js?v=1797289373","./js/fx.js":"./js/fx.js?v=1797289373","./js/main.js":"./js/main.js?v=1797289373","./js/maps.js":"./js/maps.js?v=1797289373","./js/net.js":"./js/net.js?v=1797289373","./js/online.js":"./js/online.js?v=1797289373","./js/shop.js":"./js/shop.js?v=1797289373","./js/textures.js":"./js/textures.js?v=1797289373","./js/util.js":"./js/util.js?v=1797289373","./js/viewmodel.js":"./js/viewmodel.js?v=1797289373","./js/weapons.js":"./js/weapons.js?v=1797289373","./js/world.js":"./js/world.js?v=1797289373","./js/binds.js":"./js/binds.js?v=1797289373","./js/items2.js":"./js/items2.js?v=1797289373","./js/tabicons.js":"./js/tabicons.js?v=1797289373"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -64,7 +64,7 @@
   <div class="menu-main tab hidden" id="tab-shop">
     <div class="panel wide">
       <div class="rv-tabs" id="shopTabs">
-        <button data-s="home" class="on"><span>🏠</span>Home</button><button data-s="daily"><span>📅</span>Daily</button><button data-s="weapons"><span>🔫</span>Weapons</button><button data-s="wraps"><span>🎨</span>Skins</button><button data-s="outfits"><span>🎁</span>Bundles</button><button data-s="emotes"><span>💃</span>Emotes</button><button data-s="finishers"><span>💥</span>Finishers</button><button data-s="keys"><span>🔑</span>Keys</button><button class="rv-x" id="shopClose">✖</button>
+        <button data-s="home" class="on"><span></span>Home</button><button data-s="outfits"><span></span>Bundles</button><button data-s="wraps"><span></span>Skins</button><button data-s="daily"><span></span>Daily</button><button data-s="keys"><span></span>Keys</button><button data-s="weapons" class="more2"><span></span>Weapons</button><button data-s="emotes" class="more2"><span></span>Emotes</button><button data-s="finishers" class="more2"><span></span>Finishers</button><button id="shopMore" data-m="1"><span></span>More →</button><button class="rv-x" id="shopClose">✖</button>
       </div>
       <div id="shopGrid" class="shop-grid"></div>
       <div id="shopMsg" class="muted"></div>
@@ -255,6 +255,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797288925"></script>
+<script type="module" src="js/main.js?v=1797289373"></script>
 </body>
 </html>
