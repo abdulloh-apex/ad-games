@@ -20,6 +20,32 @@ export const WEAPONS = {
   flashbang: { name: 'FLASHBANG', short: 'FB', type: 'throw', kind: 'flash', count: 2, radius: 22, fuse: 1.1, rate: 0.75, speed: 1.08, draw: 0.25, hands: 'util', desc: 'Blinds anyone looking at it.' },
   satchel: { name: 'SATCHEL', short: 'ST', type: 'throw', kind: 'satchel', count: 2, dmg: 95, radius: 6, fuse: 99, rate: 0.5, speed: 1.08, draw: 0.3, hands: 'util', desc: 'Sticky charge. Press again to blow it up. Satchel jump!' },
   medkit: { name: 'MEDKIT', short: 'MK', type: 'heal', count: 2, heal: 50, rate: 1.0, use: 0.85, speed: 0.92, draw: 0.3, hands: 'util', desc: 'Heals 50 health. 2 per round.' },
+// ---- more Rivals weapons
+  bow: { name: 'BOW', short: 'BW', type: 'gun', proj: { speed: 75, grav: 9, kind: 'arrow' }, dmg: 62, head: 1.7, rate: 0.85, mag: 1, reload: 0.55, spread: 0.004, adsSpread: 0, moveSpread: 0.01, recoil: 0.02, range: 200, falloff: [200, 200, 1], adsFov: 0.75, speed: 1.02, draw: 0.35, hands: 'two', fore: -0.05, sight: [0.05, -0.1], snd: 'throw', rel: 'mag', desc: 'Silent arrows that drop over distance.' },
+  crossbow: { name: 'CROSSBOW', short: 'CB', type: 'gun', proj: { speed: 100, grav: 4, kind: 'bolt' }, dmg: 78, head: 1.6, rate: 0.6, mag: 1, reload: 1.35, spread: 0.003, adsSpread: 0, moveSpread: 0.012, recoil: 0.03, range: 220, falloff: [220, 220, 1], adsFov: 0.65, speed: 0.98, draw: 0.4, hands: 'two', fore: -0.3, sight: [0.09, -0.1], snd: 'throw', rel: 'mag', desc: 'Fast bolts, big damage.' },
+  flamethrower: { name: 'FLAMETHROWER', short: 'FT', type: 'gun', auto: true, flame: 'fire', burn: true, pellets: 2, dmg: 5, head: 1, rate: 0.06, mag: 100, reload: 2.6, spread: 0.08, adsSpread: 0.06, moveSpread: 0.01, recoil: 0.002, range: 13, falloff: [10, 13, 0.6], adsFov: 0.95, speed: 1, draw: 0.45, hands: 'two', fore: -0.38, sight: [0.12, -0.2], snd: 'spin', rel: 'mag', desc: 'Sets people on fire up close.' },
+  glauncher: { name: 'GRENADE LAUNCHER', short: 'GL', type: 'gun', proj: { speed: 36, grav: 16, kind: 'nade', radius: 5, explode: true }, dmg: 82, head: 1, rate: 0.7, mag: 4, reload: 2.5, spread: 0.006, adsSpread: 0.002, moveSpread: 0.01, recoil: 0.05, range: 200, falloff: [200, 200, 1], adsFov: 0.8, speed: 0.95, draw: 0.45, hands: 'two', fore: -0.35, sight: [0.12, -0.15], snd: 'rpg', rel: 'cyl', desc: 'Lobs exploding grenades.' },
+  paintball: { name: 'PAINTBALL GUN', short: 'PB', type: 'gun', auto: true, proj: { speed: 62, grav: 7, kind: 'ball', paint: true }, dmg: 21, head: 1.5, rate: 0.12, mag: 25, reload: 1.8, spread: 0.012, adsSpread: 0.004, moveSpread: 0.015, recoil: 0.006, range: 200, falloff: [200, 200, 1], adsFov: 0.82, speed: 1.03, draw: 0.35, hands: 'two', fore: -0.33, sight: [0.13, -0.08], snd: 'uzi', rel: 'mag', desc: 'Splat! Paint everything.' },
+  energy: { name: 'ENERGY RIFLE', short: 'ER', type: 'gun', auto: true, tracer: 0x2be0ff, dmg: 17, head: 1.5, rate: 0.1, mag: 40, reload: 2.0, spread: 0.014, adsSpread: 0.003, moveSpread: 0.02, recoil: 0.007, range: 150, falloff: [60, 120, 0.85], adsFov: 0.74, speed: 1, draw: 0.35, hands: 'two', fore: -0.36, sight: [0.11, -0.05], snd: 'uzi', rel: 'mag', desc: 'Laser bolts, no bullet drop.' },
+  gunblade: { name: 'GUNBLADE', short: 'GB', type: 'gun', pellets: 6, dmg: 12, head: 1.3, rate: 0.75, mag: 4, reload: 2.1, spread: 0.07, adsSpread: 0.05, moveSpread: 0.01, recoil: 0.035, range: 45, falloff: [8, 20, 0.3], adsFov: 0.86, speed: 1.06, draw: 0.4, hands: 'two', fore: -0.3, sight: [0.08, -0.2], snd: 'shotgun', rel: 'shell', desc: 'A shotgun with a blade.' },
+  distortion: { name: 'DISTORTION', short: 'DS', type: 'gun', auto: true, tracer: 0xc04cff, dmg: 13, head: 1.3, rate: 0.08, mag: 60, reload: 2.4, spread: 0.01, adsSpread: 0.004, moveSpread: 0.01, recoil: 0.003, range: 45, falloff: [30, 45, 0.6], adsFov: 0.85, speed: 1, draw: 0.4, hands: 'two', fore: -0.35, sight: [0.12, -0.1], snd: 'spin', rel: 'mag', desc: 'A warping beam.' },
+  shorty: { name: 'SHORTY', short: 'SH', type: 'gun', pellets: 7, dmg: 10, head: 1.3, rate: 0.35, mag: 2, reload: 1.6, spread: 0.09, adsSpread: 0.07, moveSpread: 0.01, recoil: 0.05, range: 30, falloff: [6, 16, 0.25], adsFov: 0.9, speed: 1.08, draw: 0.3, hands: 'one', sight: [0.07, -0.15], snd: 'shotgun', rel: 'shell', desc: 'Pocket shotgun, two shots.' },
+  epistols: { name: 'ENERGY PISTOLS', short: 'EP', type: 'gun', burst: 2, burstGap: 0.08, tracer: 0x2be0ff, dmg: 19, head: 1.6, rate: 0.32, mag: 16, reload: 1.5, spread: 0.012, adsSpread: 0.004, moveSpread: 0.015, recoil: 0.012, range: 110, falloff: [30, 60, 0.75], adsFov: 0.86, speed: 1.06, draw: 0.3, hands: 'one', sight: [0.085, -0.15], snd: 'pistol', rel: 'mag', desc: 'Two quick energy shots.' },
+  exogun: { name: 'EXOGUN', short: 'EX', type: 'gun', tracer: 0xff9a2b, dmg: 40, head: 1.6, rate: 0.45, mag: 8, reload: 1.7, spread: 0.008, adsSpread: 0.001, moveSpread: 0.02, recoil: 0.035, range: 140, falloff: [40, 90, 0.8], adsFov: 0.8, speed: 1.04, draw: 0.35, hands: 'one', sight: [0.09, -0.12], snd: 'revolver', rel: 'mag', desc: 'Heavy alien pistol.' },
+  flaregun: { name: 'FLARE GUN', short: 'FG', type: 'gun', proj: { speed: 55, grav: 6, kind: 'flare', burn: true }, dmg: 32, head: 1.3, rate: 0.8, mag: 1, reload: 1.1, spread: 0.006, adsSpread: 0.002, moveSpread: 0.01, recoil: 0.04, range: 200, falloff: [200, 200, 1], adsFov: 0.86, speed: 1.06, draw: 0.3, hands: 'one', sight: [0.08, -0.1], snd: 'rpg', rel: 'mag', desc: 'Burning flares.' },
+  freezeray: { name: 'FREEZE RAY', short: 'FR', type: 'gun', auto: true, flame: 'ice', slow: true, tracer: 0x9fe8ff, dmg: 7, head: 1.2, rate: 0.08, mag: 50, reload: 2.0, spread: 0.02, adsSpread: 0.01, moveSpread: 0.01, recoil: 0.002, range: 30, falloff: [20, 30, 0.6], adsFov: 0.9, speed: 1.05, draw: 0.35, hands: 'one', sight: [0.09, -0.1], snd: 'spin', rel: 'mag', desc: 'Freezes enemies so they move slowly.' },
+  slingshot: { name: 'SLINGSHOT', short: 'SL', type: 'gun', proj: { speed: 52, grav: 14, kind: 'rock' }, dmg: 46, head: 2.0, rate: 0.7, mag: 1, reload: 0.5, spread: 0.006, adsSpread: 0.002, moveSpread: 0.01, recoil: 0.02, range: 200, falloff: [200, 200, 1], adsFov: 0.86, speed: 1.08, draw: 0.25, hands: 'one', sight: [0.1, -0.08], snd: 'throw', rel: 'mag', desc: 'Rocks fly in an arc. Headshots hurt.' },
+  spray: { name: 'SPRAY', short: 'SP', type: 'gun', auto: true, flame: 'paint', pellets: 3, dmg: 4, head: 1, rate: 0.07, mag: 80, reload: 1.8, spread: 0.06, adsSpread: 0.05, moveSpread: 0.01, recoil: 0.001, range: 9, falloff: [6, 9, 0.6], adsFov: 0.95, speed: 1.08, draw: 0.25, hands: 'one', sight: [0.1, -0.06], snd: 'spin', rel: 'mag', desc: 'Spray paint in their eyes.' },
+  daggers: { name: 'DAGGERS', short: 'DG', type: 'melee', dmg: 30, rate: 0.28, range: 2.4, arc: 0.6, speed: 1.2, draw: 0.2, swing: 0.22, hands: 'melee', desc: 'Super fast stabs.' },
+  fists: { name: 'FISTS', short: 'FI', type: 'melee', dmg: 24, rate: 0.3, range: 2.2, arc: 0.6, speed: 1.22, draw: 0.15, swing: 0.25, hands: 'melee', desc: 'Punch! Fastest movement.' },
+  chainsaw: { name: 'CHAINSAW', short: 'CS', type: 'melee', auto: true, dmg: 11, rate: 0.1, range: 2.6, arc: 0.5, speed: 1.12, draw: 0.4, swing: 0.1, hands: 'melee', desc: 'Hold to shred.' },
+  axe: { name: 'BATTLE AXE', short: 'AX', type: 'melee', dmg: 90, rate: 1.05, range: 3.4, arc: 0.4, speed: 1.08, draw: 0.4, swing: 0.55, hands: 'melee', long: true, desc: 'Slow but huge hits.' },
+  molotov: { name: 'MOLOTOV', short: 'ML', type: 'throw', kind: 'fire', count: 2, dmg: 22, radius: 3.6, fuse: 99, rate: 0.75, speed: 1.08, draw: 0.25, hands: 'util', desc: 'Breaks into a pool of fire.' },
+  smoke: { name: 'SMOKE GRENADE', short: 'SM', type: 'throw', kind: 'smoke', count: 2, radius: 6, fuse: 1.2, rate: 0.75, speed: 1.08, draw: 0.25, hands: 'util', desc: 'A big cloud nobody can see through.' },
+  jumppad: { name: 'JUMP PAD', short: 'JP', type: 'throw', kind: 'pad', count: 2, fuse: 99, rate: 0.6, speed: 1.08, draw: 0.25, hands: 'util', desc: 'Throw it, step on it, fly!' },
+  tripmine: { name: 'SUBSPACE TRIPMINE', short: 'TM', type: 'throw', kind: 'mine', count: 2, dmg: 95, radius: 4.5, fuse: 99, rate: 0.6, speed: 1.08, draw: 0.25, hands: 'util', desc: 'Sticks anywhere. Explodes when enemies come close.' },
+  warpstone: { name: 'WARPSTONE', short: 'WS', type: 'throw', kind: 'warp', count: 2, fuse: 99, rate: 0.6, speed: 1.08, draw: 0.25, hands: 'util', desc: 'Teleports you to where it lands.' },
+  warhorn: { name: 'WAR HORN', short: 'WH', type: 'heal', kind: 'horn', count: 1, heal: 0, rate: 1.0, use: 0.8, speed: 1, draw: 0.3, hands: 'util', desc: 'Your team moves faster and hits harder for 6 seconds.' },
 };
 for (const k in WEAPONS) WEAPONS[k].key = k;
 
@@ -42,6 +68,102 @@ const DARK = 0x4a515c, MID = 0x5d6572, BLACK = 0x2c3036, ACC = 0xf2b33d, TAN = 0
 const HALF = Math.PI / 2;
 
 const BUILD = {
+
+  bow: () => {
+    const P = [bx(0.04, 0.16, 0.05, WOOD, 0, 0, 0)];
+    for (let i = 1; i <= 6; i++) { const a = i * 0.16, y = Math.sin(a) * 0.52, z = (1 - Math.cos(a)) * 0.38 - 0.02; P.push(bx(0.035, 0.1, 0.04, i % 2 ? WOOD : 0x6e4426, 0, y, z, -a), bx(0.035, 0.1, 0.04, i % 2 ? WOOD : 0x6e4426, 0, -y, z, a)); }
+    P.push(bx(0.006, 1.02, 0.006, 0xeeeeee, 0, 0, 0.36), bx(0.012, 0.012, 0.75, 0xcfb58a, 0.02, 0, -0.08), bx(0.03, 0.03, 0.05, SILVER, 0.02, 0, -0.46), bx(0.004, 0.04, 0.08, RED, 0.02, 0.02, 0.27));
+    return { parts: P, muzzle: [0.02, 0, -0.5] };
+  },
+  crossbow: () => ({
+    parts: [bx(0.07, 0.08, 0.62, WOOD, 0, 0, -0.1), bx(0.05, 0.12, 0.08, BLACK, 0, -0.09, 0.08, -0.3), bx(0.06, 0.1, 0.18, WOOD, 0, -0.02, 0.28),
+      bx(0.7, 0.04, 0.05, DARK, 0, 0.03, -0.36), bx(0.66, 0.006, 0.006, 0xeeeeee, 0, 0.04, -0.12), bx(0.012, 0.012, 0.42, SILVER, 0, 0.06, -0.2), bx(0.03, 0.04, 0.03, RED, 0, 0.065, -0.42),
+      bx(0.05, 0.05, 0.12, BLACK, 0, 0.09, -0.02)],
+    muzzle: [0, 0.06, -0.45], dot: [0, 0.09, -0.02],
+  }),
+  flamethrower: () => ({
+    parts: [bx(0.09, 0.1, 0.5, 0xb33a1f, 0, 0, -0.1), cyl(0.03, 0.3, BLACK, 0, 0.01, -0.5, HALF), cyl(0.045, 0.06, DARK, 0, 0.01, -0.67, HALF),
+      bx(0.05, 0.13, 0.06, BLACK, 0, -0.1, 0.06, -0.25), cyl(0.07, 0.34, 0xe2a12c, 0, -0.1, -0.2, HALF), bx(0.06, 0.1, 0.18, BLACK, 0, 0, 0.26), bx(0.02, 0.06, 0.02, 0x3a8fe0, 0, -0.06, -0.62)],
+    muzzle: [0, 0.01, -0.72],
+  }),
+  glauncher: () => ({
+    parts: [bx(0.08, 0.1, 0.4, OLIVE, 0, 0, -0.06), cyl(0.05, 0.36, BLACK, 0, 0.02, -0.38, HALF), bx(0.05, 0.13, 0.06, BLACK, 0, -0.1, 0.06, -0.25), bx(0.06, 0.1, 0.2, OLIVE, 0, 0, 0.26), bx(0.03, 0.04, 0.06, BLACK, 0, 0.09, -0.08)],
+    sub: { cyl: { parts: [cyl(0.085, 0.14, DARK, 0, -0.01, -0.12, HALF, 0, 0, 6)], pivot: [0, -0.01, -0.12] } },
+    muzzle: [0, 0.02, -0.57], dot: [0, 0.11, -0.08],
+  }),
+  paintball: () => ({
+    parts: [bx(0.08, 0.1, 0.38, 0x2f7fe0, 0, 0, -0.08), cyl(0.026, 0.3, BLACK, 0, 0.02, -0.4, HALF), cyl(0.07, 0.12, 0xffd23f, 0, 0.13, -0.08), bx(0.05, 0.12, 0.06, BLACK, 0, -0.1, 0.04, -0.25),
+      cyl(0.05, 0.2, SILVER, 0, -0.03, 0.2, HALF), bx(0.06, 0.1, 0.06, BLACK, 0, -0.02, 0.32)],
+    muzzle: [0, 0.02, -0.56],
+  }),
+  energy: () => ({
+    parts: [bx(0.09, 0.12, 0.5, 0xe8edf2, 0, 0, -0.08), bx(0.092, 0.03, 0.4, 0x2be0ff, 0, 0.03, -0.1), bx(0.05, 0.06, 0.2, DARK, 0, 0.01, -0.42), bx(0.05, 0.12, 0.06, DARK, 0, -0.1, 0.06, -0.25),
+      bx(0.07, 0.1, 0.18, 0xe8edf2, 0, 0, 0.26), bx(0.03, 0.03, 0.03, 0x2be0ff, 0, 0.01, -0.53), bx(0.04, 0.05, 0.1, DARK, 0, 0.1, -0.05)],
+    muzzle: [0, 0.01, -0.55], dot: [0, 0.125, -0.05],
+  }),
+  gunblade: () => ({
+    parts: [bx(0.08, 0.1, 0.36, BLACK, 0, 0, -0.06), cyl(0.03, 0.22, DARK, 0, 0.03, -0.34, HALF), bx(0.012, 0.09, 0.5, 0xdfe5ec, 0, -0.07, -0.4), bx(0.05, 0.13, 0.06, BLACK, 0, -0.1, 0.06, -0.25), bx(0.06, 0.1, 0.16, RED, 0, 0, 0.2)],
+    muzzle: [0, 0.03, -0.46],
+  }),
+  distortion: () => ({
+    parts: [bx(0.1, 0.12, 0.44, 0x2a1a3a, 0, 0, -0.08), cyl(0.06, 0.1, 0xc04cff, 0, 0.01, -0.34, HALF), cyl(0.04, 0.14, 0x2a1a3a, 0, 0.01, -0.44, HALF), bx(0.05, 0.12, 0.06, BLACK, 0, -0.1, 0.06, -0.25), bx(0.07, 0.1, 0.18, 0x2a1a3a, 0, 0, 0.24), bx(0.104, 0.02, 0.3, 0xc04cff, 0, 0.04, -0.06)],
+    muzzle: [0, 0.01, -0.52],
+  }),
+  shorty: () => ({
+    parts: [cyl(0.025, 0.24, DARK, 0.02, 0.03, -0.13, HALF), cyl(0.025, 0.24, DARK, -0.02, 0.03, -0.13, HALF), bx(0.06, 0.06, 0.1, BLACK, 0, 0.02, 0.02), bx(0.04, 0.11, 0.05, WOOD, 0, -0.06, 0.07, -0.35)],
+    muzzle: [0, 0.03, -0.26],
+  }),
+  epistols: () => ({
+    parts: [bx(0.04, 0.06, 0.2, 0xe8edf2, 0, 0.03, -0.06), bx(0.042, 0.015, 0.16, 0x2be0ff, 0, 0.055, -0.06), bx(0.035, 0.1, 0.045, DARK, 0, -0.04, 0.02, -0.25), bx(0.02, 0.02, 0.02, 0x2be0ff, 0, 0.03, -0.17)],
+    muzzle: [0, 0.03, -0.18],
+  }),
+  exogun: () => ({
+    parts: [bx(0.05, 0.08, 0.22, 0x8a3fd6, 0, 0.03, -0.07), bx(0.03, 0.03, 0.1, 0xff9a2b, 0, 0.035, -0.22), cyl(0.04, 0.06, 0xff9a2b, 0, 0.03, -0.02, HALF), bx(0.04, 0.11, 0.05, BLACK, 0, -0.05, 0.03, -0.25)],
+    muzzle: [0, 0.035, -0.28],
+  }),
+  flaregun: () => ({
+    parts: [bx(0.05, 0.07, 0.14, 0xff7a1d, 0, 0.03, -0.02), cyl(0.032, 0.16, 0xff7a1d, 0, 0.04, -0.12, HALF), bx(0.04, 0.1, 0.05, 0xff7a1d, 0, -0.04, 0.03, -0.3), bx(0.01, 0.03, 0.02, BLACK, 0, -0.01, -0.02)],
+    muzzle: [0, 0.04, -0.21],
+  }),
+  freezeray: () => ({
+    parts: [bx(0.06, 0.07, 0.18, 0xdfeff8, 0, 0.03, -0.04), cyl(0.04, 0.05, 0x9fe8ff, 0, 0.03, -0.15, HALF), cyl(0.06, 0.02, 0x9fe8ff, 0, 0.03, -0.19, HALF), cyl(0.06, 0.02, 0x9fe8ff, 0, 0.03, -0.12, HALF), bx(0.04, 0.1, 0.05, DARK, 0, -0.04, 0.03, -0.25)],
+    muzzle: [0, 0.03, -0.21],
+  }),
+  slingshot: () => ({
+    parts: [bx(0.035, 0.14, 0.035, WOOD, 0, -0.04, 0), bx(0.03, 0.12, 0.03, WOOD, 0.05, 0.07, 0, 0, 0, -0.45), bx(0.03, 0.12, 0.03, WOOD, -0.05, 0.07, 0, 0, 0, 0.45),
+      bx(0.006, 0.006, 0.16, 0xd64a3a, 0.08, 0.12, 0.08, 0, 0.4), bx(0.006, 0.006, 0.16, 0xd64a3a, -0.08, 0.12, 0.08, 0, -0.4), bx(0.05, 0.03, 0.02, 0x6e4426, 0, 0.12, 0.15)],
+    muzzle: [0, 0.12, -0.05],
+  }),
+  spray: () => ({
+    parts: [cyl(0.04, 0.2, 0xe03a3a, 0, 0.0, 0), cyl(0.041, 0.04, SILVER, 0, 0.11, 0), bx(0.02, 0.03, 0.03, BLACK, 0, 0.145, -0.01)],
+    muzzle: [0, 0.145, -0.04],
+  }),
+  daggers: () => ({
+    parts: [bx(0.03, 0.035, 0.1, BLACK, 0, 0, 0.02), bx(0.06, 0.02, 0.015, GOLD, 0, 0, -0.035), bx(0.01, 0.04, 0.16, 0xd4dbe3, 0, 0, -0.12), bx(0.01, 0.02, 0.04, 0xd4dbe3, 0, 0.0, -0.215, 0.6)],
+    muzzle: [0, 0, -0.22],
+  }),
+  fists: () => ({
+    parts: [bx(0.11, 0.1, 0.12, 0xd62828, 0, 0, -0.02), bx(0.1, 0.06, 0.06, 0xd62828, 0, -0.06, 0.05), bx(0.112, 0.02, 0.06, 0xffffff, 0, -0.05, 0.08)],
+    muzzle: [0, 0, -0.1],
+  }),
+  chainsaw: () => ({
+    parts: [bx(0.12, 0.14, 0.22, 0xf27a1d, 0, 0, 0.05), bx(0.03, 0.08, 0.55, SILVER, 0, -0.01, -0.33), bx(0.032, 0.012, 0.55, BLACK, 0, 0.035, -0.33), bx(0.032, 0.012, 0.55, BLACK, 0, -0.055, -0.33),
+      bx(0.02, 0.1, 0.02, BLACK, 0, 0.1, 0.02), bx(0.1, 0.02, 0.02, BLACK, 0, 0.15, 0.02)],
+    muzzle: [0, 0, -0.6],
+  }),
+  axe: () => ({
+    parts: [bx(0.04, 0.04, 0.9, WOOD, 0, 0, -0.25), bx(0.02, 0.26, 0.2, 0xb8c0ca, 0, 0.08, -0.64), bx(0.022, 0.06, 0.05, DARK, 0, -0.02, -0.64), bx(0.045, 0.045, 0.08, BLACK, 0, 0, 0.12)],
+    muzzle: [0, 0, -0.7],
+  }),
+  molotov: () => ({
+    parts: [cyl(0.05, 0.14, 0x4a8a3a, 0, 0, 0), cyl(0.02, 0.07, 0x4a8a3a, 0, 0.1, 0), bx(0.03, 0.05, 0.03, 0xeedcb0, 0, 0.15, 0), bx(0.02, 0.03, 0.02, 0xff7a1d, 0, 0.19, 0)],
+    muzzle: [0, 0, 0],
+  }),
+  smoke: () => ({ parts: [cyl(0.045, 0.16, 0x8a9099, 0, 0, 0), cyl(0.046, 0.03, 0x34b04a, 0, 0.04, 0), bx(0.02, 0.04, 0.02, BLACK, 0, 0.1, 0)], muzzle: [0, 0, 0] }),
+  jumppad: () => ({ parts: [cyl(0.12, 0.04, DARK, 0, 0, 0, 0, 0, 0, 16), cyl(0.09, 0.045, 0x34e0a8, 0, 0.005, 0, 0, 0, 0, 16), bx(0.04, 0.05, 0.04, 0xffd23f, 0, 0.03, 0)], muzzle: [0, 0, 0] }),
+  tripmine: () => ({ parts: [bx(0.14, 0.04, 0.1, 0x2a1a3a, 0, 0, 0), bx(0.06, 0.045, 0.06, 0xc04cff, 0, 0.005, 0), bx(0.01, 0.06, 0.01, 0xc04cff, 0.05, 0.04, 0)], muzzle: [0, 0, 0] }),
+  warpstone: () => ({ parts: [part(new THREE.OctahedronGeometry(0.08), 0x8a4fd6, 0, 0, 0), part(new THREE.OctahedronGeometry(0.05), 0xd9b8ff, 0, 0, 0.02)], muzzle: [0, 0, 0] }),
+  warhorn: () => ({ parts: [part(new THREE.ConeGeometry(0.07, 0.3, 10, 1, true), 0xe8d8a8, 0, 0, -0.1, -HALF), bx(0.03, 0.03, 0.08, GOLD, 0, 0, 0.08), cyl(0.075, 0.02, GOLD, 0, 0, -0.25, HALF)], muzzle: [0, 0, -0.3] }),
   rifle: () => ({
     parts: [
       bx(0.08, 0.11, 0.42, DARK, 0, 0.02, -0.1), bx(0.082, 0.022, 0.2, ACC, 0, -0.02, -0.08), bx(0.075, 0.085, 0.26, MID, 0, 0.012, -0.42),
@@ -183,15 +305,78 @@ const BUILD = {
 };
 
 const cache = {};
-export function getWeaponData(key) {
-  if (!cache[key]) {
+// ---------------------------------------------------------------- weapon SKINS (new looks for each weapon)
+export const SKIN_THEMES = {
+  toy: { name: 'Toy', price: 40 }, candy: { name: 'Candy', price: 50 }, bone: { name: 'Boneclaw', price: 60 },
+  snow: { name: 'Snowflake', price: 70 }, magma: { name: 'Magma', price: 90 }, gold: { name: 'Golden', price: 120 },
+};
+const _c2 = new THREE.Color(), _hsl = {};
+const H = (x) => new THREE.Color(x);
+const THEME_COL = {
+  snow: (l, sat) => (sat > 0.45 ? H(0x2f7fe0) : l < 0.3 ? H(0x5aa9e6) : l < 0.55 ? H(0xbfe6ff) : H(0xffffff)),
+  toy: (l, sat, i) => { const P = [0xff3b3b, 0x2f7fe0, 0xffd23f, 0x34b04a]; return H(P[(l < 0.25 ? i + 1 : i) % 4]); },
+  bone: (l, sat) => (sat > 0.45 ? H(0x8a1c1c) : l < 0.22 ? H(0x3b2a1e) : H(0xefe6cc)),
+  gold: (l) => (l < 0.3 ? H(0x7a5a10) : l < 0.6 ? H(0xd9a520) : H(0xffe28a)),
+  candy: (l, sat, i) => (sat > 0.5 ? H(0x3fd17a) : i % 2 ? H(0xffffff) : H(0xe8283a)),
+  magma: (l, sat, i) => (sat > 0.45 ? H(0xffc21a) : l < 0.4 ? H(0x2a1a14) : H(0xff5a1a)),
+};
+function recolor(geo, theme, idx) {
+  const c = geo.attributes.color;
+  _c2.setRGB(c.getX(0), c.getY(0), c.getZ(0));
+  _c2.getHSL(_hsl, THREE.SRGBColorSpace);
+  const out = THEME_COL[theme](_hsl.l, _hsl.s, idx);
+  for (let i = 0; i < c.count; i++) c.setXYZ(i, out.r, out.g, out.b);
+  return geo;
+}
+function snowflake(r, color, x, y, z) {
+  const P = [];
+  for (let k = 0; k < 3; k++) {
+    const a = (k * Math.PI) / 3;
+    P.push(bx(0.012, r * 2, 0.012, color, x, y, z, a, 0, 0));
+    for (const sgn of [1, -1]) for (const sb of [1, -1]) {
+      const cy = y + Math.cos(a) * r * 0.55 * sgn, cz = z + Math.sin(a) * r * 0.55 * sgn;
+      P.push(bx(0.01, r * 0.45, 0.01, color, x, cy, cz, a + sb * 0.8, 0, 0));
+    }
+  }
+  return P;
+}
+function decorate(key, theme, parts, box, muzzle) {
+  const w = WEAPONS[key], midY = (box.min.y + box.max.y) / 2, midZ = (box.min.z + box.max.z) / 2, side = box.max.x + 0.004;
+  if (theme === 'snow') {
+    if (key === 'knife' || key === 'daggers' || key === 'katana' || key === 'axe') {
+      // the blade becomes a big snowflake
+      const keep = parts.filter((g) => { const c = g.attributes.color; _c2.setRGB(c.getX(0), c.getY(0), c.getZ(0)); _c2.getHSL(_hsl, THREE.SRGBColorSpace); return !(_hsl.l > 0.8); });
+      const r = key === 'katana' ? 0.16 : key === 'axe' ? 0.14 : 0.1, z = key === 'katana' ? -0.75 : key === 'axe' ? -0.64 : key === 'knife' ? -0.2 : -0.16;
+      if (key === 'katana') keep.push(bx(0.012, 0.04, 0.6, 0xbfe6ff, 0, 0.005, -0.4));
+      return [...keep, ...snowflake(r, 0xffffff, 0, key === 'axe' ? 0.08 : 0, z), ...snowflake(r * 0.6, 0x9fd8ff, 0.008, key === 'axe' ? 0.08 : 0, z)];
+    }
+    return [...parts, ...snowflake(0.07, 0xffffff, side + 0.004, midY, midZ + 0.08), ...snowflake(0.07, 0xffffff, -side - 0.004, midY, midZ + 0.08)];
+  }
+  if (theme === 'bone' && w.type !== 'melee') {
+    const z = box.max.z - 0.08;
+    return [...parts, bx(0.012, 0.08, 0.08, 0xefe6cc, side, midY, z), bx(0.014, 0.02, 0.02, 0x111111, side + 0.001, midY + 0.01, z - 0.02), bx(0.014, 0.02, 0.02, 0x111111, side + 0.001, midY + 0.01, z + 0.02)];
+  }
+  if (theme === 'toy' && w.type === 'gun') return [...parts, cyl(0.03, 0.04, 0xff7a1d, muzzle[0], muzzle[1], muzzle[2] + 0.015, HALF)];
+  if (theme === 'magma' && w.type !== 'melee') return [...parts, bx(0.006, 0.02, (box.max.z - box.min.z) * 0.7, 0xffc21a, side, midY, midZ), bx(0.006, 0.02, (box.max.z - box.min.z) * 0.7, 0xffc21a, -side, midY, midZ)];
+  return parts;
+}
+export function getWeaponData(key, theme) {
+  const ck = theme ? key + '|' + theme : key;
+  if (!cache[ck]) {
     const b = BUILD[key]();
+    if (theme && THEME_COL[theme]) {
+      b.parts.forEach((g, i) => recolor(g, theme, i));
+      for (const sp of Object.values(b.sub || {})) sp.parts.forEach((g, i) => recolor(g, theme, i + 1));
+      const box = new THREE.Box3();
+      for (const g of b.parts) { g.computeBoundingBox(); box.union(g.boundingBox); }
+      b.parts = decorate(key, theme, b.parts, box, b.muzzle);
+    }
     const sub = {};
     const subParts = [];
-    for (const [n, s] of Object.entries(b.sub || {})) {
-      subParts.push(...s.parts.map((p) => p.clone()));
-      const g = mergeGeometries(s.parts);
-      const pv = s.pivot || [0, 0, 0];
+    for (const [n, sp] of Object.entries(b.sub || {})) {
+      subParts.push(...sp.parts.map((p) => p.clone()));
+      const g = mergeGeometries(sp.parts);
+      const pv = sp.pivot || [0, 0, 0];
       g.translate(-pv[0], -pv[1], -pv[2]);
       g.computeVertexNormals();
       sub[n] = { geo: g, pivot: new THREE.Vector3(...pv) };
@@ -199,11 +384,19 @@ export function getWeaponData(key) {
     const all = mergeGeometries([...b.parts.map((p) => p.clone()), ...subParts]);
     const geo = mergeGeometries(b.parts);
     geo.computeVertexNormals();
-    cache[key] = { geo, sub, all, muzzle: new THREE.Vector3(...b.muzzle), dot: b.dot ? new THREE.Vector3(...b.dot) : null };
+    cache[ck] = { geo, sub, all, muzzle: new THREE.Vector3(...b.muzzle), dot: b.dot ? new THREE.Vector3(...b.dot) : null };
   }
-  return cache[key];
+  return cache[ck];
 }
-
+const skinMats = {};
+export function skinMaterial(theme) {
+  return (skinMats[theme] ||= new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: { gold: 0.22, snow: 0.25, toy: 0.35, candy: 0.3, bone: 0.7, magma: 0.55 }[theme] ?? 0.5,
+    metalness: theme === 'gold' ? 0.9 : 0.1,
+    emissive: theme === 'magma' ? 0x3a1200 : theme === 'snow' ? 0x0a1a26 : 0x000000,
+  }));
+}
 export const baseGunMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
 const wrapMats = {};
 const wrapTex = {};
@@ -429,8 +622,9 @@ export function wrapSwatch(wrap) {
 const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
 
 // returns a Group; moving parts (mag, pump, bolt, cyl, barrels, rocket) are in userData.subs
-export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, shadow = false } = {}) {
-  const d = getWeaponData(key);
+export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, shadow = false, skin = null } = {}) {
+  const d = getWeaponData(key, skin);
+  if (skin) material = skinMaterial(skin);
   const g = new THREE.Group();
   const main = new THREE.Mesh(d.geo, material);
   main.castShadow = shadow;
@@ -528,4 +722,23 @@ export function swingCharms(t) {
     h.rotation.x = Math.sin(t * 3.1 + h.userData.ph) * 0.35;
     h.rotation.z = Math.sin(t * 2.3 + h.userData.ph * 1.7) * 0.25;
   }
+}
+
+// ---------------------------------------------------------------- projectiles (arrows, bolts, paintballs, rocks, flares, grenades)
+const projGeo = {};
+export function makeProjMesh(kind) {
+  if (!projGeo[kind]) {
+    const P = {
+      arrow: [bx(0.012, 0.012, 0.75, 0xcfb58a, 0, 0, 0), bx(0.03, 0.03, 0.06, SILVER, 0, 0, -0.39), bx(0.004, 0.05, 0.1, RED, 0, 0, 0.33)],
+      bolt: [bx(0.014, 0.014, 0.42, SILVER, 0, 0, 0), bx(0.03, 0.04, 0.04, RED, 0, 0, -0.22)],
+      ball: [part(new THREE.SphereGeometry(0.06, 10, 8), 0xff3bd0, 0, 0, 0)],
+      rock: [part(new THREE.DodecahedronGeometry(0.06), 0x8a8f98, 0, 0, 0)],
+      flare: [part(new THREE.SphereGeometry(0.07, 10, 8), 0xffb32b, 0, 0, 0)],
+      nade: [part(new THREE.SphereGeometry(0.07, 10, 8), 0x56663f, 0, 0, 0), bx(0.02, 0.04, 0.02, BLACK, 0, 0.07, 0)],
+    }[kind] || [part(new THREE.SphereGeometry(0.06, 8, 6), 0xffffff, 0, 0, 0)];
+    projGeo[kind] = mergeGeometries(P);
+    projGeo[kind].computeVertexNormals();
+  }
+  const glow = kind === 'flare';
+  return new THREE.Mesh(projGeo[kind], glow ? new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xff7a00, emissiveIntensity: 1.5 }) : baseGunMaterial);
 }

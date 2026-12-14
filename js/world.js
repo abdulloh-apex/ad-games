@@ -508,7 +508,17 @@ function axisMove(c, world, k, dt, grounded) {
   }
   for (const rp of world.ramps) if (rampBlocks(rp, p, r, h)) { p[k] = prev; v[k] = 0; break; }
 }
+// invisible barrier: nobody can leave the map (over the walls) or fly into the sky
 export function moveBody(c, world, dt) {
+  moveBodyRaw(c, world, dt);
+  const r = c.radius || 0.4, hx = world.W / 2 - r - 0.05, hz = world.D / 2 - r - 0.05;
+  if (c.pos.x > hx) { c.pos.x = hx; if (c.vel.x > 0) c.vel.x = 0; } else if (c.pos.x < -hx) { c.pos.x = -hx; if (c.vel.x < 0) c.vel.x = 0; }
+  if (c.pos.z > hz) { c.pos.z = hz; if (c.vel.z > 0) c.vel.z = 0; } else if (c.pos.z < -hz) { c.pos.z = -hz; if (c.vel.z < 0) c.vel.z = 0; }
+  const top = (world.def && world.def.wallH ? world.def.wallH : 10) + 10;
+  if (c.pos.y > top) { c.pos.y = top; if (c.vel.y > 0) c.vel.y = 0; }
+  if (c.pos.y < -20) { c.pos.y = 2; c.vel.set(0, 0, 0); }
+}
+function moveBodyRaw(c, world, dt) {
   const p = c.pos, v = c.vel, r = c.radius, h = c.curHeight || c.height;
   const grounded = c.onGround;
   c.groundBox = null;
