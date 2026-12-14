@@ -537,3 +537,6 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .rv-card .rv-price{bottom:-14px;height:26px;min-width:66px;justify-content:center;font-size:16px;z-index:3}
 .rv-tabs{padding-top:32px}
 .rv-tabs button span{top:-38px;width:50px;height:50px}.rv-tabs button span img{width:50px;height:50px}
+.rv-card .rv-vis img.wthumb{width:100%;height:auto;max-height:100%}
+.reel-it img.wthumb{width:100px;height:auto}
+.chip img.sk-ic{width:42px;height:30px;object-fit:contain;margin:-4px 0}

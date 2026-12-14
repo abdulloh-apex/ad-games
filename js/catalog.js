@@ -1,5 +1,6 @@
 import { NEW_WRAPS, EMOTES, FINISHERS } from './items2.js';
 // Everything that can be owned. Prices must match the rv_items table on the server.
+import { WEAPONS, SKIN_THEMES } from './weapons.js';
 import { AV_ITEMS, AV_DEFAULT, AV_BY_ID, AV_SLOTS } from './avatar.js';
 export const SLOTS = ['PRIMARY', 'SECONDARY', 'MELEE', 'UTILITY'];
 export const WEAPON_ITEMS = [
@@ -8,6 +9,11 @@ export const WEAPON_ITEMS = [
   { id: 'pistol', slot: 1, price: 0 }, { id: 'uzi', slot: 1, price: 300 }, { id: 'revolver', slot: 1, price: 350 },
   { id: 'knife', slot: 2, price: 0 }, { id: 'katana', slot: 2, price: 300 }, { id: 'scythe', slot: 2, price: 550 },
   { id: 'grenade', slot: 3, price: 0 }, { id: 'flashbang', slot: 3, price: 300 }, { id: 'medkit', slot: 3, price: 400 }, { id: 'satchel', slot: 3, price: 500 },
+  // more Rivals weapons (prices already in keys)
+  ...[['bow', 0, 45], ['crossbow', 0, 55], ['paintball', 0, 40], ['energy', 0, 65], ['gunblade', 0, 55], ['flamethrower', 0, 60], ['glauncher', 0, 70], ['distortion', 0, 75],
+    ['slingshot', 1, 25], ['spray', 1, 20], ['shorty', 1, 30], ['flaregun', 1, 35], ['daggers', 1, 35], ['epistols', 1, 40], ['exogun', 1, 50], ['freezeray', 1, 50],
+    ['fists', 2, 0], ['axe', 2, 55], ['chainsaw', 2, 60],
+    ['smoke', 3, 25], ['molotov', 3, 35], ['jumppad', 3, 40], ['warhorn', 3, 40], ['warpstone', 3, 45], ['tripmine', 3, 50]].map(([id, slot, price]) => ({ id, slot, price, keys: true })),
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
@@ -41,7 +47,11 @@ export const WRAPS = [
 ];
 WRAPS.push(...NEW_WRAPS, { id: 'w_owner', name: "Abdulloh's Crown", price: 99999, keys: true, pattern: 'owner', scale: 2.4, metal: true, owner: true });
 export { EMOTES, FINISHERS };
-export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS];
+// weapon skins: every gun and melee weapon in 6 looks (Toy, Candy, Boneclaw, Snowflake, Magma, Golden)
+export const SKINS = [];
+for (const w of WEAPON_ITEMS) if (w.slot < 3 || WEAPONS[w.id].type === 'melee') for (const t in SKIN_THEMES) SKINS.push({ id: `ws_${w.id}_${t}`, weapon: w.id, theme: t, name: `${SKIN_THEMES[t].name} ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: SKIN_THEMES[t].price, keys: true });
+export const skinTheme = (skins, key) => { const id = skins && skins[key]; return id && id.startsWith('ws_') ? id.split('_').pop() : null; };
+export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS];
 // charms are given out by the owner; the list comes from the server
 export const CHARMS = {};
 export const charmById = (id) => CHARMS[id] || null;
@@ -59,7 +69,7 @@ export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0
 
 const KEY = 'rv_equip';
 export const Equip = Object.assign(
-  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
+  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
 export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} }
@@ -72,6 +82,8 @@ export function setOwned(list) {
   if (!Owned.has(Equip.wrap)) Equip.wrap = 'w_none';
   Equip.wraps = Equip.wraps && typeof Equip.wraps === 'object' ? Equip.wraps : {};
   for (const k in Equip.wraps) if (!Owned.has(Equip.wraps[k])) delete Equip.wraps[k];
+  Equip.skins = Equip.skins && typeof Equip.skins === 'object' ? Equip.skins : {};
+  for (const k in Equip.skins) if (!Owned.has(Equip.skins[k])) delete Equip.skins[k];
   if (Equip.finisher !== 'none' && !Owned.has(Equip.finisher)) Equip.finisher = 'none';
   if (Equip.charm !== 'none' && !Owned.has(Equip.charm)) Equip.charm = 'none';
   Equip.avatar = { ...AV_DEFAULT, ...(Equip.avatar || {}) };

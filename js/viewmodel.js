@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm } from './weapons.js';
-import { wrapFor } from './catalog.js';
+import { wrapFor, skinTheme } from './catalog.js';
 import { damp, clamp, rand } from './util.js';
 
 // First-person arms + weapon in their own render pass. Motion uses damped springs for a weighty feel.
@@ -81,7 +81,7 @@ export class ViewModel {
       inner.scale.setScalar(S);
       g.add(inner);
       const wm = wrapMaterial(wrapFor(k, src.wraps, wrap));
-      const gun = makeWeaponMesh(k, { material: wm, dot: true });
+      const gun = makeWeaponMesh(k, { material: wm, dot: true, skin: skinTheme(src.skins, k) });
       if (src.charm && /gun|rocket|melee/.test(w.type)) attachCharm(gun, src.charm);
       inner.add(gun);
       const h = w.hands;

@@ -4,9 +4,9 @@ import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
 import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
-import { renderTabIcons } from './tabicons.js';
+import { renderTabIcons, weaponThumb } from './tabicons.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { CASES, rarity, EMOTES, FINISHERS, CHARMS, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export const Profile = { coins: 0, admin: false, online: false };
 let tab = 'play', shopTab = 'home';
 let preview = null; // { item } what the preview character shows
-const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
+const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (SKINS.find((o) => o.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
 const EMO_ICON = { em_wave: '👋', em_dance: '🕺', em_flex: '💪', em_laugh: '😂', em_spin: '🌀', em_sit: '🪑', em_salute: '🫡', em_clap: '👏', em_robot: '🤖', em_shuffle: '🦶', em_backflip: '🤸', em_crown: '👑' };
 const FIN_ICON = { fin_gold: '🥇', fin_ice: '🧊', fin_ascend: '😇', fin_confetti: '🎉', fin_lightning: '⚡', fin_pixel: '👾', fin_ghost: '👻' };
 let avCat = 'hat', avTry = null, onFriends = null;
@@ -154,6 +154,25 @@ function renderLoadout() {
     };
     wl.appendChild(b);
   }
+  const sl = $('skinList');
+  sl.innerHTML = '';
+  if (forK === 'all') sl.innerHTML = '<span class="muted">Pick a weapon above to choose its skin.</span>';
+  else {
+    const mine = SKINS.filter((x) => x.weapon === forK);
+    if (!mine.length) sl.innerHTML = '<span class="muted">This weapon has no skins.</span>';
+    for (const o of [{ id: '', name: 'Default' }, ...mine]) {
+      const own = !o.id || Owned.has(o.id);
+      const b = document.createElement('button');
+      b.className = 'chip' + ((Equip.skins[forK] || '') === o.id ? ' on' : '') + (own ? '' : ' locked');
+      b.innerHTML = `${o.id ? `<img class="sk-ic" src="${weaponThumb(forK, o.theme)}">` : ''}${esc(o.name)}${own ? '' : ' · ' + o.price}`;
+      b.onclick = () => {
+        if (!own) { setTab('shop'); setShopTab('wraps'); return; }
+        if (o.id) Equip.skins[forK] = o.id; else delete Equip.skins[forK];
+        saveEquip(); Sound.play('click', 0.6); preview = { item: forK }; renderLoadout(); rebuildPreview();
+      };
+      sl.appendChild(b);
+    }
+  }
   const simple = (el, list, key, icon) => {
     el.innerHTML = '';
     for (const o of [{ id: 'none', name: 'None' }, ...list]) {
@@ -188,11 +207,11 @@ function setShopTab(s) {
   renderShop();
 }
 const KEY = '<i class="key"></i>';
-const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : id.startsWith('em_') ? 'emotes' : id.startsWith('fin_') ? 'finishers' : 'avatar');
-const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || AV_BY_ID[id];
+const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('ws_') ? 'skins' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : id.startsWith('em_') ? 'emotes' : id.startsWith('fin_') ? 'finishers' : 'avatar');
+const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || SKINS.find((o) => o.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || AV_BY_ID[id];
 function itemVisual(it) {
   const k = ITEM_KIND(it.id);
-  if (k === 'weapons') { const c = document.createElement('canvas'); drawIcon(c, it.id, 130, 64); return c; }
+  if (k === 'weapons' || k === 'skins') { const im = document.createElement('img'); im.className = 'wthumb'; im.src = weaponThumb(k === 'skins' ? it.weapon : it.id, k === 'skins' ? it.theme : null); return im; }
   if (k === 'wraps') { const d = document.createElement('div'); d.className = 'sw-wrap'; d.style.background = wrapSwatch(it); return d; }
   if (k === 'emotes' || k === 'finishers') { const d = document.createElement('div'); d.className = 'big-emo'; d.textContent = (k === 'emotes' ? EMO_ICON : FIN_ICON)[it.id] || '✨'; return d; }
   if (k === 'outfits') { const d = document.createElement('div'); d.className = 'sw3'; d.innerHTML = `<span style="background:${hex(it.skin)}"></span><span style="background:${hex(it.shirt)}"></span><span style="background:${hex(it.pants)}"></span>`; return d; }
@@ -203,6 +222,7 @@ function equipItem(it) {
   if (k === 'weapons') Equip.loadout[it.slot] = it.id;
   else if (k === 'outfits') Equip.outfit = it.id;
   else if (k === 'wraps') Equip.wrap = it.id;
+  else if (k === 'skins') { Equip.skins[it.weapon] = it.id; }
   else if (k === 'finishers') Equip.finisher = it.id;
   else if (k === 'emotes') {}
   else if (it.cat && AV_SLOTS.includes(it.cat)) { Equip.avatar[it.cat] = it.id; Equip.outfit = 'o_default'; }
@@ -244,7 +264,7 @@ function dailyItems() {
   const day = Math.floor(Date.now() / 86400000), who = (Net.me && Net.me.id) || 1;
   let seed = (day * 7919 + who * 104729) % 2147483647 || 1;
   const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const pool = [...WRAPS, ...OUTFITS, ...AV_ITEMS, ...WEAPON_ITEMS, ...EMOTES, ...FINISHERS].filter((x) => x.price > 0 && x.price < 9999);
+  const pool = [...WRAPS, ...OUTFITS, ...AV_ITEMS, ...WEAPON_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS, ...SKINS].filter((x) => x.price > 0 && x.price < 9999);
   const out = [], used = new Set();
   while (out.length < 10 && used.size < pool.length) { const x = pool[Math.floor(R() * pool.length)]; if (!used.has(x.id)) { used.add(x.id); out.push(x); } }
   return out.sort((a, b) => a.price - b.price);
@@ -293,7 +313,8 @@ function renderShop() {
   else if (shopTab === 'outfits') add(OUTFITS.filter((o) => o.price > 0), () => 'Bundle');
   else if (shopTab === 'emotes') add(EMOTES.filter((o) => o.price > 0), () => 'Emote · press B in a match');
   else if (shopTab === 'finishers') add(FINISHERS, () => 'Finisher');
-  else add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Weapon skin' : 'Color wrap'));
+  else if (shopTab === 'wrapsx') add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
+  else add(SKINS, (it) => WEAPONS[it.weapon].name);
 }
 // case opening: a spinning reel that slows down on what you won
 async function openCase(cs) {
@@ -305,7 +326,7 @@ async function openCase(cs) {
   if (!r || !r.ok) { msg.className = 'err'; msg.textContent = r && r.error === 'all' ? 'You already own everything in this case!' : r && r.error === 'coins' ? 'Not enough keys.' : 'Could not open right now.'; return; }
   msg.textContent = '';
   const won = itemById(r.item) || { id: r.item, price: 1, name: r.item };
-  const pool = [...WRAPS, ...AV_ITEMS].filter((x) => x.price > 0 && x.price < 9999 && cs.pool(x));
+  const pool = [...WRAPS, ...SKINS, ...AV_ITEMS].filter((x) => x.price > 0 && x.price < 9999 && cs.pool(x));
   const reel = $('reel');
   reel.innerHTML = '';
   reel.style.transition = 'none';
@@ -475,10 +496,11 @@ function rebuildPreview() {
   const loadout = [...Equip.loadout];
   let slot = 0;
   if (item && WEAPONS[item]) { const it = WEAPON_ITEMS.find((w) => w.id === item); loadout[it.slot] = item; slot = it.slot; }
+  else if (item && item.startsWith('ws_')) { const sk = itemById(item), it = WEAPON_ITEMS.find((w) => w.id === sk.weapon); loadout[it.slot] = sk.weapon; slot = it.slot; }
   const av = { ...Equip.avatar };
   let bundle = outfit;
   if (avTry) { const it = AV_BY_ID[avTry]; av[it.cat] = avTry; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') bundle = null; }
-  const c = new Character({ name: 'preview', team: 'A', outfit, avatar: resolveAvatar(av, bundle), wrap, wraps: item && item.startsWith('w_') ? {} : Equip.wraps, charm: charmById(Equip.charm), loadout });
+  const c = new Character({ name: 'preview', team: 'A', outfit, avatar: resolveAvatar(av, bundle), wrap, wraps: item && item.startsWith('w_') ? {} : Equip.wraps, skins: item && item.startsWith('ws_') ? { [itemById(item).weapon]: item } : item && item.startsWith('w_') ? {} : Equip.skins, charm: charmById(Equip.charm), loadout });
   c.slot = slot;
   c.showWeapon();
   c.root.traverse((o) => { o.castShadow = false; });

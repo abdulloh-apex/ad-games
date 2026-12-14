@@ -1,5 +1,6 @@
 // 3D-rendered tab icons (like the item renders on Rivals' shop tabs) made from simple meshes + the game's own weapons
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { makeWeaponMesh, wrapMaterial } from './weapons.js';
 import { wrapById } from './catalog.js';
 
@@ -45,8 +46,8 @@ function dude() {
   g.rotation.y = -0.4;
   return g;
 }
-function gun(k, wrapId, ry = -0.35) {
-  const g = makeWeaponMesh(k, { material: wrapMaterial(wrapById(wrapId)) });
+function gun(k, wrapId, ry = -0.35, skin = null) {
+  const g = makeWeaponMesh(k, { material: wrapMaterial(wrapById(wrapId)), skin });
   const w = new THREE.Group(); w.add(g);
   g.rotation.set(0, Math.PI / 2 - 0.55, 0);
   w.rotation.set(0.15, 0, 0.62);
@@ -56,7 +57,7 @@ function skins() { const g = new THREE.Group(); const a = gun('rifle', 'w_ice'),
 
 const MAKERS = {
   home: basket, daily: () => cloth(0x2a8cff), weapons: () => gun('rifle', 'w_none'), wraps: skins, outfits: () => gun('rpg', 'w_rose'),
-  emotes: dude, finishers: bolt, keys: key, more: () => gun('sniper', 'w_gold'),
+  emotes: dude, wrapsx: () => cloth(0xc04cff), finishers: bolt, keys: key, more: () => gun('sniper', 'w_gold'),
 };
 export function renderTabIcons() {
   const out = {};
@@ -66,6 +67,7 @@ export function renderTabIcons() {
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
+  try { scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; } catch {}
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 3.2));
   const d = new THREE.DirectionalLight(0xffffff, 3.2); d.position.set(2, 3, 4); scene.add(d);
   const d2 = new THREE.DirectionalLight(0xffffff, 1.6); d2.position.set(-3, 1, 2); scene.add(d2);
@@ -83,4 +85,33 @@ export function renderTabIcons() {
   }
   r.dispose();
   return out;
+}
+
+// colored 3D picture of a weapon (optionally in a skin), cached as an image URL
+let tr = null;
+const thumbCache = {};
+export function weaponThumb(key, skin) {
+  const ck = key + '|' + (skin || '');
+  if (thumbCache[ck]) return thumbCache[ck];
+  if (!tr) {
+    try { tr = { r: new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }) }; } catch { return ''; }
+    tr.r.setSize(200, 140, false);
+    tr.r.outputColorSpace = THREE.SRGBColorSpace;
+    tr.r.toneMapping = THREE.NeutralToneMapping;
+    tr.scene = new THREE.Scene();
+    try { tr.scene.environment = new THREE.PMREMGenerator(tr.r).fromScene(new RoomEnvironment(), 0.04).texture; } catch {}
+    tr.scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 3));
+    const d = new THREE.DirectionalLight(0xffffff, 3); d.position.set(2, 3, 4); tr.scene.add(d);
+    const d2 = new THREE.DirectionalLight(0xffffff, 1.4); d2.position.set(-3, 1, 2); tr.scene.add(d2);
+    tr.cam = new THREE.PerspectiveCamera(28, 200 / 140, 0.01, 50);
+  }
+  const obj = gun(key, 'w_none', -0.35, skin);
+  tr.scene.add(obj);
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const dist = Math.max(size.x * 0.75, size.y) * 1.9 + size.z * 0.3 + 0.1;
+  tr.cam.position.set(c.x, c.y + dist * 0.1, c.z + dist);
+  tr.cam.lookAt(c);
+  tr.r.render(tr.scene, tr.cam);
+  tr.scene.remove(obj);
+  return (thumbCache[ck] = tr.r.domElement.toDataURL());
 }
