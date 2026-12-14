@@ -66,8 +66,8 @@ const G = {
 };
 
 // ---------------------------------------------------------------- input
-const input = { keys: {}, pressed: new Set(), fire: false, firePressed: false, ads: false, dx: 0, dy: 0, wheel: 0 };
-const touch = { mx: 0, my: 0, jump: false, crouch: false, slidePress: false, fire: false, firePressed: false, ads: false, reload: false };
+const input = { keys: {}, pressed: new Set(), fire: false, firePressed: false, ads: false, altPressed: false, dx: 0, dy: 0, wheel: 0 };
+const touch = { mx: 0, my: 0, jump: false, jumpPressed: false, altPressed: false, crouch: false, slidePress: false, fire: false, firePressed: false, ads: false, reload: false };
 const locked = () => document.pointerLockElement === canvas;
 
 addEventListener('keydown', (e) => {
@@ -89,7 +89,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (G.state !== 'match') return;
   if (!locked() && !isTouch) { requestLock(); return; }
   if (e.button === 0) { input.fire = true; input.firePressed = true; }
-  if (e.button === 2) input.ads = true;
+  if (e.button === 2) { input.ads = true; input.altPressed = true; }
 });
 addEventListener('mouseup', (e) => {
   if (e.button === 0) input.fire = false;
@@ -197,8 +197,8 @@ function initTouch() {
     el.addEventListener('touchstart', (e) => { e.preventDefault(); down(el); }, { passive: false });
     el.addEventListener('touchend', (e) => { e.preventDefault(); if (up) up(el); }, { passive: false });
   };
-  btn('tAim', (el) => { touch.ads = !touch.ads; el.classList.toggle('active', touch.ads); });
-  btn('tJump', () => { touch.jump = true; }, () => { touch.jump = false; });
+  btn('tAim', (el) => { touch.altPressed = true; touch.ads = !touch.ads; el.classList.toggle('active', touch.ads); });
+  btn('tJump', () => { touch.jump = true; touch.jumpPressed = true; }, () => { touch.jump = false; });
   btn('tReload', () => { touch.reload = true; });
   btn('tSlide', () => { touch.slidePress = true; touch.crouch = true; }, () => { touch.crouch = false; });
   $('pauseBtn').addEventListener('click', () => { if (G.state === 'match' && !G.matchOver) setPaused(true); });
@@ -701,7 +701,9 @@ function currentSpread(c, w) {
   return s;
 }
 
-function tryFire(c, pressed) {
+const DJ_WEAPONS = new Set(['bow', 'daggers', 'fists']);
+const _dj = new THREE.Vector3();
+function tryFire(c, pressed, alt = false) {
   const w = c.weapon;
   if (c.cool > 0 || c.switchT > 0 || c.healT > 0) return;
   if (w.type === 'gun' || w.type === 'rocket') {
@@ -725,7 +727,7 @@ function tryFire(c, pressed) {
     if (c.isPlayer) { vm.fire('melee', w); Sound.play('knife', 0.6); netEv('m'); } else soundAt('knife', c.pos, 0.6);
   } else if (w.type === 'throw') {
     if (!pressed) return;
-    if (w.kind === 'satchel' && hasSatchel(c)) { detonate(c); c.cool = 0.35; return; }
+    if (w.kind === 'satchel' && !alt && hasSatchel(c)) { detonate(c); c.cool = 0.35; return; }
     if (c.util <= 0) return;
     if (!(c.isPlayer && G.cheats.ammo)) c.util--;
     c.cool = w.rate;
@@ -1377,12 +1379,20 @@ function controlCharacter(c, inp, dt) {
     }
   }
   if (fly) { c.vel.y = (inp.jump ? 10 : 0) - (inp.crouch ? 10 : 0) + (noclip ? 0 : GRAVITY * dt); c.crouch = 0; c.slideT = 0; }
+  else if (inp.jumpPressed && !c.onGround && DJ_WEAPONS.has(w.key) && !(c.djUsed && c.djUsed.has(w.key)) && c.switchT <= 0.2) {
+    (c.djUsed ||= new Set()).add(w.key);
+    c.vel.y = Math.max(c.vel.y, c.isPlayer && G.cheats.jump ? 19 : 8.2);
+    if (c.isPlayer) Sound.play('bounce', 0.55); else soundAt('bounce', c.pos, 0.5);
+    _dj.set(c.pos.x, c.pos.y + 0.05, c.pos.z);
+    fx.emit(_dj, 10, { color: [0xffffff, 0xcfe8ff], speed: 3.2, up: 0.4, life: 0.3, size: 0.1, grav: 1 });
+  }
   else if (inp.jump && c.onGround) {
     c.vel.y = c.isPlayer && G.cheats.jump ? 21 : 8.4;
     c.onGround = false;
     if (c.slideT > 0) c.slideT = 0;
     if (c.isPlayer) Sound.play('jump', 0.4);
   }
+  if (c.onGround && c.djUsed && c.djUsed.size) c.djUsed.clear();
   c.curHeight = c.slideT > 0 ? 1.2 : HEIGHT - c.crouch * 0.55;
   const vy = c.vel.y, wasG = c.onGround;
   c.stepped = 0;
@@ -1410,6 +1420,7 @@ function controlCharacter(c, inp, dt) {
     if (c.lavaAcc >= 9) { const a = c.lavaAcc; c.lavaAcc = 0; applyDamage(c, a, null, 'lava', false, null, null); }
   }
   if (inp.fire) tryFire(c, inp.firePressed);
+  else if (inp.altPressed && w.kind === 'satchel') tryFire(c, true, true);
 }
 
 function separate() {
@@ -1468,6 +1479,8 @@ function playerInput() {
   const inp = {
     mx: -sy * f + cy * s, mz: -cy * f - sy * s,
     jump: !!k.Space || touch.jump,
+    jumpPressed: pr.has('Space') || touch.jumpPressed,
+    altPressed: input.altPressed || touch.altPressed,
     sprint: (!!(k.ShiftLeft || k.ShiftRight) || touchSprint) && f > 0.3,
     crouch: !!k.KeyC || touch.crouch,
     slidePress: pr.has('KeyC') || touch.slidePress,
@@ -1482,7 +1495,7 @@ function playerInput() {
     G.quickNade = false;
     p.afterThrowSlot = true;
   }
-  input.firePressed = false;
+  input.firePressed = false; input.altPressed = false; touch.jumpPressed = false; touch.altPressed = false;
   touch.firePressed = false; touch.slidePress = false; touch.reload = false;
   pr.clear();
   return inp;
@@ -1517,7 +1530,7 @@ function updateMatch(dt) {
   const steps = dt > 1 / 50 ? 2 : 1, h = dt / steps;
   const botInputs = G.bots.map((b) => b.think(dt, G));
   for (let s = 0; s < steps; s++) {
-    controlCharacter(p, s === 0 ? pin : { ...pin, firePressed: false, slidePress: false, reload: false, slot: -1, jump: pin.jump }, h);
+    controlCharacter(p, s === 0 ? pin : { ...pin, firePressed: false, altPressed: false, jumpPressed: false, slidePress: false, reload: false, slot: -1, jump: pin.jump }, h);
     G.bots.forEach((b, i) => {
       const bi = botInputs[i];
       controlCharacter(b.c, s === 0 ? bi : { ...bi, firePressed: false, slidePress: false, reload: false, slot: -1 }, h);
