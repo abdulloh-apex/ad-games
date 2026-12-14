@@ -403,3 +403,60 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .chip .em{font-size:16px;margin-right:2px}
 .big-emo{font-size:52px;line-height:64px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
 #chMsg{font-weight:700;font-size:13px;min-height:16px}#chMsg.ok{color:#5be08a}#chMsg.err{color:#ff6b6b}
+
+/* ================= Rivals-like chunky buttons (glossy top, dark bottom lip, outlined text) ================= */
+:root{--rv-font:'Fredoka','Rubik',system-ui,sans-serif}
+.btn,.tabbar button,.rv-tabs button,.rv-price,.rv-nm,.chip,.case-title,.rv-sec b,.adm-btns button,#emoteList button,.bind-row button{font-family:var(--rv-font)}
+.btn,.tabbar button,.rv-tabs button,.rv-price,.adm-btns button,#emoteList button{
+  -webkit-text-stroke:.6px rgba(0,0,0,.55);paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.45);letter-spacing:.3px}
+/* default button: slate with a lit top edge and a dark bottom lip */
+.btn{background:linear-gradient(180deg,#46506a 0%,#2f374a 48%,#262d3d 52%,#20263a 100%);border:2px solid #151a26;border-radius:9px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -4px 0 rgba(0,0,0,.28),0 3px 0 #0d1119;font-weight:700;font-size:16px;color:#fff}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.28),0 1px 0 #0d1119}
+.btn.ghost{background:linear-gradient(180deg,#3a4152,#262b38)}
+.btn.danger,.btn.ghost.danger{color:#fff;background:linear-gradient(180deg,#ff7a6b 0%,#ec3b2f 50%,#d42a22 52%,#b81d17 100%);border-color:#7a120e}
+/* green "go" button */
+.play-btn{background:linear-gradient(180deg,#a5ff6e 0%,#5fdc39 46%,#47c92a 54%,#34a91d 100%);border:2px solid #1f6b12;color:#fff;font-weight:700;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -5px 0 rgba(0,0,0,.18),0 4px 0 #17520d;-webkit-text-stroke:1px #1d5e10;text-shadow:0 3px 0 #1d5e10}
+.play-btn#playBtn{font-size:32px;letter-spacing:1px}
+/* top menu tabs: dark glass, selected = white */
+.tabbar button{background:linear-gradient(180deg,rgba(40,46,60,.92),rgba(20,24,34,.92));border:2px solid rgba(0,0,0,.5);border-radius:8px;color:#fff;font-weight:700;font-size:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 rgba(0,0,0,.4)}
+.tabbar button.on{background:linear-gradient(180deg,#ffffff,#dfe4ec);color:#1b1f28;-webkit-text-stroke:0;text-shadow:none;border-color:#9aa3b2}
+.rv-tabs button{background:linear-gradient(180deg,rgba(44,50,64,.95),rgba(22,26,36,.95));border:2px solid rgba(0,0,0,.55);border-radius:7px;font-weight:700;font-size:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 rgba(0,0,0,.45)}
+.rv-tabs button.on{background:linear-gradient(180deg,#ffffff,#e1e6ee);color:#1b1f28;-webkit-text-stroke:0;text-shadow:none;border-color:#aab2c0}
+.rv-tabs button span{filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
+.rv-tabs .rv-x{background:linear-gradient(180deg,#ff7b6e 0%,#f0453a 48%,#de2f25 52%,#bd2019 100%);border:2px solid #6e0f0b;border-radius:8px;color:#fff;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -4px 0 rgba(0,0,0,.2),0 3px 0 #5a0c09;-webkit-text-stroke:1px #6e0f0b}
+/* green price pills */
+.rv-price{background:linear-gradient(180deg,#b4ff7d 0%,#66e33d 45%,#4ccc2c 55%,#38ad1f 100%);border:2px solid #22720f;border-radius:7px;color:#fff;font-weight:700;font-size:17px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.15),0 2px 0 rgba(0,0,0,.45);-webkit-text-stroke:.8px #1d5e10;text-shadow:0 2px 0 #1d5e10}
+.rv-price.own{background:linear-gradient(180deg,#6b7486,#4a5263);border-color:#2b303b;-webkit-text-stroke:.6px #222;text-shadow:0 2px 0 #222}
+/* item cards: bright colour with a soft glow in the middle, darker edges */
+.rv-card{border-radius:6px;border-width:3px;box-shadow:inset 0 0 30px rgba(0,0,0,.25),0 3px 0 rgba(0,0,0,.45)}
+.rv-card.r1{background:radial-gradient(circle at 50% 40%,#9dff58 0%,#4fd12d 45%,#26921a 100%);border-color:#7cf36b}
+.rv-card.r2{background:radial-gradient(circle at 50% 40%,#7ff0ff 0%,#22c0e8 45%,#0a7fb3 100%);border-color:#73dcff}
+.rv-card.r3{background:radial-gradient(circle at 50% 40%,#e2a8ff 0%,#b257f0 45%,#6a1fae 100%);border-color:#d495ff}
+.rv-card.r4{background:radial-gradient(circle at 50% 40%,#ff8a7a 0%,#f02c2c 45%,#a50f12 100%);border-color:#ff7676}
+.rv-card.r5{background:radial-gradient(circle at 50% 40%,#fff3a0 0%,#ffc21a 45%,#d47b00 100%);border-color:#ffe98a}
+.rv-nm{font-weight:700;font-size:14px;-webkit-text-stroke:.7px rgba(0,0,0,.7);paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.rv-case{border-radius:6px;box-shadow:inset 0 0 30px rgba(0,0,0,.3),0 3px 0 rgba(0,0,0,.45)}
+.rv-sec{background:linear-gradient(180deg,rgba(30,34,46,.9),rgba(14,17,24,.9));border:1px solid rgba(255,255,255,.06);border-radius:6px}
+/* chips + small buttons */
+.chip{background:linear-gradient(180deg,#2c3444,#1d2330);border:2px solid #10141c;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.4);border-radius:8px;font-weight:600}
+.chip.on{background:linear-gradient(180deg,#ffffff,#dfe4ec);color:#1b1f28;border-color:#9aa3b2}
+.adm-btns button,#emoteList button,.bind-row button{background:linear-gradient(180deg,#46506a,#262d3d);border:2px solid #151a26;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 #0d1119;border-radius:7px;font-weight:600}
+.adm-btns button.on{background:linear-gradient(180deg,#ffe98a,#f2b800);color:#3a2600;-webkit-text-stroke:0;text-shadow:none}
+/* key counter like the Rivals top bar */
+.coins{background:linear-gradient(180deg,rgba(30,34,46,.92),rgba(12,14,20,.92));border:2px solid rgba(0,0,0,.6);border-radius:8px;font-family:var(--rv-font);font-weight:700;color:#fff;
+  -webkit-text-stroke:.8px rgba(0,0,0,.6);paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.rv-tabs{flex-wrap:nowrap;overflow-x:auto;gap:5px}
+.rv-tabs button{min-width:66px;padding:5px 6px 4px;font-size:13px;flex:none}
+.rv-tabs .rv-x{min-width:50px}
+.seg{background:rgba(0,0,0,.35);border:2px solid rgba(0,0,0,.4)}
+.seg button,.tabs button{font-family:var(--rv-font);font-weight:700;color:#fff;-webkit-text-stroke:.5px rgba(0,0,0,.5);paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.4);
+  background:linear-gradient(180deg,#3a4357,#242a39);border:2px solid #121620;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 rgba(0,0,0,.4)}
+.seg button.on{background:linear-gradient(180deg,#7cc7ff 0%,#3aa0ff 48%,#2a8ef0 52%,#1f72cc 100%);border-color:#0f3f78;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 #0f3f78}
+.tabs button.on{background:linear-gradient(180deg,#fff19a 0%,#ffd23f 48%,#f6c21f 52%,#dca300 100%);color:#3a2600;-webkit-text-stroke:0;text-shadow:0 1px 0 rgba(255,255,255,.4);border-color:#8a6500}
