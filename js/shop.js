@@ -4,6 +4,7 @@ import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
 import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
+import { renderTabIcons } from './tabicons.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { CASES, rarity, EMOTES, FINISHERS, CHARMS, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
@@ -639,11 +640,16 @@ function updateBuyBar() {
 }
 
 export function initShop() {
+  try {
+    const icons = renderTabIcons();
+    document.querySelectorAll('#shopTabs button:not(.rv-x)').forEach((b) => { const src = icons[b.dataset.s || 'more']; const sp = b.querySelector('span'); if (src && sp) sp.innerHTML = `<img src="${src}" alt="">`; });
+  } catch {}
   $('avBundleOff').onclick = () => { Equip.outfit = 'o_default'; saveEquip(); renderAvatar(); rebuildPreview(); };
   initPreview();
   document.querySelectorAll('#tabbar button').forEach((b) => (b.onclick = () => { Sound.unlock(); Sound.play('click', 0.6); setTab(b.dataset.tab); }));
   document.querySelectorAll('#shopTabs button[data-s]').forEach((b) => (b.onclick = () => setShopTab(b.dataset.s)));
   $('shopClose').onclick = () => setTab('play');
+  $('shopMore').onclick = () => { const on = !$('shopTabs').classList.contains('more'); $('shopTabs').classList.toggle('more', on); $('shopMore').lastChild.textContent = on ? '← Back' : 'More →'; setShopTab(on ? 'weapons' : 'home'); };
   $('codeBtn').onclick = redeem;
   $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') redeem(); });
   $('acCreate').onclick = createCode;

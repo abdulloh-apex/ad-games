@@ -506,3 +506,15 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .rv-tabs button{flex:1 1 0;min-width:0;padding:13px 2px 0;font-size:14px}
 .rv-tabs .rv-x{flex:0 0 58px}
 @media (max-width:700px){.rv-tabs button{font-size:11px;-webkit-text-stroke:2px #000}.rv-tabs button span{font-size:22px;top:-15px}.rv-tabs .rv-x{flex-basis:44px}}
+/* ---- Rivals tabs v3: 3D icons, 6 tabs + More ---- */
+#tab-shop .panel{background:rgba(8,10,15,.55);backdrop-filter:blur(6px);border-color:rgba(255,255,255,.06)}
+.rv-tabs{padding-top:26px;gap:10px}
+.rv-tabs button{height:32px;padding:11px 4px 0;font:800 15px Montserrat,var(--rv-font);-webkit-text-stroke:3px #000;border-radius:3px;background:rgba(14,16,22,.82)}
+.rv-tabs button.on{-webkit-text-stroke:3px #fff;color:#111}
+.rv-tabs button span{top:-30px;width:48px;height:48px}
+.rv-tabs button span img{width:48px;height:48px;display:block}
+.rv-tabs .more2{display:none}
+.rv-tabs.more button[data-s]:not(.more2){display:none}
+.rv-tabs.more .more2{display:block}
+.rv-tabs .rv-x{height:32px;border-radius:4px;background:#e5343b;border:2px solid #9e1a20;-webkit-text-stroke:0;font-size:22px}
+.rv-tabs button span{top:-34px;width:56px;height:56px}.rv-tabs button span img{width:56px;height:56px}
