@@ -387,3 +387,19 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .case-win{font-weight:900;font-size:20px;min-height:28px}.case-win small{color:rgba(255,255,255,.6);font-size:13px;margin-left:6px}
 .r1t{color:#7cf36b}.r2t{color:#73dcff}.r3t{color:#d495ff}.r4t{color:#ff8a8a}.r5t{color:#ffd23f}
 @media (max-width:700px){.rv-tabs button{min-width:56px;padding:4px 6px;font-size:11px}.rv-tabs button span{font-size:16px}}
+/* ---- hotkeys, emotes, charms ---- */
+.bind-list{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;max-height:32vh;overflow:auto}
+.bind-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}
+.bind-row button{min-width:84px;background:#232c3b;border:1px solid rgba(255,255,255,.15);border-radius:7px;color:#fff;font:800 12px Rubik,system-ui,sans-serif;padding:5px 8px}
+.bind-row button.wait{background:#ffd23f;color:#3a2600}
+#emoteMenu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:rgba(13,17,23,.92);border:2px solid rgba(255,255,255,.15);border-radius:16px;padding:14px;width:min(420px,92vw)}
+#emoteMenu.hidden{display:none}
+.em-title{font-weight:900;letter-spacing:1px;margin-bottom:8px}.em-title small{color:rgba(255,255,255,.5);font-size:11px;margin-left:6px}
+#emoteList{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#emoteList button{background:#232c3b;border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#fff;font:800 13px Rubik,system-ui,sans-serif;padding:10px 6px;display:flex;gap:6px;align-items:center;justify-content:center}
+#emoteList button b{background:#ffd23f;color:#3a2600;border-radius:5px;padding:0 5px;font-size:11px}
+#tEmote{right:24px;top:156px;width:52px;height:52px;font-size:20px}
+.lo-for{font-size:12px;color:rgba(255,255,255,.6);margin-left:8px}.lo-for select{background:#1b2230;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;font:700 12px Rubik,system-ui,sans-serif;padding:2px 4px}
+.chip .em{font-size:16px;margin-right:2px}
+.big-emo{font-size:52px;line-height:64px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+#chMsg{font-weight:700;font-size:13px;min-height:16px}#chMsg.ok{color:#5be08a}#chMsg.err{color:#ff6b6b}

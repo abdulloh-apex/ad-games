@@ -9,7 +9,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const COL = { Red: 0xe03a3a, Blue: 0x2f7fe0, Green: 0x34b04a, Yellow: 0xf2c230, Purple: 0x8a4fd6, Black: 0x26282e, White: 0xf2f2f2, Orange: 0xf27a1d, Pink: 0xff7ab6, Teal: 0x18b4a8 };
 const C10 = Object.keys(COL);
 const C6 = ['Red', 'Blue', 'Green', 'Black', 'White', 'Pink'];
-const HAIRC = { Black: 0x1f1b18, Brown: 0x6b3f22, Blonde: 0xe8c46a, Ginger: 0xc8562a, White: 0xeeeeee, Blue: 0x3a7be0, Pink: 0xff7ab6 };
+// 20 extra colors -> every colorable item comes in 30 colors
+Object.assign(COL, { Navy: 0x1d2f6e, Maroon: 0x7a1c2b, Lime: 0x9be22d, Gold: 0xd9a520, Brown: 0x7a4a26, Grey: 0x8a8f98, Cyan: 0x2fd3f2, Lavender: 0xb7a3f0, Mint: 0x8fe8c4, Coral: 0xff7a62,
+  Olive: 0x6b7a2a, Sky: 0x7cc2ff, Magenta: 0xe02ad0, Beige: 0xe6d3a8, Crimson: 0xb3122e, Indigo: 0x3b2b9e, Peach: 0xffb38a, Forest: 0x1f5c3a, Silver: 0xc7ccd4, Charcoal: 0x3a3d44 });
+const C30 = Object.keys(COL), CEXTRA = C30.filter((c) => !C10.includes(c));
+const HAIRC = { Black: 0x1f1b18, Brown: 0x6b3f22, Blonde: 0xe8c46a, Ginger: 0xc8562a, White: 0xeeeeee, Blue: 0x3a7be0, Pink: 0xff7ab6, Red: 0xc42a2a, Green: 0x2f9e4a, Purple: 0x7a3fd0, Silver: 0xbfc5cc, Teal: 0x18a89c, Orange: 0xf08a24, Dark: 0x3a2a20, Platinum: 0xf2e6c2, Lilac: 0xc9a6ff };
 const SKINC = [0xf5cd30, 0xffe0bd, 0xffdbac, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xd9d9d9, 0x9be38a, 0x9fd4ff, 0xff9eb5];
 const SKINN = ['Classic', 'Porcelain', 'Light', 'Warm', 'Tan', 'Caramel', 'Brown', 'Deep', 'Robot Grey', 'Alien Green', 'Ice Blue', 'Bubblegum'];
 
@@ -22,13 +26,15 @@ export const AV_ITEMS = [];
 const add = (it) => AV_ITEMS.push(it);
 
 SKINC.forEach((c, i) => add({ id: 'sk_' + i, cat: 'skin', name: SKINN[i], price: 0, color: c }));
+[[0xffd23f, 'Golden', 900], [0xc7ccd4, 'Chrome', 700], [0x111111, 'Shadow', 600], [0x6dff6d, 'Toxic', 400], [0xff4d4d, 'Lava', 400], [0xb07bff, 'Galaxy', 600], [0x7cf0ff, 'Hologram', 500], [0xff9ad5, 'Candy', 300],
+ [0x3a7be0, 'Smurf Blue', 300], [0xffffff, 'Snow', 300], [0x4a3426, 'Cocoa', 200], [0x9e9e9e, 'Stone', 200]].forEach(([c, n, p], i) => add({ id: 'sk_x' + i, cat: 'skin', name: n, price: p, color: c }));
 const FACES = [['smile', 'Smile', 0], ['grin', 'Big Grin', 80], ['happy', 'Joyful', 80], ['wink', 'Wink', 120], ['smug', 'Smug', 150], ['angry', 'Angry', 150], ['surprised', 'Surprised', 120],
   ['sleepy', 'Sleepy', 120], ['tongue', 'Silly', 150], ['kawaii', 'Cute', 250], ['nervous', 'Nervous', 150], ['robot', 'Robot', 300], ['evil', 'Evil Grin', 400], ['cool', 'Too Cool', 300], ['star', 'Star Eyes', 500]];
 FACES.forEach(([k, n, p]) => add({ id: 'f_' + k, cat: 'face', name: n, price: p, style: k }));
 const HAIRS = [['buzz', 'Buzz Cut', 0], ['spiky', 'Spiky', 120], ['bob', 'Bob', 120], ['long', 'Long Hair', 200], ['mohawk', 'Mohawk', 250], ['curly', 'Curly', 200], ['ponytail', 'Ponytail', 180], ['afro', 'Afro', 250], ['swoop', 'Side Swoop', 150], ['bun', 'Top Bun', 150]];
 for (const [k, n, p] of HAIRS) for (const c of Object.keys(HAIRC)) add({ id: `hr_${k}_${c.toLowerCase()}`, cat: 'hair', name: `${c} ${n}`, price: p, style: k, color: HAIRC[c] });
 const HATS_C = [['cap', 'Cap', 100], ['backcap', 'Backwards Cap', 100], ['beanie', 'Beanie', 120], ['tophat', 'Top Hat', 300], ['cowboy', 'Cowboy Hat', 250], ['fedora', 'Fedora', 250], ['bucket', 'Bucket Hat', 150], ['headband', 'Headband', 80], ['party', 'Party Hat', 120]];
-for (const [k, n, p] of HATS_C) for (const c of C6) add({ id: `h_${k}_${c.toLowerCase()}`, cat: 'hat', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+for (const [k, n, p] of HATS_C) for (const c of [...C6, ...C30.filter((x) => !C6.includes(x))]) add({ id: `h_${k}_${c.toLowerCase()}`, cat: 'hat', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
 const HATS = [['crown', 'Royal Crown', 2500], ['viking', 'Viking Helmet', 700], ['knight', 'Knight Helmet', 900], ['wizard', 'Wizard Hat', 600], ['witch', 'Witch Hat', 600], ['chef', 'Chef Hat', 300],
   ['headphones', 'Headphones', 400], ['halo', 'Halo', 2000], ['horns', 'Devil Horns', 800], ['catears', 'Cat Ears', 350], ['bunny', 'Bunny Ears', 350], ['propeller', 'Propeller Cap', 450],
   ['hardhat', 'Hard Hat', 250], ['pirate', 'Pirate Hat', 600], ['santa', 'Santa Hat', 400], ['cone', 'Traffic Cone', 300], ['grad', 'Graduation Cap', 350], ['antlers', 'Antlers', 500], ['flowers', 'Flower Crown', 450]];
@@ -36,18 +42,18 @@ for (const [k, n, p] of HATS) add({ id: 'h_' + k, cat: 'hat', name: n, price: p,
 const FACEACC = [['shades', 'Shades', 200], ['aviators', 'Aviators', 350], ['nerd', 'Nerd Glasses', 150], ['3d', '3D Glasses', 200], ['goggles', 'Ski Goggles', 300], ['eyepatch', 'Eye Patch', 150],
   ['bandana', 'Bandit Mask', 250], ['gasmask', 'Gas Mask', 600], ['mustache', 'Mustache', 120], ['clown', 'Clown Nose', 100], ['visor', 'Cyber Visor', 900], ['monocle', 'Monocle', 400]];
 for (const [k, n, p] of FACEACC) add({ id: 'fa_' + k, cat: 'faceAcc', name: n, price: p, style: k });
-for (const c of ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Black']) add({ id: 'n_scarf_' + c.toLowerCase(), cat: 'neck', name: c + ' Scarf', price: 150, style: 'scarf', color: COL[c] });
-for (const c of ['Red', 'Black', 'Blue']) add({ id: 'n_bowtie_' + c.toLowerCase(), cat: 'neck', name: c + ' Bow Tie', price: 120, style: 'bowtie', color: COL[c] });
+for (const c of C30) add({ id: 'n_scarf_' + c.toLowerCase(), cat: 'neck', name: c + ' Scarf', price: 150, style: 'scarf', color: COL[c] });
+for (const c of C30) add({ id: 'n_bowtie_' + c.toLowerCase(), cat: 'neck', name: c + ' Bow Tie', price: 120, style: 'bowtie', color: COL[c] });
 add({ id: 'n_chain', cat: 'neck', name: 'Gold Chain', price: 800, style: 'chain' });
 add({ id: 'n_medal', cat: 'neck', name: 'Champion Medal', price: 1200, style: 'medal' });
-for (const c of ['Red', 'Blue', 'Green', 'Black']) add({ id: 'b_backpack_' + c.toLowerCase(), cat: 'back', name: c + ' Backpack', price: 200, style: 'backpack', color: COL[c] });
-for (const c of ['Red', 'Purple', 'Black', 'Blue']) add({ id: 'b_cape_' + c.toLowerCase(), cat: 'back', name: c + ' Cape', price: 400, style: 'cape', color: COL[c] });
+for (const c of C30) add({ id: 'b_backpack_' + c.toLowerCase(), cat: 'back', name: c + ' Backpack', price: 200, style: 'backpack', color: COL[c] });
+for (const c of C30) add({ id: 'b_cape_' + c.toLowerCase(), cat: 'back', name: c + ' Cape', price: 400, style: 'cape', color: COL[c] });
 const BACKS = [['angel', 'Angel Wings', 2000], ['bat', 'Bat Wings', 1200], ['dragon', 'Dragon Wings', 2500], ['butterfly', 'Butterfly Wings', 900], ['jetpack', 'Jetpack', 1500],
   ['sword', 'Back Sword', 700], ['guitar', 'Guitar', 600], ['quiver', 'Quiver', 450], ['shield', 'Round Shield', 500], ['foxtail', 'Fox Tail', 700]];
 for (const [k, n, p] of BACKS) add({ id: 'b_' + k, cat: 'back', name: n, price: p, style: k });
 const SHIRTS = [['plain', 'Tee', 0], ['stripes', 'Striped Tee', 80], ['hoodie', 'Hoodie', 200], ['jacket', 'Zip Jacket', 250], ['camo', 'Camo Shirt', 200], ['plaid', 'Flannel', 180],
   ['polka', 'Polka Shirt', 120], ['tiedye', 'Tie-Dye', 250], ['jersey', 'Jersey', 220], ['checker', 'Checker Shirt', 150], ['twotone', 'Two-Tone', 100], ['tank', 'Tank Top', 80]];
-for (const [k, n, p] of SHIRTS) for (const c of C10) add({ id: `s_${k}_${c.toLowerCase()}`, cat: 'shirt', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+for (const [k, n, p] of SHIRTS) for (const c of C30) add({ id: `s_${k}_${c.toLowerCase()}`, cat: 'shirt', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
 add({ id: 's_tuxedo', cat: 'shirt', name: 'Tuxedo', price: 800, style: 'tuxedo', color: 0x1c1d22 });
 add({ id: 's_logo_black', cat: 'shirt', name: 'AD Logo Tee', price: 300, style: 'logo', color: 0x1c1d22 });
 add({ id: 's_logo_white', cat: 'shirt', name: 'AD Logo Tee (White)', price: 300, style: 'logo', color: 0xf2f2f2 });
@@ -55,7 +61,7 @@ add({ id: 's_space', cat: 'shirt', name: 'Galaxy Shirt', price: 700, style: 'spa
 add({ id: 's_flames', cat: 'shirt', name: 'Flame Shirt', price: 600, style: 'flames', color: 0x1c1d22 });
 add({ id: 's_rainbow', cat: 'shirt', name: 'Rainbow Shirt', price: 500, style: 'rainbow', color: 0xffffff });
 const PANTS = [['plain', 'Pants', 0], ['cargo', 'Cargo Pants', 150], ['stripe', 'Track Pants', 120], ['camo', 'Camo Pants', 180], ['plaid', 'Plaid Pants', 150], ['checker', 'Checker Pants', 150]];
-for (const [k, n, p] of PANTS) for (const c of C10) add({ id: `p_${k}_${c.toLowerCase()}`, cat: 'pants', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+for (const [k, n, p] of PANTS) for (const c of C30) add({ id: `p_${k}_${c.toLowerCase()}`, cat: 'pants', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
 for (const [c, n] of [[0x3b5f9a, 'Blue Jeans'], [0x22252c, 'Black Jeans'], [0x8fb0d8, 'Light Jeans']]) add({ id: 'p_jeans_' + n.split(' ')[0].toLowerCase(), cat: 'pants', name: n, price: 120, style: 'jeans', color: c });
 
 export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));

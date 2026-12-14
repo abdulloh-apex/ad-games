@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { makeWeaponMesh, WEAPONS, wrapMaterial } from './weapons.js';
+import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm } from './weapons.js';
+import { wrapFor } from './catalog.js';
 import { damp, clamp, rand } from './util.js';
 
 // First-person arms + weapon in their own render pass. Motion uses damped springs for a weighty feel.
@@ -72,14 +73,16 @@ export class ViewModel {
       g.userData.rot = g.rotation.clone();
       return g;
     };
-    const wm = wrapMaterial(wrap);
+    const src = outfit || {};
     for (const k of loadout) {
       const w = WEAPONS[k];
       const g = new THREE.Group();
       const inner = new THREE.Group();
       inner.scale.setScalar(S);
       g.add(inner);
+      const wm = wrapMaterial(wrapFor(k, src.wraps, wrap));
       const gun = makeWeaponMesh(k, { material: wm, dot: true });
+      if (src.charm && /gun|rocket|melee/.test(w.type)) attachCharm(gun, src.charm);
       inner.add(gun);
       const h = w.hands;
       let R, L = null;
@@ -129,8 +132,11 @@ export class ViewModel {
     if (this.key) this.models[this.key].visible = false;
     this.key = k;
     this.models[k].visible = true;
-    this.equip.x = 1; this.equip.v = 0;
+    this.equip.x = 0.55; this.equip.v = 0;
     this.inspT = 0;
+    const w = this.models[k].userData.w;
+    this.drawDur = w.type === 'rocket' ? 0.75 : w.key === 'revolver' || w.key === 'shotgun' || w.key === 'sniper' ? 0.7 : w.type === 'melee' ? 0.55 : 0.5;
+    this.drawT = this.drawDur;
     this.pos.copy(this.models[k].userData.hip);
   }
   fire(kind, w) {
@@ -163,6 +169,7 @@ export class ViewModel {
   landed(v) { this.landS.v -= Math.min(2.5, v * 0.12); }
 
   update(dt, s) {
+    this.root.visible = !s.emote;
     this.t += dt;
     const m = this.models[this.key];
     if (!m) return;
@@ -292,6 +299,24 @@ export class ViewModel {
         gunM.rotation.y = sm(0.15, 0.7, p) * Math.PI * 2;
         rx += up * 0.2;
       }
+    }
+    // ---- draw animation: every weapon comes out its own way
+    if (this.drawT > 0) {
+      this.drawT = Math.max(0, this.drawT - dt);
+      const p = 1 - this.drawT / this.drawDur, inv = 1 - sm(0, 0.45, p);
+      if (w.type === 'gun' || w.type === 'rocket') {
+        rzz += inv * 0.9; ry -= inv * 0.5; rx -= inv * 0.35;
+        const act = sm(0.5, 0.65, p) - sm(0.75, 0.95, p);
+        if (w.key === 'revolver') gunM.rotation.x = -sm(0, 0.55, p) * Math.PI * 2;
+        else if (subs.pump) subs.pump.position.z += act * 0.12;
+        else if (subs.bolt) { subs.bolt.position.z += act * 0.1; subs.bolt.rotation.z = -act * 0.8; }
+        else if (subs.mag) { subs.mag.position.y += act * 0.03; rx += act * 0.08; }
+        if (w.type === 'rocket') { r.position.y -= inv * 0.12; rzz -= inv * 0.5; }
+        rx += act * 0.06;
+      } else if (w.type === 'melee') {
+        if (!w.long) { gunM.rotation.x = (1 - sm(0, 0.6, p)) * Math.PI * 2; gunM.position.y = Math.sin(sm(0, 0.6, p) * Math.PI) * 0.1; }
+        else { ry += inv * 1.2; rzz -= inv * 0.6; r.position.z += inv * 0.15; }
+      } else { gunM.position.y = Math.sin(p * Math.PI) * 0.12; gunM.rotation.y = (1 - p) * Math.PI * 2; }
     }
     // ---- satchel detonator
     if (u.det) {

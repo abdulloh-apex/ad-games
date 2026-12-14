@@ -1,3 +1,4 @@
+import { NEW_WRAPS, EMOTES, FINISHERS } from './items2.js';
 // Everything that can be owned. Prices must match the rv_items table on the server.
 import { AV_ITEMS, AV_DEFAULT, AV_BY_ID, AV_SLOTS } from './avatar.js';
 export const SLOTS = ['PRIMARY', 'SECONDARY', 'MELEE', 'UTILITY'];
@@ -38,7 +39,12 @@ export const WRAPS = [
   { id: 'w_rainbow', name: 'Rainbow', price: 1300, pattern: 'rainbow', scale: 1.4 },
   { id: 'w_galaxy', name: 'Galaxy', price: 1500, pattern: 'galaxy', scale: 2.2, glow: 0.8 },
 ];
-export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS];
+WRAPS.push(...NEW_WRAPS, { id: 'w_owner', name: "Abdulloh's Crown", price: 99999, keys: true, pattern: 'owner', scale: 2.4, metal: true, owner: true });
+export { EMOTES, FINISHERS };
+export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS];
+// charms are given out by the owner; the list comes from the server
+export const CHARMS = {};
+export const charmById = (id) => CHARMS[id] || null;
 // the game's money is KEYS (prices were designed in coins: 10 coins = 1 key)
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && !it.keys) { it.price = Math.max(1, Math.floor((it.price + 5) / 10)); it.keys = true; }
 export const CASES = [
@@ -53,7 +59,7 @@ export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0
 
 const KEY = 'rv_equip';
 export const Equip = Object.assign(
-  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', avatar: { ...AV_DEFAULT } },
+  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
 export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} }
@@ -64,8 +70,14 @@ export function setOwned(list) {
   Equip.loadout = Equip.loadout.map((id, s) => (Owned.has(id) ? id : WEAPON_ITEMS.find((w) => w.slot === s && w.price === 0).id));
   if (!Owned.has(Equip.outfit)) Equip.outfit = 'o_default';
   if (!Owned.has(Equip.wrap)) Equip.wrap = 'w_none';
+  Equip.wraps = Equip.wraps && typeof Equip.wraps === 'object' ? Equip.wraps : {};
+  for (const k in Equip.wraps) if (!Owned.has(Equip.wraps[k])) delete Equip.wraps[k];
+  if (Equip.finisher !== 'none' && !Owned.has(Equip.finisher)) Equip.finisher = 'none';
+  if (Equip.charm !== 'none' && !Owned.has(Equip.charm)) Equip.charm = 'none';
   Equip.avatar = { ...AV_DEFAULT, ...(Equip.avatar || {}) };
   for (const s of AV_SLOTS) { const id = Equip.avatar[s]; if (id !== 'none' && (!AV_BY_ID[id] || !Owned.has(id))) Equip.avatar[s] = AV_DEFAULT[s]; }
 }
 export const outfitById = (id) => OUTFITS.find((o) => o.id === id) || OUTFITS[0];
 export const wrapById = (id) => WRAPS.find((o) => o.id === id) || WRAPS[0];
+// the skin a weapon uses: its own pick, else the "all weapons" wrap
+export const wrapFor = (key, wraps, wrap) => wrapById((wraps && wraps[key]) || (wrap && wrap.id) || wrap || 'w_none');

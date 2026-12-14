@@ -68,6 +68,7 @@ export const Net = {
     catch { return { ok: false, error: 'offline' }; }
   },
   profile() { return this.call('rv_profile'); },
+  charms() { return rpc('rv_charm_list', {}); },
   openCase(id) { return this.call('rv_open_case', { p_case: id }); },
   ping(status, room) { return this.call('rv_ping', { p_status: status, p_room: room || null }); },
   search(q) { return this.call('rv_search', { p_q: q }); },
