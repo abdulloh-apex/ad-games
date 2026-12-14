@@ -4,14 +4,14 @@ import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
 import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
-import { AV_ITEMS, AV_CATS, AV_BY_ID, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
+import { CASES, rarity, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const Profile = { coins: 0, admin: false, online: false };
-let tab = 'play', shopTab = 'weapons';
+let tab = 'play', shopTab = 'home';
 let preview = null; // { item } what the preview character shows
 const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || AV_BY_ID[id] || { name: id }).name);
 let avCat = 'hat', avTry = null, onFriends = null;
@@ -125,53 +125,161 @@ function renderLoadout() {
 // ---------------------------------------------------------------- shop
 function setShopTab(s) {
   shopTab = s;
-  document.querySelectorAll('#shopTabs button').forEach((b) => b.classList.toggle('on', b.dataset.s === s));
+  document.querySelectorAll('#shopTabs button[data-s]').forEach((b) => b.classList.toggle('on', b.dataset.s === s));
   renderShop();
+}
+const KEY = '<i class="key"></i>';
+const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : 'avatar');
+const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || AV_BY_ID[id];
+function itemVisual(it) {
+  const k = ITEM_KIND(it.id);
+  if (k === 'weapons') { const c = document.createElement('canvas'); drawIcon(c, it.id, 130, 64); return c; }
+  if (k === 'wraps') { const d = document.createElement('div'); d.className = 'sw-wrap'; d.style.background = wrapSwatch(it); return d; }
+  if (k === 'outfits') { const d = document.createElement('div'); d.className = 'sw3'; d.innerHTML = `<span style="background:${hex(it.skin)}"></span><span style="background:${hex(it.shirt)}"></span><span style="background:${hex(it.pants)}"></span>`; return d; }
+  return thumbFor(it);
+}
+function equipItem(it) {
+  const k = ITEM_KIND(it.id);
+  if (k === 'weapons') Equip.loadout[it.slot] = it.id;
+  else if (k === 'outfits') Equip.outfit = it.id;
+  else if (k === 'wraps') Equip.wrap = it.id;
+  else if (it.cat && AV_SLOTS.includes(it.cat)) { Equip.avatar[it.cat] = it.id; Equip.outfit = 'o_default'; }
+  saveEquip();
+}
+// one rivals-style card: name on top, picture, price pill on the bottom, colour by rarity
+function shopCard(it, sub) {
+  const own = Owned.has(it.id), [rname, rcls] = rarity(it.price);
+  const c = document.createElement('div');
+  c.className = `rv-card ${rcls}`;
+  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + it.price}</button>`;
+  c.querySelector('.rv-vis').appendChild(itemVisual(it));
+  c.onclick = () => { if (ITEM_KIND(it.id) !== 'avatar') { preview = { item: it.id }; rebuildPreview(); } };
+  c.querySelector('.rv-price').onclick = async (e) => {
+    e.stopPropagation();
+    if (ITEM_KIND(it.id) !== 'avatar') { preview = { item: it.id }; rebuildPreview(); }
+    if (own) return;
+    const msg = $('shopMsg');
+    if (!Profile.online) { msg.className = 'err'; msg.textContent = 'Shop is offline right now.'; return; }
+    if (!Profile.admin && Profile.coins < it.price) { msg.className = 'err'; msg.textContent = `You need ${it.price - Profile.coins} more keys 🔑`; Sound.play('empty', 0.6); return; }
+    msg.className = ''; msg.textContent = 'Buying...';
+    const r = await Net.buy(it.id);
+    if (r && r.ok) {
+      setOwned(r.owned);
+      equipItem(it);
+      setCoins(r.coins, true);
+      Sound.play('buy', 0.7);
+      msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(it.id)}! It's equipped.`;
+      renderAll();
+    } else {
+      msg.className = 'err';
+      msg.textContent = r && r.error === 'coins' ? 'Not enough keys.' : r && r.error === 'owned' ? 'You already own this.' : 'Could not buy right now.';
+    }
+  };
+  return c;
+}
+// daily shop: 10 items picked for you each day (resets 00:00 UTC, like Rivals)
+function dailyItems() {
+  const day = Math.floor(Date.now() / 86400000), who = (Net.me && Net.me.id) || 1;
+  let seed = (day * 7919 + who * 104729) % 2147483647 || 1;
+  const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pool = [...WRAPS, ...OUTFITS, ...AV_ITEMS, ...WEAPON_ITEMS].filter((x) => x.price > 0);
+  const out = [], used = new Set();
+  while (out.length < 10 && used.size < pool.length) { const x = pool[Math.floor(R() * pool.length)]; if (!used.has(x.id)) { used.add(x.id); out.push(x); } }
+  return out.sort((a, b) => a.price - b.price);
+}
+function dailyLeft() {
+  const ms = 86400000 - (Date.now() % 86400000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sx = Math.floor(ms / 1000) % 60;
+  return `${h}h ${m}m ${sx}s`;
+}
+setInterval(() => { const t = document.getElementById('dailyTimer'); if (t) t.textContent = dailyLeft(); }, 1000);
+function section(grid, title, right) {
+  const h = document.createElement('div');
+  h.className = 'rv-sec';
+  h.innerHTML = `<b>${title}</b>${right ? `<span>${right}</span>` : ''}`;
+  grid.appendChild(h);
 }
 function renderShop() {
   const grid = $('shopGrid');
   grid.innerHTML = '';
-  const list = shopTab === 'weapons' ? WEAPON_ITEMS.filter((w) => w.price > 0) : shopTab === 'outfits' ? OUTFITS.filter((o) => o.price > 0) : WRAPS.filter((o) => o.price > 0);
-  for (const it of list) {
-    const own = Owned.has(it.id), poor = !Profile.admin && Profile.coins < it.price;
-    const c = document.createElement('div');
-    c.className = 'scard';
-    let vis;
-    if (shopTab === 'weapons') vis = '<canvas></canvas>';
-    else if (shopTab === 'outfits') vis = `<div class="sw3"><span style="background:${hex(it.skin)}"></span><span style="background:${hex(it.shirt)}"></span><span style="background:${hex(it.pants)}"></span></div>`;
-    else vis = `<div class="sw3"><span style="background:${wrapSwatch(it)};width:60px;border-radius:8px"></span></div>`;
-    const desc = shopTab === 'weapons' ? `${SLOTS[it.slot]} · ${WEAPONS[it.id].desc}` : shopTab === 'outfits' ? 'Character outfit' : it.pattern ? 'Patterned skin for all your weapons' : 'Color wrap for all your weapons';
-    c.innerHTML = `${vis}<div class="nm">${esc(itemName(it.id))}</div><div class="ds">${desc}</div><button class="bt ${own ? 'own' : poor ? 'poor' : ''}">${own ? 'OWNED' : '● ' + it.price}</button>`;
-    if (shopTab === 'weapons') drawIcon(c.querySelector('canvas'), it.id, 130, 64);
-    c.onclick = () => { preview = { item: it.id }; rebuildPreview(); };
-    c.querySelector('.bt').onclick = async (e) => {
-      e.stopPropagation();
-      preview = { item: it.id };
-      rebuildPreview();
-      if (own) return;
-      const msg = $('shopMsg');
-      if (!Profile.online) { msg.className = 'err'; msg.textContent = 'Shop is offline right now.'; return; }
-      if (poor) { msg.className = 'err'; msg.textContent = `You need ${it.price - Profile.coins} more coins.`; Sound.play('empty', 0.6); return; }
-      msg.className = ''; msg.textContent = 'Buying...';
-      const r = await Net.buy(it.id);
-      if (r && r.ok) {
-        setOwned(r.owned);
-        if (shopTab === 'weapons') Equip.loadout[it.slot] = it.id;
-        else if (shopTab === 'outfits') Equip.outfit = it.id;
-        else Equip.wrap = it.id;
-        saveEquip();
-        setCoins(r.coins, true);
-        Sound.play('buy', 0.7);
-        msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(it.id)}! It's equipped.`;
-        renderAll();
-      } else {
-        msg.className = 'err';
-        msg.textContent = r && r.error === 'coins' ? 'Not enough coins.' : r && r.error === 'owned' ? 'You already own this.' : 'Could not buy right now.';
-      }
-    };
-    grid.appendChild(c);
-  }
+  grid.className = 'shop-grid rv-grid';
+  const add = (list, sub) => { for (const it of list) grid.appendChild(shopCard(it, sub && sub(it))); };
+  if (shopTab === 'home') {
+    section(grid, '🎁 CASES', 'Open with keys');
+    for (const cs of CASES) {
+      const c = document.createElement('div');
+      c.className = 'rv-case';
+      c.style.setProperty('--cc', cs.color);
+      c.innerHTML = `<div class="crate"><i></i></div><div class="rv-nm">${cs.name}</div><div class="rv-sub">${cs.desc}</div><button class="rv-price">${KEY}${cs.price}</button>`;
+      c.querySelector('.rv-price').onclick = () => openCase(cs);
+      grid.appendChild(c);
+    }
+    section(grid, '📅 DAILY PICKS', `<span>refreshes in </span><b id="dailyTimer">${dailyLeft()}</b> ⏱`);
+    add(dailyItems().slice(0, 5));
+    section(grid, '⭐ FEATURED', '');
+    add([...WEAPON_ITEMS, ...WRAPS].filter((x) => x.price >= 40).sort((a, b) => b.price - a.price).slice(0, 5));
+  } else if (shopTab === 'daily') {
+    section(grid, '📅 DAILY SHOP', `<span>shop will refresh in </span><b id="dailyTimer">${dailyLeft()}</b> ⏱`);
+    add(dailyItems());
+  } else if (shopTab === 'keys') {
+    const d = document.createElement('div');
+    d.className = 'rv-keys';
+    d.innerHTML = `<div class="big-key"><i class="key"></i></div><h3>HOW TO GET KEYS</h3>
+      <div class="kr"><b>🏆 Win a match</b><span>${KEY}3</span></div><div class="kr"><b>🎮 Play a match</b><span>${KEY}1</span></div>
+      <div class="kr"><b>💀 Every 3 eliminations</b><span>${KEY}1</span></div><div class="kr"><b>🎟 Redeem codes</b><span>CODES tab</span></div>`;
+    grid.appendChild(d);
+  } else if (shopTab === 'weapons') add(WEAPON_ITEMS.filter((w) => w.price > 0), (it) => SLOTS[it.slot]);
+  else if (shopTab === 'outfits') add(OUTFITS.filter((o) => o.price > 0), () => 'Bundle');
+  else add(WRAPS.filter((o) => o.price > 0), (it) => (it.pattern ? 'Weapon skin' : 'Color wrap'));
 }
+// case opening: a spinning reel that slows down on what you won
+async function openCase(cs) {
+  const msg = $('shopMsg');
+  if (!Profile.online) { msg.className = 'err'; msg.textContent = 'Shop is offline right now.'; return; }
+  if (!Profile.admin && Profile.coins < cs.price) { msg.className = 'err'; msg.textContent = `You need ${cs.price - Profile.coins} more keys 🔑`; Sound.play('empty', 0.6); return; }
+  msg.className = ''; msg.textContent = 'Opening...';
+  const r = await Net.openCase(cs.id);
+  if (!r || !r.ok) { msg.className = 'err'; msg.textContent = r && r.error === 'all' ? 'You already own everything in this case!' : r && r.error === 'coins' ? 'Not enough keys.' : 'Could not open right now.'; return; }
+  msg.textContent = '';
+  const won = itemById(r.item) || { id: r.item, price: 1, name: r.item };
+  const pool = [...WRAPS, ...AV_ITEMS].filter((x) => x.price > 0 && cs.pool(x));
+  const reel = $('reel');
+  reel.innerHTML = '';
+  reel.style.transition = 'none';
+  reel.style.transform = 'translateX(0)';
+  const N = 40, WIN = 34;
+  for (let i = 0; i < N; i++) {
+    const it = i === WIN ? won : pool[Math.floor(Math.random() * pool.length)];
+    const t = document.createElement('div');
+    t.className = 'reel-it ' + rarity(it.price)[1];
+    t.appendChild(itemVisual(it));
+    t.insertAdjacentHTML('beforeend', `<span>${esc(itemName(it.id))}</span>`);
+    reel.appendChild(t);
+  }
+  $('caseTitle').textContent = cs.name.toUpperCase();
+  $('caseWin').textContent = '';
+  $('caseOk').classList.add('hidden');
+  $('caseOpen').classList.remove('hidden');
+  Sound.play('click', 0.6);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const w = reel.children[0].offsetWidth + 8, win = reel.parentElement.offsetWidth;
+    reel.style.transition = 'transform 4.2s cubic-bezier(.08,.6,.1,1)';
+    reel.style.transform = `translateX(${-(WIN * w + w / 2 - win / 2 + (Math.random() - 0.5) * w * 0.6)}px)`;
+  }));
+  let ticks = 0;
+  const tick = setInterval(() => { if (++ticks > 26) clearInterval(tick); else Sound.play('click', 0.25); }, 150);
+  setTimeout(() => {
+    const [rn, rc] = rarity(won.price);
+    $('caseWin').innerHTML = `You got <b class="${rc}t">${esc(itemName(won.id))}</b> <small>${rn}</small>`;
+    $('caseOk').classList.remove('hidden');
+    Sound.play('buy', 0.8);
+    setOwned(r.owned);
+    equipItem(won);
+    setCoins(r.coins, true);
+    renderAll();
+    if (tab === 'avatar') renderAvatar();
+  }, 4400);
+}
+$('caseOk').onclick = () => $('caseOpen').classList.add('hidden');
 
 // ---------------------------------------------------------------- codes + admin
 async function redeem() {
@@ -181,7 +289,7 @@ async function redeem() {
   msg.className = ''; msg.textContent = 'Checking...';
   const r = await Net.redeem(v);
   if (r && r.ok && r.admin) {
-    msg.className = 'ok'; msg.textContent = '👑 Confirmed: you are the OWNER on this device. Everything is unlocked and your coins are infinite.';
+    msg.className = 'ok'; msg.textContent = '👑 Confirmed: you are the OWNER on this device. Everything is unlocked and your keys are infinite.';
     $('codeInput').value = '';
     Sound.play('win', 0.7);
     await refreshProfile();
@@ -193,7 +301,7 @@ async function redeem() {
     setCoins(r.coins, true);
     Sound.play('buy', 0.7);
     const parts = [];
-    if (r.coins_added) parts.push(`${r.coins_added} coins`);
+    if (r.coins_added) parts.push(`${r.coins_added} keys`);
     if (r.item) parts.push(itemName(r.item));
     msg.className = 'ok'; msg.textContent = `Code redeemed! You got ${parts.join(' + ')}.`;
     $('codeInput').value = '';
@@ -212,7 +320,7 @@ async function loadCodes() {
   for (const c of r.codes) {
     const row = document.createElement('div');
     row.className = 'code-row';
-    const reward = [c.coins ? c.coins + ' coins' : '', c.item ? itemName(c.item) : ''].filter(Boolean).join(' + ');
+    const reward = [c.coins ? c.coins + ' keys' : '', c.item ? itemName(c.item) : ''].filter(Boolean).join(' + ');
     row.innerHTML = `<span class="c">${esc(c.code)}</span><span>${esc(reward)}</span><span class="muted">${c.uses}/${c.max_uses || '∞'}</span><button>DELETE</button>`;
     row.querySelector('button').onclick = async () => { await Net.codeDelete(c.code); loadCodes(); };
     list.appendChild(row);
@@ -228,7 +336,7 @@ async function createCode() {
   const r = await Net.codeCreate(code, coins, item, max);
   if (r && r.ok) { msg.className = 'ok'; msg.textContent = `Code ${r.code} created. Share it with your players!`; $('acCode').value = ''; loadCodes(); }
   else {
-    const E = { code: 'Code must be 3-24 letters, numbers, - or _.', exists: 'That code already exists.', empty: 'Give some coins or an item.', denied: 'Only the admin can create codes.', item: 'Unknown item.' };
+    const E = { code: 'Code must be 3-24 letters, numbers, - or _.', exists: 'That code already exists.', empty: 'Give some keys or an item.', denied: 'Only the admin can create codes.', item: 'Unknown item.' };
     msg.className = 'err'; msg.textContent = E[r && r.error] || 'Could not create code.';
   }
 }
@@ -288,7 +396,7 @@ function rebuildPreview() {
 }
 export function renderPreview(dt) {
   if ((tab !== 'loadout' && tab !== 'shop' && tab !== 'avatar') || !pv.char) return;
-  if (tab === 'avatar') pumpThumbs();
+  if (tab === 'avatar' || tab === 'shop' || !$('caseOpen').classList.contains('hidden')) pumpThumbs();
   const el = pv.renderer.domElement;
   if (el.width < 20 || !el.parentElement) resizePreview();
   pv.angle += dt * 0.5;
@@ -365,7 +473,7 @@ function renderAvatar() {
       const t = document.createElement('button');
       const own = Owned.has(o.id);
       t.className = 'av-tile' + (Equip.outfit === o.id ? ' on' : '') + (avTry === o.id ? ' try' : '');
-      t.innerHTML = `<canvas></canvas><span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">● ${o.price}</span>`}`;
+      t.innerHTML = `<canvas></canvas><span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${o.price}</span>`}`;
       const g = t.querySelector('canvas').getContext('2d'); t.querySelector('canvas').width = t.querySelector('canvas').height = 96;
       [[o.skin, 14, 10, 68, 24], [o.shirt, 14, 34, 68, 30], [o.pants, 14, 64, 68, 24]].forEach(([c, x, y, w, h]) => { g.fillStyle = hex(c); g.fillRect(x, y, w, h); });
       t.onclick = () => clickAvatar(o.id, own, 'bundle', o.price);
@@ -388,7 +496,7 @@ function renderAvatar() {
     const t = document.createElement('button');
     t.className = 'av-tile' + (Equip.avatar[avCat] === it.id ? ' on' : '') + (avTry === it.id ? ' try' : '');
     t.appendChild(thumbFor(it));
-    t.insertAdjacentHTML('beforeend', `<span class="nm">${esc(it.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">● ${it.price}</span>`}`);
+    t.insertAdjacentHTML('beforeend', `<span class="nm">${esc(it.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${it.price}</span>`}`);
     t.onclick = () => clickAvatar(it.id, own, avCat, it.price);
     grid.appendChild(t);
   }
@@ -417,11 +525,11 @@ function updateBuyBar() {
   const price = priceOf(avTry);
   bar.classList.remove('hidden');
   $('avBuyName').textContent = itemName(avTry);
-  $('avBuyBtn').textContent = '● ' + price + '  BUY';
+  $('avBuyBtn').innerHTML = KEY + price + '  BUY';
   $('avBuyBtn').onclick = async () => {
     const id = avTry, msg = $('avMsg');
     if (!Profile.online) { msg.className = 'err'; msg.textContent = 'Shop is offline right now.'; return; }
-    if (!Profile.admin && Profile.coins < price) { msg.className = 'err'; msg.textContent = `You need ${price - Profile.coins} more coins.`; Sound.play('empty', 0.6); return; }
+    if (!Profile.admin && Profile.coins < price) { msg.className = 'err'; msg.textContent = `You need ${price - Profile.coins} more keys 🔑`; Sound.play('empty', 0.6); return; }
     msg.className = ''; msg.textContent = 'Buying...';
     const r = await Net.buy(id);
     if (r && r.ok) {
@@ -435,7 +543,7 @@ function updateBuyBar() {
       avTry = null; preview = null;
       renderAll();
       rebuildPreview();
-    } else { msg.className = 'err'; msg.textContent = r && r.error === 'coins' ? 'Not enough coins.' : 'Could not buy right now.'; }
+    } else { msg.className = 'err'; msg.textContent = r && r.error === 'coins' ? 'Not enough keys.' : 'Could not buy right now.'; }
   };
 }
 
@@ -443,7 +551,8 @@ export function initShop() {
   $('avBundleOff').onclick = () => { Equip.outfit = 'o_default'; saveEquip(); renderAvatar(); rebuildPreview(); };
   initPreview();
   document.querySelectorAll('#tabbar button').forEach((b) => (b.onclick = () => { Sound.unlock(); Sound.play('click', 0.6); setTab(b.dataset.tab); }));
-  document.querySelectorAll('#shopTabs button').forEach((b) => (b.onclick = () => setShopTab(b.dataset.s)));
+  document.querySelectorAll('#shopTabs button[data-s]').forEach((b) => (b.onclick = () => setShopTab(b.dataset.s)));
+  $('shopClose').onclick = () => setTab('play');
   $('codeBtn').onclick = redeem;
   $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') redeem(); });
   $('acCreate').onclick = createCode;

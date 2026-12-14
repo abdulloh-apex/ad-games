@@ -342,3 +342,48 @@ body.touch #gameChat{bottom:auto;top:90px;left:12px}
 .adm-row .nm{font-weight:900;font-size:13px}.adm-row .nm.tA{color:#7cc2ff}.adm-row .nm.tB{color:#ff8080}.adm-row .nm small{color:rgba(255,255,255,.5);font-weight:700;margin-left:6px}
 #admMsg{font-size:12px;font-weight:700;color:#5be08a;min-height:14px}
 #admStatus{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-weight:900;font-size:22px;letter-spacing:1px;text-shadow:0 2px 6px #000;color:#9fe3ff;pointer-events:none;text-align:center}
+/* ---- Rivals-style shop + keys ---- */
+i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23ffd23f' stroke='%23a87a00' stroke-width='1.2'%3E%3Ccircle cx='7.5' cy='12' r='5.2'/%3E%3Cpath d='M12 10.2h10v3.6h-2v2.6h-2.6v-2.6H15v2.2h-3z'/%3E%3C/g%3E%3Ccircle cx='7.5' cy='12' r='2' fill='%23a87a00'/%3E%3C/svg%3E") center/contain no-repeat}
+.coins i.key{width:26px;height:26px;border-radius:0;background-color:transparent;box-shadow:none;margin:0}
+.rv-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.rv-tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:78px;padding:6px 10px 5px;border-radius:9px;background:#0f141c;border:2px solid rgba(255,255,255,.08);color:#fff;font:900 13px Rubik,system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.rv-tabs button span{font-size:20px;line-height:22px}
+.rv-tabs button.on{background:#fff;color:#111;text-shadow:none;border-color:#fff}
+.rv-tabs .rv-x{background:#e23b3b;border-color:#ff6b6b;min-width:56px;font-size:22px;justify-content:center;margin-left:auto}
+.rv-grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:9px;align-content:start}
+.rv-sec{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,.35);border-radius:8px;padding:7px 12px;margin-top:4px}
+.rv-sec b{font-weight:900;letter-spacing:1px;font-size:16px}.rv-sec span{font-size:12px;color:rgba(255,255,255,.6);font-weight:800}.rv-sec span b{font-size:15px;color:#fff}
+.rv-card,.rv-case{position:relative;border-radius:10px;padding:8px 8px 34px;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border:3px solid rgba(255,255,255,.25);overflow:hidden;transition:transform .12s}
+.rv-card:hover,.rv-case:hover{transform:translateY(-2px)}
+.rv-card.r1{background:linear-gradient(160deg,#5bd84a,#21922a);border-color:#7cf36b}
+.rv-card.r2{background:linear-gradient(160deg,#36c2f0,#127fb8);border-color:#73dcff}
+.rv-card.r3{background:linear-gradient(160deg,#b45cf2,#6a21b0);border-color:#d495ff}
+.rv-card.r4{background:linear-gradient(160deg,#ff4d4d,#b01818);border-color:#ff8a8a}
+.rv-card.r5{background:linear-gradient(160deg,#ffd23f,#e08a00);border-color:#ffe98a}
+.rv-nm{font-weight:900;font-size:13px;text-align:center;text-shadow:0 2px 0 rgba(0,0,0,.55);line-height:1.15;max-height:30px;overflow:hidden}
+.rv-sub{font-size:10px;font-weight:800;color:rgba(255,255,255,.8);text-transform:uppercase;letter-spacing:.5px}
+.rv-vis{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:64px}
+.rv-vis canvas{max-width:100%;height:auto;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.rv-vis img{width:76px;height:76px}
+.sw-wrap{width:84px;height:44px;border-radius:8px;border:2px solid rgba(255,255,255,.7);box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.rv-price{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:linear-gradient(#7cf36b,#36b82c);color:#fff;border:2px solid #d8ffd0;border-radius:8px;padding:3px 12px;font:900 15px Rubik,system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.4);white-space:nowrap;display:flex;align-items:center}
+.rv-price.own{background:#3a4352;border-color:#566175;font-size:12px}
+.rv-case{background:linear-gradient(160deg,#2a3242,#161b25);border-color:var(--cc)}
+.crate{width:96px;height:62px;margin-top:6px;border-radius:8px;background:linear-gradient(180deg,var(--cc),#000 220%);border:3px solid rgba(0,0,0,.35);box-shadow:inset 0 10px 0 rgba(255,255,255,.18),0 6px 10px rgba(0,0,0,.45);position:relative}
+.crate i{position:absolute;left:50%;top:18px;width:20px;height:22px;margin-left:-10px;background:#ffd23f;border-radius:4px;border:2px solid #a87a00}
+.rv-keys{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px}
+.big-key i.key{width:90px;height:90px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+.rv-keys .kr{display:flex;justify-content:space-between;width:min(380px,100%);background:rgba(255,255,255,.06);border-radius:9px;padding:10px 14px;font-weight:800}
+#caseOpen{z-index:70}
+.case-box{background:#141a24;border:2px solid rgba(255,255,255,.12);border-radius:18px;padding:20px;width:min(760px,96vw);display:flex;flex-direction:column;align-items:center;gap:14px}
+.case-title{font:900 28px Rubik,system-ui,sans-serif;letter-spacing:2px;font-style:italic}
+.reel-win{position:relative;width:100%;overflow:hidden;border-radius:12px;background:#0b0f15;padding:10px 0}
+.reel{display:flex;gap:8px;will-change:transform}
+.reel-it{flex:none;width:120px;height:120px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;border:3px solid rgba(255,255,255,.3)}
+.reel-it span{font-size:11px;font-weight:900;text-align:center;text-shadow:0 1px 0 #000;max-height:28px;overflow:hidden}
+.reel-it img{width:64px;height:64px}.reel-it canvas{max-width:100px}.reel-it .sw-wrap{width:72px;height:40px}
+.reel-it.r1{background:linear-gradient(160deg,#5bd84a,#21922a)}.reel-it.r2{background:linear-gradient(160deg,#36c2f0,#127fb8)}.reel-it.r3{background:linear-gradient(160deg,#b45cf2,#6a21b0)}.reel-it.r4{background:linear-gradient(160deg,#ff4d4d,#b01818)}.reel-it.r5{background:linear-gradient(160deg,#ffd23f,#e08a00)}
+.reel-mark{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#ffd23f;box-shadow:0 0 12px #ffd23f}
+.case-win{font-weight:900;font-size:20px;min-height:28px}.case-win small{color:rgba(255,255,255,.6);font-size:13px;margin-left:6px}
+.r1t{color:#7cf36b}.r2t{color:#73dcff}.r3t{color:#d495ff}.r4t{color:#ff8a8a}.r5t{color:#ffd23f}
+@media (max-width:700px){.rv-tabs button{min-width:56px;padding:4px 6px;font-size:11px}.rv-tabs button span{font-size:16px}}

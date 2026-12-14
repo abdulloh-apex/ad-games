@@ -595,7 +595,7 @@ async function finishMatch() {
   if (NET.on) { netTick(1, true); NET.on = false; }
   $('resCoins').textContent = '';
   const r = await Net.submit(`${G.mode}v${G.mode}`, won, p.stats.kills, p.stats.deaths);
-  if (r && r.ok && r.earned != null) { $('resCoins').textContent = `+${r.earned} COINS`; setCoins(r.coins, true); Sound.play('buy', 0.6); }
+  if (r && r.ok && r.earned != null) { $('resCoins').textContent = `+${r.earned} 🔑 KEYS`; setCoins(r.coins, true); Sound.play('buy', 0.6); }
   if (r && r.ok) $('resSave').textContent = `Saved! Total wins: ${r.wins} · Win streak: ${r.streak}`;
   else if (r && r.error === 'slow') $('resSave').textContent = 'Match too short to count.';
   else $('resSave').textContent = 'Could not save (offline).';

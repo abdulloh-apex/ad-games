@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797121108">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797121108","./js/avatar.js":"./js/avatar.js?v=1797121108","./js/badge.js":"./js/badge.js?v=1797121108","./js/bot.js":"./js/bot.js?v=1797121108","./js/catalog.js":"./js/catalog.js?v=1797121108","./js/character.js":"./js/character.js?v=1797121108","./js/friends.js":"./js/friends.js?v=1797121108","./js/fx.js":"./js/fx.js?v=1797121108","./js/main.js":"./js/main.js?v=1797121108","./js/maps.js":"./js/maps.js?v=1797121108","./js/net.js":"./js/net.js?v=1797121108","./js/online.js":"./js/online.js?v=1797121108","./js/shop.js":"./js/shop.js?v=1797121108","./js/textures.js":"./js/textures.js?v=1797121108","./js/util.js":"./js/util.js?v=1797121108","./js/viewmodel.js":"./js/viewmodel.js?v=1797121108","./js/weapons.js":"./js/weapons.js?v=1797121108","./js/world.js":"./js/world.js?v=1797121108"}}</script>
+<link rel="stylesheet" href="style.css?v=1797285495">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797285495","./js/avatar.js":"./js/avatar.js?v=1797285495","./js/badge.js":"./js/badge.js?v=1797285495","./js/bot.js":"./js/bot.js?v=1797285495","./js/catalog.js":"./js/catalog.js?v=1797285495","./js/character.js":"./js/character.js?v=1797285495","./js/friends.js":"./js/friends.js?v=1797285495","./js/fx.js":"./js/fx.js?v=1797285495","./js/main.js":"./js/main.js?v=1797285495","./js/maps.js":"./js/maps.js?v=1797285495","./js/net.js":"./js/net.js?v=1797285495","./js/online.js":"./js/online.js?v=1797285495","./js/shop.js":"./js/shop.js?v=1797285495","./js/textures.js":"./js/textures.js?v=1797285495","./js/util.js":"./js/util.js?v=1797285495","./js/viewmodel.js":"./js/viewmodel.js?v=1797285495","./js/weapons.js":"./js/weapons.js?v=1797285495","./js/world.js":"./js/world.js?v=1797285495"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -19,7 +19,7 @@
   <div class="menu-top">
     <div class="brandrow"><img src="assets/logo.jpg" alt="" class="brand"><div class="logo">RIVALS<span>ARENA DUELS</span></div></div>
     <div class="top-right">
-      <div class="coins" id="coinBox"><i></i><b id="coinNum">0</b></div>
+      <div class="coins" id="coinBox"><i class="key"></i><b id="coinNum">0</b></div>
       <div class="namebox">
         <label for="nameInput">YOUR NAME <span id="nameBadge"></span> <span id="ownerBadge" class="owner-badge hidden">👑 OWNER</span></label>
         <div class="row"><input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Loading..."><button id="nameSave" class="btn small">SAVE</button></div>
@@ -60,8 +60,9 @@
 
   <div class="menu-main tab hidden" id="tab-shop">
     <div class="panel wide">
-      <div class="shop-head"><h3>SHOP</h3><div class="muted">Win matches to earn coins. Win = 25, loss = 8, +4 per elimination.</div></div>
-      <div class="tabs" id="shopTabs"><button data-s="weapons" class="on">Weapons</button><button data-s="outfits">Outfits</button><button data-s="wraps">Wraps</button></div>
+      <div class="rv-tabs" id="shopTabs">
+        <button data-s="home" class="on"><span>🏠</span>Home</button><button data-s="daily"><span>📅</span>Daily</button><button data-s="weapons"><span>🔫</span>Weapons</button><button data-s="wraps"><span>🎨</span>Skins</button><button data-s="outfits"><span>🎁</span>Bundles</button><button data-s="keys"><span>🔑</span>Keys</button><button class="rv-x" id="shopClose">✖</button>
+      </div>
       <div id="shopGrid" class="shop-grid"></div>
       <div id="shopMsg" class="muted"></div>
     </div>
@@ -120,7 +121,7 @@
       <h3>ADMIN · CREATE CODE</h3>
       <div class="form">
         <label>Code<input id="acCode" class="txt" maxlength="24" placeholder="e.g. FREE500"></label>
-        <label>Coins<input id="acCoins" class="txt" type="number" min="0" value="100"></label>
+        <label>Keys<input id="acCoins" class="txt" type="number" min="0" value="10"></label>
         <label>Item (optional)<select id="acItem" class="txt"></select></label>
         <label>Max uses (0 = unlimited)<input id="acMax" class="txt" type="number" min="0" value="0"></label>
       </div>
@@ -168,6 +169,7 @@
 </div>
 
 <div id="toast" class="hidden"></div>
+<div id="caseOpen" class="overlay hidden"><div class="case-box"><div class="case-title" id="caseTitle">SKIN CASE</div><div class="reel-win"><div class="reel" id="reel"></div><i class="reel-mark"></i></div><div id="caseWin" class="case-win"></div><button class="btn" id="caseOk">NICE!</button></div></div>
 
 <div id="clickPrompt" class="overlay hidden"><div class="card small-card"><div class="title">CLICK TO CONTINUE</div></div></div>
 
@@ -236,6 +238,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797121108"></script>
+<script type="module" src="js/main.js?v=1797285495"></script>
 </body>
 </html>
