@@ -57,7 +57,7 @@ function skins() { const g = new THREE.Group(); const a = gun('rifle', 'w_ice'),
 
 const MAKERS = {
   home: basket, daily: () => cloth(0x2a8cff), weapons: () => gun('rifle', 'w_none'), wraps: skins, outfits: () => gun('rpg', 'w_rose'),
-  emotes: dude, wrapsx: () => cloth(0xc04cff), finishers: bolt, keys: key, more: () => gun('sniper', 'w_gold'),
+  emotes: dude, wrapsx: () => cloth(0xc04cff), auras: bolt, finishers: bolt, keys: key, more: () => gun('sniper', 'w_gold'),
 };
 export function renderTabIcons() {
   const out = {};

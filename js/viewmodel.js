@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm } from './weapons.js';
+import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { wrapFor, skinTheme } from './catalog.js';
 import { damp, clamp, rand } from './util.js';
 
@@ -83,6 +83,7 @@ export class ViewModel {
       const wm = wrapMaterial(wrapFor(k, src.wraps, wrap));
       const gun = makeWeaponMesh(k, { material: wm, dot: true, skin: skinTheme(src.skins, k) });
       if (src.charm && /gun|rocket|melee/.test(w.type)) attachCharm(gun, src.charm);
+      if (src.aura) attachAura(gun, src.aura);
       inner.add(gun);
       const h = w.hands;
       let R, L = null;
@@ -247,9 +248,19 @@ export class ViewModel {
       this.slash = Math.max(0, this.slash - dt / (w.swing || 0.32));
       const p = 1 - this.slash, e = p < 0.28 ? sm(0, 0.28, p) : 1 - sm(0.28, 1, p), d = this.slashDir;
       const big = w.long ? 1.4 : 1;
-      ry += d * (e * 1.1 * big - 0.2 * e); rzz += d * e * 0.9 * big; rx += e * 0.35;
-      r.position.x -= d * e * 0.2 * big; r.position.z -= e * 0.12;
+      if (w.key === 'fists') { r.position.z -= e * 0.34; r.position.x -= d * e * 0.12; rx += e * 0.1; rzz += d * e * 0.25; }
+      else if (w.key === 'chainsaw') { r.position.z -= e * 0.1; rx += e * 0.12; }
+      else if (w.key === 'daggers') { r.position.z -= e * 0.25; ry += d * e * 0.4; rzz += d * e * 0.6; }
+      else if (w.key === 'axe') { rx -= e * 1.3 - sm(0.3, 1, p) * 1.3; r.position.y += e * 0.12; r.position.z -= e * 0.1; rzz += d * e * 0.3; }
+      else {
+        ry += d * (e * 1.1 * big - 0.2 * e); rzz += d * e * 0.9 * big; rx += e * 0.35;
+        r.position.x -= d * e * 0.2 * big; r.position.z -= e * 0.12;
+      }
     }
+    // chainsaw rumbles while held out, energy weapons hum
+    if (w.key === 'chainsaw') { r.position.x += (Math.random() - 0.5) * 0.006; r.position.y += (Math.random() - 0.5) * 0.006; }
+    // bow / crossbow: pull the string back while reloading
+    if ((w.key === 'bow' || w.key === 'crossbow') && s.reloadP >= 0) { const k = Math.sin(s.reloadP * Math.PI); r.position.z += k * 0.08; rzz += k * 0.25; rx -= k * 0.1; }
     if (this.throwT > 0) {
       this.throwT = Math.max(0, this.throwT - dt / 0.35);
       const p = 1 - this.throwT, e = p < 0.35 ? -sm(0, 0.35, p) * 0.6 : Math.sin((p - 0.35) / 0.65 * Math.PI);

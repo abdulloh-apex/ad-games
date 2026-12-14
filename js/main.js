@@ -6,13 +6,13 @@ import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh, drawIcon } from './weapons.js';
-import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, outfitById, wrapById, setOwned } from './catalog.js';
+import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID } from './avatar.js';
-import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab } from './shop.js';
+import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI } from './shop.js';
 import { Online } from './online.js';
 import { initFriends, addPartyChat, friendsTabShown } from './friends.js';
 import { VBADGE, nameHTML, drawBadge } from './badge.js';
-import { swingCharms, makeProjMesh } from './weapons.js';
+import { swingCharms, makeProjMesh, updateAuras } from './weapons.js';
 import { mapKey, initBinds, bindLabel } from './binds.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
@@ -224,6 +224,17 @@ function resize() {
 addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- name tags
+function drawStar(g, x, y, r, n) {
+  g.save();
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * 0.55 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath();
+  g.fillStyle = '#2f8fff'; g.strokeStyle = '#0b2f6e'; g.lineWidth = 3; g.lineJoin = 'round';
+  g.stroke(); g.fill();
+  g.fillStyle = '#fff'; g.font = `bold ${n > 99 ? 9 : 11}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = '#0b2f6e'; g.lineWidth = 2.5; g.strokeText(String(n), x, y + 1); g.fillText(String(n), x, y + 1);
+  g.restore();
+}
 function makeTag(c, friendly) {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 64;
@@ -246,8 +257,9 @@ function drawTag(c) {
   g.font = '800 26px Rubik, Arial, sans-serif';
   g.textAlign = 'center';
   g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,0.75)';
-  const label = (c.owner ? '👑 ' : '') + (c.level ? 'Lv' + c.level + '  ' : '') + c.name;
-  const badge = c.verified ? 26 : 0, tw = g.measureText(label).width, x0 = 128 - badge / 2;
+  const label = (c.owner ? '👑 ' : '') + c.name;
+  const badge = c.verified ? 26 : 0, star = c.level != null ? 30 : 0, tw = g.measureText(label).width, x0 = 128 - badge / 2 + star / 2;
+  if (star) drawStar(g, x0 - tw / 2 - 17, 19, 15, c.level);
   g.strokeText(label, x0, 28);
   g.fillStyle = t.friendly ? '#7cc2ff' : '#ff6b6b';
   g.fillText(label, x0, 28);
@@ -464,7 +476,8 @@ function startMatch(online) {
   world.load(G.mapId);
   const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
   const me = (Net.me && Net.me.name) || 'You';
-  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), wraps: { ...Equip.wraps }, skins: { ...Equip.skins }, charm: charmById(Equip.charm), loadout: [...Equip.loadout], isPlayer: true });
+  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), wraps: { ...Equip.wraps }, skins: { ...Equip.skins }, charm: charmById(Equip.charm), aura: auraById(Equip.aura), loadout: [...Equip.loadout], isPlayer: true });
+  player.level = Profile.level || 0;
   player.finisher = Equip.finisher;
   player.owner = Profile.admin;
   player.verified = Profile.admin || Profile.verified;
@@ -482,7 +495,8 @@ function startMatch(online) {
       const team = online.teams[id] === NET.localTeam ? 'A' : 'B';
       const wr = {}; if (m.wraps && typeof m.wraps === 'object') for (const k in m.wraps) if (WEAPONS[k] && typeof m.wraps[k] === 'string') wr[k] = m.wraps[k];
       const sk = {}; if (m.skins && typeof m.skins === 'object') for (const k in m.skins) if (WEAPONS[k] && /^ws_[a-z]+_[a-z]+$/.test(m.skins[k])) sk[k] = m.skins[k];
-      const c = new Character({ name: String(m.name || 'Player').slice(0, 20), team, outfit: outfitById(m.outfit), avatar: resolveAvatar(safeAvatar(m.avatar), outfitById(m.outfit)), wrap: wrapById(m.wrap), wraps: wr, skins: sk, charm: charmById(m.charm), loadout: safeLoadout(m.loadout) });
+      const c = new Character({ name: String(m.name || 'Player').slice(0, 20), team, outfit: outfitById(m.outfit), avatar: resolveAvatar(safeAvatar(m.avatar), outfitById(m.outfit)), wrap: wrapById(m.wrap), wraps: wr, skins: sk, charm: charmById(m.charm), aura: auraById(m.aura), loadout: safeLoadout(m.loadout) });
+      c.level = clamp(+m.level || 0, 0, 999);
       c.finisher = FINISHERS.some((f) => f.id === m.finisher) ? m.finisher : 'none';
       c.myCharm = typeof m.myCharm === 'string' ? m.myCharm : null;
       c.spawnTeam = online.teams[id];
@@ -615,7 +629,11 @@ async function finishMatch() {
   if (NET.on) { netTick(1, true); NET.on = false; }
   $('resCoins').textContent = '';
   const r = await Net.submit(`${G.mode}v${G.mode}`, won, p.stats.kills, p.stats.deaths);
-  if (r && r.ok && r.earned != null) { $('resCoins').textContent = `+${r.earned} 🔑 KEYS`; setCoins(r.coins, true); Sound.play('buy', 0.6); }
+  if (r && r.ok && r.earned != null) {
+    $('resCoins').textContent = `+${r.earned} 🔑 KEYS   +${r.xp_gained || 0} XP`;
+    setCoins(r.coins, true); Sound.play('buy', 0.6);
+    if (r.level != null) { const up = r.level > (Profile.level || 0); Profile.level = r.level; Profile.xp = r.xp; setLevelUI(); if (up) { hud.banner('LEVEL UP!', '★ LEVEL ' + r.level, '#5fb2ff', 2.5); Sound.play('win', 0.7); } }
+  }
   if (r && r.ok) $('resSave').textContent = `Saved! Total wins: ${r.wins} · Win streak: ${r.streak}`;
   else if (r && r.error === 'slow') $('resSave').textContent = 'Match too short to count.';
   else $('resSave').textContent = 'Could not save (offline).';
@@ -2008,6 +2026,7 @@ function frame(now) {
   last = now;
   if (!G.paused) world.update(dt);
   swingCharms(now / 1000);
+  updateAuras(now / 1000, dt);
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
   hud.frame(G.state === 'match' && !G.paused ? dt : 0);
@@ -2045,7 +2064,7 @@ async function loadBoard(tab) {
   if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
   if (!r.rows.length) list.innerHTML = '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
-    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${nameHTML(x.name, x.verified, x.owner)}</span><span class="v">${x.value}</span></div>`).join('');
+    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm"><i class="lvl-star sm">${x.level || 0}</i> ${nameHTML(x.name, x.verified, x.owner)}</span><span class="v">${x.value}</span></div>`).join('');
   }
   const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak' }[tab];
   $('boardMe').textContent = r.me ? `You: #${r.me.rank} · ${r.me.value} ${label}` : `You are not ranked yet · ${r.total} players`;
@@ -2126,7 +2145,7 @@ initMenu();
 initShop();
 initBinds($('bindList'));
 initFriends({
-  meta: () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, loadout: Equip.loadout,
+  meta: () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, aura: Equip.aura, level: Profile.level || 0, loadout: Equip.loadout,
     finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm && Profile.charm.enabled ? Profile.charm.id : null }),
   onStart: (m) => startMatch(m), mapId: () => G.mapId, inMatch: () => G.state === 'match', tab: currentTab, showTab: setTab,
 });
