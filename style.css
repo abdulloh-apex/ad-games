@@ -460,3 +460,49 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
   background:linear-gradient(180deg,#3a4357,#242a39);border:2px solid #121620;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 rgba(0,0,0,.4)}
 .seg button.on{background:linear-gradient(180deg,#7cc7ff 0%,#3aa0ff 48%,#2a8ef0 52%,#1f72cc 100%);border-color:#0f3f78;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 #0f3f78}
 .tabs button.on{background:linear-gradient(180deg,#fff19a 0%,#ffd23f 48%,#f6c21f 52%,#dca300 100%);color:#3a2600;-webkit-text-stroke:0;text-shadow:0 1px 0 rgba(255,255,255,.4);border-color:#8a6500}
+
+/* ================= exact Rivals look (v2): flat dark tabs with icons popping out, flat bright pills hanging off cards ================= */
+.rv-tabs{gap:9px;padding-top:20px;margin-bottom:14px;overflow:visible;flex-wrap:wrap}
+.rv-tabs button{position:relative;height:36px;min-width:98px;padding:13px 10px 0;border:0;border-radius:4px;background:rgba(9,11,16,.86);box-shadow:none;
+  font:700 16px var(--rv-font);color:#fff;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:none;letter-spacing:0;line-height:20px}
+.rv-tabs button span{position:absolute;left:50%;top:-20px;transform:translateX(-50%);font-size:30px;line-height:30px;-webkit-text-stroke:0;filter:drop-shadow(0 3px 2px rgba(0,0,0,.55))}
+.rv-tabs button:hover{background:rgba(30,34,44,.9)}
+.rv-tabs button.on{background:#fff;color:#111;-webkit-text-stroke:2.5px #fff}
+.rv-tabs .rv-x{height:36px;min-width:64px;padding:0;margin-left:auto;border:0;border-radius:5px;background:#e8343c;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);
+  font:900 24px var(--rv-font);color:#fff;-webkit-text-stroke:2px #7a0f14}
+.rv-tabs .rv-x:hover{background:#f2454c}
+.rv-grid{gap:22px 10px;padding:4px 2px 16px}
+.rv-card,.rv-case{overflow:visible;border-radius:4px;border-width:3px;border-style:solid;padding:6px 6px 24px;min-height:150px;box-shadow:none}
+.rv-card.r1{background:radial-gradient(circle at 50% 45%,#8dff5c 0%,#45d32c 55%,#2aa81c 100%);border-color:#1d8412}
+.rv-card.r2{background:radial-gradient(circle at 50% 45%,#86f4ff 0%,#22c4f0 55%,#0e8ccc 100%);border-color:#0a68a0}
+.rv-card.r3{background:radial-gradient(circle at 50% 45%,#e0a3ff 0%,#a64cf0 55%,#6b1fb4 100%);border-color:#4f1388}
+.rv-card.r4{background:radial-gradient(circle at 50% 45%,#ff7466 0%,#ea2b2b 55%,#b3131a 100%);border-color:#850c11}
+.rv-card.r5{background:radial-gradient(circle at 50% 45%,#fff19a 0%,#ffc61f 55%,#e08a00 100%);border-color:#a86400}
+.rv-case{background:radial-gradient(circle at 50% 40%,#3a4356 0%,#1b202b 100%);border-color:var(--cc)}
+.rv-nm{font:700 15px var(--rv-font);color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:none;letter-spacing:0}
+.rv-sub{font:600 10px var(--rv-font);color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.6);paint-order:stroke fill}
+.rv-price{bottom:-15px;height:28px;padding:0 14px;border-radius:5px;border:2px solid #2d8a1b;background:linear-gradient(180deg,#9af26a 0%,#6fe044 55%,#5ccf33 100%);
+  box-shadow:0 2px 0 rgba(0,0,0,.35);font:700 18px var(--rv-font);color:#fff;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:none}
+.rv-price.own{background:linear-gradient(180deg,#9aa3b3,#717a8b);border-color:#3e4450;font-size:13px}
+.rv-price i.key{filter:drop-shadow(0 1px 0 #000)}
+.rv-sec{background:rgba(9,11,16,.86);border:0;border-radius:4px;padding:8px 12px}
+.rv-sec b{font:700 20px var(--rv-font);color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;letter-spacing:0}
+.rv-sec span{font-family:var(--rv-font);color:rgba(255,255,255,.75)}.rv-sec span b{font-size:17px;-webkit-text-stroke:2.5px #000}
+/* main menu tabs + general buttons in the same flat style */
+.tabbar button{border:0;border-radius:4px;background:rgba(9,11,16,.86);box-shadow:none;font:700 17px var(--rv-font);color:#fff;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:none;letter-spacing:0}
+.tabbar button.on{background:#fff;color:#111;-webkit-text-stroke:2.5px #fff}
+.btn{border:0;border-radius:5px;background:rgba(9,11,16,.86);box-shadow:none;font:700 16px var(--rv-font);color:#fff;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:none;letter-spacing:0}
+.btn:hover{background:rgba(30,34,44,.92);filter:none}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.danger,.btn.ghost.danger{background:#e8343c;-webkit-text-stroke:2.5px #7a0f14}
+.play-btn{border:2px solid #2d8a1b;border-radius:6px;background:linear-gradient(180deg,#9af26a 0%,#6fe044 55%,#5ccf33 100%);box-shadow:0 3px 0 rgba(0,0,0,.35);
+  color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:none}
+.play-btn:hover{background:linear-gradient(180deg,#a8f77c 0%,#7ae851 55%,#66d83c 100%)}
+.seg button,.tabs button,.chip,.adm-btns button,#emoteList button,.bind-row button{border:0;border-radius:4px;background:rgba(9,11,16,.86);box-shadow:none;
+  font-family:var(--rv-font);font-weight:700;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:none}
+.seg button.on,.tabs button.on,.chip.on,.adm-btns button.on{background:#fff;color:#111;-webkit-text-stroke:2px #fff}
+.coins{border:0;border-radius:5px;background:rgba(9,11,16,.78);box-shadow:none;-webkit-text-stroke:2.5px #000}
+.rv-tabs{flex-wrap:nowrap;gap:7px}
+.rv-tabs button{flex:1 1 0;min-width:0;padding:13px 2px 0;font-size:14px}
+.rv-tabs .rv-x{flex:0 0 58px}
+@media (max-width:700px){.rv-tabs button{font-size:11px;-webkit-text-stroke:2px #000}.rv-tabs button span{font-size:22px;top:-15px}.rv-tabs .rv-x{flex-basis:44px}}
