@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797306125">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797306125","./js/avatar.js":"./js/avatar.js?v=1797306125","./js/badge.js":"./js/badge.js?v=1797306125","./js/bot.js":"./js/bot.js?v=1797306125","./js/catalog.js":"./js/catalog.js?v=1797306125","./js/character.js":"./js/character.js?v=1797306125","./js/friends.js":"./js/friends.js?v=1797306125","./js/fx.js":"./js/fx.js?v=1797306125","./js/main.js":"./js/main.js?v=1797306125","./js/maps.js":"./js/maps.js?v=1797306125","./js/net.js":"./js/net.js?v=1797306125","./js/online.js":"./js/online.js?v=1797306125","./js/shop.js":"./js/shop.js?v=1797306125","./js/textures.js":"./js/textures.js?v=1797306125","./js/util.js":"./js/util.js?v=1797306125","./js/viewmodel.js":"./js/viewmodel.js?v=1797306125","./js/weapons.js":"./js/weapons.js?v=1797306125","./js/world.js":"./js/world.js?v=1797306125","./js/binds.js":"./js/binds.js?v=1797306125","./js/items2.js":"./js/items2.js?v=1797306125","./js/tabicons.js":"./js/tabicons.js?v=1797306125","./js/admin.js":"./js/admin.js?v=1797306125","./js/maps2.js":"./js/maps2.js?v=1797306125"}}</script>
+<link rel="stylesheet" href="style.css?v=1797308044">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797307990","./js/avatar.js":"./js/avatar.js?v=1797307990","./js/badge.js":"./js/badge.js?v=1797307990","./js/bot.js":"./js/bot.js?v=1797307990","./js/catalog.js":"./js/catalog.js?v=1797307990","./js/character.js":"./js/character.js?v=1797307990","./js/friends.js":"./js/friends.js?v=1797307990","./js/fx.js":"./js/fx.js?v=1797307990","./js/main.js":"./js/main.js?v=1797307990","./js/maps.js":"./js/maps.js?v=1797307990","./js/net.js":"./js/net.js?v=1797307990","./js/online.js":"./js/online.js?v=1797307990","./js/shop.js":"./js/shop.js?v=1797307990","./js/textures.js":"./js/textures.js?v=1797307990","./js/util.js":"./js/util.js?v=1797307990","./js/viewmodel.js":"./js/viewmodel.js?v=1797307990","./js/weapons.js":"./js/weapons.js?v=1797307990","./js/world.js":"./js/world.js?v=1797307990","./js/binds.js":"./js/binds.js?v=1797307990","./js/items2.js":"./js/items2.js?v=1797307990","./js/tabicons.js":"./js/tabicons.js?v=1797307990","./js/admin.js":"./js/admin.js?v=1797307990","./js/maps2.js":"./js/maps2.js?v=1797307990"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -29,7 +29,7 @@
     </div>
   </div>
   <div class="tabbar" id="tabbar">
-    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">LOADOUT</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="friends">FRIENDS<i id="frDot" class="hidden"></i></button><button data-tab="codes">CODES</button>
+    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">WEAPONS</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="friends">FRIENDS<i id="frDot" class="hidden"></i></button><button data-tab="codes">CODES</button>
   <button data-tab="admin" id="adminTabBtn" class="hidden admin-tb">👑 ADMIN</button></div>
 
   <div class="menu-main tab" id="tab-play">
@@ -51,15 +51,20 @@
   </div>
 
   <div class="menu-main tab hidden" id="tab-loadout">
-    <div class="panel wide">
-      <div id="loadoutSlots" class="lo-slots"></div>
-      <h3>OUTFIT</h3><div id="outfitList" class="chips"></div>
-      <h3>WEAPON SKIN <span class="lo-for">for <select id="wrapFor"></select></span></h3><div id="wrapList" class="chips"></div>
-      <h3>MODEL SKIN</h3><div id="skinList" class="chips"></div>
-      <h3>AURA</h3><div id="auraList" class="chips"></div>
-      <h3>FINISHER</h3><div id="finList" class="chips"></div>
-      <h3>CHARM</h3><div id="charmList" class="chips"></div>
-      <label id="myCharmRow" class="set check hidden"><input type="checkbox" id="myCharmOn"> Players who eliminate me win my charm</label>
+    <div class="panel arsenal">
+      <div class="ars-left">
+        <h3>EQUIPPED</h3>
+        <div class="ars-slots" id="arsSlots"></div>
+        <div class="seg ars-filter" id="arsFilter"><button data-f="-1" class="on">All</button><button data-f="0">Primary</button><button data-f="1">Secondary</button><button data-f="2">Melee</button><button data-f="3">Utility</button></div>
+        <div class="ars-list" id="arsList"></div>
+      </div>
+      <div class="ars-right">
+        <div class="ars-head"><img id="arsImg" alt=""><div class="ars-ttl"><small id="arsSlot"></small><h2 id="arsName"></h2><span id="arsDesc"></span></div><button id="arsEquip" class="btn"></button></div>
+        <div class="ars-tabs" id="arsTabs"><button data-t="skins" class="on">🎨 SKINS</button><button data-t="wraps">🧻 WRAPS</button><button data-t="charm">🔑 CHARM</button><button data-t="aura">✨ AURA</button><button data-t="finisher">💀 FINISHER</button></div>
+        <div id="arsNote" class="muted"></div>
+        <div class="ars-grid" id="arsGrid"></div>
+        <label id="myCharmRow" class="set check hidden"><input type="checkbox" id="myCharmOn"> Players who eliminate me win my charm</label>
+      </div>
     </div>
     <div class="preview-wrap"><div id="preview"></div><div id="previewName" class="muted"></div></div>
   </div>
@@ -271,7 +276,7 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797306125"></script>
+<script type="module" src="js/main.js?v=1797307990"></script>
 <div id="banScreen" class="hidden"><div class="ban-box"><div class="ban-ic">⛔</div><h2 id="banTitle">YOU ARE BANNED</h2><p id="banReason"></p><p id="banLeft"></p><small>Only the owner can unban you.</small></div></div>
 </body>
 </html>

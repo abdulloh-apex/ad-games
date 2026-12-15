@@ -7,7 +7,7 @@ import { Character } from './character.js';
 import { showAdmin } from './admin.js';
 import { renderTabIcons, weaponThumb } from './tabicons.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { fmtPrice, skinTheme, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { fmtPrice, skinTheme, wrapFor, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -86,131 +86,110 @@ export function setTab(t) {
   }
 }
 
-// ---------------------------------------------------------------- loadout
+// ---------------------------------------------------------------- weapons (like the Rivals arsenal)
+// left: your weapons. right: the picked weapon with its skins, wraps, charm, aura and finisher.
+let arsSel = null, arsTab = 'skins', arsFilter = -1;
+const slotOf = (k) => WEAPON_ITEMS.find((w) => w.id === k).slot;
+function arsPick(k) { arsSel = k; preview = { item: k }; renderLoadout(); rebuildPreview(); }
 function renderLoadout() {
-  const box = $('loadoutSlots');
-  box.innerHTML = '';
-  SLOTS.forEach((label, s) => {
-    const col = document.createElement('div');
-    col.className = 'lo-col';
-    col.innerHTML = `<h4>${label}</h4>`;
-    for (const it of WEAPON_ITEMS.filter((w) => w.slot === s)) {
-      const own = Owned.has(it.id), on = Equip.loadout[s] === it.id;
-      const b = document.createElement('button');
-      b.className = 'wcard' + (on ? ' on' : '') + (own ? '' : ' locked');
-      b.innerHTML = `<img class="lo-th" src="${weaponThumb(it.id, skinTheme(Equip.skins, it.id))}"><span class="nm">${WEAPONS[it.id].name}</span>${own ? '' : `<span class="pr">${fmtPrice(it.price)}</span>`}`;
-      if (it.owner) b.classList.add('ownerw');
-      b.onclick = () => {
-        Sound.unlock();
-        if (!own) { setTab('shop'); setShopTab('weapons'); preview = { item: it.id }; rebuildPreview(); return; }
-        Equip.loadout[s] = it.id;
-        saveEquip();
-        Sound.play('click', 0.6);
-        preview = { item: it.id };
-        renderLoadout();
-        rebuildPreview();
-      };
-      col.appendChild(b);
-    }
-    box.appendChild(col);
+  if (!arsSel || !Owned.has(arsSel)) arsSel = Equip.loadout[0];
+  const K = arsSel, W = WEAPONS[K], s = slotOf(K);
+  const thumb = (k) => weaponThumb(k, skinTheme(Equip.skins, k));
+  // equipped slots
+  const sb = $('arsSlots');
+  sb.innerHTML = '';
+  SLOTS.forEach((label, i) => {
+    const k = Equip.loadout[i], b = document.createElement('button');
+    b.className = 'ars-slot' + (k === K ? ' sel' : '');
+    b.innerHTML = `<small>${label}</small><img src="${thumb(k)}"><span>${WEAPONS[k].name}</span>`;
+    b.onclick = () => { Sound.play('click', 0.5); arsPick(k); };
+    sb.appendChild(b);
   });
-  const chips = (el, list, key) => {
-    el.innerHTML = '';
+  $('arsFilter').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', +b.dataset.f === arsFilter); b.onclick = () => { arsFilter = +b.dataset.f; renderLoadout(); }; });
+  // the list of weapons you own
+  const list = $('arsList');
+  list.innerHTML = '';
+  const mine = WEAPON_ITEMS.filter((w) => Owned.has(w.id) && (arsFilter < 0 || w.slot === arsFilter));
+  for (const it of mine) {
+    const on = Equip.loadout[it.slot] === it.id, b = document.createElement('button');
+    b.className = 'ars-row' + (it.id === K ? ' sel' : '') + (it.owner ? ' ownerw' : '');
+    b.innerHTML = `<img src="${thumb(it.id)}"><span class="nm">${WEAPONS[it.id].name}<small>${SLOTS[it.slot]}</small></span>${on ? '<i class="eq">EQUIPPED</i>' : ''}`;
+    b.onclick = () => { Sound.play('click', 0.5); arsPick(it.id); };
+    list.appendChild(b);
+  }
+  const locked = WEAPON_ITEMS.filter((w) => !Owned.has(w.id) && (arsFilter < 0 || w.slot === arsFilter)).length;
+  if (locked) { const b = document.createElement('button'); b.className = 'ars-row more'; b.innerHTML = `<span class="nm">🔒 ${locked} more weapons<small>Get them in the shop</small></span>`; b.onclick = () => { setTab('shop'); setShopTab('weapons'); }; list.appendChild(b); }
+  // the picked weapon
+  $('arsImg').src = thumb(K);
+  $('arsSlot').textContent = SLOTS[s];
+  $('arsName').textContent = W.name;
+  $('arsDesc').textContent = W.desc || '';
+  const eq = $('arsEquip'), isOn = Equip.loadout[s] === K;
+  eq.textContent = isOn ? '✓ EQUIPPED' : 'EQUIP';
+  eq.className = 'btn ' + (isOn ? 'ars-on' : 'ars-go');
+  eq.onclick = () => { if (isOn) return; Equip.loadout[s] = K; saveEquip(); Sound.play('buy', 0.5); renderLoadout(); rebuildPreview(); };
+  $('arsTabs').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === arsTab); b.onclick = () => { arsTab = b.dataset.t; Sound.play('click', 0.4); renderLoadout(); }; });
+  // cards
+  const grid = $('arsGrid');
+  grid.innerHTML = '';
+  const card = (name, vis, price, on, own, click, sub) => {
+    const c = document.createElement('button');
+    const [rn, rc] = price > 0 ? rarity(price) : ['Default', 'r0'];
+    c.className = `ars-card ${rc}` + (on ? ' on' : '') + (own ? '' : ' locked');
+    c.innerHTML = `<div class="v"></div><b>${esc(name)}</b><small>${own ? (on ? '✓ EQUIPPED' : sub || rn) : '🔒 ' + KEY + fmtPrice(price)}</small>`;
+    c.querySelector('.v').appendChild(vis);
+    c.onclick = () => { Sound.play('click', 0.5); click(); };
+    grid.appendChild(c);
+  };
+  const img = (src) => { const im = document.createElement('img'); im.src = src; return im; };
+  const div = (cls, html, style) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; if (style) d.setAttribute('style', style); return d; };
+  const goShop = (t) => { setTab('shop'); setShopTab(t); };
+  const done = () => { saveEquip(); renderLoadout(); rebuildPreview(); };
+  let note = '';
+  if (arsTab === 'skins') {
+    const list = [{ id: '', name: 'Default', price: 0 }, ...SKINS.filter((x) => x.weapon === K)];
     for (const o of list) {
-      const own = Owned.has(o.id);
-      const b = document.createElement('button');
-      b.className = 'chip' + (Equip[key] === o.id ? ' on' : '') + (own ? '' : ' locked');
-      const sw = key === 'outfit' ? `linear-gradient(135deg,${hex(o.skin)} 0 33%,${hex(o.shirt)} 33% 66%,${hex(o.pants)} 66%)` : wrapSwatch(o);
-      b.innerHTML = `<span class="sw" style="background:${sw}"></span>${o.name}${own ? '' : ' · ' + o.price}`;
-      b.onclick = () => {
-        if (!own) { setTab('shop'); setShopTab(key === 'outfit' ? 'outfits' : 'wraps'); return; }
-        Equip[key] = o.id;
-        saveEquip();
-        Sound.play('click', 0.6);
-        renderLoadout();
-        rebuildPreview();
-      };
-      el.appendChild(b);
-    }
-  };
-  chips($('outfitList'), OUTFITS, 'outfit');
-  // weapon skins: for all weapons, or one weapon only
-  const sel = $('wrapFor');
-  const cur = sel.value || 'all';
-  sel.innerHTML = '<option value="all">All weapons</option>' + Equip.loadout.map((k) => `<option value="${k}">${WEAPONS[k].name}</option>`).join('');
-  sel.value = [...sel.options].some((o) => o.value === cur) ? cur : 'all';
-  sel.onchange = () => renderLoadout();
-  const wl = $('wrapList');
-  wl.innerHTML = '';
-  const forK = sel.value;
-  const curWrap = forK === 'all' ? Equip.wrap : Equip.wraps[forK] || '';
-  if (forK !== 'all') {
-    const b = document.createElement('button');
-    b.className = 'chip' + (!curWrap ? ' on' : '');
-    b.textContent = 'Same as all weapons';
-    b.onclick = () => { delete Equip.wraps[forK]; saveEquip(); renderLoadout(); rebuildPreview(); };
-    wl.appendChild(b);
-  }
-  for (const o of WRAPS) {
-    const own = Owned.has(o.id);
-    if (o.price >= 9999 && !own) continue;
-    const b = document.createElement('button');
-    b.className = 'chip' + (curWrap === o.id ? ' on' : '') + (own ? '' : ' locked');
-    b.innerHTML = `<span class="sw" style="background:${wrapSwatch(o)}"></span>${esc(o.name)}${own ? '' : ' · ' + o.price}`;
-    b.onclick = () => {
-      if (!own) { setTab('shop'); setShopTab('wraps'); return; }
-      if (forK === 'all') Equip.wrap = o.id; else Equip.wraps[forK] = o.id;
-      saveEquip(); Sound.play('click', 0.6);
-      preview = { item: forK === 'all' ? Equip.loadout[0] : forK };
-      renderLoadout(); rebuildPreview();
-    };
-    wl.appendChild(b);
-  }
-  const sl = $('skinList');
-  sl.innerHTML = '';
-  if (forK === 'all') sl.innerHTML = '<span class="muted">Pick a weapon above to choose its skin.</span>';
-  else {
-    const mine = SKINS.filter((x) => x.weapon === forK);
-    if (!mine.length) sl.innerHTML = '<span class="muted">This weapon has no skins.</span>';
-    for (const o of [{ id: '', name: 'Default' }, ...mine]) {
       const own = !o.id || Owned.has(o.id);
-      const b = document.createElement('button');
-      b.className = 'chip' + ((Equip.skins[forK] || '') === o.id ? ' on' : '') + (own ? '' : ' locked');
-      b.innerHTML = `${o.id ? `<img class="sk-ic" src="${weaponThumb(forK, o.theme)}">` : ''}${esc(o.name)}${own ? '' : ' · ' + o.price}`;
-      b.onclick = () => {
-        if (!own) { setTab('shop'); setShopTab('wraps'); return; }
-        if (o.id) Equip.skins[forK] = o.id; else delete Equip.skins[forK];
-        saveEquip(); Sound.play('click', 0.6); preview = { item: forK }; renderLoadout(); rebuildPreview();
-      };
-      sl.appendChild(b);
+      if (!own && o.price >= 9999) continue;
+      card(o.name, img(weaponThumb(K, o.theme || null)), o.price, (Equip.skins[K] || '') === o.id, own, () => {
+        if (!own) return goShop('skins');
+        if (o.id) Equip.skins[K] = o.id; else delete Equip.skins[K];
+        preview = { item: K }; done();
+      });
     }
-  }
-  const simple = (el, list, key, icon) => {
-    el.innerHTML = '';
-    for (const o of [{ id: 'none', name: 'None' }, ...list]) {
-      const own = o.id === 'none' || Owned.has(o.id);
+    note = 'Skins change what this weapon looks like.';
+  } else if (arsTab === 'wraps') {
+    const cur = Equip.wraps[K] || '';
+    card('Same as all weapons', div('sw-wrap', '', `background:${wrapSwatch(wrapById(Equip.wrap))}`), 0, !cur, true, () => { delete Equip.wraps[K]; preview = { item: K }; done(); }, wrapById(Equip.wrap).name);
+    for (const o of WRAPS) {
+      if (!Owned.has(o.id) || o.id === 'w_none') continue;
+      card(o.name, div('sw-wrap', '', `background:${wrapSwatch(o)}`), o.price, cur === o.id, true, () => { Equip.wraps[K] = o.id; preview = { item: K }; done(); });
+    }
+    card('Get more wraps', div('big-emo', '🛒'), 0, false, true, () => goShop('wrapsx'), 'Shop');
+    note = `Wraps paint this weapon. <button class="lnk" id="arsAll">Use ${esc(wrapById(Equip.wraps[K] || Equip.wrap).name)} on ALL weapons</button>`;
+  } else {
+    const key = arsTab, src = key === 'aura' ? AURAS : key === 'finisher' ? FINISHERS : Object.values(CHARMS);
+    card('None', div('big-emo', '✖'), 0, Equip[key] === 'none', true, () => { Equip[key] = 'none'; done(); });
+    for (const o of src) {
+      const own = Owned.has(o.id);
       if (!own && key === 'charm') continue;
-      const b = document.createElement('button');
-      b.className = 'chip' + (Equip[key] === o.id ? ' on' : '') + (own ? '' : ' locked');
-      b.innerHTML = `<span class="em">${icon(o)}</span>${esc(o.name)}${own ? '' : ' · ' + o.price}`;
-      b.onclick = () => {
-        if (!own) { setTab('shop'); setShopTab(key === 'aura' ? 'auras' : 'finishers'); return; }
-        Equip[key] = o.id; saveEquip(); Sound.play('click', 0.6); renderLoadout(); rebuildPreview();
-      };
-      el.appendChild(b);
+      const vis = key === 'aura' ? (() => { const d = div('aura-orb'); d.style.setProperty('--ac', '#' + o.color.toString(16).padStart(6, '0')); if (o.kind === 'rainbow') d.classList.add('rb'); return d; })()
+        : div('big-emo', key === 'finisher' ? FIN_ICON[o.id] || '✨' : o.emoji || '⭐');
+      card(o.name, vis, o.price || 0, Equip[key] === o.id, own, () => { if (!own) return goShop(key === 'aura' ? 'auras' : 'finishers'); Equip[key] = o.id; done(); });
     }
-    if (key === 'charm' && !list.some((o) => Owned.has(o.id))) el.insertAdjacentHTML('beforeend', '<span class="muted">Eliminate a content creator online to win their charm!</span>');
-  };
-  simple($('finList'), FINISHERS, 'finisher', (o) => FIN_ICON[o.id] || '✖');
-  simple($('auraList'), AURAS, 'aura', (o) => (o.id === 'none' ? '✖' : `<i class="aura-dot" style="background:#${o.color.toString(16).padStart(6, '0')}"></i>`));
-  simple($('charmList'), Object.values(CHARMS), 'charm', (o) => (o.id === 'none' ? '✖' : o.emoji || '⭐'));
-  $('myCharmRow').classList.toggle('hidden', !Profile.charm);
+    note = key === 'charm' ? (src.some((o) => Owned.has(o.id)) ? 'Your charm hangs on all your weapons.' : 'Eliminate a content creator online to win their charm!')
+      : key === 'aura' ? 'Your aura glows on all your weapons.' : 'Finishers play when you eliminate someone.';
+  }
+  $('arsNote').innerHTML = note;
+  const all = $('arsAll');
+  if (all) all.onclick = () => { Equip.wrap = Equip.wraps[K] || Equip.wrap; Equip.wraps = {}; Sound.play('click', 0.5); done(); };
+  $('myCharmRow').classList.toggle('hidden', !Profile.charm || arsTab !== 'charm');
   if (Profile.charm) {
     $('myCharmOn').checked = !!Profile.charm.enabled;
     $('myCharmOn').onchange = async () => { const r = await Net.call('rv_charm_toggle', { p_enabled: $('myCharmOn').checked }); if (r && r.ok) Profile.charm.enabled = r.enabled; };
   }
-  const o = outfitById(Equip.outfit), w = wrapById(Equip.wrap);
-  $('previewName').textContent = `${o.name} · ${w.name} skin`;
+  const sk = SKINS.find((x) => x.id === Equip.skins[K]), wr = wrapFor(K, Equip.wraps, Equip.wrap);
+  $('previewName').textContent = `${W.name} · ${sk ? sk.name : 'Default'} · ${wr.name}`;
 }
 
 // ---------------------------------------------------------------- shop
