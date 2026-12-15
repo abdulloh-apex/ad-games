@@ -100,7 +100,7 @@ function render() {
         <span>📅 ${new Date(p.joined).toLocaleDateString()}<small>joined</small></span>
         <span class="adm-rk">${rankBadge(rankInfo(p.rp, p.rank), 26)}<span>${esc(p.rank || 'Bronze I')}<small>${p.rp || 0} ELO</small></span></span>
       </div>
-      <button class="btn small adm-edit">✏ SET LEVEL / RANK</button>
+      <button class="btn small adm-edit">✏ CHANGE STATS</button>
       ${p.reports ? `<div class="adm-flag-w">🚩 ${p.reports} player report${p.reports > 1 ? 's' : ''} (last 14 days) — see Reports</div>` : ''}
       ${p.flags ? `<div class="adm-flag-w">⚠ ${p.flags} cheat report${p.flags > 1 ? 's' : ''} (last 14 days)${p.flag_reason ? ' · ' + esc(p.flag_reason) : ''}</div>` : ''}
       ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? ' · ' + esc(p.ban_reason) : ''}</div>` : ''}
@@ -113,29 +113,43 @@ function render() {
       const r = await Net.call('rv_admin_ban', { p_target: p.id, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
       if (r && r.ok) { p.banned_until = r.banned_until; p.ban_reason = row.querySelector('.adm-rs').value; render(); } else b.disabled = false;
     }));
-    row.querySelector('.adm-edit').onclick = () => { $('setName').value = p.name; $('setLevel').value = p.level; $('setRank').value = ''; $('setElo').value = p.rp || 0; $('setElo').disabled = false; $('setMsg').textContent = ''; $('setBox').scrollIntoView({ block: 'nearest' }); $('setLevel').focus(); };
+    row.querySelector('.adm-edit').onclick = () => { fill(p); $('setMsg').textContent = ''; $('setBox').scrollIntoView({ block: 'nearest' }); $('setWins').focus(); };
     const ub = row.querySelector('button[data-a="unban"]');
     if (ub) ub.onclick = async () => { ub.disabled = true; const r = await Net.call('rv_admin_unban', { p_target: p.id }); if (r && r.ok) { p.banned_until = null; p.ban_reason = null; render(); } };
     $('admList').appendChild(row);
   }
 }
-// set anyone's star level and rank (only the owner: the server checks it too)
+// change anyone's level, rank, wins, eliminations... (only the owner: the server checks it too)
+const FIELDS = [['setLevel', 'level', 'p_level'], ['setElo', 'rp', 'p_rp'], ['setWins', 'wins', 'p_wins'], ['setLosses', 'losses', 'p_losses'], ['setKills', 'kills', 'p_kills'], ['setDeaths', 'deaths', 'p_deaths'], ['setStreak', 'best_streak', 'p_streak']];
+let base = null; // the player in the boxes, with the numbers they had
+function fill(p) {
+  base = p ? { ...p } : null;
+  if (p) $('setName').value = p.name;
+  $('setRank').value = ''; $('setElo').disabled = false;
+  for (const [id, k] of FIELDS) $(id).value = p && p[k] != null ? p[k] : '';
+}
 function initSetBox() {
   const sel = $('setRank');
   sel.innerHTML = '<option value="">Keep rank</option>' + RANKS.map((r, i) => `<option value="${i}">${r.name}${r.arch ? ' (top 10)' : ` · ${r.from}+`}</option>`).join('');
   const msg = (t, ok) => { $('setMsg').className = ok ? 'ok' : 'err'; $('setMsg').innerHTML = t; };
   sel.onchange = () => { const r = RANKS[sel.value]; $('setElo').value = r && !r.arch ? r.from : ''; $('setElo').disabled = !!(r && r.arch); };
-  $('setMe').onclick = () => { if (Net.me) $('setName').value = Net.me.name; };
+  const find = () => { const v = $('setName').value.trim().toLowerCase(), p = v && players.find((x) => String(x.name).toLowerCase() === v); if (p) fill(p); else if (base) { const n = $('setName').value; fill(null); $('setName').value = n; } };
+  $('setName').oninput = () => { $('setMsg').textContent = ''; find(); };
+  $('setMe').onclick = () => { if (Net.me) { $('setName').value = Net.me.name; find(); } };
   $('setBtn').onclick = async () => {
-    const name = $('setName').value.trim(), lv = $('setLevel').value.trim(), elo = $('setElo').value.trim(), r = RANKS[sel.value], arch = !!(r && r.arch);
+    const name = $('setName').value.trim(), r = RANKS[sel.value], arch = !!(r && r.arch), o = {};
+    // only send what you changed, so a match they finish right now is not lost
+    for (const [id, k, arg] of FIELDS) { const v = $(id).value.trim(); if (v !== '' && !(arch && k === 'rp') && !(base && base[k] === Math.round(+v))) o[arg] = Math.round(+v); }
+    if (arch) o.p_arch = true;
     if (!name) return msg('Write a player name first.');
-    if (!lv && !elo && !arch) return msg('Write a level or pick a rank.');
+    if (!Object.keys(o).length) return msg('Change a number first.');
     $('setBtn').disabled = true;
-    const x = await Net.adminSet(name, lv ? Math.round(+lv) : null, !arch && elo ? Math.round(+elo) : null, arch);
+    const x = await Net.adminSet2(base && base.id > 0 ? '#' + base.id : name, o);
     $('setBtn').disabled = false;
-    if (!x || !x.ok) return msg({ player: 'No player has that name.', range: 'Level can be 0–999 and ELO 0–99999.', admin: 'Only the owner can do this.' }[x && x.error] || 'That did not work. Try again.');
+    if (!x || !x.ok) return msg({ player: 'No player has that name.', range: 'That number is too big or too small. Level: 0–999, ELO: 0–99999.', admin: 'Only the owner can do this.' }[x && x.error] || 'That did not work. Try again.');
     const i = rankInfo(x.rp, x.rank);
-    msg(`✓ <b>${esc(x.name)}</b> is now ${lvlStar(x.level)} level ${x.level} · ${rankBadge(i, 22)} ${i.name} (${x.rp} ELO)`, true);
+    msg(`✓ <b>${esc(x.name)}</b> is now ${lvlStar(x.level)} level ${x.level} · ${rankBadge(i, 22)} ${i.name} (${x.rp} ELO) · 🥇 ${x.wins} wins · 💀 ${x.kills} eliminations · 🔥 ${x.best_streak} streak`, true);
+    fill(x); window.dispatchEvent(new CustomEvent('rv-board'));
     if (Net.me && x.id === Net.me.id) window.dispatchEvent(new CustomEvent('rv-refresh'));
     load();
   };

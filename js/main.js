@@ -10,7 +10,7 @@ import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh } from './weapons.js';
-import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip } from './catalog.js';
+import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
@@ -28,6 +28,7 @@ import { Net } from './net.js';
 import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
 import { DEFLECT, DASH } from './blade.js';
+import { pickBots, updateBots, seeded, BotChat } from './bots.js';
 import { Trails, skinFx } from './skinfx.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
 import { weaponThumb } from './tabicons.js';
@@ -77,7 +78,6 @@ function botOutfit() {
   if (Math.random() < 0.45) return pick(OUTFITS);
   return { id: 'bot', skin: pick(SKINS), shirt: pick(SHIRTS), pants: pick(PANTS) };
 }
-const BOT_NAMES = ['Zyrex', 'NoobSlayer', 'Kairo_YT', 'Pixelfox', 'xBlazeX', 'ToastyGamer', 'SlimeKing', 'Vortexx', 'BaconHair', 'GhostByte', 'CoolDude908', 'Nyx_Pro', 'Rekt_Rex', 'SnipeQueen', 'Jellybean', 'MoonWalker', 'Frostbyte', 'TurboTim', 'LuckyLuna', 'Sk8rBoi', 'CaptainCrit', 'Wobbles', 'DarkNova', 'Ziggy'];
 
 // ---------------------------------------------------------------- state
 const G = {
@@ -101,6 +101,15 @@ addEventListener('keydown', (e) => {
   if (window.__rebinding) return;
   const code = mapKey(e.code);
   if (!code) return;
+  if (code === 'Mouse0' || code === 'Mouse2') { if (!e.repeat) { e.preventDefault(); trigger(code, true); } return; }
+  keyDown(code, e);
+});
+// shoot and aim can be on any key or mouse button
+function trigger(code, on) {
+  if (on && (G.state !== 'match' || G.paused)) return;
+  if (code === 'Mouse0') { input.fire = on; if (on) input.firePressed = true; } else { input.ads = on; if (on) input.altPressed = true; }
+}
+function keyDown(code, e) {
   if (G.state === 'match' && (code === 'Enter' || code === 'Slash' || e.key === '/') && !G.paused) { e.preventDefault(); openChat(code !== 'Enter' && Profile.admin ? '/' : ''); return; }
   if (G.state === 'match' && Profile.admin && (code === 'KeyP' || (code === 'Escape' && G.apOpen)) && (!G.paused || G.apOpen)) { e.preventDefault(); toggleAP(); return; }
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
@@ -109,20 +118,20 @@ addEventListener('keydown', (e) => {
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
   if (!input.keys[code]) input.pressed.add(code);
   input.keys[code] = true;
-});
-addEventListener('keyup', (e) => { const code = mapKey(e.code); if (code) input.keys[code] = false; });
+}
+const keyUp = (raw) => { const code = mapKey(raw); if (!code) return; if (code === 'Mouse0' || code === 'Mouse2') trigger(code, false); else input.keys[code] = false; };
+addEventListener('keyup', (e) => keyUp(e.code));
 addEventListener('blur', () => { input.keys = {}; input.fire = false; input.ads = false; });
 canvas.addEventListener('mousedown', (e) => {
   Sound.unlock();
   if (G.state !== 'match') return;
   if (!locked() && !isTouch) { requestLock(); return; }
-  if (e.button === 0) { input.fire = true; input.firePressed = true; }
-  if (e.button === 2) { input.ads = true; input.altPressed = true; }
+  if (window.__rebinding) return;
+  if (e.button) e.preventDefault();
+  const code = mapKey('Mouse' + e.button);
+  if (code === 'Mouse0' || code === 'Mouse2') trigger(code, true); else if (code) keyDown(code, e);
 });
-addEventListener('mouseup', (e) => {
-  if (e.button === 0) input.fire = false;
-  if (e.button === 2) input.ads = false;
-});
+addEventListener('mouseup', (e) => { if (e.button > 2 && G.state === 'match') e.preventDefault(); keyUp('Mouse' + e.button); }); // the side buttons must not leave the page
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => {
   if (!locked()) return;
@@ -146,7 +155,7 @@ document.addEventListener('pointerlockchange', () => {
     if (G.apOpen) { G.apOpen = false; $('apPanel').classList.add('hidden'); }
     $('pause').classList.add('hidden');
     $('clickPrompt').classList.add('hidden');
-  } else if ($('settings').classList.contains('hidden') && !G.loPick && !G.apOpen) setPaused(true);
+  } else if ($('settings').classList.contains('hidden') && $('hotkeys').classList.contains('hidden') && !G.loPick && !G.apOpen) setPaused(true);
 });
 document.addEventListener('pointerlockerror', () => {
   if (G.state === 'match' && !G.matchOver) { $('pause').classList.add('hidden'); $('clickPrompt').classList.remove('hidden'); G.paused = true; }
@@ -563,7 +572,8 @@ function startMatch(online, rankedBots) {
   NET.q = []; NET.sendT = 0; NET.remotes = new Map();
   if (online && MAPS[online.map]) G.mapId = online.map;
   world.load(range() ? 'range' : G.mapId);
-  const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
+  const roster = pickBots(12);
+  G.botChat = null;
   const me = (Net.me && Net.me.name) || 'You';
   const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), wraps: { ...Equip.wraps }, skins: { ...Equip.skins }, charm: charmById(Equip.charm), aura: auraById(Equip.aura), loadout: [...Equip.loadout], isPlayer: true });
   player.level = Profile.level || 0;
@@ -602,14 +612,19 @@ function startMatch(online, rankedBots) {
   } else {
     G.chars.push(player);
     const addBot = (team) => {
-      // bots are 5 levels below you (level 5 or less = level 0 bots)
-      // (ranked: they also get harder when your rank goes up)
-      const level = Math.max(0, (Profile.level || 0) - 5, NET.ranked ? Math.min(150, Math.round(((Profile.rp || 0) / 3600) * 110)) : 0);
-      const c = new Character({ name: names.pop(), team, avatar: resolveAvatar(randomAvatar(), Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(level) });
-      c.level = level;
-      c.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
+      // one of the 200 regulars: always the same look and level (around 20). They play like an average player
+      // (a bit softer while you are new, and in ranked they get harder when your rank goes up)
+      const b = roster.pop(), level = b.level, skill = Math.max(Math.min(level * 2.2, (Profile.level || 0) + 18), NET.ranked ? Math.min(150, ((Profile.rp || 0) / 3600) * 110) : 0);
+      const c = seeded(b.name, () => {
+        const look = resolveAvatar(randomAvatar(), Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap = Math.random() < 0.3 ? pick(WRAPS.filter((w) => w.price < 9999)) : WRAPS[0], lo = botLoadout(Math.max(level, skill)), sk = {};
+        for (const k of lo) if (Math.random() < 0.2) { const l = GUN_SKINS.filter((s) => s.weapon === k && s.price < 5000); if (l.length) sk[k] = pick(l).id; }
+        const ch = new Character({ name: b.name, team, avatar: look, wrap, skins: sk, loadout: lo });
+        ch.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
+        return ch;
+      });
+      c.level = level; c.botP = b;
       G.chars.push(c);
-      G.bots.push(new Bot(c, skillFromLevel(level)));
+      G.bots.push(new Bot(c, skillFromLevel(skill)));
       makeTag(c, team === 'A');
     };
     if (range()) addDummies();
@@ -621,6 +636,7 @@ function startMatch(online, rankedBots) {
     if (G.gameMode === 'gungame') for (const c of G.chars) { c.gg = 0; c.setLoadout(ggLoadout(0)); }
   }
   for (const c of G.chars) scene.add(c.root);
+  if (!online && !range()) { const bc = G.botChat = new BotChat((n, t) => addPartyChat(n, t, false, 0, 'gameChatLog'), (x) => G.botChat === x && (G.state === 'match' || G.state === 'results'), () => G.chars); setTimeout(() => { if (G.botChat === bc) { bc.event('start', null, 0.85); setTimeout(() => { if (G.botChat === bc) { bc.last = -1e9; bc.event('start', null, 0.5); } }, 2500); } }, 900); }
   G.score = { A: 0, B: 0 };
   G.round = 0;
   G.matchOver = false;
@@ -690,6 +706,7 @@ function endRound(winner, fromNet) {
     NET.sendT = 0;
   }
   const won = winner === 'A';
+  if (G.botChat && winner && !ffa()) { if (G.score.A >= 5 || G.score.B >= 5) G.botChat.end(won); else { const b = pick(G.chars.filter((c) => c.botP)); if (b) G.botChat.event(b.team === winner ? 'roundWin' : 'roundLose', b, 0.35); } }
   for (const c of G.chars) if (!c.isPlayer && !c.remote && c.alive && c.team === winner && Math.random() < 0.6) setTimeout(() => { if (c.alive && G.phase === 'roundEnd') c.emote = { id: pick(EMOTES).id, t: 0 }; }, 400 + Math.random() * 900);
   if (G.score.A >= 5 || G.score.B >= 5) {
     G.matchOver = true;
@@ -867,7 +884,7 @@ function ffaKill(t, a, wkey) {
 }
 function ffaWin(w) {
   if (G.matchOver) return;
-  G.ffaWinner = w; G.matchOver = true;
+  G.ffaWinner = w; G.matchOver = true; if (G.botChat) G.botChat.end(w === G.player);
   G.phase = 'roundEnd'; G.phaseT = 3.5; G.frozen = false;
   const me = w === G.player;
   hud.banner(me ? 'VICTORY' : 'DEFEAT', me ? 'YOU WON!' : `${w.name} WON`, me ? '#ffd23f' : '#ff5a5a', 3);
@@ -1358,6 +1375,7 @@ function kill(t, attacker, wkey, head, dir) {
   if (fin) finisherFx(t, fin);
   if (NET.on && attacker === G.player && t.remote && t.myCharm && !Owned.has(t.myCharm)) claimCharm(t);
   hud.feed(attacker, t, wkey, head);
+  if (G.botChat && attacker && attacker !== t) { const mel = wkey && WEAPONS[wkey] && WEAPONS[wkey].type === 'melee'; if (attacker.isPlayer) G.botChat.event(head ? 'head' : mel ? 'melee' : 'youKilled', t, 0.4); else if (t.isPlayer) G.botChat.event('killedYou', attacker, 0.35); }
   if (attacker && attacker.isPlayer && attacker !== t) {
     Sound.play('kill', 0.8);
     hud.hit('kill');
@@ -2730,7 +2748,6 @@ $('tEmote').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPr
 $('tEmote').addEventListener('click', () => toggleEmoteMenu());
 
 // ---------------------------------------------------------------- chat
-const BOT_LINES = ['gg', 'lol', 'nice shot', 'ez', 'bruh', "let's go!", 'who is lagging', 'gg wp', 'nooo', 'u good bro?', ':)', 'run it back', 'one more round', 'how did u hit that', 'W', 'nah thats crazy'];
 function chatSys(text) { addPartyChat('', text, true); }
 function chatLocal(text) { addPartyChat('', text, true, 0, 'gameChatLog'); } // only you see this
 let sugI = 0;
@@ -2776,10 +2793,7 @@ function sendGameChat() {
   const nm = G.player.name;
   if (Online.party) Online.send('chat', { n: nm, x: filterText(v) });
   addPartyChat(nm, v, false, Net.me ? Net.me.id : 0);
-  if (!NET.on && Math.random() < 0.45) {
-    const bots = G.chars.filter((c) => !c.isPlayer);
-    if (bots.length) setTimeout(() => { if (G.state === 'match' && !NET.on) addPartyChat(pick(bots).name, pick(BOT_LINES)); }, 900 + Math.random() * 1800);
-  }
+  if (G.botChat) G.botChat.heard(v);
 }
 $('gameChatInput').addEventListener('keydown', (e) => {
   e.stopPropagation();
@@ -2942,6 +2956,7 @@ function frame(now) {
   last = now;
   if (!G.paused) world.update(dt);
   swingCharms(now / 1000);
+  if (G.botChat && G.state === 'match' && !G.paused) G.botChat.update(dt);
   if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf);
   updateAuras(now / 1000, dt);
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
@@ -2988,7 +3003,7 @@ async function loadBoard(tab) {
   if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
   if (!r.rows.length) list.innerHTML = '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
-    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${lvlStar(x.level)} ${nameHTML(x.name, x.verified, x.owner)}</span><span class="v">${tab === 'rank' ? `<span title="${x.rank_name}">${rankBadge(rankInfo(x.value, x.rank_name), 24)}</span> ` : ''}${x.value}</span></div>`).join('');
+    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${lvlStar(x.level)} ${nameHTML(x.name, x.verified, x.owner)}${x.bot ? '<i class="bot-t" title="Bot player">🤖</i>' : ''}</span><span class="v">${tab === 'rank' ? `<span title="${x.rank_name}">${rankBadge(rankInfo(x.value, x.rank_name), 24)}</span> ` : ''}${x.value}</span></div>`).join('');
   }
   const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak', rank: 'ELO' }[tab];
   $('boardMe').textContent = r.me ? `You: #${r.me.rank} · ${r.me.value} ${label}` : `You are not ranked yet · ${r.total} players`;
@@ -3020,7 +3035,7 @@ function initMenu() {
     });
   };
   seg('modeSeg', (v) => (G.mode = +v));
-  const MODE_NOTE = { duel: '🌐 Finds real players. Nobody in 10 seconds? You play bots (5 levels below you).', ffa: '⚔ Everyone vs everyone with 5 bots. Respawn after you die. First to 15 eliminations wins!', gungame: '🔫 Every elimination gives you the next weapon. Win with the knife! Knife someone to send them back a weapon.' };
+  const MODE_NOTE = { duel: '🌐 Finds real players. Nobody in 10 seconds? You play bots (they are around level 20).', ffa: '⚔ Everyone vs everyone with 5 bots. Respawn after you die. First to 15 eliminations wins!', gungame: '🔫 Every elimination gives you the next weapon. Win with the knife! Knife someone to send them back a weapon.' };
   seg('gameSeg', (v) => {
     G.gameMode = v;
     const duel = v === 'duel';
@@ -3087,8 +3102,14 @@ function initMenu() {
   $('settingsBtn').onclick = openSettings;
   $('pauseSettingsBtn').onclick = openSettings;
   $('settingsClose').onclick = () => { $('settings').classList.add('hidden'); };
-  $('controlsBtn').onclick = () => $('controls').classList.remove('hidden');
-  $('controlsClose').onclick = () => $('controls').classList.add('hidden');
+  $('gearBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); openSettings(); };
+  const hk = initBinds($('bindList'), { owner: () => !!Profile.admin, changed: () => document.querySelectorAll('.slot .qk').forEach((x) => (x.textContent = bindLabel(keyFor('melee')))) });
+  const openHotkeys = () => { hk.render(); $('hotkeys').classList.remove('hidden'); };
+  for (const id of ['hotkeysBtn', 'pauseHotkeysBtn', 'setHotkeys']) $(id).onclick = openHotkeys;
+  $('hkClose').onclick = () => { hk.cancel(); $('hotkeys').classList.add('hidden'); };
+  $('hkReset').onclick = () => hk.reset();
+  window.addEventListener('rv-board', () => loadBoard(boardTab));
+  Net.bots().then(updateBots);
   // settings
   const bind = (id, key, fmt, apply) => {
     const el = $(id);
@@ -3132,7 +3153,6 @@ function syncSettings() {
 // ---------------------------------------------------------------- boot
 initMenu();
 initShop();
-initBinds($('bindList'));
 const partyMeta = () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, aura: Equip.aura, level: Profile.level || 0, loadout: Equip.loadout,
     finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm ? Profile.charm.id : null /* the server checks if it is on, so it can be switched during a match */ });
 initFriends({
