@@ -205,6 +205,7 @@ export class Character {
     this.slot = 0; this.prevSlot = 1;
     this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0;
     this.burstLeft = 0; this.spin = 0; this.boltT = 0; this.pumpT = 0; this.blindT = 0;
+    this.heavyT = 0; this.stabT = 0; this.heavyHit = false;
     this.deflectT = 0; this.dashT = 0; this.ablCd = 0; this.qmT = 0;
     this.crouch = 0; this.slideT = 0; this.ads = false; this.kick = 0; this.flinch = 0;
     this.onGround = true;
