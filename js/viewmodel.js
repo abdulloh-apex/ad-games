@@ -125,7 +125,7 @@ export class ViewModel {
       const h = w.hands;
       let R, L = null;
       if (h === 'two' || h === 'shoulder') { R = arm(0, -0.1, 0.05, 0.5, 0.18); L = arm(-0.01, -0.04, w.fore, 0.55, -0.55); }
-      else if (h === 'heavy') { R = arm(0, -0.1, 0.07, 0.45, 0.2); L = arm(-0.09, 0.14, -0.05, 0.2, -0.75); }
+      else if (h === 'heavy') { R = arm(0, -0.1, 0.07, 0.45, 0.2); L = arm(-0.035, 0.145, -0.06, 1.02, -1.15); }
       else if (h === 'one') { R = arm(0, -0.09, 0.03, 0.45, 0.2); L = arm(-0.045, -0.08, 0.0, 0.5, -0.5); }
       else R = arm(0, 0, 0.06, 0.45, 0.25);
       inner.add(R);
