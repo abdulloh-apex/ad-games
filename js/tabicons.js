@@ -48,7 +48,7 @@ function dude() {
   return g;
 }
 function gun(k, wrapId, ry = -0.35, skin = null) {
-  const g = makeWeaponMesh(k, { material: wrapMaterial(wrapById(wrapId)), skin });
+  const g = makeWeaponMesh(k, { material: wrapMaterial(wrapById(wrapId)), skin, light: true });
   const w = new THREE.Group(); w.add(g);
   g.rotation.set(0, Math.PI / 2 - 0.55, 0);
   w.rotation.set(0.15, 0, 0.62);

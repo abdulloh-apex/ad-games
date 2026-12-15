@@ -23,10 +23,12 @@ export function gunShader(m, { wrap = 0, key = '', extra = null, scale = '3.2' }
     const base = wrap === 0 ? '#include <color_fragment>\n  float cover = 0.0;'
       : `float cl = dot(vColor, vec3(0.299, 0.587, 0.114));
   float cover = smoothstep(0.036, 0.06, cl); // black parts (barrel, grip, sights) stay black steel
+  cover *= step(-0.01, vSurf.z); // glowing parts keep their colour
   diffuseColor.rgb = mix(vColor, diffuseColor.rgb * ${wrap === 2 ? 'mix(0.62, 1.15, clamp(cl * 1.6, 0.0, 1.0))' : 'mix(0.72, 1.0, clamp(cl * 2.5, 0.0, 1.0))'}, cover);`;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSurf; varying vec3 vOP;' + NOISE)
       .replace('#include <color_fragment>', `${base}
   float gGrime = 0.5, gWear = 0.0, gStreak = 0.5, gMet = mix(vSurf.y, metalness, cover), gRgh = mix(vSurf.z, roughness, cover);
+  if (vSurf.z < -0.01) diffuseColor.rgb *= 0.3;
   if (uDetail > 0.5) {
     gGrime = dn(vOP * 42.0) * 0.6 + dn(vOP * 110.0) * 0.4;
     gStreak = dn(vec3(vOP.xy * 210.0, vOP.z * 16.0));
@@ -40,7 +42,8 @@ export function gunShader(m, { wrap = 0, key = '', extra = null, scale = '3.2' }
   }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRgh + (gGrime - 0.5) * 0.26 + (gStreak - 0.5) * 0.12 * gMet - gWear * 0.12, 0.07, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(mix(gMet, max(gMet, 0.9), gWear * step(0.05, vSurf.y)), 0.0, 1.0);');
-    if (extra) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + extra);
+    // parts with a negative roughness glow in their own colour
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * step(vSurf.z, -0.01) * 0.62;\n' + (extra || ''));
   };
   m.customProgramCacheKey = () => 'gun_' + wrap + '_' + key + scale;
   return m;
