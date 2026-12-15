@@ -3027,3 +3027,21 @@ window.__mapShot = (id, w = 480, h = 270) => {
   renderer.setSize(old.x, old.y, false);
   return url;
 };
+
+// ---------------------------------------------------------------- always the newest version
+// browsers keep an old copy of the page for a while. The game asks GitHub which version is the newest and loads it by itself
+const MY_V = +(/[?&]v=(\d+)/.exec(import.meta.url) || [])[1] || 0;
+async function checkVersion(first) {
+  if (!MY_V || G.state !== 'menu' || document.hidden) return;
+  try {
+    const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
+    const v = +(/main\.js\?v=(\d+)/.exec(t) || [])[1] || 0;
+    if (v <= MY_V || G.state !== 'menu') return;
+    const go = () => { const u = new URL(location.href); u.searchParams.set('u', v); location.replace(u); };
+    if (first && sessionStorage.rvNew !== String(v)) { sessionStorage.rvNew = String(v); go(); return; }
+    let b = document.getElementById('newVer');
+    if (!b) { b = document.createElement('button'); b.id = 'newVer'; b.className = 'btn play-btn small-play'; b.textContent = '✨ NEW UPDATE: CLICK TO LOAD IT'; b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;width:auto'; b.onclick = go; document.getElementById('menu').appendChild(b); }
+  } catch {}
+}
+checkVersion(true);
+setInterval(checkVersion, 120000);
