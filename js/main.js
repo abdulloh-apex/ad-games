@@ -27,6 +27,7 @@ import { Sound } from './audio.js';
 import { Net } from './net.js';
 import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
+import { DEFLECT, DASH } from './blade.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
 import { weaponThumb } from './tabicons.js';
 import { showRankCard, rankResult, rankInfo, rankBadge, lvlStar } from './rank.js';
@@ -236,7 +237,8 @@ function initTouch() {
     el.addEventListener('touchstart', (e) => { e.preventDefault(); down(el); }, { passive: false });
     el.addEventListener('touchend', (e) => { e.preventDefault(); if (up) up(el); }, { passive: false });
   };
-  btn('tAim', (el) => { touch.altPressed = true; touch.ads = !touch.ads; el.classList.toggle('active', touch.ads); });
+  btn('tMelee', () => { touch.melee = true; });
+  btn('tAim', (el) => { touch.altPressed = true; if (G.player && G.player.weapon.type === 'melee') { touch.ads = false; el.classList.remove('active'); return; } touch.ads = !touch.ads; el.classList.toggle('active', touch.ads); });
   btn('tWeapons', () => toggleLoadoutMenu());
   btn('tNade', () => { touch.nade = true; });
   btn('tJump', () => { touch.jump = true; touch.jumpPressed = true; }, () => { touch.jump = false; });
@@ -347,7 +349,7 @@ const hud = {
     this.slots = G.player.loadout.map((k, i) => {
       const el = document.createElement('div');
       el.className = 'slot';
-      el.innerHTML = `<span class="k">${i + 1}</span><img class="hb-th" src="${weaponThumb(k, skinTheme(Equip.skins, k))}"><span class="n"></span>`;
+      el.innerHTML = `<span class="k">${i + 1}</span><img class="hb-th" src="${weaponThumb(k, skinTheme(Equip.skins, k))}"><span class="n"></span>${i === 2 ? `<i class="cd"></i><span class="qk">${bindLabel(keyFor('melee'))}</span>` : ''}`;
       const sel = (e) => { e.preventDefault(); selectSlot(G.player, i); };
       el.addEventListener('touchstart', sel, { passive: false });
       el.addEventListener('mousedown', sel);
@@ -401,6 +403,8 @@ const hud = {
         el.querySelector('.n').textContent = i === 3 ? '×' + p.util : '';
       });
     }
+    const cdw = WEAPONS[p.loadout[2]], left = cdw && cdw.abl && p.ablCd > 0 ? p.ablCd : 0;
+    if (this.set('cd', Math.ceil(left * 20)) && this.slots[2]) { const i = this.slots[2].querySelector('.cd'); i.style.setProperty('--p', (left / 4) * 100 + '%'); i.textContent = left > 0 ? Math.ceil(left) : ''; i.classList.toggle('go', left > 0); }
     for (const c of G.chars) {
       if (!c.card) continue;
       const k = 'c' + G.chars.indexOf(c);
@@ -1076,6 +1080,70 @@ function tryFire(c, pressed, alt = false) {
   }
 }
 
+// ---------------------------------------------------------------- melee moves: katana deflect, scythe dash, quick melee (F)
+const deflecting = (t, from) => { // the blade only covers the front
+  if (!(t.deflectT > 0) || !t.alive || t.weapon.abl !== 'deflect') return false;
+  const dx = from.x - t.pos.x, dz = from.z - t.pos.z, d = Math.hypot(dx, dz);
+  return d < 0.6 || (-Math.sin(t.yaw) * dx - Math.cos(t.yaw) * dz) / d > 0.2;
+};
+function meleeMove(c) {
+  const w = c.weapon;
+  if (!w.abl || c.ablCd > 0 || c.switchT > 0 || G.phase !== 'fight') return false;
+  if (w.abl === 'deflect') {
+    c.deflectT = DEFLECT.time; c.ablCd = DEFLECT.cd; c.cool = Math.max(c.cool, DEFLECT.time); c.attackT = 0; c.meleeT = -1;
+    if (c.isPlayer) { Sound.play('blade', 0.7); netEv('ds'); } else soundAt('blade', c.pos, 0.8);
+  } else {
+    aimBasis(c);
+    c.dashDir = _f.clone(); c.dashT = DASH.time; c.ablCd = DASH.cd; c.slideT = 0;
+    if (c.dashDir.y > 0.05) c.onGround = false;
+    dashFx(c);
+    if (c.isPlayer) { vm.fire('dash'); Sound.play('dash', 0.7); G.shake = Math.max(G.shake, 0.008); netEv('dh'); } else soundAt('dash', c.pos, 0.8);
+  }
+  return true;
+}
+function dashFx(c) { _e.set(c.pos.x, c.pos.y + 0.9, c.pos.z); fx.emit(_e, 22, { color: [0xc9a6ff, 0xffffff, 0x8a5cff], speed: 2.4, up: 0.6, life: 0.5, size: 0.09, grav: 0 }); fx.dust(c.pos, 0xcbbfa6, 5, 0.5); }
+// F: use your melee weapon once, then your gun comes back by itself
+function quickMelee(c) {
+  if (!c.alive || c.healT > 0 || c.qmT > 0 || (c.slot === 2 && (c.cool > 0 || c.switchT > 0))) return;
+  const back = c.slot, prev = c.prevSlot;
+  if (c.slot !== 2) { selectSlot(c, 2); c.switchT = 0; c.prevSlot = prev; if (c.isPlayer) { vm.drawT = 0; vm.equip.x = 0.2; } }
+  const w = c.weapon, moved = meleeMove(c);
+  if (!moved || w.abl === 'dash') tryFire(c, true);
+  if (back !== 2) { c.qmBack = back; c.qmT = (moved && w.abl === 'deflect' ? DEFLECT.time : w.swing) + 0.06; }
+}
+// sparks, a flash and a ringing sound where the bullet hits the blade, and a bright line back to the shooter
+function clashFx(t, from) {
+  const dx = from.pos.x - t.pos.x, dz = from.pos.z - t.pos.z, d = Math.hypot(dx, dz) || 1;
+  const at = new THREE.Vector3(t.pos.x + (dx / d) * 0.95 + rand(-0.2, 0.2), t.pos.y + 1.35 + rand(-0.2, 0.25), t.pos.z + (dz / d) * 0.95 + rand(-0.2, 0.2));
+  fx.emit(at, 22, { color: [0x7fe3ff, 0xffffff, 0xfff0b0], speed: 8, up: 1.5, life: 0.35, size: 0.07, grav: 9 });
+  fx.flashLight(at, t.isPlayer ? 14 : 9, 0.08);
+  fx.tracer(at, _e.set(from.pos.x, from.pos.y + 1.3, from.pos.z), 0x7fe3ff);
+  if (t.swirl) t.swirl.userData.flash = 1;
+  if (t.isPlayer) { vm.fire('clash'); Sound.play('clang', 0.8, 0, 0, rand(0.95, 1.08)); G.shake = Math.max(G.shake, 0.006); } else soundAt('clang', at, 1.2);
+}
+let sentBack = false; // a bullet can only be sent back once
+const canSendBack = (t, from, wkey, dir) => { const w = WEAPONS[wkey]; return !sentBack && !!from && !!dir && !!w && w.type === 'gun' && !(w.proj && w.proj.explode) && deflecting(t, from.pos); };
+function sendBack(t, from, amount, head, wkey) {
+  clashFx(t, from);
+  amount = Math.max(1, Math.round(amount));
+  const dir = new THREE.Vector3(from.pos.x - t.pos.x, 0, from.pos.z - t.pos.z).normalize(), at = new THREE.Vector3(from.pos.x, from.pos.y + 1.4, from.pos.z);
+  if (from.remote) { // their game checks that they really fired this bullet, then takes the damage
+    if (!t.isPlayer) return;
+    netEv('df', from.remote, amount, head ? 1 : 0, wkey, G.round);
+    t.stats.dmg += Math.min(amount, Math.max(0, from.health)); flashChar(from, head); hud.dmgNum(at, amount, head); hud.hit(head ? 'head' : '');
+    return;
+  }
+  sentBack = true;
+  try { applyDamage(from, amount, t, 'katana', head, dir, at); } finally { sentBack = false; }
+}
+// arrows, rockets and grenades turn around and now belong to the one with the katana
+function bounceBack(o, t) {
+  const from = o.owner, v = Math.max(14, o.vel.length());
+  clashFx(t, from);
+  o.vel.set(from.pos.x - o.pos.x, from.pos.y + 1.2 - o.pos.y, from.pos.z - o.pos.z).normalize().multiplyScalar(v);
+  o.owner = t; t.deflAt = performance.now();
+}
+
 function alertBots(c, loud = 1) { for (const b of G.bots) if (b.c.team !== c.team) b.hear(c.pos, loud); }
 function fireShot(c) {
   alertBots(c, c.weapon.key === 'bow' || c.weapon.key === 'crossbow' ? 0.35 : 1);
@@ -1201,6 +1269,8 @@ function applyDamage(t, amount, attacker, wkey, head, dir, at) {
   if (!t.alive || G.phase !== 'fight') return;
   // nobody can hurt themselves or their own team (your own explosions still launch you for rocket jumps)
   if (attacker && (attacker === t || attacker.team === t.team)) return;
+  const back = canSendBack(t, attacker, wkey, dir);
+  if (back && !t.remote) { sendBack(t, attacker, amount, head, wkey); return; }
   if (range() && attacker && attacker.isPlayer && t !== attacker) rangeHit(t, amount, head, wkey);
   if (attacker && attacker.buffT > 0) amount *= 1.2;
   if (t.remote) {
@@ -1208,6 +1278,8 @@ function applyDamage(t, amount, attacker, wkey, head, dir, at) {
     if (G.cheats.insta) amount = 999;
     amount = Math.max(1, Math.round(amount));
     netEv('h', t.remote, amount, head ? 1 : 0, wkey, dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, G.round);
+    (NET.sent ||= []).push({ to: t.remote, dmg: amount, wkey, at: performance.now() }); if (NET.sent.length > 60) NET.sent.shift();
+    if (back) return; // it hits their spinning katana
     attacker.stats.dmg += Math.min(amount, Math.max(0, t.health));
     t.flinch = Math.min(1, amount / 40);
     flashChar(t, head);
@@ -1434,7 +1506,7 @@ function selectSlot(c, i) {
   c.prevSlot = c.slot;
   c.slot = i;
   c.reloadT = 0; c.cool = 0; c.attackT = 0; c.meleeT = -1; c.pendingReload = 0;
-  c.burstLeft = 0; c.healT = 0; c.spin = 0; c.pumpT = 0; c.boltT = 0;
+  c.burstLeft = 0; c.healT = 0; c.spin = 0; c.pumpT = 0; c.boltT = 0; c.deflectT = 0; c.qmT = 0;
   c.switchT = c.weapon.draw;
   c.showWeapon();
   if (c.isPlayer) { vm.setWeapon(c.weaponKey); Sound.play('equip', 0.5); }
@@ -1482,6 +1554,7 @@ function updateNades(dt) {
   for (let i = G.nades.length - 1; i >= 0; i--) {
     const n = G.nades[i];
     if (n.stuck) n.vel.set(0, 0, 0); else n.vel.y -= 18 * dt;
+    if (!n.stuck && n.vel.lengthSq() > 9) for (const t of G.chars) if (t.deflectT > 0 && t.team !== n.owner.team && Math.hypot(t.pos.x - n.pos.x, t.pos.z - n.pos.z) < 1.7 && Math.abs(t.pos.y + 1.1 - n.pos.y) < 1.5 && deflecting(t, n.pos)) { bounceBack(n, t); n.vel.y += 2.5; break; }
     let bounced = 0;
     for (const ax of ['x', 'z', 'y']) {
       n.pos[ax] += n.vel[ax] * dt;
@@ -1578,6 +1651,7 @@ function updateProjs(dt) {
       if (tt !== null && tt < maxT) { maxT = tt; hit = t; head = false; }
     }
     p.pos.addScaledVector(_pd, maxT);
+    if (hit && deflecting(hit, p.pos)) { bounceBack(p, hit); p.life = 5; continue; }
     p.mesh.position.copy(p.pos);
     p.mesh.lookAt(_e.copy(p.pos).add(_pd));
     p.mesh.rotateY(Math.PI);
@@ -1599,7 +1673,7 @@ function updateProjs(dt) {
 }
 // burning, freezing and paint
 function statusHit(t, w, by) {
-  if (!t || t.remote || !t.alive) return;
+  if (!t || t.remote || !t.alive || (by && deflecting(t, by.pos))) return;
   if (w.burn || (w.proj && w.proj.burn)) { t.burnT = 3; t.burnBy = by; }
   if (w.slow) t.slowT = 1.4;
   if (w.flame === 'paint' && !t.isPlayer) t.blindT = Math.max(t.blindT || 0, 0.6);
@@ -1674,15 +1748,16 @@ function updateRockets(dt) {
     if (r.trail <= 0) { r.trail = 0.02; fx.smoke(r.pos, 1, { color: [0xdddddd, 0xbbbbbb], size: 0.25, grow: 4, life: 1.1, alpha: 0.5, rise: 0.3, speed: 0.25, spread: 0.05 }); fx.emit(r.pos, 1, { color: [0xffb040, 0xff6a1a], speed: 0.6, up: 0, life: 0.15, size: 0.12, grav: 0 }); }
     const step = r.vel.length() * dt;
     _d.copy(r.vel).normalize();
-    let tHit = step, hit = false;
+    let tHit = step, hit = false, who = null;
     const wall = world.raycast(r.pos, _d, step);
     if (wall) { tHit = wall.t; hit = true; }
     for (const t of G.chars) {
       if (!t.alive || t === r.owner || t.team === r.owner.team) continue;
       const tt = rayBox(r.pos, _d, t.bodyBox(), tHit) ?? rayBox(r.pos, _d, t.headBox(), tHit);
-      if (tt !== null && tt <= tHit) { tHit = tt; hit = true; }
+      if (tt !== null && tt <= tHit) { tHit = tt; hit = true; who = t; }
     }
     r.pos.addScaledVector(_d, tHit);
+    if (who && deflecting(who, r.pos)) { bounceBack(r, who); r.life = 4; continue; }
     r.mesh.position.copy(r.pos);
     _e.copy(r.pos).add(_d);
     r.mesh.lookAt(_e);
@@ -1775,6 +1850,8 @@ function controlCharacter(c, inp, dt) {
   c.cool = Math.max(-dt, c.cool - dt);
   if (!inp.fire) c.fired = false;
   if (c.switchT > 0) c.switchT = Math.max(0, c.switchT - dt);
+  if (c.ablCd > 0) c.ablCd -= dt;
+  if (c.deflectT > 0) c.deflectT = Math.max(0, c.deflectT - dt);
   if (c.launchT > 0) { c.launchT -= dt; if (c.onGround && c.launchT < 1.0) c.launchT = 0; }
   if (c.attackT > 0) c.attackT = Math.max(0, c.attackT - dt);
   if (c.reloadT > 0) {
@@ -1821,8 +1898,15 @@ function controlCharacter(c, inp, dt) {
     if (adm.freeze) { inp = IDLE; c.vel.x = 0; c.vel.z = 0; }
     else if (adm.jail || adm.disarmT > 0) inp = { ...inp, fire: false, firePressed: false, jump: adm.jail ? false : inp.jump };
   }
+  if (c.qmT > 0) { // quick melee: back to your gun
+    c.qmT -= dt;
+    if (inp.slot >= 0 && inp.slot !== 2) c.qmT = 0;
+    else if (c.qmT <= 0) { const prev = c.prevSlot; selectSlot(c, c.qmBack); c.prevSlot = prev; c.switchT *= 0.6; }
+    inp = { ...inp, fire: false, firePressed: false, altPressed: false, qmelee: false };
+  }
   if (inp.slot >= 0) selectSlot(c, inp.slot);
   if (inp.reload) startReload(c);
+  if (inp.qmelee && !(adm && adm.disarmT > 0)) quickMelee(c);
 
   const hs = Math.hypot(c.vel.x, c.vel.z);
   // pressed slide or jump a moment too early (still in the air)? It is remembered until you land.
@@ -1878,7 +1962,14 @@ function controlCharacter(c, inp, dt) {
       if (l > m) { c.vel.x += (tx / l) * m; c.vel.z += (tz / l) * m; } else { c.vel.x += tx; c.vel.z += tz; }
     }
   }
-  if (fly) { c.vel.y = (inp.jump ? 10 : 0) - (inp.crouch ? 10 : 0) + (noclip ? 0 : GRAVITY * dt); c.crouch = 0; c.slideT = 0; }
+  if (c.dashT > 0) {
+    c.dashT -= dt;
+    c.vel.copy(c.dashDir).multiplyScalar(DASH.speed);
+    if (c.dashT <= 0) { c.vel.multiplyScalar(0.46); c.launchT = 0.98; }
+    c.vel.y += GRAVITY * dt; c.jumpBuf = 0;
+    if (Math.random() < 0.8) { _e2.set(c.pos.x, c.pos.y + 1, c.pos.z); fx.emit(_e2, 2, { color: [0xc9a6ff, 0xffffff], speed: 0.6, up: 0, life: 0.35, size: 0.08, grav: 0 }); }
+  }
+  else if (fly) { c.vel.y = (inp.jump ? 10 : 0) - (inp.crouch ? 10 : 0) + (noclip ? 0 : GRAVITY * dt); c.crouch = 0; c.slideT = 0; }
   else if (inp.jumpPressed && !c.onGround && !(c.coyote > 0 && c.vel.y <= 0) && DJ_WEAPONS.has(w.key) && !(c.djUsed && c.djUsed.has(w.key)) && c.switchT <= 0.2) {
     (c.djUsed ||= new Set()).add(w.key);
     c.jumpBuf = 0;
@@ -1927,6 +2018,7 @@ function controlCharacter(c, inp, dt) {
   }
   if (inp.fire) tryFire(c, inp.firePressed);
   else if (inp.altPressed && w.kind === 'satchel') tryFire(c, true, true);
+  else if (inp.altPressed && w.abl) { if (c.cool <= 0 && !meleeMove(c) && c.ablCd > 0 && c.isPlayer) Sound.play('empty', 0.4); }
   else if (inp.altPressed && w.heavy && c.cool <= 0 && c.switchT <= 0) { tryFire(c, true); c.heavyHit = true; c.cool = 1.1; c.meleeT = w.swing * 0.5; if (c.isPlayer) vm.fire('heavy', w); }
   else if (inp.altPressed && w.key === 'daggers' && c.cool <= 0 && c.switchT <= 0 && !c.dagQ) { c.cool = 0.9; c.dagQ = [0.12, 0.27]; c.dagQT = 0; c.attackT = 0.3; if (c.isPlayer) vm.fire('dthrow'); }
   if (c.dagQ) {
@@ -1985,7 +2077,7 @@ function playerInput() {
   }
   if (pr.has('KeyQ')) slot = p.prevSlot;
   if (pr.has('KeyN') && Profile.admin) { G.cheats.noclip = !G.cheats.noclip; syncCheats(); hud.banner(G.cheats.noclip ? 'NOCLIP ON' : 'NOCLIP OFF', '👑 OWNER', '#ffd23f', 0.8); }
-  if (pr.has('KeyF') && Profile.admin) { G.cheats.fly = !G.cheats.fly; syncCheats(); hud.banner(G.cheats.fly ? 'FLY ON' : 'FLY OFF', '👑 OWNER', '#ffd23f', 0.8); }
+  if (pr.has('KeyV') && Profile.admin) { G.cheats.fly = !G.cheats.fly; syncCheats(); hud.banner(G.cheats.fly ? 'FLY ON' : 'FLY OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyT') && p.alive) vm.inspect();
   if (p.emote && (Math.abs(f) > 0.2 || Math.abs(s) > 0.2 || input.fire || input.ads || k.Space || touch.jump)) stopEmote();
   if (pr.has('KeyG') && p.slot !== 3 && p.weapon && WEAPONS[p.loadout[3]].kind === 'satchel' && hasSatchel(p)) { detonate(p); pr.delete('KeyG'); }
@@ -2004,6 +2096,7 @@ function playerInput() {
     fire: input.fire || touch.fire || input.firePressed || touch.firePressed,
     firePressed: input.firePressed || touch.firePressed,
     reload: pr.has('KeyR') || touch.reload,
+    qmelee: pr.has('KeyF') || touch.melee,
     ads: input.ads || touch.ads,
     slot,
   };
@@ -2013,7 +2106,7 @@ function playerInput() {
     p.afterThrowSlot = true;
   }
   input.firePressed = false; input.altPressed = false; touch.jumpPressed = false; touch.altPressed = false;
-  touch.firePressed = false; touch.slidePress = false; touch.reload = false;
+  touch.firePressed = false; touch.slidePress = false; touch.reload = false; touch.melee = false;
   pr.clear();
   return inp;
 }
@@ -2130,6 +2223,8 @@ function updateRemote(c, dt) {
     } else { _e.set(S[0].p[0], S[0].p[1], S[0].p[2]); yaw = S[0].y; pitch = S[0].a; }
     if (c.pos.distanceToSquared(_e) > 36) c.pos.copy(_e); else c.pos.lerp(_e, 1 - Math.exp(-30 * dt));
   }
+  if (c.deflectT > 0) c.deflectT = Math.max(0, c.deflectT - dt);
+  if (c.dashT > 0) c.dashT -= dt;
   c.vel.set(n.v[0], n.v[1], n.v[2]);
   c.yaw += wrapAngle(yaw - c.yaw) * (1 - Math.exp(-30 * dt));
   c.pitch += (pitch - c.pitch) * (1 - Math.exp(-30 * dt));
@@ -2191,6 +2286,21 @@ function netEvent(c, e) {
       spawnProj(c, new THREE.Vector3(+e[2], +e[3], +e[4]), _nv, pw);
       c.kick = 0.2;
       soundAt(pw.snd, c.pos, 0.8);
+      break;
+    }
+    case 'ds': if (c.alive && c.loadout.includes('katana')) { c.deflectT = DEFLECT.time; c.deflAt = performance.now(); soundAt('blade', c.pos, 0.8); } break;
+    case 'dh': if (c.alive) { c.dashT = DASH.time; dashFx(c); soundAt('dash', c.pos, 0.8); } break;
+    case 'df': { // they sent a bullet back
+      const mine = e[1] === Online.myId, from = mine ? G.player : NET.remotes.get(e[1]);
+      if (!from || !c.alive || e[5] !== G.round) break;
+      clashFx(c, from);
+      if (!mine || !from.alive || !c.loadout.includes('katana')) break;
+      // only bullets you really fired at them can come back
+      const now = performance.now(), k = (NET.sent || []).findIndex((s) => s.to === c.remote && s.wkey === e[4] && s.dmg >= +e[2] - 1 && now - s.at < 2500);
+      if (k < 0) break;
+      const hit = NET.sent.splice(k, 1)[0];
+      sentBack = true;
+      try { applyDamage(from, hit.dmg, c, 'katana', !!e[3], new THREE.Vector3(from.pos.x - c.pos.x, 0, from.pos.z - c.pos.z).normalize(), null); } finally { sentBack = false; }
       break;
     }
     case 'm': if (w && w.type === 'melee') { c.attackT = w.swing; c.swingDir = -c.swingDir; soundAt(w.snd || 'knife', c.pos, 0.6); } break;
@@ -2822,7 +2932,7 @@ function frame(now) {
       strafe: (p.vel.x * cy - p.vel.z * sy) / 7, spin: p.spin,
       pumpP: p.pumpT > 0 ? Math.max(0, Math.min(1, (0.5 - p.pumpT) / 0.45)) : 0,
       boltP: p.boltT > 0 ? Math.max(0, Math.min(1, (0.6 - p.boltT) / 0.55)) : 0,
-      emote: !!p.emote, healP: p.healT > 0 ? 1 - p.healT / w.use : -1, empty: (w.type === 'rocket') && p.mags[w.key] <= 0, utilLeft: p.util, detOut: hasSatchel(p),
+      deflect: p.deflectT || 0, emote: !!p.emote, healP: p.healT > 0 ? 1 - p.healT / w.use : -1, empty: (w.type === 'rocket') && p.mags[w.key] <= 0, utilLeft: p.util, detOut: hasSatchel(p),
     });
     renderer.clearDepth();
     vm.render(renderer);

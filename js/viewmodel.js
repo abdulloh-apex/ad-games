@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { wrapFor, skinTheme, priceOf, rarity } from './catalog.js';
 import { damp, clamp, rand } from './util.js';
@@ -13,6 +14,7 @@ class Spring {
   }
 }
 const HIP = { two: [0.16, -0.165, -0.42], heavy: [0.19, -0.21, -0.46], shoulder: [0.17, -0.14, -0.38], one: [0.15, -0.15, -0.42], melee: [0.17, -0.18, -0.4], long: [0.2, -0.2, -0.36], util: [0.17, -0.17, -0.4] };
+const _dfp = new THREE.Vector3(), _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dx = new THREE.Vector3(1, 0, 0), _dz = new THREE.Vector3(0, 0, 1);
 const S = 0.6; // weapon scale in first person
 // rarer skins get fancier animations: 3 Epic, 4 Legendary, 5 Mythic, 6 Godly
 const TIER_COL = { 3: [0xb04cff, 0xe2b8ff], 4: [0xff4d4d, 0xffb0b0], 5: [0xffd23f, 0xfff0a0], 6: [0xfff27a, 0x7ffcff, 0xff7af0, 0xffffff] };
@@ -70,6 +72,7 @@ export class ViewModel {
     this.pts = new THREE.Points(this.pGeo, new THREE.PointsMaterial({ size: 0.022, map: sparkTex(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
     this.pts.frustumCulled = false; this.pts.renderOrder = 10;
     this.scene.add(this.pts);
+    this.swirl = makeSwirl(0.5, 0x7fe3ff, true); this.scene.add(this.swirl); this.clashT = 0; this.dashT = 0;
     this.parts = []; this.sparkT = 0; this.heavyT = 0; this.dthrowT = 0;
     this.adsAmt = 0; this.sprintAmt = 0; this.flashT = 0; this.slash = 0; this.slashDir = 1; this.throwT = 0; this.cylRot = 0; this.t = 0; this.inspT = 0; this.detT = 0;
   }
@@ -194,6 +197,8 @@ export class ViewModel {
     const m = this.models[this.key];
     this.inspT = 0;
     if (kind === 'detonate') { this.detT = 1; return; }
+    if (kind === 'clash') { this.clashT = 1; this.swirl.userData.flash = 1; this.rc.z.v += 2.2; this.rc.r.v += rand(-4, 4); return; }
+    if (kind === 'dash') { this.dashT = 1; return; }
     if (kind === 'heavy') { this.slash = 0; this.heavyT = 1; return; }
     if (kind === 'dthrow') { this.dthrowT = 1; return; }
     if (kind === 'gun') {
@@ -428,7 +433,20 @@ export class ViewModel {
         rx += k * 0.08;
       } else { u.det.rotation.x = 0.5; u.LH.rotation.x = u.LH.userData.rot.x; }
     }
+    // scythe dash: the blade is thrown back while you fly forward
+    if (this.dashT > 0) { this.dashT = Math.max(0, this.dashT - dt / 0.42); const k = Math.sin(this.dashT * Math.PI); rx += k * 0.75; rzz += k * 0.5; r.position.z += k * 0.1; r.position.y -= k * 0.05; }
     r.rotation.set(rx, ry, rzz);
+    // katana deflect: the blade becomes a spinning shield in front of you
+    const df = w.abl === 'deflect' ? deflectAmt(s.deflect || 0) : 0, spin = deflectSpin(s.deflect || 0);
+    this.clashT = Math.max(0, this.clashT - dt * 6);
+    if (df > 0) {
+      const jit = this.clashT * 0.02;
+      r.position.lerp(_dfp.set(0.1 + rand(-jit, jit), -0.13 + rand(-jit, jit), -0.62 + this.clashT * 0.05), df);
+      r.quaternion.slerp(_dq.set(0, 0, 0, 1), df);
+      gunM.quaternion.slerp(_dq.setFromAxisAngle(_dz, -spin).multiply(_dq2.setFromAxisAngle(_dx, 1.42)), df);
+    }
+    this.swirl.position.set(0.1, -0.13, -0.66);
+    drawSwirl(this.swirl, df, -spin, dt);
     this.flashT -= dt;
     u.flash.visible = this.flashT > 0;
     m.visible = !scope || this.adsAmt < 0.85;

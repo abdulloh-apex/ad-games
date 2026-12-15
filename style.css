@@ -936,3 +936,10 @@ body.touch #apPanel{left:12px;top:8px;max-height:calc(100vh - 16px)}
 .charm-sw i{flex:none;width:54px;height:30px;border-radius:15px;background:#4a5263;position:relative;transition:background .15s}
 .charm-sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 .charm-sw.on i{background:#3cc24a}.charm-sw.on i::after{transform:translateX(24px)}
+/* melee move cooldown on the hotbar */
+.slot .cd{position:absolute;inset:0;border-radius:6px;display:flex;align-items:center;justify-content:center;font:900 20px/1 var(--rv-font,Rubik),sans-serif;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;opacity:0;background:conic-gradient(rgba(6,9,15,.72) var(--p,0%),transparent 0)}
+.slot .cd.go{opacity:1}
+.slot .qk{position:absolute;right:5px;top:3px;font-size:10px;font-weight:800;color:#7fe3ff}
+body.touch .slot .qk{display:none}
+#tMelee{right:200px;bottom:192px;font-size:20px}
+@media (max-height:430px){#tMelee{right:176px;bottom:160px}}

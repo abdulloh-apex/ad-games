@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797388000">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797388000","./js/avatar.js":"./js/avatar.js?v=1797388000","./js/badge.js":"./js/badge.js?v=1797388000","./js/bot.js":"./js/bot.js?v=1797388000","./js/catalog.js":"./js/catalog.js?v=1797388000","./js/character.js":"./js/character.js?v=1797388000","./js/friends.js":"./js/friends.js?v=1797388000","./js/fx.js":"./js/fx.js?v=1797388000","./js/main.js":"./js/main.js?v=1797388000","./js/maps.js":"./js/maps.js?v=1797388000","./js/net.js":"./js/net.js?v=1797388000","./js/online.js":"./js/online.js?v=1797388000","./js/shop.js":"./js/shop.js?v=1797388000","./js/textures.js":"./js/textures.js?v=1797388000","./js/util.js":"./js/util.js?v=1797388000","./js/viewmodel.js":"./js/viewmodel.js?v=1797388000","./js/weapons.js":"./js/weapons.js?v=1797388000","./js/world.js":"./js/world.js?v=1797388000","./js/binds.js":"./js/binds.js?v=1797388000","./js/items2.js":"./js/items2.js?v=1797388000","./js/tabicons.js":"./js/tabicons.js?v=1797388000","./js/admin.js":"./js/admin.js?v=1797388000","./js/maps2.js":"./js/maps2.js?v=1797388000","./js/matchmaking.js":"./js/matchmaking.js?v=1797388000","./js/quests.js":"./js/quests.js?v=1797388000","./js/anticheat.js":"./js/anticheat.js?v=1797388000","./js/safety.js":"./js/safety.js?v=1797388000","./js/battlepass.js":"./js/battlepass.js?v=1797388000","./js/emotes2.js":"./js/emotes2.js?v=1797388000","./js/finishers2.js":"./js/finishers2.js?v=1797388000","./js/feel.js":"./js/feel.js?v=1797388000","./js/rank.js":"./js/rank.js?v=1797388000","./js/commands.js":"./js/commands.js?v=1797388000","./js/dm.js":"./js/dm.js?v=1797388000","./js/detail.js":"./js/detail.js?v=1797388000","./js/gunparts.js":"./js/gunparts.js?v=1797388000"}}</script>
+<link rel="stylesheet" href="style.css?v=1797392000">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797392000","./js/avatar.js":"./js/avatar.js?v=1797392000","./js/badge.js":"./js/badge.js?v=1797392000","./js/bot.js":"./js/bot.js?v=1797392000","./js/catalog.js":"./js/catalog.js?v=1797392000","./js/character.js":"./js/character.js?v=1797392000","./js/friends.js":"./js/friends.js?v=1797392000","./js/fx.js":"./js/fx.js?v=1797392000","./js/main.js":"./js/main.js?v=1797392000","./js/maps.js":"./js/maps.js?v=1797392000","./js/net.js":"./js/net.js?v=1797392000","./js/online.js":"./js/online.js?v=1797392000","./js/shop.js":"./js/shop.js?v=1797392000","./js/textures.js":"./js/textures.js?v=1797392000","./js/util.js":"./js/util.js?v=1797392000","./js/viewmodel.js":"./js/viewmodel.js?v=1797392000","./js/weapons.js":"./js/weapons.js?v=1797392000","./js/world.js":"./js/world.js?v=1797392000","./js/binds.js":"./js/binds.js?v=1797392000","./js/items2.js":"./js/items2.js?v=1797392000","./js/tabicons.js":"./js/tabicons.js?v=1797392000","./js/admin.js":"./js/admin.js?v=1797392000","./js/maps2.js":"./js/maps2.js?v=1797392000","./js/matchmaking.js":"./js/matchmaking.js?v=1797392000","./js/quests.js":"./js/quests.js?v=1797392000","./js/anticheat.js":"./js/anticheat.js?v=1797392000","./js/safety.js":"./js/safety.js?v=1797392000","./js/battlepass.js":"./js/battlepass.js?v=1797392000","./js/emotes2.js":"./js/emotes2.js?v=1797392000","./js/finishers2.js":"./js/finishers2.js?v=1797392000","./js/feel.js":"./js/feel.js?v=1797392000","./js/rank.js":"./js/rank.js?v=1797392000","./js/commands.js":"./js/commands.js?v=1797392000","./js/dm.js":"./js/dm.js?v=1797392000","./js/detail.js":"./js/detail.js?v=1797392000","./js/gunparts.js":"./js/gunparts.js?v=1797392000","./js/blade.js":"./js/blade.js?v=1797392000"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -230,6 +230,7 @@
     <button id="tEmote" class="tb">😀</button>
     <button id="tWeapons" class="tb">🔫</button>
     <button id="tNade" class="tb">💣</button>
+    <button id="tMelee" class="tb">🗡</button>
   </div>
 </div>
 
@@ -322,14 +323,14 @@
       <div><b>Space</b> Jump</div><div><b>Shift</b> Sprint</div>
       <div><b>C</b> Crouch / Slide</div><div><b>R</b> Reload</div>
       <div><b>1 2 3 4</b> Weapons</div><div><b>Wheel / Q</b> Switch</div>
-      <div><b>G</b> Quick utility</div><div><b>Esc</b> Pause</div>
-      <div><b>T</b> Inspect weapon</div><div><b>/</b> Chat</div>
+      <div><b>F</b> Quick melee</div><div><b>G</b> Quick utility</div><div><b>Esc</b> Pause</div>
+      <div><b>T</b> Inspect weapon</div><div><b>/</b> Chat</div><div><b>Right click</b> Melee move</div>
     </div>
     <button id="controlsClose" class="btn play-btn">GOT IT</button>
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797388000"></script>
+<script type="module" src="js/main.js?v=1797392000"></script>
 <div id="rangeInfo" class="hidden"></div>
   <div id="tutBox" class="hidden"></div>
   <div id="mmBox" class="hidden"><div class="mm-in"><div class="mm-spin"></div><h2 id="mmTitle">FINDING A MATCH</h2><p id="mmStatus">Looking for players...</p><b id="mmTime">10</b><button class="btn small" id="mmCancel">CANCEL</button></div></div>

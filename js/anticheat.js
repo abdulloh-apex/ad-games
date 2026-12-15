@@ -24,7 +24,8 @@ export function cheatStrike(c, why) {
 export function hitLooksReal(c, wkey, dmg) {
   if (ADMIN_IDS.has(c.remote)) return true;
   const w = WEAPONS[wkey];
-  if (!w || (wkey !== 'flamethrower' && !c.loadout.includes(wkey) && !['molotov', 'grenade', 'satchel', 'tripmine'].includes(wkey))) { cheatStrike(c, 'Hit with a weapon they do not have'); return false; }
+  const sentBack = c.deflAt && performance.now() - c.deflAt < 6000 && w && w.proj && G.player.loadout.includes(wkey);
+  if (!w || (!sentBack && wkey !== 'flamethrower' && !c.loadout.includes(wkey) && !['molotov', 'grenade', 'satchel', 'tripmine'].includes(wkey))) { cheatStrike(c, 'Hit with a weapon they do not have'); return false; }
   if (dmg > maxHit(w)) { cheatStrike(c, `Too much damage (${Math.round(dmg)}) with ${w.name}`); return false; }
   const d = Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z);
   if (w.type === 'melee' && d > (w.range || 3) * 1.6 + 3) { cheatStrike(c, `Melee hit from ${Math.round(d)}m away`); return false; }
