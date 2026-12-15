@@ -227,9 +227,9 @@ export const NEW_MAPS = {
     tree(-26, 22), tree(27, 10), pine(-27, 4, 0, 1.2), pine(26, 24, 0, 1.3), bush(-8, 23), bush(10, 24), flowers(-18, 6), flowers(18, 4, 0xffa020), bench(-3.5, 5.5), bench(3.5, 5.5)))),
 
   iceberg: merge({
-    name: 'Iceberg', W: 56, D: 50, wallH: 5, spawnZ: 21, scale: 1.15, clouds: 0.6, ocean: true, env: 0.6,
+    name: 'Iceberg', W: 56, D: 50, wallH: 5, spawnZ: 21, scale: 1.15, clouds: 0.6, ocean: true, env: 0.24,
     sky: [0x7cc0f5, 0xeef8ff], sun: 0xffffff, floor: SNOW, wall: 0xbfe6ff, preview: 'linear-gradient(135deg,#eef8ff,#7cc0f5,#a8dcff)',
-    light: { sun: 2.4, hemi: 1.6, sky: 0xe8f6ff, ground: 0xa8c8e0, fog: [0xdff0ff, 70, 230] },
+    light: { sun: 1.75, hemi: 1.15, sky: 0xe8f6ff, ground: 0xa8c8e0, fog: [0xdff0ff, 70, 230] },
     floorM: 'snow', wallM: 'ice', propM: 'ice', mat: {},
     boxes: [
       B(0, 0, 8, 8, 1.2, ICE, 0, { m: 'ice' }),

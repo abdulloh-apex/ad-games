@@ -1,5 +1,8 @@
 // All sounds are synthesized with WebAudio (no files to load).
-let ctx = null, master = null, noise = null, comp = null;
+let ctx = null, master = null, noise = null, comp = null, echo = null;
+let P = 1; // pitch of the sound being played
+// gunshots get a short echo, like outside between walls, and never sound exactly the same twice
+const GUNS = new Set(['rifle', 'pistol', 'burst', 'uzi', 'minigun', 'revolver', 'shotgun', 'sniper', 'rpg', 'doom', 'thunder', 'explode']);
 let volume = 0.7;
 
 function init() {
@@ -16,6 +19,11 @@ function init() {
   noise = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = noise.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  try {
+    const n = Math.round(ctx.sampleRate * 0.9), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const a = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += (Math.random() * 2 - 1 - lp) * (0.5 - 0.42 * t); a[i] = t < 0.02 ? 0 : lp * Math.pow(1 - t, 4); } }
+    echo = ctx.createConvolver(); echo.buffer = ir; echo.connect(master);
+  } catch { echo = null; }
 }
 
 function out(vol, pan, muffle = 0) {
@@ -44,8 +52,8 @@ function noiseHit(dest, t, { type = 'lowpass', f0 = 3000, f1 = 300, q = 0.8, dur
   s.buffer = noise;
   const f = ctx.createBiquadFilter();
   f.type = type; f.Q.value = q;
-  f.frequency.setValueAtTime(f0, t);
-  f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  f.frequency.setValueAtTime(f0 * P, t);
+  f.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * P), t + dur);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + att);
@@ -58,8 +66,8 @@ function noiseHit(dest, t, { type = 'lowpass', f0 = 3000, f1 = 300, q = 0.8, dur
 function tone(dest, t, { type = 'sine', f0 = 440, f1 = null, dur = 0.12, peak = 0.5, att = 0.004 }) {
   const o = ctx.createOscillator();
   o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  o.frequency.setValueAtTime(f0 * P, t);
+  if (f1) o.frequency.exponentialRampToValueAtTime(f1 * P, t + dur);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + att);
@@ -166,8 +174,12 @@ export const Sound = {
     volume = v;
     if (master) master.gain.value = v;
   },
-  play(name, vol = 1, pan = 0, muffle = 0) {
+  play(name, vol = 1, pan = 0, muffle = 0, pitch = 1) {
     if (!ctx || ctx.state !== 'running' || vol < 0.01 || !S[name]) return;
-    S[name](out(vol, pan, muffle), ctx.currentTime);
+    const g = out(vol, pan, muffle), gun = GUNS.has(name);
+    P = pitch * (gun ? 0.96 + Math.random() * 0.08 : 1);
+    if (gun && echo && vol > 0.12) { const s = ctx.createGain(); s.gain.value = muffle > 0.02 ? vol * 0.22 : 0.22; g.connect(s).connect(echo); }
+    S[name](g, ctx.currentTime);
+    P = 1;
   },
 };

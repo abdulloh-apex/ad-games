@@ -94,8 +94,8 @@ export function setTab(t) {
   if (t === 'quests') { showBattlePass(); showQuests(); }
   if (t === 'avatar') { avTry = null; renderAvatar(); }
   if (t === 'friends' && onFriends) onFriends();
-  if (t === 'loadout' || t === 'shop' || t === 'avatar') {
-    const host = $(t === 'loadout' ? 'preview' : t === 'shop' ? 'preview2' : 'preview3');
+  if (t === 'loadout' || t === 'shop' || t === 'avatar' || (t === 'play' && $('preview0'))) {
+    const host = $(t === 'play' ? 'preview0' : t === 'loadout' ? 'preview' : t === 'shop' ? 'preview2' : 'preview3');
     host.appendChild(pv.renderer.domElement);
     preview = null;
     rebuildPreview();
@@ -557,13 +557,14 @@ function rebuildPreview() {
   pv.scene.add(c.root);
 }
 export function renderPreview(dt) {
-  if ((tab !== 'loadout' && tab !== 'shop' && tab !== 'avatar') || !pv.char) return;
+  if ((tab !== 'loadout' && tab !== 'shop' && tab !== 'avatar' && tab !== 'play') || !pv.char) return;
+  if (tab === 'play' && !$('preview0').clientWidth) return; // hidden on small screens
   if (tab === 'avatar' || tab === 'shop' || !$('caseOpen').classList.contains('hidden')) pumpThumbs();
   const el = pv.renderer.domElement;
   if (el.width < 20 || !el.parentElement) resizePreview();
   pv.angle += dt * 0.5;
   const c = pv.char;
-  c.yaw = pv.angle;
+  c.yaw = tab === 'play' ? Math.PI + 0.35 + Math.sin(pv.angle * 1.1) * 0.3 : pv.angle;
   c.vel.set(0, 0, 0);
   c.onGround = true;
   c.animate(dt);
@@ -734,5 +735,6 @@ export function initShop() {
   const sel = $('acItem');
   sel.innerHTML = '<option value="">None</option>' + [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS].filter((i) => i.price > 0).map((i) => `<option value="${i.id}">${esc(itemName(i.id))} (${i.price})</option>`).join('');
   renderAll();
+  if ($('preview0')) setTab('play'); // your character stands in the lobby
 }
 export { priceOf };

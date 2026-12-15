@@ -775,3 +775,18 @@ body.in-range #topbar,body.in-range .topbar{display:none!important}
 .rv-sec .shop-q{min-width:220px}
 #emoteList .emo-ic{position:relative;font-size:20px;margin-right:6px}#emoteList .emo-ic i{position:absolute;right:-6px;bottom:-4px;font-size:11px;font-style:normal}
 .em-tip{font:700 11px Rubik,sans-serif;color:#cfd6e2;margin-top:6px;text-align:center}
+
+/* ---- game feel: medals, hit marker, damage numbers, lobby character */
+#medals{position:absolute;left:50%;top:calc(50% + 92px);transform:translateX(-50%);display:flex;gap:8px;opacity:0;white-space:nowrap}
+.md{font-weight:900;font-style:italic;font-size:15px;letter-spacing:1px;padding:5px 12px;border-radius:7px;transform:skewX(-8deg);color:#12161e;border-bottom:3px solid rgba(0,0,0,.35);animation:mdin .28s cubic-bezier(.2,1.7,.4,1) both}
+.md.gold{background:#ffd23f}.md.blue{background:#5fb2ff}.md.red{background:#ff4b4b;color:#fff}
+@keyframes mdin{from{opacity:0;transform:skewX(-8deg) scale(1.9)}to{opacity:1;transform:skewX(-8deg) scale(1)}}
+#hitmarker i{width:2.5px;height:11px;border-radius:1px}
+#hitmarker.kill i{width:3.5px;height:15px}
+.dn{font-style:italic;text-shadow:0 0 3px #000,0 2px 0 rgba(0,0,0,.75)}
+.preview-wrap.lobby{align-self:flex-start;max-width:none;min-width:0}
+#preview0{width:100%;height:min(600px,72vh)}
+@media (max-height:700px){#elim{top:calc(50% + 34px)}#medals{top:calc(50% + 61px)}.md{font-size:13px;padding:3px 10px}}
+@media (max-height:430px){#elim{top:calc(50% + 46px);font-size:15px}#medals{top:calc(50% + 68px);gap:5px}.md{font-size:11px;padding:1px 8px;border-bottom-width:2px}}
+@media (max-width:1080px),(max-height:520px){.preview-wrap.lobby{display:none}}
+@media (prefers-reduced-motion:reduce){.md{animation:none}}
