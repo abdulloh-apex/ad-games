@@ -393,7 +393,7 @@ const hud = {
       $('ammoMag').classList.toggle('low', isGun && mag <= w.mag * 0.25);
       $('weaponName').textContent = w.name;
     }
-    const hint = p.reloadT > 0 ? 'RELOADING...' : isGun && p.mags[w.key] === 0 ? 'PRESS R TO RELOAD' : w.spin && p.spin < 0.95 && input.fire ? 'SPINNING UP...' : '';
+    const hint = p.stabT > 0 ? `🔪 STAB READY ${p.stabT.toFixed(1)}` : p.reloadT > 0 ? 'RELOADING...' : isGun && p.mags[w.key] === 0 ? 'PRESS R TO RELOAD' : w.spin && p.spin < 0.95 && input.fire ? 'SPINNING UP...' : '';
     if (this.set('hint', hint)) $('reloadHint').textContent = hint;
     const sk = p.slot + '|' + p.util;
     if (this.set('slot', sk)) {
@@ -1121,6 +1121,27 @@ function clashFx(t, from) {
   if (t.swirl) t.swirl.userData.flash = 1;
   if (t.isPlayer) { vm.fire('clash'); Sound.play('clang', 0.8, 0, 0, rand(0.95, 1.08)); G.shake = Math.max(G.shake, 0.006); } else soundAt('clang', at, 1.2);
 }
+// the knife trick: right click with the knife, switch to another weapon right away, and the stab stays ready for a few seconds.
+// Run up to somebody (it does not matter which way they look) and it lands
+const STAB_TIME = 3;
+function stabTrick(c, dt) {
+  c.stabT -= dt;
+  if (!c.alive || G.phase !== 'fight') { c.stabT = 0; return; }
+  const w = WEAPONS[c.stabKey], fx0 = -Math.sin(c.yaw), fz0 = -Math.cos(c.yaw);
+  for (const t of G.chars) {
+    if (!t.alive || t.team === c.team) continue;
+    const dx = t.pos.x - c.pos.x, dz = t.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+    if (d > w.range || Math.abs(t.pos.y - c.pos.y) > 1.9 || (d > 1.1 && (dx * fx0 + dz * fz0) / d < 0.1)) continue;
+    _o.set(c.pos.x, c.pos.y + 1.4, c.pos.z); _e.set(t.pos.x, t.pos.y + 1.2, t.pos.z);
+    if (!world.clear(_o, _e)) continue;
+    c.stabT = 0; c.stats.hits++;
+    const dir = new THREE.Vector3(dx, 0, dz).normalize(), at = new THREE.Vector3(t.pos.x, t.pos.y + 1.3, t.pos.z);
+    fx.hitPuff(at, false); soundAt('stab', at, 1);
+    if (c.isPlayer) { hud.banner('BACKSTAB!', '', '#ff4b4b', 0.6); Sound.play('head', 0.9); fx.emit(at, 18, { color: [0xff2b2b, 0xffffff], speed: 5, up: 2, life: 0.5, size: 0.09, grav: 8 }); }
+    applyDamage(t, w.backstab, c, w.key, false, dir, at);
+    return;
+  }
+}
 let sentBack = false; // a bullet can only be sent back once
 const canSendBack = (t, from, wkey, dir) => { const w = WEAPONS[wkey]; return !sentBack && !!from && !!dir && !!w && w.type === 'gun' && !(w.proj && w.proj.explode) && deflecting(t, from.pos); };
 function sendBack(t, from, amount, head, wkey) {
@@ -1261,6 +1282,7 @@ function meleeHit(c) {
     const dmg = behind ? w.backstab || w.dmg * 1.5 : w.dmg;
     if (behind && w.backstab && c.isPlayer) { hud.banner('BACKSTAB!', '', '#ff4b4b', 0.6); Sound.play('head', 0.9); fx.emit(at, 16, { color: [0xff2b2b, 0xffffff], speed: 4, up: 2, life: 0.5, size: 0.09, grav: 8 }); }
     applyDamage(t, dmg, c, w.key, false, dir, at);
+    c.heavyT = 0; // the stab already landed
   }
   c.heavyHit = false;
 }
@@ -1503,6 +1525,7 @@ function startReload(c) {
 function selectSlot(c, i) {
   if (!c || !c.alive || i < 0 || i >= c.loadout.length || i === c.slot) return;
   if (i === 3 && c.util <= 0 && !hasSatchel(c)) return;
+  if (c.heavyT > 0) { c.stabT = STAB_TIME; c.stabKey = c.weaponKey; c.heavyT = 0; c.heavyHit = false; if (c.isPlayer) Sound.play('knife', 0.5); }
   c.prevSlot = c.slot;
   c.slot = i;
   c.reloadT = 0; c.cool = 0; c.attackT = 0; c.meleeT = -1; c.pendingReload = 0;
@@ -1851,6 +1874,8 @@ function controlCharacter(c, inp, dt) {
   if (!inp.fire) c.fired = false;
   if (c.switchT > 0) c.switchT = Math.max(0, c.switchT - dt);
   if (c.ablCd > 0) c.ablCd -= dt;
+  if (c.heavyT > 0) c.heavyT -= dt;
+  if (c.stabT > 0) stabTrick(c, dt);
   if (c.deflectT > 0) c.deflectT = Math.max(0, c.deflectT - dt);
   if (c.launchT > 0) { c.launchT -= dt; if (c.onGround && c.launchT < 1.0) c.launchT = 0; }
   if (c.attackT > 0) c.attackT = Math.max(0, c.attackT - dt);
@@ -2019,7 +2044,7 @@ function controlCharacter(c, inp, dt) {
   if (inp.fire) tryFire(c, inp.firePressed);
   else if (inp.altPressed && w.kind === 'satchel') tryFire(c, true, true);
   else if (inp.altPressed && w.abl) { if (c.cool <= 0 && !meleeMove(c) && c.ablCd > 0 && c.isPlayer) Sound.play('empty', 0.4); }
-  else if (inp.altPressed && w.heavy && c.cool <= 0 && c.switchT <= 0) { tryFire(c, true); c.heavyHit = true; c.cool = 1.1; c.meleeT = w.swing * 0.5; if (c.isPlayer) vm.fire('heavy', w); }
+  else if (inp.altPressed && w.heavy && c.cool <= 0 && c.switchT <= 0) { tryFire(c, true); c.heavyHit = true; c.heavyT = 0.6; c.cool = 1.1; c.meleeT = w.swing * 0.5; if (c.isPlayer) vm.fire('heavy', w); }
   else if (inp.altPressed && w.key === 'daggers' && c.cool <= 0 && c.switchT <= 0 && !c.dagQ) { c.cool = 0.9; c.dagQ = [0.12, 0.27]; c.dagQT = 0; c.attackT = 0.3; if (c.isPlayer) vm.fire('dthrow'); }
   if (c.dagQ) {
     c.dagQT += dt;
