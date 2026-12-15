@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -204,6 +205,7 @@ export class Character {
     this.slot = 0; this.prevSlot = 1;
     this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0;
     this.burstLeft = 0; this.spin = 0; this.boltT = 0; this.pumpT = 0; this.blindT = 0;
+    this.deflectT = 0; this.dashT = 0; this.ablCd = 0; this.qmT = 0;
     this.crouch = 0; this.slideT = 0; this.ads = false; this.kick = 0; this.flinch = 0;
     this.onGround = true;
     this.dying = null; this.root.rotation.x = 0; this.root.rotation.z = 0; this.hipYaw = 0;
@@ -333,6 +335,18 @@ export class Character {
       rx = this.attackT > 0 ? 2.8 - (1 - this.attackT / 0.3) * 2.3 : 0.9 + this.pitch * 0.4 + s * 0.2 * mv; ry = 0.1;
       lx = -s * 0.5 * mv + 0.3; ly = -0.2;
     }
+    // katana deflect: both arms forward, the blade spins like a shield
+    const df = w.abl === 'deflect' ? deflectAmt(this.deflectT || 0) : 0, kg = this.guns[this.weaponKey];
+    if (df > 0) {
+      const spin = deflectSpin(this.deflectT);
+      rx += (1.5 + this.pitch * 0.6 - rx) * df; ry += (-0.3 - ry) * df; rz *= 1 - df; eR += (0.25 - eR) * df;
+      lx += (1.35 + this.pitch * 0.6 - lx) * df; ly += (-0.55 - ly) * df; eL += (0.5 - eL) * df;
+      if (kg) kg.rotation.set(0, spin, 0);
+      if (!this.swirl) { this.swirl = makeSwirl(1.15); this.root.add(this.swirl); }
+      this.swirl.position.set(0.1, 1.32 + this.pitch * 0.4, -0.95);
+      drawSwirl(this.swirl, df, spin, dt); this.dfOn = true;
+    } else if (this.dfOn) { this.dfOn = false; this.swirl.visible = false; for (const k in this.guns) this.guns[k].rotation.set(-Math.PI / 2, 0, 0); }
+    if (this.dashT > 0) { rx = 0.2; ry = 0.5; lx = -0.9; }
     if (this.switchT > 0) { const k = this.switchT / w.draw; rx -= k * 1.1; lx -= k * 0.6; }
     // the elbow takes part of the angle, so the gun still points exactly where you aim
     this.foreR.rotation.x = damp(this.foreR.rotation.x, eR, 18, dt); this.foreL.rotation.x = damp(this.foreL.rotation.x, eL, 18, dt);
