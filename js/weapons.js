@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gunShader, surfOf } from './detail.js';
 import { MORE, MORE_SKIN } from './gunparts.js';
+import { setModelTools, hasModel, buildModel } from './models.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // hands: two (rifle style) | heavy | shoulder | one (pistol style) | melee | util
@@ -73,6 +74,7 @@ function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
 }
 const bx = (w, h, d, color, x, y, z, rx, ry, rz) => { const r = Math.min(w, h, d) * 0.22; const g = r > 0.0012 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, 0.012)) : new THREE.BoxGeometry(w, h, d); g.isRounded = r > 0.0012; return part(g, color, x, y, z, rx, ry, rz); };
 const cube = (w, h, d, color, x, y, z, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
+setModelTools({ part, box: (w, h, d, r, light) => light && r < 0.006 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, light ? 1 : r > 0.008 ? 4 : 2, Math.min(r, Math.min(w, h, d) * 0.49)) });
 const cyl = (r, h, color, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.CylinderGeometry(r, r, h, seg), color, x, y, z, rx, ry, rz);
 
 const DARK = 0x4a515c, MID = 0x5d6572, BLACK = 0x2c3036, ACC = 0xf2b33d, TAN = 0xc9b48a, WOOD = 0x8a5a33, OLIVE = 0x56663f, SILVER = 0xc9d0d8, RED = 0xd63a3a, GOLD = 0xe8b830;
@@ -438,11 +440,11 @@ function voxelize(parts) {
   }
   return out;
 }
-export function getWeaponData(key, theme) {
-  const ck = theme ? key + '|' + theme : key;
+export function getWeaponData(key, theme, light) {
+  const ck = (theme ? key + '|' + theme : key) + (light ? '|lo' : '');
   if (!cache[ck]) {
-    const b = BUILD[key]();
-    if ((!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
+    const smoothOne = hasModel(key) && !(theme && SKIN_BUILD[theme]), b = smoothOne ? buildModel(key, light || theme === 'pixel') : BUILD[key]();
+    if (!smoothOne && (!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
     if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
     else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); if (MORE_SKIN[theme]) b.parts.push(...MORE_SKIN[theme]({ bx, cyl, cube, HALF })); b.sub = {}; }
     const sub = {};
@@ -691,8 +693,8 @@ export function wrapSwatch(wrap) {
 const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
 
 // returns a Group; moving parts (mag, pump, bolt, cyl, barrels, rocket) are in userData.subs
-export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, shadow = false, skin = null } = {}) {
-  const d = getWeaponData(key, skin);
+export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, shadow = false, skin = null, light = false } = {}) {
+  const d = getWeaponData(key, skin, light);
   if (skin) material = skinMaterial(skin);
   else if (WEAPONS[key] && WEAPONS[key].owner && material === baseGunMaterial) material = skinMaterial('owner');
   const g = new THREE.Group();

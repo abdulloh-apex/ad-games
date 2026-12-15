@@ -150,7 +150,7 @@ export class Character {
   buildGuns() {
     this.guns = {}; this.guns2 = {};
     for (const k of this.loadout) {
-      const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true });
+      const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true, light: this.name !== 'preview' });
       if (this.charm && /gun|rocket|melee/.test(WEAPONS[k].type)) attachCharm(g, this.charm);
       if (this.aura) attachAura(g, this.aura);
       g.rotation.x = -Math.PI / 2;

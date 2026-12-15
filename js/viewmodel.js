@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { drawTime, drawPose } from './draws.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { wrapFor, skinTheme, priceOf, rarity } from './catalog.js';
@@ -15,6 +17,8 @@ class Spring {
 }
 const HIP = { two: [0.16, -0.165, -0.42], heavy: [0.19, -0.21, -0.46], shoulder: [0.17, -0.14, -0.38], one: [0.15, -0.15, -0.42], melee: [0.17, -0.18, -0.4], long: [0.2, -0.2, -0.36], util: [0.17, -0.17, -0.4] };
 const _dfp = new THREE.Vector3(), _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dx = new THREE.Vector3(1, 0, 0), _dz = new THREE.Vector3(0, 0, 1);
+// how blades are held, so you can see them: [x, y, z, turn x, turn y, turn z]
+const HOLD = { knife: [0, 0.015, 0, 0.6, 0.42, -1.14], katana: [0, 0.01, 0, 0.62, 0.42, -1.14], scythe: [0, 0.02, 0, 0.92, 0.12, -1.25], axe: [0, 0.01, 0, 0.82, 0.2, 1.75], crownblade: [0, 0.01, 0, 0.6, 0.34, -1.14], chainsaw: [0, 0.02, 0, 0.16, 0.16, 0.12], warhorn: [0.01, 0.1, -0.02, 0.1, 0.9, 0] };
 const S = 0.6; // weapon scale in first person
 // rarer skins get fancier animations: 3 Epic, 4 Legendary, 5 Mythic, 6 Godly
 const TIER_COL = { 3: [0xb04cff, 0xe2b8ff], 4: [0xff4d4d, 0xffb0b0], 5: [0xffd23f, 0xfff0a0], 6: [0xfff27a, 0x7ffcff, 0xff7af0, 0xffffff] };
@@ -85,8 +89,8 @@ export class ViewModel {
     const skin = av ? new THREE.MeshStandardMaterial({ color: av.skinColor, roughness: av.skinOpt.metal ? 0.3 : 0.55, metalness: av.skinOpt.metal ? 0.6 : 0, emissive: av.skinOpt.glow || 0 })
       : new THREE.MeshStandardMaterial({ color: outfit.skin, roughness: outfit.metal ? 0.3 : 0.55, metalness: outfit.metal ? 0.6 : 0, emissive: outfit.glow || 0 });
     const sleeve = av ? av.armMat : skin;
-    const handGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
-    const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.62).translate(0, 0, 0.37);
+    const handGeo = new RoundedBoxGeometry(0.13, 0.13, 0.13, 4, 0.034);
+    const armGeo = new RoundedBoxGeometry(0.14, 0.14, 0.62, 4, 0.028).translate(0, 0, 0.37);
     const arm = (x, y, z, rx, ry) => {
       const g = new THREE.Group();
       g.add(new THREE.Mesh(handGeo, skin), new THREE.Mesh(armGeo, sleeve));
@@ -114,7 +118,10 @@ export class ViewModel {
         if (c) { c.traverse((o) => { o.renderOrder = 50; }); const h = c.userData.hook; h.renderOrder = 49; h.onBeforeRender = (r) => r.clearDepth(); }
       }
       if (src.aura) attachAura(gun, src.aura);
-      inner.add(gun);
+      const hold = new THREE.Group(), hp = HOLD[k]; inner.add(hold); hold.add(gun);
+      if (hp) { hold.position.set(hp[0], hp[1], hp[2]); hold.rotation.set(hp[3], hp[4], hp[5]); }
+      else if (w.hands === 'util') hold.position.set(0, 0.045 - Math.min(0, gbb.min.y), -0.015); // on top of the open hand
+      const hold0 = hold.quaternion.clone();
       const h = w.hands;
       let R, L = null;
       if (h === 'two' || h === 'shoulder') { R = arm(0, -0.1, 0.05, 0.5, 0.18); L = arm(-0.01, -0.04, w.fore, 0.55, -0.55); }
@@ -128,12 +135,14 @@ export class ViewModel {
         // one in each hand
         // daggers tip up and a bit bigger so you can see the blades over your hands
         const tilt = w.key === 'daggers' ? 0.75 : 0, big = w.key === 'daggers' ? 1.45 : 1;
-        const h1 = new THREE.Group(); h1.rotation.x = tilt; h1.scale.setScalar(big); h1.position.y = tilt ? 0.03 : 0; h1.add(gun);
+        const h1 = new THREE.Group(); h1.rotation.x = tilt; h1.rotation.z = tilt ? 1.57 : 0; h1.scale.setScalar(big); h1.position.y = tilt ? 0.03 : 0; h1.add(gun);
         rg = new THREE.Group(); rg.add(h1, R); inner.add(rg);
+        const glove = w.key === 'fists'; if (glove) { h1.scale.setScalar(1.28); R.children[0].visible = false; }
         gun2 = makeWeaponMesh(k, { material: wm, dot: true, skin: skinTheme(src.skins, k) });
         if (src.aura) attachAura(gun2, src.aura);
-        const h2 = new THREE.Group(); h2.rotation.x = tilt; h2.scale.setScalar(big); h2.position.y = h1.position.y; h2.add(gun2);
-        lg = new THREE.Group(); lg.add(h2, arm(0, 0, 0.06, 0.45, -0.25)); lg.position.set(-0.56, 0, 0); lg.rotation.y = 0.12;
+        const h2 = new THREE.Group(); h2.rotation.x = tilt; h2.rotation.z = tilt ? -1.57 : 0; h2.scale.setScalar(big); h2.position.y = h1.position.y; h2.add(gun2);
+        const LA = arm(0, 0, 0.06, 0.45, -0.25); if (glove) { h2.scale.set(-1.28, 1.28, 1.28); LA.children[0].visible = false; }
+        lg = new THREE.Group(); lg.add(h2, LA); lg.position.set(-0.56, 0, 0); lg.rotation.y = 0.12;
         inner.add(lg);
       }
       const sk = src.skins && src.skins[k], wr = wrapFor(k, src.wraps, wrap);
@@ -168,7 +177,7 @@ export class ViewModel {
         if (w.adsSide) ads = new THREE.Vector3(...w.adsSide);
       }
       const hipKey = w.hip ? null : w.type === 'melee' && w.long ? 'long' : h;
-      Object.assign(g.userData, { gun, inner, R, L, flash: fl, ads, hip: new THREE.Vector3(...(w.hip || HIP[hipKey])), w, rg, lg, gun2, tier });
+      Object.assign(g.userData, { gun, inner, hold, hold0, R, L, flash: fl, ads, hip: new THREE.Vector3(...(w.hip || HIP[hipKey])), w, rg, lg, gun2, tier });
       g.visible = false;
       this.root.add(g);
       this.models[k] = g;
@@ -185,13 +194,11 @@ export class ViewModel {
     this.equip.x = 0.55; this.equip.v = 0;
     this.inspT = 0;
     const w = this.models[k].userData.w;
-    this.drawDur = w.type === 'rocket' ? 0.75 : w.key === 'revolver' || w.key === 'shotgun' || w.key === 'sniper' ? 0.7 : w.type === 'melee' ? 0.55 : 0.5;
-    const tier = this.models[k].userData.tier;
-    if (tier >= 3) this.drawDur += 0.15 * (tier - 2);
+    this.drawDur = drawTime(k);
     this.drawT = this.drawDur;
     this.heavyT = 0; this.dthrowT = 0;
     this.pos.copy(this.models[k].userData.hip);
-    this.burstPending = tier >= 3 ? 0.12 : 0;
+    this.burstPending = this.models[k].userData.tier >= 3 ? 0.12 : 0;
   }
   fire(kind, w) {
     const m = this.models[this.key];
@@ -208,7 +215,7 @@ export class ViewModel {
       this.rc.x.v += 2 + heavy * 4;
       this.rc.y.v += rand(-1, 1) * (0.6 + heavy);
       this.rc.r.v += rand(-1, 1) * (0.8 + heavy);
-      this.flashT = 0.045;
+      this.flashT = 0.045; this.slideK = 1;
       m.userData.flash.rotation.z = Math.random() * Math.PI;
       m.userData.flash.scale.setScalar(rand(0.8, 1.25) * (w && w.hands === 'one' ? 0.75 : w && w.key === 'shotgun' ? 1.5 : 1));
       if (w && w.rel === 'cyl') this.cylRot += Math.PI / 3;
@@ -260,6 +267,7 @@ export class ViewModel {
     // reload animations
     const subs = u.gun.userData.subs;
     const rp = s.reloadP;
+    for (const n in subs) if (n !== 'cyl' || rp < 0) subs[n].position.copy(subs[n].userData.base); // moving parts start from their own place every frame
     if (u.L) { u.L.position.copy(u.L.userData.base); }
     if (u.lg) { u.rg.position.set(0, 0, 0); u.rg.rotation.set(0, 0, 0); u.lg.position.set(-0.56, 0, 0); u.lg.rotation.set(0, 0.12, 0); }
     if (subs.mag) { subs.mag.position.copy(subs.mag.userData.base); subs.mag.visible = true; }
@@ -375,31 +383,19 @@ export class ViewModel {
         rx += up * 0.2;
       }
     }
-    // ---- draw animation: every weapon comes out its own way
+    // ---- draw animation: every weapon comes out its own way (see draws.js)
+    m.scale.setScalar(1); gunM.scale.setScalar(1);
+    if (subs.slide) { this.slideK = Math.max(0, (this.slideK || 0) - dt * 11); subs.slide.position.z = subs.slide.userData.base.z + Math.sin(Math.min(1, this.slideK) * Math.PI) * 0.045; }
     if (this.drawT > 0) {
       this.drawT = Math.max(0, this.drawT - dt);
-      const p = 1 - this.drawT / this.drawDur, inv = 1 - sm(0, 0.45, p);
-      if (w.type === 'gun' || w.type === 'rocket') {
-        rzz += inv * 0.9; ry -= inv * 0.5; rx -= inv * 0.35;
-        const act = sm(0.5, 0.65, p) - sm(0.75, 0.95, p);
-        if (w.key === 'revolver') gunM.rotation.x = -sm(0, 0.55, p) * Math.PI * 2;
-        else if (subs.pump) subs.pump.position.z += act * 0.12;
-        else if (subs.bolt) { subs.bolt.position.z += act * 0.1; subs.bolt.rotation.z = -act * 0.8; }
-        else if (subs.mag) { subs.mag.position.y += act * 0.03; rx += act * 0.08; }
-        if (w.type === 'rocket') { r.position.y -= inv * 0.12; rzz -= inv * 0.5; }
-        rx += act * 0.06;
-      } else if (w.type === 'melee') {
-        if (!w.long) { gunM.rotation.x = (1 - sm(0, 0.6, p)) * Math.PI * 2; gunM.position.y = Math.sin(sm(0, 0.6, p) * Math.PI) * 0.1; }
-        else { ry += inv * 1.2; rzz -= inv * 0.6; r.position.z += inv * 0.15; }
-      } else { gunM.position.y = Math.sin(p * Math.PI) * 0.12; gunM.rotation.y = (1 - p) * Math.PI * 2; }
+      const d = drawPose(this.key, 1 - this.drawT / this.drawDur, subs, dt, this), k = 1 - ads * 0.9;
+      r.position.x += d.x * k; r.position.y += d.y * k; r.position.z += d.z * k; rx += d.rx * k; ry += d.ry * k; rzz += d.rz * k;
+      gunM.position.x += d.g.x; gunM.position.y += d.g.y; gunM.position.z += d.g.z; gunM.rotation.x += d.g.rx; gunM.rotation.y += d.g.ry; gunM.rotation.z += d.g.rz; gunM.scale.y = d.g.sy;
+      if (d.s !== 1 || d.sx !== 1) m.scale.set(d.s * d.sx, d.s, d.s / Math.max(0.6, d.sx));
+      if (u.L) { u.L.position.x += d.L.x; u.L.position.y += d.L.y; u.L.position.z += d.L.z; }
+      if (u.lg) for (const [h, o] of [[u.rg, d.R2], [u.lg, d.L2]]) { h.position.x += o.x; h.position.y += o.y; h.position.z += o.z; h.rotation.x += o.rx; h.rotation.y += o.ry; h.rotation.z += o.rz; }
     }
-    // rare skins: extra spins when you pull them out
-    if (this.drawT > 0 && u.tier >= 3) {
-      const p = 1 - this.drawT / this.drawDur, spins = u.tier >= 5 ? 2 : 1, k = 1 - sm(0, 0.75, p);
-      if (w.type === 'melee') { gunM.rotation.z += k * Math.PI * 2 * spins; if (u.gun2) u.gun2.rotation.z = -k * Math.PI * 2 * spins; }
-      else gunM.rotation.z += k * Math.PI * 2 * spins;
-      if (u.tier >= 5) r.position.y += Math.sin(sm(0, 0.8, p) * Math.PI) * 0.035;
-    } else if (u.gun2) u.gun2.rotation.z = 0;
+    if (u.gun2) u.gun2.rotation.z = 0;
     if (this.burstPending > 0) { this.burstPending -= dt; if (this.burstPending <= 0) this.burst(u, u.tier >= 6 ? 90 : u.tier >= 5 ? 60 : u.tier >= 4 ? 40 : 24, 1.6); }
     if (u.tier >= 4 && !s.emote) { this.sparkT -= dt * (u.tier - 3) * (this.inspT > 0 ? 4 : 1); if (this.sparkT <= 0) { this.sparkT = 0.22; this.burst(u, 1, 0.25); } }
     // knife heavy stab (right click): pull back, then lunge
@@ -443,8 +439,10 @@ export class ViewModel {
       const jit = this.clashT * 0.02;
       r.position.lerp(_dfp.set(0.1 + rand(-jit, jit), -0.13 + rand(-jit, jit), -0.62 + this.clashT * 0.05), df);
       r.quaternion.slerp(_dq.set(0, 0, 0, 1), df);
+      u.hold.quaternion.copy(u.hold0).slerp(_dq, df); this.dfHold = true;
       gunM.quaternion.slerp(_dq.setFromAxisAngle(_dz, -spin).multiply(_dq2.setFromAxisAngle(_dx, 1.42)), df);
     }
+    else if (this.dfHold) { this.dfHold = false; for (const k in this.models) { const q = this.models[k].userData; q.hold.quaternion.copy(q.hold0); } }
     this.swirl.position.set(0.1, -0.13, -0.66);
     drawSwirl(this.swirl, df, -spin, dt);
     this.flashT -= dt;
