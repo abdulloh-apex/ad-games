@@ -237,7 +237,7 @@ function renderLoadout() {
   $('myCharmRow').classList.toggle('hidden', !Profile.charm || arsTab !== 'charm');
   if (Profile.charm) {
     $('myCharmOn').checked = !!Profile.charm.enabled;
-    $('myCharmOn').onchange = async () => { const r = await Net.call('rv_charm_toggle', { p_enabled: $('myCharmOn').checked }); if (r && r.ok) Profile.charm.enabled = r.enabled; };
+    $('myCharmOn').onchange = () => setMyCharm($('myCharmOn').checked);
   }
   const sk = SKINS.find((x) => x.id === Equip.skins[K]), wr = wrapFor(K, Equip.wraps, Equip.wrap);
   $('previewName').textContent = `${W.name} · ${sk ? sk.name : 'Default'} · ${wr.name}`;
@@ -423,6 +423,30 @@ $('caseOk').onclick = () => $('caseOpen').classList.add('hidden');
 // ---------------------------------------------------------------- charms (owner gives them out)
 // a charm looks like the player it belongs to. Yours always shows how you look right now
 export const charmLookOf = (ch) => (Net.me && ch.owner === Net.me.id ? myLook() : ch.avatar);
+// the owner of a charm decides if players who eliminate them win it. Also in the Esc menu
+let charmBusy = false;
+export async function setMyCharm(on) {
+  if (!Profile.charm || charmBusy) return;
+  charmBusy = true;
+  const was = !!Profile.charm.enabled;
+  Profile.charm.enabled = on; showMyCharm();
+  const r = await Net.call('rv_charm_toggle', { p_enabled: on });
+  charmBusy = false;
+  Profile.charm.enabled = r && r.ok ? r.enabled : was;
+  showMyCharm(!(r && r.ok));
+}
+export function showMyCharm(failed) {
+  const b = $('pauseCharm'), ch = Profile.charm;
+  b.classList.toggle('hidden', !ch);
+  if (!ch) return;
+  $('myCharmOn').checked = !!ch.enabled;
+  b.classList.toggle('on', !!ch.enabled);
+  b.setAttribute('aria-checked', String(!!ch.enabled));
+  b.querySelector('img').src = charmThumb(myLook());
+  b.querySelector('b').textContent = ch.enabled ? 'GIVE MY CHARM: ON' : 'GIVE MY CHARM: OFF';
+  b.querySelector('small').textContent = failed ? 'No connection. Try again.' : ch.enabled ? 'Players who eliminate you get your charm.' : 'Nobody gets your charm, even if they eliminate you.';
+  b.onclick = () => { Sound.play('click', 0.5); setMyCharm(!ch.enabled); };
+}
 function charmVis(ch) { const d = document.createElement('div'); d.className = 'charm-pic'; const i = document.createElement('img'); i.alt = ''; i.src = charmThumb(charmLookOf(ch)); d.style.setProperty('--cc', ch.color || '#ffd23f'); d.appendChild(i); return d; }
 async function loadCharms() {
   const list = await Net.charms();
