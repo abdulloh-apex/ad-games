@@ -923,3 +923,8 @@ body.touch #apPanel{left:12px;top:8px;max-height:calc(100vh - 16px)}
 @media (max-height:520px){#menu.full .panel.arsenal{grid-template-columns:190px minmax(0,1fr)}#menu.full .ars-tabs{flex-wrap:nowrap;flex:none}#menu.full .ars-tabs button{font-size:9px}}
 @media (max-width:820px) and (min-height:521px){#menu.full .panel.arsenal{grid-template-columns:124px minmax(0,1fr)}#menu.full .ars-slot span{font-size:9px}#menu.full .ars-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#menu.full .ars-filter button{font-size:10px!important;padding:6px 1px!important}#menu.full .rv-tabs{gap:4px}#menu.full .rv-tabs button{font-size:10px;-webkit-text-stroke:1.5px #000}#menu.full .rv-tabs button.on{-webkit-text-stroke:0}#menu.full .rv-tabs button span{width:34px;height:34px;top:-28px}#menu.full .rv-tabs button span img{width:34px;height:34px}#menu.full .rv-tabs .rv-x{flex-basis:36px}#menu.full .rv-sec b{font-size:16px}#menu.full .av-cats{flex-wrap:nowrap;overflow-x:auto;flex:none;scrollbar-width:none}#menu.full .av-cats button{flex:none;font-size:13px;padding:8px 12px}}
 @media (max-width:1100px){#menu.full .ars-row .eq{display:none}}
+#menu.full #tab-loadout .preview-wrap{flex-basis:clamp(300px,36vw,820px);border-radius:16px;background:radial-gradient(circle at 50% 46%,rgba(70,96,150,.42),rgba(13,17,26,.5) 68%)}
+#menu.full #tab-loadout #previewName{padding-bottom:12px;font-size:16px;font-weight:700}
+@media (max-height:520px){#menu.full #tab-loadout .preview-wrap{flex-basis:30vw}}
+@media (max-width:820px) and (min-height:521px){#menu.full #tab-loadout .preview-wrap{flex-basis:24vh}}
+@media (max-width:1599px){#menu.full .ars-head img{display:none}#menu.full .ars-ttl span{-webkit-line-clamp:2}}

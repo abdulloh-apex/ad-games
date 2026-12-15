@@ -3,7 +3,8 @@ import { showRankCard, lvlStar } from './rank.js';
 import { Net } from './net.js';
 import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
-import { WEAPONS, wrapSwatch } from './weapons.js';
+import { WEAPONS, wrapSwatch, makeWeaponMesh, wrapMaterial, attachCharm, attachAura } from './weapons.js';
+import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { Character, Debris } from './character.js';
 import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';
@@ -114,7 +115,8 @@ export function setTab(t) {
 // left: your weapons. right: the picked weapon with its skins, wraps, charm, aura and finisher.
 let arsSel = null, arsTab = 'skins', arsFilter = -1, arsQ = '';
 const slotOf = (k) => WEAPON_ITEMS.find((w) => w.id === k).slot;
-function arsPick(k) { arsSel = k; preview = { item: k }; renderLoadout(); rebuildPreview(); }
+const avatarTab = () => arsTab === 'emotes' || arsTab === 'finisher'; // these two are about your avatar, all others show the weapon itself
+function arsPick(k) { arsSel = k; if (avatarTab()) arsTab = 'skins'; preview = { item: k }; renderLoadout(); rebuildPreview(); }
 function renderLoadout() {
   if (!arsSel || !Owned.has(arsSel)) arsSel = Equip.loadout[0];
   const K = arsSel, W = WEAPONS[K], s = slotOf(K);
@@ -153,7 +155,7 @@ function renderLoadout() {
   eq.textContent = isOn ? '✓ EQUIPPED' : 'EQUIP';
   eq.className = 'btn ' + (isOn ? 'ars-on' : 'ars-go');
   eq.onclick = () => { if (isOn) return; Equip.loadout[s] = K; saveEquip(); Sound.play('buy', 0.5); renderLoadout(); rebuildPreview(); };
-  $('arsTabs').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === arsTab); b.onclick = () => { arsTab = b.dataset.t; arsQ = ''; Sound.play('click', 0.4); renderLoadout(); }; });
+  $('arsTabs').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === arsTab); b.onclick = () => { arsTab = b.dataset.t; arsQ = ''; Sound.play('click', 0.4); preview = { item: K }; renderLoadout(); rebuildPreview(); }; });
   // cards
   const grid = $('arsGrid');
   grid.innerHTML = '';
@@ -526,12 +528,13 @@ function initPreview() {
   rim.position.set(-3, 2, -3);
   pv.scene.add(rim);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.12, 40), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 }));
-  disc.position.y = -0.06;
+  disc.position.y = -0.06; pv.disc = disc;
   pv.scene.add(disc);
   pv.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
   pv.camera.position.set(0, 1.55, 6.2);
   pv.camera.lookAt(0, 1.05, 0);
   pv.angle = 0.5;
+  try { pv.scene.environment = new THREE.PMREMGenerator(pv.renderer).fromScene(new RoomEnvironment(), 0.04).texture; pv.scene.environmentIntensity = 0; } catch {}
   addEventListener('resize', resizePreview);
 }
 function resizePreview() {
@@ -545,6 +548,11 @@ function resizePreview() {
 function rebuildPreview() {
   if (!pv.scene) return;
   if (pv.char) pv.scene.remove(pv.char.root);
+  if (pv.gun) { pv.scene.remove(pv.gun); pv.gun = null; }
+  if (pv.debris) pv.debris.clear();
+  pv.scene.environmentIntensity = 0;
+  pv.disc.visible = true;
+  if (tab === 'loadout' && !avatarTab()) { pv.char = null; showGun(arsSel && Owned.has(arsSel) ? arsSel : Equip.loadout[0]); return; }
   const item = preview && preview.item;
   const outfit = item && item.startsWith('o_') ? outfitById(item) : outfitById(Equip.outfit);
   const wrap = item && item.startsWith('w_') ? wrapById(item) : wrapById(Equip.wrap);
@@ -566,12 +574,45 @@ function rebuildPreview() {
   pv.char = c;
   pv.scene.add(c.root);
 }
+// WEAPONS tab: the weapon itself, big and turning, with its skin, wrap, charm and aura
+function showGun(k) {
+  const W = WEAPONS[k], turn = new THREE.Group(), body = new THREE.Group(), both = W.dual ? [-1, 1] : [0];
+  for (const side of both) {
+    const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, Equip.wraps, Equip.wrap)), dot: true, skin: skinTheme(Equip.skins, k) });
+    g.position.x = side * 0.13;
+    body.add(g);
+  }
+  const box = new THREE.Box3().setFromObject(body), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const charm = charmById(Equip.charm), aura = auraById(Equip.aura);
+  if (charm && /gun|rocket|melee/.test(W.type)) attachCharm(body.children[0], charm);
+  if (aura) for (const g of [...body.children]) attachAura(g, aura);
+  body.position.copy(mid).negate();
+  const spin = new THREE.Group(); spin.add(body); turn.add(spin);
+  const long = Math.hypot(size.x, size.z), tilt = long > size.y * 1.6 ? 0.42 : 0.12; // long guns hang a bit diagonal, so they can be bigger
+  turn.rotation.z = tilt;
+  turn.userData = { spin, w: long * Math.cos(tilt) + size.y * Math.sin(tilt), h: long * Math.sin(tilt) + size.y * Math.cos(tilt) };
+  pv.disc.visible = false;
+  if (pv.gunKey !== k) { pv.angle = Math.PI / 2 - 0.45; pv.pop = 0; pv.gunKey = k; }
+  pv.gun = turn;
+  pv.scene.environmentIntensity = 0.85;
+  pv.scene.add(turn);
+}
+function drawGun(dt) {
+  const g = pv.gun, u = g.userData, wide = 3.5 * pv.camera.aspect;
+  pv.angle += dt * 0.55;
+  pv.pop = Math.min(1, (pv.pop || 0) + dt * 4);
+  g.scale.setScalar(Math.min((wide * 0.88) / u.w, 2.5 / u.h) * (0.8 + 0.2 * (1 - (1 - pv.pop) ** 3)));
+  g.position.y = 1.08 + Math.sin(pv.angle * 2.4) * 0.04;
+  u.spin.rotation.y = pv.angle;
+  pv.renderer.render(pv.scene, pv.camera);
+}
 export function renderPreview(dt) {
-  if ((tab !== 'loadout' && tab !== 'shop' && tab !== 'avatar' && tab !== 'play') || !pv.char) return;
+  if ((tab !== 'loadout' && tab !== 'shop' && tab !== 'avatar' && tab !== 'play') || !(pv.char || pv.gun)) return;
   if (tab === 'play' && !$('preview0').clientWidth) return; // hidden on small screens
   if (tab === 'avatar' || tab === 'shop' || !$('caseOpen').classList.contains('hidden')) pumpThumbs();
   const el = pv.renderer.domElement;
   if (el.width < 20 || !el.parentElement) resizePreview();
+  if (pv.gun) return drawGun(dt);
   pv.angle += dt * 0.5;
   const c = pv.char;
   c.yaw = tab === 'play' ? Math.PI + 0.35 + Math.sin(pv.angle * 1.1) * 0.3 : pv.angle;
