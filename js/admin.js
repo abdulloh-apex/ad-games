@@ -1,5 +1,6 @@
 // Owner-only admin tab: everyone who plays, where they play from, their stats, and ban / suspend / unban.
 // Every call is checked on the server (rv_is_admin), so nobody else can use it.
+import { RANKS, rankInfo, rankBadge, lvlStar } from './rank.js';
 import { Net } from './net.js';
 
 const $ = (id) => document.getElementById(id);
@@ -64,6 +65,7 @@ async function load() {
   const r = await Net.call('rv_admin_players');
   if (!r || !r.ok) { $('admList').innerHTML = '<div class="adm-empty">Only the owner can see this.</div>'; return; }
   players = r.players || [];
+  $('setNames').innerHTML = players.map((p) => `<option value="${esc(p.name)}">`).join('');
   render();
 }
 function render() {
@@ -88,7 +90,7 @@ function render() {
         <div class="adm-nm"><b>${esc(p.name)}</b>${p.is_admin ? ' <i class="ownr">OWNER</i>' : ''}<small>#${p.id} · ${esc(cn || 'Unknown')} · ${esc(p.device || 'device unknown')}</small></div>
         <span class="adm-st">${statusTxt(p)}</span></div>
       <div class="adm-grid">
-        <span><i class="lvl-star sm">${p.level}</i> Level ${p.level}<small>${p.xp} XP</small></span>
+        <span>${lvlStar(p.level)} Level ${p.level}<small>${p.xp} XP</small></span>
         <span>🔑 ${p.keys}<small>keys</small></span>
         <span>🏆 ${p.wins} / ${p.losses}<small>wins / losses</small></span>
         <span>💀 ${p.kills} / ${p.deaths}<small>K/D ${kd}</small></span>
@@ -96,8 +98,9 @@ function render() {
         <span>🔥 ${p.best_streak}<small>best streak</small></span>
         <span>🎁 ${p.items}<small>items owned</small></span>
         <span>📅 ${new Date(p.joined).toLocaleDateString()}<small>joined</small></span>
-        <span>🏆 ${p.rp || 0}<small>${esc(p.rank || 'Bronze')} RP</small></span>
+        <span class="adm-rk">${rankBadge(rankInfo(p.rp, p.rank), 26)}<span>${esc(p.rank || 'Bronze I')}<small>${p.rp || 0} ELO</small></span></span>
       </div>
+      <button class="btn small adm-edit">✏ SET LEVEL / RANK</button>
       ${p.reports ? `<div class="adm-flag-w">🚩 ${p.reports} player report${p.reports > 1 ? 's' : ''} (last 14 days) — see Reports</div>` : ''}
       ${p.flags ? `<div class="adm-flag-w">⚠ ${p.flags} cheat report${p.flags > 1 ? 's' : ''} (last 14 days)${p.flag_reason ? ' · ' + esc(p.flag_reason) : ''}</div>` : ''}
       ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? ' · ' + esc(p.ban_reason) : ''}</div>` : ''}
@@ -110,14 +113,37 @@ function render() {
       const r = await Net.call('rv_admin_ban', { p_target: p.id, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
       if (r && r.ok) { p.banned_until = r.banned_until; p.ban_reason = row.querySelector('.adm-rs').value; render(); } else b.disabled = false;
     }));
+    row.querySelector('.adm-edit').onclick = () => { $('setName').value = p.name; $('setLevel').value = p.level; $('setRank').value = ''; $('setElo').value = p.rp || 0; $('setElo').disabled = false; $('setMsg').textContent = ''; $('setBox').scrollIntoView({ block: 'nearest' }); $('setLevel').focus(); };
     const ub = row.querySelector('button[data-a="unban"]');
     if (ub) ub.onclick = async () => { ub.disabled = true; const r = await Net.call('rv_admin_unban', { p_target: p.id }); if (r && r.ok) { p.banned_until = null; p.ban_reason = null; render(); } };
     $('admList').appendChild(row);
   }
 }
+// set anyone's star level and rank (only the owner: the server checks it too)
+function initSetBox() {
+  const sel = $('setRank');
+  sel.innerHTML = '<option value="">Keep rank</option>' + RANKS.map((r, i) => `<option value="${i}">${r.name}${r.arch ? ' (top 10)' : ` · ${r.from}+`}</option>`).join('');
+  const msg = (t, ok) => { $('setMsg').className = ok ? 'ok' : 'err'; $('setMsg').innerHTML = t; };
+  sel.onchange = () => { const r = RANKS[sel.value]; $('setElo').value = r && !r.arch ? r.from : ''; $('setElo').disabled = !!(r && r.arch); };
+  $('setMe').onclick = () => { if (Net.me) $('setName').value = Net.me.name; };
+  $('setBtn').onclick = async () => {
+    const name = $('setName').value.trim(), lv = $('setLevel').value.trim(), elo = $('setElo').value.trim(), r = RANKS[sel.value], arch = !!(r && r.arch);
+    if (!name) return msg('Write a player name first.');
+    if (!lv && !elo && !arch) return msg('Write a level or pick a rank.');
+    $('setBtn').disabled = true;
+    const x = await Net.adminSet(name, lv ? Math.round(+lv) : null, !arch && elo ? Math.round(+elo) : null, arch);
+    $('setBtn').disabled = false;
+    if (!x || !x.ok) return msg({ player: 'No player has that name.', range: 'Level can be 0–999 and ELO 0–99999.', admin: 'Only the owner can do this.' }[x && x.error] || 'That did not work. Try again.');
+    const i = rankInfo(x.rp, x.rank);
+    msg(`✓ <b>${esc(x.name)}</b> is now ${lvlStar(x.level)} level ${x.level} · ${rankBadge(i, 22)} ${i.name} (${x.rp} ELO)`, true);
+    if (Net.me && x.id === Net.me.id) window.dispatchEvent(new CustomEvent('rv-refresh'));
+    load();
+  };
+}
 export function showAdmin() {
   if (!wired) {
     wired = true;
+    initSetBox();
     $('admSearch').oninput = render;
     $('admRefresh').onclick = load;
     $('admView').querySelectorAll('button').forEach((b) => (b.onclick = () => {
