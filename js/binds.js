@@ -3,7 +3,7 @@ const DEF = [
   ['fwd', 'Move forward', 'KeyW'], ['back', 'Move back', 'KeyS'], ['left', 'Move left', 'KeyA'], ['right', 'Move right', 'KeyD'],
   ['jump', 'Jump', 'Space'], ['sprint', 'Sprint', 'ShiftLeft'], ['crouch', 'Crouch / slide', 'KeyC'], ['reload', 'Reload', 'KeyR'],
   ['s1', 'Primary', 'Digit1'], ['s2', 'Secondary', 'Digit2'], ['s3', 'Melee', 'Digit3'], ['s4', 'Utility', 'Digit4'],
-  ['swap', 'Last weapon', 'KeyQ'], ['util', 'Quick utility', 'KeyG'], ['inspect', 'Inspect weapon', 'KeyT'], ['emote', 'Emotes', 'KeyB'],
+  ['swap', 'Last weapon', 'KeyQ'], ['util', 'Quick utility', 'KeyG'], ['inspect', 'Inspect weapon', 'KeyT'], ['emote', 'Emotes', 'KeyB'], ['loadout', 'Change weapons (between rounds)', 'KeyM'],
   ['chat', 'Chat', 'Enter'], ['fly', 'Fly (owner)', 'KeyF'], ['noclip', 'Noclip (owner)', 'KeyN'],
 ];
 const KEY = 'rv_binds';
@@ -21,6 +21,7 @@ export function mapKey(code) {
   if (taken.has(code)) return null;
   return code;
 }
+export const keyFor = (id) => { const d = DEF.find((x) => x[0] === id); return d ? binds[id] || d[2] : ''; };
 export const bindLabel = (code) => code.replace(/^Key/, '').replace(/^Digit/, '').replace('Left', ' L').replace('Right', ' R').replace('Space', 'SPACE');
 export function initBinds(box) {
   const render = () => {

@@ -114,7 +114,13 @@ export class Character {
     this.hand = new THREE.Group();
     this.hand.position.set(0, -0.7, -0.02);
     this.armR.add(this.hand);
-    this.guns = {};
+    this.buildGuns();
+    this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh];
+    this.showWeapon();
+  }
+
+  buildGuns() {
+    this.guns = {}; this.guns2 = {};
     for (const k of this.loadout) {
       const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true });
       if (this.charm && /gun|rocket|melee/.test(WEAPONS[k].type)) attachCharm(g, this.charm);
@@ -126,14 +132,24 @@ export class Character {
       this.guns[k] = g;
       if (WEAPONS[k].dual) {
         // daggers / fists: the left hand holds one too
-        if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.7, -0.02); this.armL.add(this.handL); this.guns2 = {}; }
+        if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.7, -0.02); this.armL.add(this.handL); }
         const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true });
         if (this.aura) attachAura(g2, this.aura);
         g2.rotation.x = -Math.PI / 2; g2.scale.setScalar(1.25); g2.visible = false;
         this.handL.add(g2); this.guns2[k] = g2;
       }
     }
-    this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh];
+  }
+  // swap weapons between rounds
+  setLoadout(l) {
+    for (const k in this.guns) this.hand.remove(this.guns[k]);
+    for (const k in this.guns2 || {}) this.handL.remove(this.guns2[k]);
+    this.loadout = [...l];
+    this.buildGuns();
+    this.mags = {};
+    for (const k of this.loadout) if (WEAPONS[k].mag) this.mags[k] = WEAPONS[k].mag;
+    this.util = WEAPONS[this.loadout[3]].count || 0;
+    this.slot = 0; this.prevSlot = 1; this.switchT = 0; this.reloadT = 0;
     this.showWeapon();
   }
 
