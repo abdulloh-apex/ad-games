@@ -98,10 +98,13 @@ export class ViewModel {
       const w = WEAPONS[k];
       const g = new THREE.Group();
       const inner = new THREE.Group();
-      inner.scale.setScalar(S);
+      const SC = S * (w.vmScale || 1);
+      inner.scale.setScalar(SC);
       g.add(inner);
       const wm = wrapMaterial(wrapFor(k, src.wraps, wrap));
       const gun = makeWeaponMesh(k, { material: wm, dot: true, skin: skinTheme(src.skins, k) });
+      gun.updateMatrixWorld(true);
+      const gbb = new THREE.Box3().setFromObject(gun); // size of this exact model (skins too), before charm/aura
       if (src.charm && /gun|rocket|melee/.test(w.type)) attachCharm(gun, src.charm);
       if (src.aura) attachAura(gun, src.aura);
       inner.add(gun);
@@ -150,12 +153,15 @@ export class ViewModel {
       let ads = null;
       if (sight) {
         const one = h === 'one';
-        const dist = Math.max(one ? 0.42 : 0.3, -sight[1] * S + 0.22);
-        ads = new THREE.Vector3(0, -sight[0] * S, -dist - sight[1] * S);
+        const dist = Math.max(one ? 0.42 : 0.3, -sight[1] * SC + 0.22);
+        // aim just over the top of the gun, so the gun never covers what you are aiming at
+        const top = w.scope ? sight[0] : Math.max(sight[0], gbb.max.y + 0.014);
+        ads = new THREE.Vector3(0, -top * SC, -dist - sight[1] * SC);
         if (h === 'heavy') ads = new THREE.Vector3(0.09, -0.19, -0.44);
+        if (w.adsSide) ads = new THREE.Vector3(...w.adsSide);
       }
-      const hipKey = w.type === 'melee' && w.long ? 'long' : h;
-      Object.assign(g.userData, { gun, inner, R, L, flash: fl, ads, hip: new THREE.Vector3(...HIP[hipKey]), w, rg, lg, gun2, tier });
+      const hipKey = w.hip ? null : w.type === 'melee' && w.long ? 'long' : h;
+      Object.assign(g.userData, { gun, inner, R, L, flash: fl, ads, hip: new THREE.Vector3(...(w.hip || HIP[hipKey])), w, rg, lg, gun2, tier });
       g.visible = false;
       this.root.add(g);
       this.models[k] = g;

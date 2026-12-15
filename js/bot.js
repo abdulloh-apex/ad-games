@@ -9,10 +9,10 @@ const DIFF = {
 const GRAV = 18, THROW = 18;
 const PREF = { rifle: [9, 16], burst: [10, 18], shotgun: [3.5, 6], sniper: [20, 28], minigun: [9, 14], rpg: [10, 18] };
 
-// level 10 = beginner, level 200 = sweaty pro
+// level 0 = beginner, level 150+ = sweaty pro. Low levels miss a lot more.
 export function skillFromLevel(lvl) {
-  const t = Math.max(0, Math.min(1, (lvl - 10) / 190)), L = (a, b) => a + (b - a) * t;
-  return { react: L(0.72, 0.17), err: L(0.1, 0.021), turn: L(4.5, 13), burst: [L(3, 7), L(6, 14)], pause: [L(0.45, 0.08), L(0.85, 0.24)], jump: L(0.06, 0.36), head: L(0.04, 0.36), strafe: L(0.5, 1), nade: L(0.1, 0.45), knife: L(0.08, 0.38) };
+  const t = Math.max(0, Math.min(1, lvl / 150)), L = (a, b) => a + (b - a) * t;
+  return { react: L(0.85, 0.17), err: L(0.13, 0.022), turn: L(4, 13), burst: [L(2, 7), L(5, 14)], pause: [L(0.5, 0.08), L(0.95, 0.24)], jump: L(0.12, 0.42), head: L(0.03, 0.36), strafe: L(0.6, 1), nade: L(0.1, 0.45), knife: L(0.08, 0.35), miss: L(0.4, 0.05), hear: L(18, 34) };
 }
 export function botLoadout(level) {
   const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -39,6 +39,16 @@ export class Bot {
     this.prefDist = rand(pr[0], pr[1]);
     this.aimHead = false; this.knifer = Math.random() < this.d.knife;
     this.throwing = false; this.healing = false; this.nadeCd = rand(3, 6);
+    this.roam = null; this.roamT = 0; this.peekT = rand(1, 3);
+  }
+  // bots don't know where you are: they find you by seeing you, hearing your shots, or getting hit
+  hear(pos, loud = 1) {
+    if (!this.c.alive || this.visible) return;
+    const d = Math.hypot(pos.x - this.c.pos.x, pos.z - this.c.pos.z);
+    if (d > (this.d.hear || 26) * loud) return;
+    const fuzz = Math.min(6, d * 0.18);
+    this.lastSeen = { x: pos.x + rand(-fuzz, fuzz), y: pos.y, z: pos.z + rand(-fuzz, fuzz) };
+    this.unseenT = 0.9; this.path = null; this.pathT = 0;
   }
   onDamaged(attacker) {
     if (!attacker || attacker === this.c || attacker.team === this.c.team) return;
@@ -57,7 +67,7 @@ export class Bot {
     }
     const t = this.target;
     if (!t) return inp;
-    if (g.frozen) { this.look(t.pos.x, t.pos.y + 1.3, t.pos.z, dt); return inp; }
+    if (g.frozen) { this.look(c.pos.x * 0.2, c.pos.y + 1.6, c.pos.z * 0.2, dt); return inp; }
     const blind = c.blindT > 0;
     this.losT -= dt;
     if (this.losT <= 0) { this.losT = 0.08; this.visible = !blind && g.canSee(c, t); }
@@ -65,8 +75,7 @@ export class Bot {
     if (this.visible) {
       if (this.visT === 0) { this.react = Math.max(this.react, d.react * rand(0.8, 1.3)); this.aimHead = Math.random() < d.head; }
       this.visT += dt; this.unseenT = 0;
-      this.lastSeen = this.lastSeen || t.pos.clone();
-      this.lastSeen.copy(t.pos);
+      this.lastSeen = { x: t.pos.x, y: t.pos.y, z: t.pos.z };
     } else { this.visT = 0; this.unseenT += dt; }
     if (this.react > 0) this.react -= dt;
 
@@ -104,6 +113,7 @@ export class Bot {
       this.errT = rand(0.22, 0.45);
       const k = (blind ? 0.8 : d.err * (1 + 1.3 * Math.max(0, 1 - this.visT / 1.3)) * (t.onGround ? 1 : 1.3));
       this.errTY = rand(-1, 1) * k; this.errTP = rand(-1, 1) * k * 0.7;
+      if (Math.random() < (d.miss || 0.1)) { const big = 0.06 + rand(0, 0.08); this.errTY += (Math.random() < 0.5 ? -1 : 1) * big; this.errTP += rand(-0.5, 0.5) * big; }
     }
     this.errY = damp(this.errY, this.errTY, 7, dt);
     this.errP = damp(this.errP, this.errTP, 7, dt);
@@ -164,7 +174,7 @@ export class Bot {
       mx = -fz * this.strafe * 0.6; mz = fx * this.strafe * 0.6;
     } else if (this.visible && !this.throwing) {
       this.strafeT -= dt;
-      if (this.strafeT <= 0) { this.strafe = Math.random() < 0.7 ? -this.strafe : this.strafe; this.strafeT = rand(0.3, 1.0); }
+      if (this.strafeT <= 0) { this.strafe = Math.random() < 0.75 ? -this.strafe : this.strafe; this.strafeT = rand(0.25, 0.8); }
       const melee = c.weapon.type === 'melee';
       let fw = 0;
       if (melee) fw = 1;
@@ -184,13 +194,21 @@ export class Bot {
       inp.sprint = melee;
       if (melee && dist < 9 && dist > 4 && c.onGround && Math.random() < dt * 0.8 && d.knife > 0.2) inp.slidePress = true;
     } else {
-      const goal = this.lastSeen && this.unseenT < 7 ? this.lastSeen : t.pos;
+      if (this.lastSeen && this.unseenT > 7) this.lastSeen = null;
+      this.roamT -= dt;
+      if (!this.lastSeen && (!this.roam || this.roamT <= 0 || Math.hypot(this.roam.x - c.pos.x, this.roam.z - c.pos.z) < 2)) { this.roam = g.world.randomPoint(); this.roamT = rand(5, 9); this.pathT = 0; }
+      const goal = this.lastSeen || this.roam;
       this.pathT -= dt;
       if (this.pathT <= 0 || !this.path) {
         this.pathT = rand(0.4, 0.7);
         this.path = g.world.findPath(c.pos.x, c.pos.z, goal.x, goal.z);
         this.pi = 0;
       }
+      // stay active: hop and slide around while searching
+      if (c.onGround && Math.random() < d.jump * dt * 0.9) inp.jump = true;
+      if (c.onGround && Math.random() < dt * 0.12 && !this.throwing) inp.slidePress = true;
+      // look around corners now and then
+      this.peekT -= dt;
       if (this.path) {
         while (this.pi < this.path.length && Math.hypot(this.path[this.pi].x - c.pos.x, this.path[this.pi].z - c.pos.z) < 0.6) this.pi++;
         if (this.pi < this.path.length) {
@@ -199,8 +217,9 @@ export class Bot {
           const l = Math.hypot(mx, mz) || 1;
           mx /= l; mz /= l;
           inp.sprint = !this.throwing && !this.healing;
-          if (!this.throwing && this.unseenT > 0.8) this.turn(Math.atan2(-mx, -mz), 0, dt * 0.6);
-        } else if (this.lastSeen && this.unseenT > 2) this.lastSeen = null;
+          if (!this.throwing && this.unseenT > 0.8) this.turn(Math.atan2(-mx, -mz) + (this.peekT < 0 ? Math.sin(this.peekT * 3) * 0.9 : 0), 0, dt * 0.6);
+          if (this.peekT < -1.2) this.peekT = rand(1.5, 4);
+        } else if (this.lastSeen) { this.lastSeen = null; this.roam = null; }
       }
       if (this.throwing || this.healing) { mx *= 0.3; mz *= 0.3; }
     }

@@ -256,18 +256,20 @@ export class World {
     }
     // one geometry per surface material
     const builders = {};
-    const gbFor = (m) => (builders[m] ||= new GeoBuilder(surfaceMaterial(m, this.renderer).userData.tile));
+    // far-away scenery goes in its own meshes that skip the shadow pass (much faster)
+    const gbFor = (m, far) => (builders[far ? m + '|far' : m] ||= new GeoBuilder(surfaceMaterial(m, this.renderer).userData.tile));
     for (const b of raw) if (!b.hidden) gbFor(b.m).box(b);
-    for (const p of [...prisms, ...(def.decoPrisms || []).map((q) => ({ ...q, x: q.x * S, z: q.z * S }))]) gbFor(matOf(p)).prism(p.x, p.z, p.r, p.r1, p.y, p.y + p.h, p.c, p.sides, p.rot || 0);
+    for (const p of [...prisms, ...(def.decoPrisms || []).map((q) => ({ ...q, x: q.x * S, z: q.z * S }))]) gbFor(matOf(p), p.far).prism(p.x, p.z, p.r, p.r1, p.y, p.y + p.h, p.c, p.sides, p.rot || 0);
     for (const r of this.ramps) gbFor(r.m).ramp(r);
-    for (const d of def.deco || []) { const a = toAABB(sc(d)); a.m = matOf(d); gbFor(a.m).box(a); }
+    for (const d of def.deco || []) { const a = toAABB(sc(d)); a.m = matOf(d); gbFor(a.m, d.far).box(a); }
     const sz = def.spawnZ * S, py = def.spawnY ?? (def.water ? 0.4 : 0);
     gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
     gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: -sz - 1.7, maxZ: -sz - 1.2, c: 0xe33b3b });
-    for (const [m, gb] of Object.entries(builders)) {
+    for (const [key, gb] of Object.entries(builders)) {
+      const far = key.endsWith('|far'), m = far ? key.slice(0, -4) : key;
       const mesh = new THREE.Mesh(gb.geometry(), surfaceMaterial(m, this.renderer));
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = !far;
+      mesh.receiveShadow = !far;
       this.group.add(mesh);
       this.meshes.push(mesh);
     }
@@ -406,6 +408,14 @@ export class World {
     return j * this.nx + i;
   }
   walkable(x, z) { const c = this.cellOf(x, z); return c >= 0 && !this.blocked[c]; }
+  // a random open spot on the map (bots walk around to look for players)
+  randomPoint() {
+    for (let i = 0; i < 40; i++) {
+      const x = this.ox + 2 + Math.random() * (this.W - 4), z = this.oz + 2 + Math.random() * (this.D - 4);
+      if (this.walkable(x, z)) return { x, z };
+    }
+    return { x: 0, z: 0 };
+  }
   nearestFree(c) {
     if (c < 0) return -1;
     if (!this.blocked[c]) return c;
