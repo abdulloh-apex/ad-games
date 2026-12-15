@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gunShader, surfOf } from './detail.js';
 import { MORE, MORE_SKIN } from './gunparts.js';
-import { setModelTools, hasModel, buildModel } from './models.js';
+import { setModelTools, hasModel, buildModel, hasSkinModel, buildSkin } from './models.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // hands: two (rifle style) | heavy | shoulder | one (pistol style) | melee | util
@@ -446,6 +446,7 @@ export function getWeaponData(key, theme, light) {
     const smoothOne = hasModel(key) && !(theme && SKIN_BUILD[theme]), b = smoothOne ? buildModel(key, light || theme === 'pixel') : BUILD[key]();
     if (!smoothOne && (!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
     if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
+    else if (theme && hasSkinModel(theme)) { const o = buildModel(key, true); b.parts = buildSkin(theme, light).parts; b.sub = {}; b.muzzle = o.muzzle; b.dot = null; }
     else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); if (MORE_SKIN[theme]) b.parts.push(...MORE_SKIN[theme]({ bx, cyl, cube, HALF })); b.sub = {}; }
     const sub = {};
     const subParts = [];
