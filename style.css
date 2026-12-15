@@ -815,3 +815,46 @@ body.in-range #topbar,body.in-range .topbar{display:none!important}
 #setMsg{font-size:13px;font-weight:700;margin-top:6px;min-height:18px}#setMsg.ok{color:#7fe08a}#setMsg.err{color:#ff7070}
 .adm-edit{margin-top:8px}.adm-grid .adm-rk{flex-direction:row;align-items:center;gap:6px}.adm-grid .adm-rk span{padding:0;background:none}
 @media (prefers-reduced-motion:reduce){.rank-res.up{animation:none}}
+
+/* ---- chat at the top left (always there), AP panel, friend messages */
+#gameChat,body.touch #gameChat{left:14px;top:12px;bottom:auto;width:min(330px,26vw);gap:6px}
+#gameChatLog{display:block;max-height:168px;overflow-y:auto;scrollbar-width:none;background:rgba(13,17,23,.38);border-radius:8px;padding:7px 10px;transition:background .2s}
+#gameChatLog::-webkit-scrollbar{display:none}
+#gameChatLog .cm,#gameChat.open #gameChatLog .cm{background:none;padding:1px 0;border-radius:0;font-size:14px;line-height:1.3;animation:none;opacity:1;overflow-wrap:anywhere;text-shadow:0 1px 2px #000,0 0 2px #000}
+#gameChatLog .cm.sys{color:#ffe08a;font-weight:600;font-size:13px}
+#gameChatLog .cm.dm{color:#ffb3e6}#gameChatLog .cm.dm b{color:#ff7ad0}
+#gameChat.open #gameChatLog{background:rgba(13,17,23,.72);pointer-events:auto}
+#gameChatInput{display:block;border-color:transparent;background:rgba(13,17,23,.5);font-size:14px;padding:7px 10px;width:100%}
+#gameChat.open #gameChatInput{border-color:#3aa0ff;background:rgba(13,17,23,.9)}
+#apBtn{position:absolute;left:calc(100% + 8px);top:0;width:42px;height:42px;border-radius:50%;pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#ffe98a,#f2b800);color:#3a2600;border:2px solid #fff;font:900 15px Rubik,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:2}
+#apBtn.hidden,#apPanel.hidden,#cmdSug.hidden,#dmBox.hidden{display:none}
+#cmdSug{pointer-events:auto;background:rgba(13,17,23,.95);border:2px solid #3a3416;border-radius:8px;overflow:hidden}
+#cmdSug button,#apList button{display:flex;gap:10px;width:100%;text-align:left;background:none;color:#fff;padding:6px 10px;font:600 13px Rubik,sans-serif;align-items:baseline;cursor:pointer}
+#cmdSug button.on,#cmdSug button:hover,#apList button:hover{background:rgba(255,210,63,.2)}
+#cmdSug b,#apList b{color:#ffd23f;flex:none}#cmdSug span,#apList span{color:#c7cfdd;font-weight:500}#apList i{color:#aab4c6;font-style:normal;font-weight:500}
+#apList b{width:118px}
+#apPanel{position:fixed;left:calc(80px + min(330px,26vw));top:76px;width:min(390px,calc(100vw - 24px));max-height:calc(100vh - 96px);z-index:30;display:flex;flex-direction:column;background:rgba(13,17,23,.94);border:2px solid #ffd23f;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.ap-top{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
+.ap-top b{color:#ffd23f;font-size:18px}.ap-top small{flex:1;color:#c7cfdd;font-size:12px}
+#apClose,.dm-top button{background:rgba(255,255,255,.1);color:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer}
+.ap-body{overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#apPanel #ownerCmds{margin:0;padding:0;background:none;border:0;gap:7px}
+#apPanel code{color:#ffd23f;font:700 13px Rubik,monospace}
+#fps{left:14px;top:auto;bottom:10px}
+#dmBox{position:fixed;right:18px;bottom:18px;width:min(350px,calc(100vw - 24px));height:min(440px,calc(100vh - 40px));z-index:50;display:flex;flex-direction:column;gap:8px;background:rgba(13,17,23,.97);border:2px solid #3aa0ff;border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.dm-top{display:flex;align-items:center;gap:8px}.dm-top b{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dmLog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,.3);border-radius:10px;padding:10px}
+.dm-m{align-self:flex-start;max-width:82%;background:#232c3d;border-radius:12px 12px 12px 4px;padding:7px 11px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.dm-m.me{align-self:flex-end;background:#1f6fd0;border-radius:12px 12px 4px 12px}
+.dm-m small{display:block;font-size:10px;color:rgba(255,255,255,.65);margin-top:2px}
+.dm-row{display:flex;gap:8px}.dm-row .txt{flex:1;min-width:0}
+#dmMsg{color:#ff8a8a;font-size:12px;font-weight:700}#dmMsg:empty{display:none}
+.dm-tip{color:#8d98ab;font-size:11px;text-align:center}
+.fr-row .btn.has-new{background:#ff4b4b;color:#fff}
+body.touch #gameChat{left:66px;top:10px;width:min(148px,17.5vw)}
+body.touch #gameChatLog{max-height:62px;padding:4px 7px}body.touch #gameChatLog .cm,body.touch #gameChat.open #gameChatLog .cm{font-size:11px}
+body.touch #gameChatInput{display:none}
+body.touch #gameChat.open{width:min(420px,60vw);z-index:5}body.touch #gameChat.open #gameChatInput{display:block;font-size:16px}body.touch #gameChat.open #gameChatLog{max-height:90px}
+body.touch #apBtn{left:0;top:calc(100% + 6px);width:36px;height:36px;font-size:13px}body.touch #gameChat.open #apBtn{left:calc(100% + 8px);top:0}
+body.touch #apPanel{left:12px;top:8px;max-height:calc(100vh - 16px)}
+@media (max-width:1100px){body:not(.touch) #gameChat{top:72px}}

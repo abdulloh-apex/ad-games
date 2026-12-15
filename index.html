@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797372600">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797372600","./js/avatar.js":"./js/avatar.js?v=1797372600","./js/badge.js":"./js/badge.js?v=1797372600","./js/bot.js":"./js/bot.js?v=1797372600","./js/catalog.js":"./js/catalog.js?v=1797372600","./js/character.js":"./js/character.js?v=1797372600","./js/friends.js":"./js/friends.js?v=1797372600","./js/fx.js":"./js/fx.js?v=1797372600","./js/main.js":"./js/main.js?v=1797372600","./js/maps.js":"./js/maps.js?v=1797372600","./js/net.js":"./js/net.js?v=1797372600","./js/online.js":"./js/online.js?v=1797372600","./js/shop.js":"./js/shop.js?v=1797372600","./js/textures.js":"./js/textures.js?v=1797372600","./js/util.js":"./js/util.js?v=1797372600","./js/viewmodel.js":"./js/viewmodel.js?v=1797372600","./js/weapons.js":"./js/weapons.js?v=1797372600","./js/world.js":"./js/world.js?v=1797372600","./js/binds.js":"./js/binds.js?v=1797372600","./js/items2.js":"./js/items2.js?v=1797372600","./js/tabicons.js":"./js/tabicons.js?v=1797372600","./js/admin.js":"./js/admin.js?v=1797372600","./js/maps2.js":"./js/maps2.js?v=1797372600","./js/matchmaking.js":"./js/matchmaking.js?v=1797372600","./js/quests.js":"./js/quests.js?v=1797372600","./js/anticheat.js":"./js/anticheat.js?v=1797372600","./js/safety.js":"./js/safety.js?v=1797372600","./js/battlepass.js":"./js/battlepass.js?v=1797372600","./js/emotes2.js":"./js/emotes2.js?v=1797372600","./js/finishers2.js":"./js/finishers2.js?v=1797372600","./js/feel.js":"./js/feel.js?v=1797372600","./js/rank.js":"./js/rank.js?v=1797372600"}}</script>
+<link rel="stylesheet" href="style.css?v=1797376000">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797376000","./js/avatar.js":"./js/avatar.js?v=1797376000","./js/badge.js":"./js/badge.js?v=1797376000","./js/bot.js":"./js/bot.js?v=1797376000","./js/catalog.js":"./js/catalog.js?v=1797376000","./js/character.js":"./js/character.js?v=1797376000","./js/friends.js":"./js/friends.js?v=1797376000","./js/fx.js":"./js/fx.js?v=1797376000","./js/main.js":"./js/main.js?v=1797376000","./js/maps.js":"./js/maps.js?v=1797376000","./js/net.js":"./js/net.js?v=1797376000","./js/online.js":"./js/online.js?v=1797376000","./js/shop.js":"./js/shop.js?v=1797376000","./js/textures.js":"./js/textures.js?v=1797376000","./js/util.js":"./js/util.js?v=1797376000","./js/viewmodel.js":"./js/viewmodel.js?v=1797376000","./js/weapons.js":"./js/weapons.js?v=1797376000","./js/world.js":"./js/world.js?v=1797376000","./js/binds.js":"./js/binds.js?v=1797376000","./js/items2.js":"./js/items2.js?v=1797376000","./js/tabicons.js":"./js/tabicons.js?v=1797376000","./js/admin.js":"./js/admin.js?v=1797376000","./js/maps2.js":"./js/maps2.js?v=1797376000","./js/matchmaking.js":"./js/matchmaking.js?v=1797376000","./js/quests.js":"./js/quests.js?v=1797376000","./js/anticheat.js":"./js/anticheat.js?v=1797376000","./js/safety.js":"./js/safety.js?v=1797376000","./js/battlepass.js":"./js/battlepass.js?v=1797376000","./js/emotes2.js":"./js/emotes2.js?v=1797376000","./js/finishers2.js":"./js/finishers2.js?v=1797376000","./js/feel.js":"./js/feel.js?v=1797376000","./js/rank.js":"./js/rank.js?v=1797376000","./js/commands.js":"./js/commands.js?v=1797376000","./js/dm.js":"./js/dm.js?v=1797376000"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -215,7 +215,7 @@
   <div id="slots"></div>
   <div id="ammo"><div><span id="ammoMag">30</span><span id="ammoMax">/30</span></div><div id="weaponName">ASSAULT RIFLE</div><div id="reloadHint"></div></div>
   <div id="dmgnums"></div>
-  <div id="gameChat"><div id="gameChatLog"></div><input id="gameChatInput" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Say something... (Enter to send)"></div>
+  <div id="gameChat"><div id="gameChatLog"></div><input id="gameChatInput" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Press / to chat"><div id="cmdSug" class="hidden"></div><button id="apBtn" class="hidden" title="Owner commands (P)">AP</button></div>
   <div id="fps"></div>
   <button id="pauseBtn" class="touch-only">II</button>
   <div id="touch" class="touch-only">
@@ -241,6 +241,38 @@
 
 <div id="clickPrompt" class="overlay hidden"><div class="card small-card"><div class="title">CLICK TO CONTINUE</div></div></div>
 
+<div id="apPanel" class="hidden">
+  <div class="ap-top"><b>👑 AP</b><small>Click a button, or write the command in the chat</small><button id="apClose" aria-label="Close">✕</button></div>
+  <div class="ap-body">
+    <div id="ownerCmds">
+      <div class="oc-title">YOUR POWERS</div>
+      <label><input type="checkbox" data-c="fly"> Fly <code>/fly</code> <i>F · Space up, C down</i></label>
+      <label><input type="checkbox" data-c="noclip"> Go through walls <code>/noclip</code> <i>N</i></label>
+      <label><input type="checkbox" data-c="god"> God mode <code>/god</code></label>
+      <label><input type="checkbox" data-c="invis"> Invisible <code>/invis</code></label>
+      <label><input type="checkbox" data-c="speed"> Super speed <code>/speed</code></label>
+      <label><input type="checkbox" data-c="jump"> Super jump <code>/jump</code></label>
+      <label><input type="checkbox" data-c="ammo"> Endless ammo and utility <code>/ammo</code></label>
+      <label><input type="checkbox" data-c="insta"> One-hit eliminations <code>/insta</code></label>
+      <label><input type="checkbox" data-c="rapid"> Rapid fire <code>/rapid</code></label>
+      <div class="oc-title">EVERYONE</div>
+      <div class="adm-btns" id="admAll"></div>
+      <div class="oc-title">PLAYERS</div>
+      <div id="admPlayers"></div>
+      <div id="admMsg"></div>
+    </div>
+    <div class="oc-title">ALL CHAT COMMANDS</div>
+    <div id="apList"></div>
+  </div>
+</div>
+<div id="dmBox" class="hidden">
+  <div class="dm-top"><b id="dmName"></b><button id="dmReport" title="Report or mute">🚩</button><button id="dmClose" aria-label="Close">✕</button></div>
+  <div id="dmLog"></div>
+  <div id="dmMsg"></div>
+  <div class="dm-row"><input id="dmInput" class="txt" maxlength="200" autocomplete="off" placeholder="Write a message..."><button id="dmSend" class="btn small">SEND</button></div>
+  <small class="dm-tip">Never share your address, school or passwords.</small>
+</div>
+
 <div id="pause" class="overlay hidden">
   <div class="card">
     <div class="title">PAUSED</div>
@@ -248,23 +280,6 @@
     <button id="pauseSettingsBtn" class="btn ghost">SETTINGS</button>
     <button id="leaveBtn" class="btn ghost danger">LEAVE MATCH</button>
     <div id="pauseReport" class="hidden"><div class="oc-title">🚩 PLAYERS IN THIS MATCH</div><div id="pauseReportList"></div></div>
-    <div id="ownerCmds" class="hidden">
-      <div class="oc-title">👑 OWNER COMMANDS</div>
-      <label><input type="checkbox" data-c="fly"> Fly <i>(F · Space up, C down)</i></label>
-      <label><input type="checkbox" data-c="invis"> Invisible to bots</label>
-      <label><input type="checkbox" data-c="god"> God mode</label>
-      <label><input type="checkbox" data-c="speed"> Super speed</label>
-      <label><input type="checkbox" data-c="ammo"> Infinite ammo &amp; utility</label>
-      <label><input type="checkbox" data-c="insta"> One-hit eliminations</label>
-      <label><input type="checkbox" data-c="noclip"> Go through walls <i>(N)</i></label>
-      <label><input type="checkbox" data-c="jump"> Super jump</label>
-      <label><input type="checkbox" data-c="rapid"> Rapid fire</label>
-      <div class="oc-title">⚡ EVERYONE</div>
-      <div class="adm-btns" id="admAll"></div>
-      <div class="oc-title">⚡ PLAYERS</div>
-      <div id="admPlayers"></div>
-      <div id="admMsg"></div>
-    </div>
   </div>
 </div>
 
@@ -307,13 +322,13 @@
       <div><b>C</b> Crouch / Slide</div><div><b>R</b> Reload</div>
       <div><b>1 2 3 4</b> Weapons</div><div><b>Wheel / Q</b> Switch</div>
       <div><b>G</b> Quick utility</div><div><b>Esc</b> Pause</div>
-      <div><b>T</b> Inspect weapon</div><div><b>Enter</b> Chat</div>
+      <div><b>T</b> Inspect weapon</div><div><b>/</b> Chat</div>
     </div>
     <button id="controlsClose" class="btn play-btn">GOT IT</button>
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797372600"></script>
+<script type="module" src="js/main.js?v=1797376000"></script>
 <div id="rangeInfo" class="hidden"></div>
   <div id="tutBox" class="hidden"></div>
   <div id="mmBox" class="hidden"><div class="mm-in"><div class="mm-spin"></div><h2 id="mmTitle">FINDING A MATCH</h2><p id="mmStatus">Looking for players...</p><b id="mmTime">10</b><button class="btn small" id="mmCancel">CANCEL</button></div></div>

@@ -4,7 +4,7 @@ const DEF = [
   ['jump', 'Jump', 'Space'], ['sprint', 'Sprint', 'ShiftLeft'], ['crouch', 'Crouch / slide', 'KeyC'], ['reload', 'Reload', 'KeyR'],
   ['s1', 'Primary', 'Digit1'], ['s2', 'Secondary', 'Digit2'], ['s3', 'Melee', 'Digit3'], ['s4', 'Utility', 'Digit4'],
   ['swap', 'Last weapon', 'KeyQ'], ['util', 'Quick utility', 'KeyG'], ['inspect', 'Inspect weapon', 'KeyT'], ['emote', 'Emotes', 'KeyB'], ['loadout', 'Change weapons (between rounds)', 'KeyM'],
-  ['chat', 'Chat', 'Enter'], ['fly', 'Fly (owner)', 'KeyF'], ['noclip', 'Noclip (owner)', 'KeyN'],
+  ['chat', 'Chat', 'Enter'], ['fly', 'Fly (owner)', 'KeyF'], ['noclip', 'Noclip (owner)', 'KeyN'], ['ap', 'AP: admin panel (owner)', 'KeyP'],
 ];
 const KEY = 'rv_binds';
 let binds = {};
