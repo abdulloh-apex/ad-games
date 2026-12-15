@@ -664,3 +664,41 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .ars-tabs button{font-size:11px;white-space:nowrap;padding:8px 2px}
 #loTimer.danger{color:#ff5a5a;animation:loPulse .8s infinite}
 #crosshair.adsdot i{opacity:0}#crosshair.adsdot b{width:5px;height:5px;left:-2.5px;top:-2.5px;background:#ff3b3b}
+/* find match */
+.play-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.rk-chk{font:900 12px Rubik,sans-serif;color:#ffd23f;cursor:pointer}
+#mmBox{position:fixed;inset:0;z-index:60;background:rgba(8,10,16,.82);display:flex;align-items:center;justify-content:center}
+#mmBox.hidden{display:none}
+.mm-in{background:#1b2230;border:2px solid rgba(255,255,255,.15);border-radius:16px;padding:26px 34px;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:320px}
+.mm-in h2{margin:0;font:900 24px Fredoka,sans-serif}
+.mm-in p{margin:0;color:#c7cfdd;font-weight:700}
+.mm-in b{font:900 40px Fredoka,sans-serif;color:#ffd23f}
+.mm-spin{width:42px;height:42px;border-radius:50%;border:5px solid #2a3346;border-top-color:#ffd23f;animation:mmSpin .8s linear infinite}
+@keyframes mmSpin{to{transform:rotate(360deg)}}
+/* results extras */
+#resExtra{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.rx{font-weight:800;font-size:13px;color:#c7cfdd;background:rgba(255,255,255,.06);border-radius:8px;padding:5px 10px}
+.rx.q b{color:#7fe08a}.rx.m b{color:#ffd23f}.rx.r{color:#ffd23f}
+/* challenges tab */
+.panel.quests{flex:1;max-height:calc(100vh - 278px);overflow:auto}
+.q-rank{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#232d42,#161c28);border-radius:12px;padding:12px 16px;flex-wrap:wrap}
+.rk-badge{width:58px;height:58px;border-radius:14px;background:var(--rc);display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 18px var(--rc)}
+.rk-txt{display:flex;flex-direction:column;gap:3px;min-width:220px}
+.rk-txt b{font:900 24px Fredoka,sans-serif;-webkit-text-stroke:1px #000}
+.rk-txt small{color:#8d98ab;font-weight:800;font-size:11px}
+.rk-help{flex:1;min-width:200px;font-size:12px;color:#c7cfdd;font-weight:600}
+.q-list{display:flex;flex-direction:column;gap:6px}
+.q-row{display:flex;align-items:center;gap:12px;background:#1b2230;border-radius:10px;padding:8px 12px;border:2px solid transparent}
+.q-row.done{border-color:#3cc24a}.q-row.claimed{opacity:.55}
+.q-txt{flex:1;display:flex;flex-direction:column;gap:3px}
+.q-txt b{font-size:14px}.q-txt small{color:#8d98ab;font-weight:800}
+.q-row .btn{min-width:110px}
+.q-row.done .btn{background:#3cc24a;color:#fff}
+.q-mastery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.q-ms{background:#1b2230;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.q-ms img{width:100%;height:46px;object-fit:contain}
+.q-ms small{color:#8d98ab;font-size:10px;font-weight:700}
+.ms-lv{font:900 10px Rubik,sans-serif;color:#ffd23f;letter-spacing:1px}
+.q-ms.max{background:linear-gradient(160deg,#4a3a08,#1b2230 70%);border:1px solid #ffd23f}
+.lb-row .rkn{color:#ffd23f;font-weight:900;font-size:10px}
+.adm-flag-w{margin-top:8px;color:#ffb020;font-weight:900;font-size:13px}

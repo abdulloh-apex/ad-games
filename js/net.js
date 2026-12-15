@@ -62,6 +62,16 @@ export const Net = {
       return await rpc('rv_submit', { p_id: this.me.id, p_token: this.me.token, p_mode: mode, p_win: win, p_kills: kills, p_deaths: deaths });
     } catch { return { ok: false, error: 'offline' }; }
   },
+  async submit2(o) {
+    if (!this.me) return { ok: false, error: 'offline' };
+    try {
+      return await rpc('rv_submit2', { p_id: this.me.id, p_token: this.me.token, p_mode: o.mode, p_win: o.win, p_kills: o.kills, p_deaths: o.deaths, p_heads: o.heads, p_wkills: o.wk, p_dur: o.dur, p_match: o.mid || null, p_ranked: !!o.ranked });
+    } catch { return { ok: false, error: 'offline' }; }
+  },
+  quests() { return this.call('rv_quests'); },
+  claim(period, i) { return this.call('rv_quest_claim', { p_period: period, p_i: i }); },
+  flag(target, reason) { return this.call('rv_flag', { p_target: target, p_reason: reason }); },
+  async adminIds() { if (!this._adm) { try { this._adm = new Set(await rpc('rv_admin_ids', {})); } catch { this._adm = new Set(); } } return this._adm; },
   async call(fn, extra = {}) {
     if (!this.me) return { ok: false, error: 'offline' };
     try { return await rpc(fn, { p_id: this.me.id, p_token: this.me.token, ...extra }); }

@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797309213">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797309213","./js/avatar.js":"./js/avatar.js?v=1797309213","./js/badge.js":"./js/badge.js?v=1797309213","./js/bot.js":"./js/bot.js?v=1797309213","./js/catalog.js":"./js/catalog.js?v=1797309213","./js/character.js":"./js/character.js?v=1797309213","./js/friends.js":"./js/friends.js?v=1797309213","./js/fx.js":"./js/fx.js?v=1797309213","./js/main.js":"./js/main.js?v=1797309213","./js/maps.js":"./js/maps.js?v=1797309213","./js/net.js":"./js/net.js?v=1797309213","./js/online.js":"./js/online.js?v=1797309213","./js/shop.js":"./js/shop.js?v=1797309213","./js/textures.js":"./js/textures.js?v=1797309213","./js/util.js":"./js/util.js?v=1797309213","./js/viewmodel.js":"./js/viewmodel.js?v=1797309213","./js/weapons.js":"./js/weapons.js?v=1797309213","./js/world.js":"./js/world.js?v=1797309213","./js/binds.js":"./js/binds.js?v=1797309213","./js/items2.js":"./js/items2.js?v=1797309213","./js/tabicons.js":"./js/tabicons.js?v=1797309213","./js/admin.js":"./js/admin.js?v=1797309213","./js/maps2.js":"./js/maps2.js?v=1797309213"}}</script>
+<link rel="stylesheet" href="style.css?v=1797310450">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797310450","./js/avatar.js":"./js/avatar.js?v=1797310450","./js/badge.js":"./js/badge.js?v=1797310450","./js/bot.js":"./js/bot.js?v=1797310450","./js/catalog.js":"./js/catalog.js?v=1797310450","./js/character.js":"./js/character.js?v=1797310450","./js/friends.js":"./js/friends.js?v=1797310450","./js/fx.js":"./js/fx.js?v=1797310450","./js/main.js":"./js/main.js?v=1797310450","./js/maps.js":"./js/maps.js?v=1797310450","./js/net.js":"./js/net.js?v=1797310450","./js/online.js":"./js/online.js?v=1797310450","./js/shop.js":"./js/shop.js?v=1797310450","./js/textures.js":"./js/textures.js?v=1797310450","./js/util.js":"./js/util.js?v=1797310450","./js/viewmodel.js":"./js/viewmodel.js?v=1797310450","./js/weapons.js":"./js/weapons.js?v=1797310450","./js/world.js":"./js/world.js?v=1797310450","./js/binds.js":"./js/binds.js?v=1797310450","./js/items2.js":"./js/items2.js?v=1797310450","./js/tabicons.js":"./js/tabicons.js?v=1797310450","./js/admin.js":"./js/admin.js?v=1797310450","./js/maps2.js":"./js/maps2.js?v=1797310450","./js/matchmaking.js":"./js/matchmaking.js?v=1797310450","./js/quests.js":"./js/quests.js?v=1797310450"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -29,22 +29,23 @@
     </div>
   </div>
   <div class="tabbar" id="tabbar">
-    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">WEAPONS</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="friends">FRIENDS<i id="frDot" class="hidden"></i></button><button data-tab="codes">CODES</button>
+    <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">WEAPONS</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="quests">CHALLENGES</button><button data-tab="friends">FRIENDS<i id="frDot" class="hidden"></i></button><button data-tab="codes">CODES</button>
   <button data-tab="admin" id="adminTabBtn" class="hidden admin-tb">👑 ADMIN</button></div>
 
   <div class="menu-main tab" id="tab-play">
     <div class="panel play">
       <h3>MODE</h3>
       <div class="seg" id="modeSeg"><button data-v="1" class="on">1v1</button><button data-v="2">2v2</button><button data-v="3">3v3</button></div>
+      <button id="findBtn" class="btn play-btn">FIND MATCH</button>
+      <div class="row gap2 play-row"><label class="set check rk-chk"><input type="checkbox" id="rankedChk"> 🏆 RANKED 1v1</label><button id="playBtn" class="btn small ghost">PLAY VS BOTS</button></div>
+      <div class="muted botnote">🌐 Finds real players. Nobody in 10 seconds? You play bots (5 levels below you).</div>
       <h3>MAP</h3>
       <div class="maps" id="mapSeg"></div>
-      <div class="muted botnote">🤖 Bots are 5 levels below you</div>
-      <button id="playBtn" class="btn play-btn">PLAY</button>
       <div class="row gap"><button id="settingsBtn" class="btn ghost">SETTINGS</button><button id="controlsBtn" class="btn ghost">CONTROLS</button></div>
     </div>
     <div class="panel board">
       <h3>LEADERBOARD</h3>
-      <div class="tabs" id="boardTabs"><button data-t="wins" class="on">Wins</button><button data-t="kills">Eliminations</button><button data-t="streak">Best Streak</button></div>
+      <div class="tabs" id="boardTabs"><button data-t="wins" class="on">Wins</button><button data-t="kills">Eliminations</button><button data-t="streak">Best Streak</button><button data-t="rank">🏆 Ranked</button></div>
       <div id="boardList"><div class="muted">Loading...</div></div>
       <div id="boardMe"></div>
     </div>
@@ -126,10 +127,20 @@
     <div class="panel adm-panel">
       <div class="adm-head"><h3>👑 PLAYERS <span id="admCount"></span></h3>
         <input id="admSearch" class="txt" placeholder="Search name or ID" autocomplete="off" spellcheck="false">
-        <div class="seg" id="admFilter"><button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="banned">Banned</button></div>
+        <div class="seg" id="admFilter"><button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="banned">Banned</button><button data-f="flagged">Reported</button></div>
         <button class="btn small" id="admRefresh">⟳</button></div>
       <div id="admStats" class="adm-stats"></div>
       <div id="admList" class="adm-list"></div>
+    </div>
+  </div>
+
+  <div class="menu-main tab hidden" id="tab-quests">
+    <div class="panel wide quests">
+      <div class="q-rank" id="qRank"></div>
+      <h3>📅 DAILY CHALLENGES <small id="qDayEnd"></small></h3><div id="qDaily" class="q-list"></div>
+      <h3>🗓 WEEKLY CHALLENGES <small id="qWeekEnd"></small></h3><div id="qWeekly" class="q-list"></div>
+      <h3>⭐ WEAPON MASTERY</h3><div class="muted">Get eliminations with a weapon to level it up to 10. Every level gives keys, and level 10 unlocks its golden Mastered wrap.</div>
+      <div id="qMastery" class="q-mastery"></div>
     </div>
   </div>
 
@@ -240,7 +251,7 @@
     <div id="resTitle" class="title">VICTORY</div>
     <div id="resScore"></div>
     <div id="resStats" class="stats"></div>
-    <div id="resCoins"></div>
+    <div id="resCoins"></div><div id="resExtra"></div>
     <div id="resSave" class="muted"></div>
     <div class="row gap"><button id="againBtn" class="btn play-btn">PLAY AGAIN</button><button id="menuBtn" class="btn ghost">MENU</button></div>
   </div>
@@ -276,7 +287,8 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797309213"></script>
+<script type="module" src="js/main.js?v=1797310450"></script>
+<div id="mmBox" class="hidden"><div class="mm-in"><div class="mm-spin"></div><h2 id="mmTitle">FINDING A MATCH</h2><p id="mmStatus">Looking for players...</p><b id="mmTime">10</b><button class="btn small" id="mmCancel">CANCEL</button></div></div>
 <div id="banScreen" class="hidden"><div class="ban-box"><div class="ban-ic">⛔</div><h2 id="banTitle">YOU ARE BANNED</h2><p id="banReason"></p><p id="banLeft"></p><small>Only the owner can unban you.</small></div></div>
 </body>
 </html>

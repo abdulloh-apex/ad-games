@@ -16,6 +16,7 @@ import { swingCharms, makeProjMesh, updateAuras } from './weapons.js';
 import { mapKey, initBinds, bindLabel, keyFor } from './binds.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
+import { MM } from './matchmaking.js';
 import { weaponThumb } from './tabicons.js';
 import { skinTheme } from './catalog.js';
 import { clamp, damp, rand, pick, wrapAngle, Settings, saveSettings, isTouch } from './util.js';
@@ -470,10 +471,12 @@ function safeAvatar(av) {
 }
 
 function startMatch(online) {
+  $('mmBox').classList.add('hidden');
   if (G.banned) { $('banScreen').classList.remove('hidden'); return; }
   clearMatch();
   Sound.unlock();
   NET.on = NET.was = !!online;
+  NET.ranked = !!(online && online.ranked); NET.mid = online && online.mid ? String(online.mid) : null; NET.cheat = new Map();
   NET.q = []; NET.sendT = 0; NET.remotes = new Map();
   if (online && MAPS[online.map]) G.mapId = online.map;
   world.load(G.mapId);
@@ -532,7 +535,8 @@ function startMatch(online) {
   G.score = { A: 0, B: 0 };
   G.round = 0;
   G.matchOver = false;
-  player.stats = { kills: 0, deaths: 0, dmg: 0, shots: 0, hits: 0, heads: 0 };
+  player.stats = { kills: 0, deaths: 0, dmg: 0, shots: 0, hits: 0, heads: 0, wk: {} };
+  G.matchStart = performance.now();
   G.state = 'match';
   $('menu').classList.add('hidden');
   $('results').classList.add('hidden');
@@ -631,15 +635,23 @@ async function finishMatch() {
   $('resSave').textContent = 'Saving to leaderboard...';
   $('againBtn').textContent = NET.was ? 'BACK TO PARTY' : 'PLAY AGAIN';
   if (NET.on) { netTick(1, true); NET.on = false; }
-  $('resCoins').textContent = '';
-  const r = await Net.submit(`${G.mode}v${G.mode}`, won, p.stats.kills, p.stats.deaths);
+  $('resCoins').textContent = ''; $('resExtra').innerHTML = '';
+  const r = await Net.submit2({ mode: `${G.mode}v${G.mode}`, win: won, kills: p.stats.kills, deaths: p.stats.deaths, heads: p.stats.heads, wk: p.stats.wk, dur: Math.round((performance.now() - (G.matchStart || 0)) / 1000), mid: NET.was ? NET.mid : null, ranked: NET.was && NET.ranked });
   if (r && r.ok && r.earned != null) {
     $('resCoins').textContent = `+${r.earned} 🔑 KEYS   +${r.xp_gained || 0} XP`;
+    const ex = [];
+    for (const q of r.quests_done || []) ex.push(`<div class="rx q">✅ Challenge done: <b>${esc(q)}</b> — claim it in CHALLENGES</div>`);
+    for (const m of r.mastery || []) ex.push(`<div class="rx m">⭐ ${esc((WEAPONS[m.w] || { name: m.w }).name)} mastery <b>level ${m.lvl}</b>${m.lvl >= 10 ? ' — you unlocked its Mastered wrap!' : ''}</div>`);
+    if (r.mastery_keys) ex.push(`<div class="rx m">+${r.mastery_keys} 🔑 for weapon mastery</div>`);
+    if (NET.was && NET.ranked) ex.push(r.rp_change == null ? '<div class="rx r">🏆 Ranked points are added when your opponent\'s game reports the same result.</div>' : `<div class="rx r">🏆 ${r.rp_change >= 0 ? '+' : ''}${r.rp_change} RP · ${esc(r.rank)} (${r.rp} RP)</div>`);
+    $('resExtra').innerHTML = ex.join('');
+    if (r.wkills) Profile.wkills = r.wkills;
     setCoins(r.coins, true); Sound.play('buy', 0.6);
     if (r.level != null) { const up = r.level > (Profile.level || 0); Profile.level = r.level; Profile.xp = r.xp; setLevelUI(); if (up) { hud.banner('LEVEL UP!', '★ LEVEL ' + r.level, '#5fb2ff', 2.5); Sound.play('win', 0.7); } }
   }
   if (r && r.ok) $('resSave').textContent = `Saved! Total wins: ${r.wins} · Win streak: ${r.streak}`;
   else if (r && r.error === 'slow') $('resSave').textContent = 'Match too short to count.';
+  else if (r && r.error === 'banned') $('resSave').textContent = 'You are banned, so this match does not count.';
   else $('resSave').textContent = 'Could not save (offline).';
 }
 
@@ -912,7 +924,7 @@ function kill(t, attacker, wkey, head, dir) {
   t.alive = false;
   t.health = 0;
   t.stats.deaths++;
-  if (attacker && attacker !== t) attacker.stats.kills++;
+  if (attacker && attacker !== t) { attacker.stats.kills++; if (attacker.isPlayer && wkey) attacker.stats.wk[wkey] = (attacker.stats.wk[wkey] || 0) + 1; }
   const fin = attacker && attacker !== t && attacker.finisher && attacker.finisher !== 'none' ? attacker.finisher : null;
   t.emote = null;
   debris.burst(t, dir || _d.set(0, 0, 0), fin);
@@ -1624,9 +1636,48 @@ function updateRemote(c, dt) {
   c.reloadT = n.rl && c.weapon.reload ? c.weapon.reload * 0.5 : 0;
   c.root.visible = !n.iv;
 }
+// ---------------------------------------------------------------- cheat protection
+// Your game is the boss of your own health, so it checks every hit before taking damage:
+// the weapon must be one they carry, the damage must be possible for that weapon, they must be in range,
+// and they can't hit faster than the weapon can shoot. Fake hits are ignored and the player gets reported.
+let ADMIN_IDS = new Set();
+Net.adminIds().then((s) => (ADMIN_IDS = s));
+function maxHit(w) {
+  if (!w) return 0;
+  let m = w.type === 'melee' ? Math.max(w.dmg, w.backstab || 0) : w.dmg * Math.max(1, w.head || 2) * (w.pellets || 1);
+  if (w.proj && w.proj.explode) m = Math.max(m, w.dmg);
+  if (w.type === 'throw' || w.type === 'rocket') m = Math.max(m, w.dmg || 100);
+  if (w.burn || (w.proj && w.proj.burn)) m += 10;
+  return m * 1.25 + 2;
+}
+function cheatStrike(c, why) {
+  const n = (NET.cheat.get(c.remote) || 0) + 1;
+  NET.cheat.set(c.remote, n);
+  if (n === 4) Net.flag(c.remote, why);
+}
+function hitLooksReal(c, wkey, dmg) {
+  if (ADMIN_IDS.has(c.remote)) return true;
+  const w = WEAPONS[wkey];
+  if (!w || (wkey !== 'flamethrower' && !c.loadout.includes(wkey) && !['molotov', 'grenade', 'satchel', 'tripmine'].includes(wkey))) { cheatStrike(c, 'Hit with a weapon they do not have'); return false; }
+  if (dmg > maxHit(w)) { cheatStrike(c, `Too much damage (${Math.round(dmg)}) with ${w.name}`); return false; }
+  const d = Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z);
+  if (w.type === 'melee' && d > (w.range || 3) * 1.6 + 3) { cheatStrike(c, `Melee hit from ${Math.round(d)}m away`); return false; }
+  // hit rate: no more hits per second than the weapon can make (plus room for lag)
+  const now = performance.now(), log = (c.hitLog ||= []);
+  log.push(now);
+  while (log.length && now - log[0] > 1000) log.shift();
+  const perSec = (1 / Math.max(0.05, w.rate || 0.5)) * (w.pellets || 1) * (w.burst || 1) + 4;
+  if (log.length > perSec * 1.5) { cheatStrike(c, `Hitting too fast with ${w.name}`); return false; }
+  return true;
+}
 function netState(c, st) {
   if (!st || !Array.isArray(st.p) || !Array.isArray(st.v) || st.r !== G.round) return;
   const first = !c.net;
+  if (!first && c.net && Array.isArray(c.net.p) && !ADMIN_IDS.has(c.remote) && G.phase === 'fight') {
+    const dt = (performance.now() - c.netAt) / 1000, dd = Math.hypot(st.p[0] - c.net.p[0], st.p[2] - c.net.p[2]);
+    const canWarp = c.loadout.includes('warpstone') || c.loadout.includes('jumppad');
+    if (dt > 0.05 && dd / dt > (canWarp ? 140 : 70) && dd > 6) cheatStrike(c, `Moving too fast (${Math.round(dd / dt)} m/s)`);
+  }
   c.net = st;
   c.netAt = performance.now();
   if (first && st.r === G.round) c.pos.set(st.p[0], st.p[1], st.p[2]);
@@ -1685,6 +1736,7 @@ function netEvent(c, e) {
     case 'h': {
       if (e[1] !== Online.myId || e[7] !== G.round || !G.player.alive) break;
       const dmg = clamp(+e[2] || 0, 0, 999);
+      if (!hitLooksReal(c, e[4], dmg)) break;
       _nv.set(+e[5] || 0, 0, +e[6] || 0);
       applyDamage(G.player, dmg, c, WEAPONS[e[4]] ? e[4] : c.weaponKey, !!e[3], _nv.clone(), null);
       break;
@@ -2193,9 +2245,9 @@ async function loadBoard(tab) {
   if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
   if (!r.rows.length) list.innerHTML = '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
-    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm"><i class="lvl-star sm">${x.level || 0}</i> ${nameHTML(x.name, x.verified, x.owner)}</span><span class="v">${x.value}</span></div>`).join('');
+    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm"><i class="lvl-star sm">${x.level || 0}</i> ${nameHTML(x.name, x.verified, x.owner)}</span><span class="v">${tab === 'rank' ? `<small class="rkn">${x.rank_name}</small> ` : ''}${x.value}</span></div>`).join('');
   }
-  const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak' }[tab];
+  const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak', rank: 'RP' }[tab];
   $('boardMe').textContent = r.me ? `You: #${r.me.rank} · ${r.me.value} ${label}` : `You are not ranked yet · ${r.total} players`;
 }
 
@@ -2226,6 +2278,25 @@ function initMenu() {
   seg('modeSeg', (v) => (G.mode = +v));
   document.querySelectorAll('#boardTabs button').forEach((b) => (b.onclick = () => loadBoard(b.dataset.t)));
   $('playBtn').onclick = () => startMatch();
+  // ---- matchmaking
+  const mmClose = () => $('mmBox').classList.add('hidden');
+  $('findBtn').onclick = () => {
+    if (G.banned) { $('banScreen').classList.remove('hidden'); return; }
+    Sound.unlock(); Sound.play('click', 0.6);
+    const ranked = $('rankedChk').checked;
+    $('mmTitle').textContent = ranked ? '🏆 FINDING A RANKED MATCH' : `FINDING A ${G.mode}v${G.mode} MATCH`;
+    $('mmStatus').textContent = 'Connecting...'; $('mmTime').textContent = '10';
+    $('mmBox').classList.remove('hidden');
+    MM.find({
+      mode: G.mode, ranked, meta: partyMeta, maps: Object.keys(MAPS).filter((k) => k !== 'backrooms'),
+      onStatus: (t, sec) => { $('mmStatus').textContent = t; $('mmTime').textContent = sec; },
+      onBots: () => { mmClose(); if (G.state === 'menu') { if (ranked) G.mode = 1; startMatch(); } },
+      onFound: () => { $('mmStatus').textContent = 'Match found!'; setTimeout(mmClose, 2500); },
+      onStart: (m) => { mmClose(); startMatch(m); },
+      onError: (m) => { mmClose(); alert(m); },
+    });
+  };
+  $('mmCancel').onclick = () => { MM.cancel(); mmClose(); };
   // owner bans / suspensions (checked on the server every ping)
   addEventListener('rv-banned', (e) => {
     const r = e.detail, u = r.banned_until, forever = u === 'infinity' || new Date(u).getFullYear() > 9000;
@@ -2284,9 +2355,10 @@ function syncSettings() {
 initMenu();
 initShop();
 initBinds($('bindList'));
+const partyMeta = () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, aura: Equip.aura, level: Profile.level || 0, loadout: Equip.loadout,
+    finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm && Profile.charm.enabled ? Profile.charm.id : null });
 initFriends({
-  meta: () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, aura: Equip.aura, level: Profile.level || 0, loadout: Equip.loadout,
-    finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm && Profile.charm.enabled ? Profile.charm.id : null }),
+  meta: partyMeta,
   onStart: (m) => startMatch(m), mapId: () => G.mapId, inMatch: () => G.state === 'match', tab: currentTab, showTab: setTab,
 });
 onFriendsTab(() => friendsTabShown());

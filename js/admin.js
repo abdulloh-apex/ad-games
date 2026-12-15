@@ -35,7 +35,7 @@ function render() {
   $('admCount').textContent = `· ${players.length}`;
   $('admStats').innerHTML = `<span><b>${players.length}</b> players</span><span><b class="g">${on}</b> online now</span><span><b class="r">${bn}</b> banned</span>` +
     top.map(([n, c]) => { const p = players.find((x) => x.country && (x.country.split('|')[1] || x.country) === n); return `<span>${flag(p.country.split('|')[0])} ${esc(n)} <b>${c}</b></span>`; }).join('');
-  const list = players.filter((p) => (filter === 'online' ? p.online : filter === 'banned' ? !!p.banned_until : true) && (!q || String(p.name).toLowerCase().includes(q) || String(p.id).includes(q)));
+  const list = players.filter((p) => (filter === 'online' ? p.online : filter === 'banned' ? !!p.banned_until : filter === 'flagged' ? p.flags > 0 : true) && (!q || String(p.name).toLowerCase().includes(q) || String(p.id).includes(q)));
   $('admList').innerHTML = list.length ? '' : '<div class="adm-empty">No players here.</div>';
   for (const p of list) {
     const [cc, cn] = (p.country || '|Unknown').split('|');
@@ -55,7 +55,9 @@ function render() {
         <span>🔥 ${p.best_streak}<small>best streak</small></span>
         <span>🎁 ${p.items}<small>items owned</small></span>
         <span>📅 ${new Date(p.joined).toLocaleDateString()}<small>joined</small></span>
+        <span>🏆 ${p.rp || 0}<small>${esc(p.rank || 'Bronze')} RP</small></span>
       </div>
+      ${p.flags ? `<div class="adm-flag-w">⚠ ${p.flags} cheat report${p.flags > 1 ? 's' : ''} (last 14 days)${p.flag_reason ? ' · ' + esc(p.flag_reason) : ''}</div>` : ''}
       ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? ' · ' + esc(p.ban_reason) : ''}</div>` : ''}
       ${p.is_admin ? '' : `<div class="adm-act">${p.banned_until ? '<button class="btn small green" data-a="unban">UNBAN</button>' : `
         <input class="txt adm-rs" maxlength="120" placeholder="Reason (optional)">
