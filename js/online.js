@@ -9,6 +9,7 @@ async function client() {
   }
   return sb;
 }
+export { client as rtClient };
 const handlers = {};
 const emit = (ev, ...a) => (handlers[ev] || []).forEach((f) => f(...a));
 

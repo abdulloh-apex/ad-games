@@ -5,9 +5,10 @@ import { Sound } from './audio.js';
 import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
 import { showAdmin } from './admin.js';
+import { showQuests, initQuests } from './quests.js';
 import { renderTabIcons, weaponThumb } from './tabicons.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { fmtPrice, skinTheme, wrapFor, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -33,6 +34,7 @@ export function setLevelUI() {
   const lv = Profile.level || 0, xp = Profile.xp || 0, cur = lv * lv * 20, next = (lv + 1) * (lv + 1) * 20;
   el.innerHTML = `<i class="lvl-star">${lv}</i><span class="lvl-bar"><b style="width:${Math.round(((xp - cur) / (next - cur)) * 100)}%"></b></span><small>${xp - cur}/${next - cur} XP</small>`;
 }
+initQuests({ profile: Profile, onKeys: (c) => setCoins(c, true) });
 export async function refreshProfile() {
   const r = await Net.profile();
   if (r && r.ok) {
@@ -42,6 +44,7 @@ export async function refreshProfile() {
     if (r.name && Net.me && r.name !== Net.me.name) { Net.me.name = r.name; Net.save(); if (document.activeElement !== $('nameInput')) $('nameInput').value = r.name; }
     Profile.charm = r.charm || null;
     Profile.level = r.level || 0; Profile.xp = r.xp || 0;
+    Net.quests().then((q) => { if (q && q.ok) { Profile.wkills = q.wkills || {}; Profile.rp = q.rp; Profile.rank = q.rank; if (tab === 'loadout') renderLoadout(); } });
     setLevelUI();
     try { const list = await Net.charms(); if (Array.isArray(list)) for (const ch of list) CHARMS[ch.id] = ch; } catch {}
     setOwned(r.owned);
@@ -73,8 +76,9 @@ export function currentTab() { return tab; }
 export function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  for (const id of ['play', 'loadout', 'avatar', 'shop', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  for (const id of ['play', 'loadout', 'avatar', 'shop', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
   if (t === 'admin') showAdmin();
+  if (t === 'quests') showQuests();
   if (t === 'avatar') { avTry = null; renderAvatar(); }
   if (t === 'friends' && onFriends) onFriends();
   if (t === 'loadout' || t === 'shop' || t === 'avatar') {
@@ -113,7 +117,8 @@ function renderLoadout() {
   for (const it of mine) {
     const on = Equip.loadout[it.slot] === it.id, b = document.createElement('button');
     b.className = 'ars-row' + (it.id === K ? ' sel' : '') + (it.owner ? ' ownerw' : '');
-    b.innerHTML = `<img src="${thumb(it.id)}"><span class="nm">${WEAPONS[it.id].name}<small>${SLOTS[it.slot]}</small></span>${on ? '<i class="eq">EQUIPPED</i>' : ''}`;
+    const ml = masteryOf((Profile.wkills || {})[it.id] || 0);
+    b.innerHTML = `<img src="${thumb(it.id)}"><span class="nm">${WEAPONS[it.id].name}<small>${SLOTS[it.slot]}${ml ? ` · ⭐ MASTERY ${ml}` : ''}</small></span>${on ? '<i class="eq">EQUIPPED</i>' : ''}`;
     b.onclick = () => { Sound.play('click', 0.5); arsPick(it.id); };
     list.appendChild(b);
   }
@@ -162,7 +167,7 @@ function renderLoadout() {
     const cur = Equip.wraps[K] || '';
     card('Same as all weapons', div('sw-wrap', '', `background:${wrapSwatch(wrapById(Equip.wrap))}`), 0, !cur, true, () => { delete Equip.wraps[K]; preview = { item: K }; done(); }, wrapById(Equip.wrap).name);
     for (const o of WRAPS) {
-      if (!Owned.has(o.id) || o.id === 'w_none') continue;
+      if (!Owned.has(o.id) || o.id === 'w_none' || (o.mastery && o.mastery !== K)) continue;
       card(o.name, div('sw-wrap', '', `background:${wrapSwatch(o)}`), o.price, cur === o.id, true, () => { Equip.wraps[K] = o.id; preview = { item: K }; done(); });
     }
     card('Get more wraps', div('big-emo', '🛒'), 0, false, true, () => goShop('wrapsx'), 'Shop');

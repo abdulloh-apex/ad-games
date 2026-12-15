@@ -48,6 +48,10 @@ export const WRAPS = [
   { id: 'w_galaxy', name: 'Galaxy', price: 1500, pattern: 'galaxy', scale: 2.2, glow: 0.8 },
 ];
 WRAPS.push(...NEW_WRAPS, { id: 'w_owner', name: "Abdulloh's Crown", price: 99999, keys: true, pattern: 'owner', scale: 2.4, metal: true, owner: true });
+// weapon mastery level 10 unlocks a golden "Mastered" wrap for that weapon (given by the server, never sold)
+export const MASTERY = [10, 25, 50, 100, 175, 275, 400, 550, 750, 1000];
+export const masteryOf = (kills) => { let l = 0; for (const t of MASTERY) if (kills >= t) l++; return l; };
+for (const w of WEAPON_ITEMS) WRAPS.push({ id: 'mw_' + w.id, name: 'Mastered ' + WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase(), price: 99999, keys: true, color: 0xffd23f, metal: true, glow: 0x3a2400, mastery: w.id });
 export { EMOTES, FINISHERS };
 // weapon skins: special object skins (Chancla knife, Snowflake daggers, Keytana...) + a Pixel version of every weapon
 export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `ws_${weapon}_${theme}`, weapon, theme, name, price, keys: true }));
