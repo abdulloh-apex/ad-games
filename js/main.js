@@ -14,7 +14,7 @@ import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmByI
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
-import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI, charmLookOf } from './shop.js';
+import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI, charmLookOf, showMyCharm } from './shop.js';
 import { myLook, CHARMS } from './catalog.js';
 import { Online } from './online.js';
 import { initFriends, addPartyChat, friendsTabShown, myFriends, gameDmLine } from './friends.js';
@@ -161,6 +161,7 @@ function setPaused(p) {
   $('pause').querySelector('.title').textContent = NET.on ? 'MENU · MATCH IS LIVE' : 'PAUSED';
   input.fire = false; input.ads = false; input.keys = {};
   $('pause').classList.toggle('hidden', !p);
+  if (p) showMyCharm();
   // report / mute other real players in this match
   const others = G.chars ? G.chars.filter((c) => c.remote) : [];
   $('pauseReport').classList.toggle('hidden', !p || !others.length);
@@ -2993,7 +2994,7 @@ initMenu();
 initShop();
 initBinds($('bindList'));
 const partyMeta = () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, aura: Equip.aura, level: Profile.level || 0, loadout: Equip.loadout,
-    finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm && Profile.charm.enabled ? Profile.charm.id : null });
+    finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm ? Profile.charm.id : null /* the server checks if it is on, so it can be switched during a match */ });
 initFriends({
   meta: partyMeta,
   onStart: (m) => startMatch(m), mapId: () => G.mapId, inMatch: () => G.state === 'match', tab: currentTab, showTab: setTab,
