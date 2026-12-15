@@ -28,6 +28,7 @@ import { Net } from './net.js';
 import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
 import { DEFLECT, DASH } from './blade.js';
+import { Trails, skinFx } from './skinfx.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
 import { weaponThumb } from './tabicons.js';
 import { showRankCard, rankResult, rankInfo, rankBadge, lvlStar } from './rank.js';
@@ -61,8 +62,10 @@ const fx = new FX(scene);
 fx.camera = camera;
 const debris = new Debris(scene);
 debris.fx = fx;
+const trails = new Trails(scene, fx), themeOf = (c) => skinTheme(c.skins, c.weaponKey);
 
 const vm = new ViewModel();
+vm.onUnlock = () => Sound.play('unlock', 0.55);
 vm.scene.environment = scene.environment;
 vm.scene.environmentIntensity = 0.5;
 world.roomEnv = scene.environment;
@@ -522,6 +525,7 @@ const _v = new THREE.Vector3();
 
 // ---------------------------------------------------------------- match setup
 function clearMatch() {
+  trails.clear();
   for (const c of G.chars) if (c.adm && c.adm.cage) scene.remove(c.adm.cage);
   for (const c of G.chars) scene.remove(c.root);
   for (const n of [...G.nades, ...G.rockets]) freeMesh(n.mesh);
@@ -1236,7 +1240,7 @@ function fireRay(shooter, o, d, w, muzzle, hits, tracer) {
     if (tt !== null && tt < maxT) { maxT = tt; hit = t; head = false; }
   }
   _e.copy(o).addScaledVector(d, maxT);
-  if (tracer && !w.flame) fx.tracer(muzzle, _e, w.tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
+  if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter)) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
   if (tracer && NET.ends) NET.ends.push(r2(_e.x), r2(_e.y), r2(_e.z));
   if (hit) {
     const [f0, f1, f2] = w.falloff;
@@ -2293,7 +2297,7 @@ function netEvent(c, e) {
       fx.muzzle(_mz, fw.hands === 'one' ? 0.45 : fw.key === 'shotgun' ? 0.9 : 0.6);
       soundAt(fw.snd, _mz, 0.9);
       const ends = Array.isArray(e[2]) ? e[2] : [];
-      for (let i = 0; i + 2 < ends.length; i += 3) { _e.set(+ends[i], +ends[i + 1], +ends[i + 2]); fx.tracer(_mz, _e, c.team === 'A' ? 0xffe7a0 : 0xffb0a0); if (i < 6) fx.impact(_e, { x: 0, y: 1, z: 0 }); }
+      for (let i = 0; i + 2 < ends.length; i += 3) { _e.set(+ends[i], +ends[i + 1], +ends[i + 2]); fx.tracer(_mz, _e, (skinFx(themeOf(c)) || fw).tracer || (c.team === 'A' ? 0xffe7a0 : 0xffb0a0)); if (i < 6) fx.impact(_e, { x: 0, y: 1, z: 0 }); }
       break;
     }
     case 'r': {
@@ -2938,6 +2942,7 @@ function frame(now) {
   last = now;
   if (!G.paused) world.update(dt);
   swingCharms(now / 1000);
+  if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf);
   updateAuras(now / 1000, dt);
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }

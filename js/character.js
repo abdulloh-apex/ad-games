@@ -161,7 +161,7 @@ export class Character {
       if (WEAPONS[k].dual) {
         // daggers / fists: the left hand holds one too
         if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.38, -0.02); this.foreL.add(this.handL); }
-        const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true });
+        const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true, light: this.name !== 'preview' });
         if (this.aura) attachAura(g2, this.aura);
         g2.rotation.x = -Math.PI / 2; g2.scale.setScalar(1.25); g2.visible = false;
         this.handL.add(g2); this.guns2[k] = g2;

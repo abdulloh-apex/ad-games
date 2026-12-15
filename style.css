@@ -943,3 +943,9 @@ body.touch #apPanel{left:12px;top:8px;max-height:calc(100vh - 16px)}
 body.touch .slot .qk{display:none}
 #tMelee{right:200px;bottom:192px;font-size:20px}
 @media (max-height:430px){#tMelee{right:176px;bottom:160px}}
+
+/* Royal: key skins only. Dark card with a gold frame so the gold weapon stands out */
+.r7{--rc:#ffcf3a}
+.r7t{color:#ffcf3a}
+.rv-card.r7,.reel-it.r7{background:radial-gradient(ellipse at 50% 42%,#5a3a12 0%,#24160a 55%,#0d0806 100%);border-color:#ffcf3a;box-shadow:0 0 0 2px #3b2400,0 0 16px rgba(255,190,40,.55)}
+.ars-card.r7{border-bottom-color:#ffcf3a;background:linear-gradient(160deg,#4a3010,#14100c 70%)!important}

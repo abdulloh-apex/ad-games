@@ -352,14 +352,16 @@ export const SKIN_THEMES = { pixel: { name: 'Pixel', price: 75 } };
 export const NAMED_SKINS = [
   ['knife', 'chancla', 'Chancla', 80], ['knife', 'karambit', 'Karambit', 120], ['knife', 'cane', 'Candy Cane', 60],
   ['daggers', 'aces', 'Aces', 90], ['daggers', 'snow', 'Snowflakes', 80], ['daggers', 'shuriken', 'Shurikens', 70], ['daggers', 'planes', 'Paper Planes', 60],
-  ['katana', 'keytana', 'Keytana', 150], ['katana', 'saber', 'Light Saber', 140], ['scythe', 'anchor', 'Anchor', 110], ['scythe', 'keythe', 'Keythe', 140],
+  ['katana', 'keytana', 'Royal Key Katana', 1000], ['katana', 'saber', 'Light Saber', 140], ['scythe', 'anchor', 'Anchor', 110], ['scythe', 'keythe', 'Royal Key Scythe', 1000],
   ['fists', 'boxing', 'Boxing Gloves', 60], ['fists', 'brass', 'Brass Knuckles', 80], ['rpg', 'pencil', 'Pencil Launcher', 100], ['rpg', 'firework', 'Firework Launcher', 120],
   ['shotgun', 'broom', 'Broomstick', 90], ['shotgun', 'present', 'Wrapped Shotgun', 70], ['grenade', 'balloon', 'Water Balloon', 50], ['grenade', 'whoopee', 'Whoopee Cushion', 60],
   ['medkit', 'sandwich', 'Sandwich', 50], ['medkit', 'briefcase', 'Briefcase', 60], ['pistol', 'blaster', 'Blaster', 70], ['pistol', 'hand', 'Hand Gun', 90],
   ['paintball', 'boba', 'Boba Gun', 100], ['slingshot', 'goal', 'Goalpost', 70], ['rifle', 'ak', 'AK-47', 90], ['rifle', 'tommy', 'Tommy Gun', 110],
   ['axe', 'shred', 'The Shred', 130], ['chainsaw', 'handsaw', 'Handsaw', 70], ['bow', 'compound', 'Compound Bow', 90], ['flashbang', 'disco', 'Disco Ball', 80],
   ['flashbang', 'camera', 'Camera', 60], ['minigun', 'laser', 'Laser Gun 3000', 140], ['uzi', 'water', 'Water Uzi', 70],
-  ['knife', 'glass', 'Glass Shard', 10000000], ['katana', 'crystal', 'Crystal Katana', 10000000], ['daggers', 'diamond', 'Diamond Daggers', 10000000],
+  ['knife', 'glass', 'Glass Shard', 10000000], ['katana', 'crystal', 'Ice Crystal Katana', 10000000], ['daggers', 'diamond', 'Ice Crystal Daggers', 10000000], ['scythe', 'ice', 'Ice Crystal Scythe', 10000000],
+  // the Royal Key set
+  ['rifle', 'royal', 'Royal Key Rifle', 1000], ['burst', 'royal', 'Royal Key Burst Rifle', 1000], ['shotgun', 'royal', 'Royal Key Shotgun', 1000], ['sniper', 'royal', 'Royal Key Sniper', 1000], ['energy', 'royal', 'Royal Key Energy Rifle', 1000], ['rpg', 'royal', 'Royal Key RPG', 1000], ['bow', 'royal', 'Royal Key Bow', 1000], ['revolver', 'royal', 'Royal Key Revolver', 1000], ['uzi', 'royal', 'Royal Key Uzi', 1000], ['epistols', 'royal', 'Royal Key Energy Pistols', 1000], ['pistol', 'royal', 'Royal Key Handgun', 1000], ['daggers', 'royal', 'Royal Key Daggers', 1000], ['axe', 'royal', 'Royal Key Battle Axe', 1000], ['knife', 'royal', 'Royal Key Claw', 1000], ['grenade', 'royal', 'Royal Key Lock Grenade', 1000],
 ];
 const G_CYAN = 0x00ffff, G_PINK = 0xff00ff, G_GREEN = 0x00ff66;
 const sg = (geo, sx, sy, sz) => geo.scale(sx, sy, sz);
@@ -446,7 +448,7 @@ export function getWeaponData(key, theme, light) {
     const smoothOne = hasModel(key) && !(theme && SKIN_BUILD[theme]), b = smoothOne ? buildModel(key, light || theme === 'pixel') : BUILD[key]();
     if (!smoothOne && (!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
     if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
-    else if (theme && hasSkinModel(theme)) { const o = buildModel(key, true); b.parts = buildSkin(theme, light).parts; b.sub = {}; b.muzzle = o.muzzle; b.dot = null; }
+    else if (theme && hasSkinModel(theme, key)) { const o = buildModel(key, true), sk = buildSkin(theme, light, key); b.parts = sk.parts; b.sub = sk.sub || {}; b.muzzle = sk.muzzle || o.muzzle; b.dot = null; }
     else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); if (MORE_SKIN[theme]) b.parts.push(...MORE_SKIN[theme]({ bx, cyl, cube, HALF })); b.sub = {}; }
     const sub = {};
     const subParts = [];
@@ -464,18 +466,25 @@ export function getWeaponData(key, theme, light) {
   return cache[ck];
 }
 const skinMats = {};
-const GLASSY = { glass: 1, crystal: 1, diamond: 1 };
+const GLASSY = { glass: 1 }, ICE = { ice: 1, crystal: 1, diamond: 1 };
 // pure neon colours (like a light saber blade) glow
 const NEON = `{ vec3 vc = vColor.rgb; float neon = step(0.98, max(vc.r, max(vc.g, vc.b))) * step(min(vc.r, min(vc.g, vc.b)), 0.02); totalEmissiveRadiance += vc * neon * 2.2; }`;
 export function skinMaterial(theme) {
   if (skinMats[theme]) return skinMats[theme];
-  const glass = GLASSY[theme], gold = theme === 'keytana' || theme === 'keythe' || theme === 'brass' || theme === 'owner', flat = theme === 'disco' || theme === 'pixel';
+  if (ICE[theme]) { // glowing ice: light inside, bright edges
+    const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.07, metalness: 0.0, transparent: true, opacity: 0.93, envMapIntensity: 1.7, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: 0.35, iridescenceIOR: 1.4 });
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 1.8); totalEmissiveRadiance += vColor.rgb * (0.34 + fr * 0.95) + vec3(0.25, 0.5, 0.6) * fr * 0.4;'); };
+    m.customProgramCacheKey = () => 'skin_ice';
+    return (skinMats[theme] = m);
+  }
+  const glass = GLASSY[theme], gold = theme === 'royal' || theme === 'keytana' || theme === 'keythe' || theme === 'brass' || theme === 'owner', flat = theme === 'disco' || theme === 'pixel';
   const m = glass ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.74, envMapIntensity: 2.4, iridescence: 0.7, iridescenceIOR: 1.6, clearcoat: 1 })
     : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: theme === 'disco' ? 0.12 : 0.4, metalness: theme === 'disco' ? 0.95 : 0.2, flatShading: flat, envMapIntensity: gold ? 1.6 : 1.25 });
   if (glass || flat) {
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + NEON); };
     m.customProgramCacheKey = () => 'skin_neon_' + (glass ? 'g' : 'f');
-  } else gunShader(m, { key: 'neon', extra: NEON });
+  } else gunShader(m, { key: 'neon', extra: NEON, clean: gold && theme !== 'brass' });
+  if (gold && theme !== 'brass') m.emissive.setHex(0x2e1d02); // polished, always a bit bright
   return (skinMats[theme] = m);
 }
 export const baseGunMaterial = gunShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.28, envMapIntensity: 1.25 }), { key: 'base' });
