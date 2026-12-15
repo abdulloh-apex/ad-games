@@ -6,14 +6,14 @@ import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh, drawIcon } from './weapons.js';
-import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned } from './catalog.js';
+import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID } from './avatar.js';
 import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI } from './shop.js';
 import { Online } from './online.js';
 import { initFriends, addPartyChat, friendsTabShown } from './friends.js';
 import { VBADGE, nameHTML, drawBadge } from './badge.js';
 import { swingCharms, makeProjMesh, updateAuras } from './weapons.js';
-import { mapKey, initBinds, bindLabel } from './binds.js';
+import { mapKey, initBinds, bindLabel, keyFor } from './binds.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
 import { weaponThumb } from './tabicons.js';
@@ -79,6 +79,7 @@ addEventListener('keydown', (e) => {
   if (!code) return;
   if (G.state === 'match' && (code === 'Enter' || code === 'Slash') && !G.paused) { e.preventDefault(); openChat(); return; }
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
+  if (G.state === 'match' && code === 'KeyM' && (!G.paused || G.loPick)) { e.preventDefault(); toggleLoadoutMenu(); return; }
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
   if (!input.keys[code]) input.pressed.add(code);
@@ -118,7 +119,7 @@ document.addEventListener('pointerlockchange', () => {
     G.paused = false;
     $('pause').classList.add('hidden');
     $('clickPrompt').classList.add('hidden');
-  } else if ($('settings').classList.contains('hidden')) setPaused(true);
+  } else if ($('settings').classList.contains('hidden') && !G.loPick) setPaused(true);
 });
 document.addEventListener('pointerlockerror', () => {
   if (G.state === 'match' && !G.matchOver) { $('pause').classList.add('hidden'); $('clickPrompt').classList.remove('hidden'); G.paused = true; }
@@ -642,6 +643,7 @@ async function finishMatch() {
 }
 
 function toMenu() {
+  G.loPick = false; $('loMenu').classList.add('hidden'); $('loHint').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
   if (NET.on && G.state === 'match') Online.send('q');
   NET.on = false;
@@ -1637,6 +1639,7 @@ function netEvent(c, e) {
   if (!Array.isArray(e)) return;
   const w = WEAPONS[c.weaponKey];
   switch (e[0]) {
+    case 'lo': if (G.phase !== 'fight') c.setLoadout(safeLoadout(e.slice(1))); break;
     case 'f': {
       const fw = WEAPONS[e[1]];
       if (!fw || !c.alive) break;
@@ -1882,6 +1885,69 @@ function renderAdmin() {
 // ---------------------------------------------------------------- emotes (B)
 const ownedEmotes = () => EMOTES.filter((e) => Owned.has(e.id));
 function emoteMenuOpen() { return !$('emoteMenu').classList.contains('hidden'); }
+// ---------------------------------------------------------------- change weapons between rounds (M)
+const canPickLoadout = () => G.state === 'match' && !G.matchOver && (G.phase === 'roundEnd' || G.phase === 'countdown');
+function toggleLoadoutMenu(force) {
+  const open = force !== undefined ? force : !G.loPick;
+  if (open && !canPickLoadout()) return;
+  G.loPick = open;
+  $('loMenu').classList.toggle('hidden', !open);
+  if (open) {
+    closeEmoteMenu();
+    input.fire = false; input.ads = false; input.keys = {};
+    if (document.pointerLockElement) document.exitPointerLock();
+    renderLoadoutMenu();
+    Sound.play('click', 0.6);
+  } else if (!isTouch && G.state === 'match') {
+    requestLock();
+  }
+}
+function renderLoadoutMenu() {
+  const box = $('loCols'), p = G.player;
+  box.innerHTML = '';
+  ['PRIMARY', 'SECONDARY', 'MELEE', 'UTILITY'].forEach((label, s) => {
+    const col = document.createElement('div');
+    col.className = 'lo-c';
+    col.innerHTML = `<h4>${label}</h4>`;
+    for (const it of WEAPON_ITEMS.filter((w) => w.slot === s && Owned.has(w.id))) {
+      const b = document.createElement('button');
+      b.className = 'lo-w' + (p.loadout[s] === it.id ? ' on' : '') + (it.owner ? ' ownerw' : '');
+      b.innerHTML = `<img src="${weaponThumb(it.id, skinTheme(Equip.skins, it.id))}"><span>${WEAPONS[it.id].name}</span>`;
+      b.onclick = () => {
+        if (p.loadout[s] === it.id) return;
+        const l = [...p.loadout]; l[s] = it.id;
+        applyLoadout(l);
+        Sound.play('click', 0.6);
+        renderLoadoutMenu();
+      };
+      col.appendChild(b);
+    }
+    box.appendChild(col);
+  });
+}
+function applyLoadout(l) {
+  const p = G.player;
+  Equip.loadout = [...l]; saveEquip();
+  p.setLoadout(l);
+  vm.setup(p.loadout, p, p.wrap);
+  vm.setWeapon(p.weaponKey);
+  hud.build();
+  if (NET.on) { netEv('lo', ...l); NET.sendT = 0; }
+}
+function updateLoadoutHint(dt) {
+  const can = canPickLoadout() && !G.paused;
+  $('loHint').classList.toggle('hidden', !can || !!G.loPick);
+  if (can) $('loKey').textContent = bindLabel(keyFor('loadout') || 'KeyM');
+  if (G.loPick) {
+    if (!canPickLoadout()) {
+      // the round started: close it, keep whatever you picked
+      toggleLoadoutMenu(false);
+      if (!isTouch && !locked()) { $('clickPrompt').classList.remove('hidden'); if (!NET.on) G.paused = true; }
+    } else $('loTimer').textContent = G.phase === 'countdown' ? `Round starts in ${Math.max(1, Math.ceil(G.phaseT))}` : 'Next round is coming';
+  }
+}
+$('loHint').addEventListener('click', () => toggleLoadoutMenu(true));
+$('loDone').addEventListener('click', () => toggleLoadoutMenu(false));
 function closeEmoteMenu() { $('emoteMenu').classList.add('hidden'); }
 function toggleEmoteMenu() {
   if (emoteMenuOpen()) { closeEmoteMenu(); return; }
@@ -2065,6 +2131,7 @@ function frame(now) {
   swingCharms(now / 1000);
   updateAuras(now / 1000, dt);
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
+  if (G.state === 'match') updateLoadoutHint(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
   hud.frame(G.state === 'match' && !G.paused ? dt : 0);
   renderer.clear();
