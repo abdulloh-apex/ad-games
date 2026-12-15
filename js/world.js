@@ -55,6 +55,10 @@ class GeoBuilder {
     _a.normalize();
     const ax = Math.abs(_a.x), ay = Math.abs(_a.y), az = Math.abs(_a.z);
     const base = this.pos.length / 3;
+    // soft built-in shading: the bottom of every wall/prop side is darker (like light can't reach corners)
+    let lo = Infinity, hi = -Infinity;
+    if (shade && ay < 0.5) for (const q of p) { if (q[1] < lo) lo = q[1]; if (q[1] > hi) hi = q[1]; }
+    const ht = hi - lo, dark = ht < 1.5 ? 0.7 : ht < 4 ? 0.76 : 0.84;
     for (const q of p) {
       this.pos.push(q[0], q[1], q[2]);
       this.nor.push(_a.x, _a.y, _a.z);
@@ -62,7 +66,7 @@ class GeoBuilder {
       if (ay >= ax && ay >= az) this.uv.push(q[0] / T, -q[2] / T);
       else if (ax >= az) this.uv.push((_a.x > 0 ? -q[2] : q[2]) / T, q[1] / T);
       else this.uv.push((_a.z > 0 ? q[0] : -q[0]) / T, q[1] / T);
-      const s = shade && q[1] < 0.01 && ay < 0.5 ? 0.78 : 1;
+      const s = shade && ay < 0.5 && q[1] <= lo + 0.001 ? dark : 1;
       this.col.push(color.r * s, color.g * s, color.b * s);
     }
     this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -200,6 +204,9 @@ export class World {
   setShadows(quality) {
     this.quality = quality;
     this.renderer.shadowMap.enabled = quality !== 'low';
+    // High: shadows redrawn every frame (players cast them too). Medium: the map's shadows are drawn once = much faster
+    this.renderer.shadowMap.autoUpdate = quality === 'high';
+    this.renderer.shadowMap.needsUpdate = true;
     this.sun.castShadow = quality !== 'low' && !(this.def && this.def.light && this.def.light.shadows === false);
     this.sun.shadow.radius = quality === 'high' ? 3 : 2;
     const size = quality === 'high' ? 2048 : 1024;
@@ -345,6 +352,7 @@ export class World {
       B: [0, 3, -3].map((x) => ({ x, y: py, z: -sz, yaw: Math.PI })),
     };
     this.buildNav();
+    this.renderer.shadowMap.needsUpdate = true;
   }
   update(dt) {
     this.sky.material.uniforms.time.value += dt;

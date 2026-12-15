@@ -18,6 +18,20 @@ function holeTexture() {
   return t;
 }
 
+function puffTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 7; i++) {
+    const x = 32 + (Math.random() - 0.5) * 18, y = 32 + (Math.random() - 0.5) * 18, r = 14 + Math.random() * 12;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }
+  return new THREE.CanvasTexture(c);
+}
+const _cq = new THREE.Quaternion(), _rq = new THREE.Quaternion();
+
 export class FX {
   constructor(scene) {
     this.scene = scene;
@@ -65,6 +79,45 @@ export class FX {
     // explosions
     this.booms = [];
     this.boomGeo = new THREE.IcosahedronGeometry(1, 2);
+    // smoke / dust / splash puffs: camera-facing soft quads, each with its own fade
+    this.MAXS = 220;
+    const sg = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
+    this.sAlpha = new THREE.InstancedBufferAttribute(new Float32Array(this.MAXS), 1);
+    this.sAlpha.setUsage(THREE.DynamicDrawUsage);
+    sg.setAttribute('aAlpha', this.sAlpha);
+    const smat = new THREE.MeshBasicMaterial({ map: puffTexture(), transparent: true, depthWrite: false });
+    smat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAlpha;\nvarying float vA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aAlpha;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= vA;');
+    };
+    this.smokeMesh = new THREE.InstancedMesh(sg, smat, this.MAXS);
+    this.smokeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.smokeMesh.frustumCulled = false;
+    this.smokeMesh.renderOrder = 2;
+    this.puffs = [];
+    for (let i = 0; i < this.MAXS; i++) {
+      this.puffs.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1, s0: 1, s1: 2, a: 0.5, rise: 1, rot: 0 });
+      this.smokeMesh.setColorAt(i, _c.set(0xffffff));
+      this.smokeMesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
+    }
+    this.si = 0;
+    scene.add(this.smokeMesh);
+    // explosion shock rings
+    this.rings = [];
+    const rg = new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2);
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.visible = false; scene.add(m);
+      this.rings.push({ m, life: 0, r: 1 });
+    }
+    this.ri = 0;
+    // pooled fireballs
+    this.boomPool = [];
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(this.boomGeo, new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.visible = false; scene.add(m); this.boomPool.push(m);
+    }
+    this.bi = 0;
     // flash light (count stays constant so shaders never recompile)
     this.light = new THREE.PointLight(0xffc070, 0, 14, 2);
     scene.add(this.light);
@@ -131,20 +184,45 @@ export class FX {
     this.lightT = t;
   }
 
+  // soft puffs: smoke, dust, steam, splash mist
+  smoke(pos, n, { color = 0x888888, size = 1, grow = 2, life = 1.2, alpha = 0.5, rise = 1, speed = 1, spread = 0.2 } = {}) {
+    for (let i = 0; i < n; i++) {
+      const idx = this.si++ % this.MAXS, q = this.puffs[idx];
+      q.p.set(pos.x + rand(-spread, spread), pos.y + rand(-spread, spread) * 0.5, pos.z + rand(-spread, spread));
+      q.v.set(rand(-1, 1) * speed, rand(0.2, 1) * speed * 0.6, rand(-1, 1) * speed);
+      q.life = q.max = life * rand(0.75, 1.25);
+      q.s0 = size * rand(0.8, 1.2); q.s1 = q.s0 * grow; q.a = alpha; q.rise = rise; q.rot = Math.random() * 6.28;
+      this.smokeMesh.setColorAt(idx, _c.setHex(Array.isArray(color) ? color[(Math.random() * color.length) | 0] : color));
+    }
+    this.smokeMesh.instanceColor.needsUpdate = true;
+  }
   explosion(pos, radius) {
-    const m = new THREE.Mesh(this.boomGeo, new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
-    m.position.copy(pos);
-    m.scale.setScalar(0.3);
-    this.scene.add(m);
-    this.booms.push({ m, life: 0, r: radius * 0.6 });
-    this.emit(pos, 40, { color: [0xffd040, 0xff7020, 0xffffff], speed: 11, up: 3, life: 0.6, size: 0.12, grav: 0.6 });
-    this.emit(pos, 18, { color: [0x555555, 0x777777, 0x333333], speed: 4, up: 4, life: 1.2, size: 0.3, grav: -0.15 });
+    const k = Math.min(2.2, Math.max(0.7, radius / 5.5));
+    const m = this.boomPool[this.bi++ % this.boomPool.length];
+    m.position.copy(pos); m.scale.setScalar(0.3); m.visible = true; m.material.opacity = 1;
+    this.booms.push({ m, life: 0, r: radius * 0.6, pooled: true });
+    this.emit(pos, Math.round(40 * k), { color: [0xffd040, 0xff7020, 0xffffff], speed: 11 * k, up: 3, life: 0.6, size: 0.12, grav: 0.6 });
+    this.emit(pos, Math.round(14 * k), { color: [0x3a3a3a, 0x555555], speed: 7 * k, up: 6, life: 1.1, size: 0.14, grav: 1.4 });
+    // fire, then thick smoke that rises and spreads
+    this.smoke(pos, Math.round(8 * k), { color: [0xffb040, 0xff7020, 0xffd070], size: 1.2 * k, grow: 2.2, life: 0.45, alpha: 0.9, rise: 2, speed: 3 * k, spread: 0.6 * k });
+    this.smoke(pos, Math.round(14 * k), { color: [0x4a4a4a, 0x5d5d5d, 0x3a3a3a, 0x707070], size: 1.4 * k, grow: 2.6, life: 2.4, alpha: 0.6, rise: 1.6, speed: 2.2 * k, spread: 0.9 * k });
+    const r = this.rings[this.ri++ % this.rings.length];
+    r.m.position.set(pos.x, pos.y + 0.08, pos.z); r.m.scale.setScalar(0.5); r.m.visible = true; r.life = 0; r.r = radius * 1.1;
     this.flashLight(pos, 400, 0.18);
+  }
+  splash(pos, big = 1) {
+    this.emit(pos, Math.round(14 * big), { color: [0xffffff, 0xbfe8ff, 0x7fd0ff], speed: 2.2 * big, up: 4 * big, life: 0.6, size: 0.07, grav: 1 });
+    this.smoke(pos, Math.round(4 * big), { color: 0xe8f6ff, size: 0.4 * big, grow: 2.2, life: 0.6, alpha: 0.45, rise: 0.6, speed: 0.8 });
+  }
+  dust(pos, color = 0xcbbfa6, n = 6, size = 0.45) {
+    this.smoke(pos, n, { color, size, grow: 2.4, life: 0.7, alpha: 0.4, rise: 0.25, speed: 1.6, spread: 0.25 });
   }
 
   clear() {
     this.holes.count = 0;
-    for (const b of this.booms) { this.scene.remove(b.m); b.m.material.dispose(); }
+    for (const q of this.puffs) q.life = 0;
+    for (const r of this.rings) r.m.visible = false;
+    for (const b of this.booms) { if (b.pooled) b.m.visible = false; else { this.scene.remove(b.m); b.m.material.dispose(); } }
     this.booms.length = 0;
   }
 
@@ -182,8 +260,35 @@ export class FX {
       const p = b.life / 0.35;
       b.m.scale.setScalar(0.3 + (1 - Math.pow(1 - Math.min(1, p), 3)) * b.r);
       b.m.material.opacity = Math.max(0, 1 - p);
-      if (p >= 1) { this.scene.remove(b.m); b.m.material.dispose(); this.booms.splice(i, 1); }
+      if (p >= 1) { if (b.pooled) b.m.visible = false; else { this.scene.remove(b.m); b.m.material.dispose(); } this.booms.splice(i, 1); }
     }
+    for (const r of this.rings) {
+      if (!r.m.visible) continue;
+      r.life += dt;
+      const p = r.life / 0.45;
+      r.m.scale.setScalar(0.5 + (1 - Math.pow(1 - Math.min(1, p), 2)) * r.r);
+      r.m.material.opacity = Math.max(0, 0.7 * (1 - p));
+      if (p >= 1) r.m.visible = false;
+    }
+    // smoke puffs face the camera
+    if (this.camera) _cq.copy(this.camera.quaternion);
+    let sAny = false;
+    for (let i = 0; i < this.MAXS; i++) {
+      const q = this.puffs[i];
+      if (q.life <= 0) { if (this.sAlpha.array[i] !== 0) { this.sAlpha.array[i] = 0; this.smokeMesh.setMatrixAt(i, _m.makeScale(0, 0, 0)); sAny = true; } continue; }
+      sAny = true;
+      q.life -= dt;
+      q.v.multiplyScalar(1 - 1.8 * dt);
+      q.v.y += q.rise * dt;
+      q.p.addScaledVector(q.v, dt);
+      const t = 1 - Math.max(0, q.life) / q.max, sz = q.s0 + (q.s1 - q.s0) * (1 - (1 - t) * (1 - t));
+      this.sAlpha.array[i] = q.a * Math.min(1, t * 6) * (1 - t);
+      _rq.setFromAxisAngle(_z, q.rot);
+      _q.copy(_cq).multiply(_rq);
+      _m.compose(q.p, _q, _s.set(sz, sz, sz));
+      this.smokeMesh.setMatrixAt(i, _m);
+    }
+    if (sAny) { this.smokeMesh.instanceMatrix.needsUpdate = true; this.sAlpha.needsUpdate = true; }
     if (this.lightT > 0) {
       this.lightT -= dt;
       if (this.lightT <= 0) this.light.intensity = 0;
