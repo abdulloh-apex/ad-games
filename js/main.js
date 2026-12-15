@@ -516,7 +516,8 @@ function startMatch(online) {
   } else {
     G.chars.push(player);
     const addBot = (team) => {
-      const level = 10 + Math.floor(Math.random() * 191);
+      // bots are 5 levels below you (level 5 or less = level 0 bots)
+      const level = Math.max(0, (Profile.level || 0) - 5);
       const c = new Character({ name: names.pop(), team, avatar: resolveAvatar(randomAvatar(), Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(level) });
       c.level = level;
       c.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
@@ -748,7 +749,9 @@ function tryFire(c, pressed, alt = false) {
   }
 }
 
+function alertBots(c, loud = 1) { for (const b of G.bots) if (b.c.team !== c.team) b.hear(c.pos, loud); }
 function fireShot(c) {
+  alertBots(c, c.weapon.key === 'bow' || c.weapon.key === 'crossbow' ? 0.35 : 1);
   const w = c.weapon, key = w.key;
   if (!(c.isPlayer && G.cheats.ammo)) c.mags[key]--;
   c.kick = w.hands === 'one' ? 0.25 : 0.1 + w.recoil * 4;
@@ -1639,7 +1642,7 @@ function netEvent(c, e) {
   if (!Array.isArray(e)) return;
   const w = WEAPONS[c.weaponKey];
   switch (e[0]) {
-    case 'lo': if (G.phase !== 'fight') c.setLoadout(safeLoadout(e.slice(1))); break;
+    case 'lo': c.setLoadout(safeLoadout(e.slice(1))); break;
     case 'f': {
       const fw = WEAPONS[e[1]];
       if (!fw || !c.alive) break;
@@ -1886,7 +1889,9 @@ function renderAdmin() {
 const ownedEmotes = () => EMOTES.filter((e) => Owned.has(e.id));
 function emoteMenuOpen() { return !$('emoteMenu').classList.contains('hidden'); }
 // ---------------------------------------------------------------- change weapons between rounds (M)
-const canPickLoadout = () => G.state === 'match' && !G.matchOver && (G.phase === 'roundEnd' || G.phase === 'countdown');
+// you can open it any time in a match; it stays open as long as you want (but enemies can still hit you)
+const canPickLoadout = () => G.state === 'match' && !G.matchOver;
+const betweenRounds = () => G.phase === 'roundEnd' || G.phase === 'countdown';
 function toggleLoadoutMenu(force) {
   const open = force !== undefined ? force : !G.loPick;
   if (open && !canPickLoadout()) return;
@@ -1928,22 +1933,26 @@ function renderLoadoutMenu() {
 function applyLoadout(l) {
   const p = G.player;
   Equip.loadout = [...l]; saveEquip();
+  // weapons you kept keep their ammo during a round; new ones come full
+  const oldMags = { ...p.mags }, oldUtil = p.util, oldU = p.loadout[3], mid = G.phase === 'fight';
   p.setLoadout(l);
+  if (mid) { for (const k in oldMags) if (k in p.mags) p.mags[k] = oldMags[k]; if (l[3] === oldU) p.util = oldUtil; }
   vm.setup(p.loadout, p, p.wrap);
   vm.setWeapon(p.weaponKey);
   hud.build();
   if (NET.on) { netEv('lo', ...l); NET.sendT = 0; }
 }
 function updateLoadoutHint(dt) {
-  const can = canPickLoadout() && !G.paused;
+  const can = canPickLoadout() && betweenRounds() && !G.paused;
   $('loHint').classList.toggle('hidden', !can || !!G.loPick);
   if (can) $('loKey').textContent = bindLabel(keyFor('loadout') || 'KeyM');
   if (G.loPick) {
-    if (!canPickLoadout()) {
-      // the round started: close it, keep whatever you picked
-      toggleLoadoutMenu(false);
-      if (!isTouch && !locked()) { $('clickPrompt').classList.remove('hidden'); if (!NET.on) G.paused = true; }
-    } else $('loTimer').textContent = G.phase === 'countdown' ? `Round starts in ${Math.max(1, Math.ceil(G.phaseT))}` : 'Next round is coming';
+    if (!canPickLoadout()) toggleLoadoutMenu(false);
+    else {
+      const t = $('loTimer');
+      t.textContent = G.phase === 'countdown' ? `Round starts in ${Math.max(1, Math.ceil(G.phaseT))}` : G.phase === 'fight' ? '⚠ THE ROUND IS ON — YOU CAN GET HIT!' : 'Next round is coming';
+      t.classList.toggle('danger', G.phase === 'fight');
+    }
   }
 }
 $('loHint').addEventListener('click', () => toggleLoadoutMenu(true));
@@ -2093,8 +2102,11 @@ function updateCamera(dt) {
   if (hud.set('flash', fw)) $('flashWhite').style.opacity = fw;
   // crosshair
   const ch = $('crosshair');
-  const showCh = p.alive && !(p.ads && vm.adsAmt > 0.6 && (w.type === 'gun' || w.type === 'rocket')) && G.phase !== 'roundEnd';
+  // aiming (not scoped): just a small dot in the middle so you always know where you shoot
+  const adsDot = p.alive && p.ads && vm.adsAmt > 0.6 && (w.type === 'gun' || w.type === 'rocket');
+  const showCh = p.alive && !(adsDot && w.scope) && G.phase !== 'roundEnd';
   ch.style.opacity = showCh ? 1 : 0;
+  ch.classList.toggle('adsdot', !!adsDot);
   if (showCh) {
     const spread = w.type === 'gun' || w.type === 'rocket' ? currentSpread(p, w) : 0.012;
     const px = Math.round(3 + (spread * innerHeight) / (2 * Math.tan((camera.fov * Math.PI) / 360)));
@@ -2123,6 +2135,18 @@ function updateMenu(dt) {
 
 // ---------------------------------------------------------------- main loop
 let last = performance.now(), fpsN = 0, fpsT = 0;
+// auto graphics: if the game runs slow on this computer, lower the quality by itself (until you pick one in Settings)
+const AQ = { start: 0, n: 0, done: false };
+function autoQuality(now) {
+  if (Settings.qManual || AQ.done || G.state !== 'match' || G.paused || G.phase !== 'fight' || document.hidden) { AQ.start = 0; return; }
+  if (!AQ.start) { AQ.start = now; AQ.n = 0; return; }
+  AQ.n++;
+  if (now - AQ.start < 3000) return;
+  const fps = (AQ.n * 1000) / (now - AQ.start);
+  AQ.start = 0;
+  if (fps < 45 && Settings.quality !== 'low') { Settings.quality = Settings.quality === 'high' ? 'medium' : 'low'; saveSettings(); syncSettings(); applyQuality(); }
+  else AQ.done = true;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -2131,8 +2155,9 @@ function frame(now) {
   swingCharms(now / 1000);
   updateAuras(now / 1000, dt);
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
-  if (G.state === 'match') updateLoadoutHint(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
+  if (G.state === 'match') updateLoadoutHint(dt);
+  autoQuality(now);
   hud.frame(G.state === 'match' && !G.paused ? dt : 0);
   renderer.clear();
   renderer.render(scene, camera);
@@ -2232,7 +2257,7 @@ function initMenu() {
   bind('vol', 'vol', (v) => v + '%', () => Sound.setVolume(Settings.vol / 100));
   $('showFps').onchange = (e) => { Settings.showFps = e.target.checked; $('fps').textContent = ''; saveSettings(); };
   $('qualSeg').querySelectorAll('button').forEach((b) => {
-    b.onclick = () => { Settings.quality = b.dataset.v; saveSettings(); syncSettings(); applyQuality(); };
+    b.onclick = () => { Settings.quality = b.dataset.v; Settings.qManual = true; saveSettings(); syncSettings(); applyQuality(); };
   });
   // name
   const save = async () => {

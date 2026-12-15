@@ -159,6 +159,8 @@ export function scenery(kind, W, D, opt = {}) {
       out.deco.push(B(Math.cos(a) * dist, Math.sin(a) * dist, s, s * (0.6 + rnd() * 0.8), 0.4 + rnd() * 1.6, SNOW, -0.5, { m: 'snow' }));
     }
   }
+  // mark it all as far scenery (no shadows) — except the big ground, which should still get shadows
+  for (const k of ['deco', 'decoPrisms']) out[k].forEach((b, i) => { if (!(opt.ground && k === 'deco' && i === 0)) b.far = 1; });
   return out;
 }
 
