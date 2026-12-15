@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { drawTime, drawPose } from './draws.js';
+import { drawTime, drawPose, showTime, showPose } from './draws.js';
+import { Ribbon, skinFx, isKeySkin, isIceSkin } from './skinfx.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm, attachAura } from './weapons.js';
@@ -23,7 +24,7 @@ const S = 0.6; // weapon scale in first person
 // rarer skins get fancier animations: 3 Epic, 4 Legendary, 5 Mythic, 6 Godly
 const TIER_COL = { 3: [0xb04cff, 0xe2b8ff], 4: [0xff4d4d, 0xffb0b0], 5: [0xffd23f, 0xfff0a0], 6: [0xfff27a, 0x7ffcff, 0xff7af0, 0xffffff] };
 const MAXP = 160;
-const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3();
+const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3(), _pv3 = new THREE.Vector3(), _pv4 = new THREE.Vector3(), _flow = new THREE.Vector3();
 function sparkTex() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -70,10 +71,10 @@ export class ViewModel {
     this.pos = new THREE.Vector3();
     // sparkles for rare skins
     this.pGeo = new THREE.BufferGeometry();
-    this.pPos = new Float32Array(MAXP * 3); this.pCol = new Float32Array(MAXP * 3);
+    this.pPos = new Float32Array(MAXP * 3); this.pCol = new Float32Array(MAXP * 4);
     this.pGeo.setAttribute('position', new THREE.BufferAttribute(this.pPos, 3));
-    this.pGeo.setAttribute('color', new THREE.BufferAttribute(this.pCol, 3));
-    this.pts = new THREE.Points(this.pGeo, new THREE.PointsMaterial({ size: 0.022, map: sparkTex(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    this.pGeo.setAttribute('color', new THREE.BufferAttribute(this.pCol, 4));
+    this.pts = new THREE.Points(this.pGeo, new THREE.PointsMaterial({ size: 0.028, map: sparkTex(), vertexColors: true, transparent: true, toneMapped: false, depthWrite: false, depthTest: false }));
     this.pts.frustumCulled = false; this.pts.renderOrder = 10;
     this.scene.add(this.pts);
     this.swirl = makeSwirl(0.5, 0x7fe3ff, true); this.scene.add(this.swirl); this.clashT = 0; this.dashT = 0;
@@ -177,7 +178,7 @@ export class ViewModel {
         if (w.adsSide) ads = new THREE.Vector3(...w.adsSide);
       }
       const hipKey = w.hip ? null : w.type === 'melee' && w.long ? 'long' : h;
-      Object.assign(g.userData, { gun, inner, hold, hold0, R, L, flash: fl, ads, hip: new THREE.Vector3(...(w.hip || HIP[hipKey])), w, rg, lg, gun2, tier });
+      Object.assign(g.userData, { theme: skinTheme(src.skins, k), gun, inner, hold, hold0, R, L, flash: fl, ads, hip: new THREE.Vector3(...(w.hip || HIP[hipKey])), w, rg, lg, gun2, tier });
       g.visible = false;
       this.root.add(g);
       this.models[k] = g;
@@ -194,7 +195,8 @@ export class ViewModel {
     this.equip.x = 0.55; this.equip.v = 0;
     this.inspT = 0;
     const w = this.models[k].userData.w;
-    this.drawDur = drawTime(k);
+    this.drawDur = drawTime(k, this.models[k].userData.theme); this.unlocked = false;
+    if (this.ribbon) this.ribbon.clear();
     this.drawT = this.drawDur;
     this.heavyT = 0; this.dthrowT = 0;
     this.pos.copy(this.models[k].userData.hip);
@@ -228,6 +230,7 @@ export class ViewModel {
     if (!m || this.inspT > 0) return;
     const w = m.userData.w;
     this.inspDur = w.type === 'melee' ? (w.long ? 2.2 : 1.9) : w.type === 'gun' || w.type === 'rocket' ? 2.8 : 1.6;
+    this.inspDur = showTime(this.key, m.userData.theme) || this.inspDur;
     this.inspT = this.inspDur;
   }
   get inspecting() { return this.inspT > 0; }
@@ -346,11 +349,13 @@ export class ViewModel {
     const gunM = u.gun;
     gunM.rotation.set(0, 0, 0);
     gunM.position.set(0, 0, 0);
+    if (u.gun2) { u.gun2.rotation.set(0, 0, 0); u.gun2.position.set(0, 0, 0); }
     if (this.inspT > 0) {
       if (s.ads || s.reloadP >= 0 || s.sprint) this.inspT = 0;
       this.inspT = Math.max(0, this.inspT - dt);
-      const p = 1 - this.inspT / this.inspDur;
-      if (w.type === 'gun' || w.type === 'rocket') {
+      const p = 1 - this.inspT / this.inspDur, special = showTime(this.key, u.theme) > 0;
+      if (special) { [rx, ry, rzz] = this.pose(showPose(this.key, p, u.theme), 1, u, m, gunM, r, rx, ry, rzz); if (Math.random() < dt * 40) this.burst(u, 1, 0.5); }
+      else if (w.type === 'gun' || w.type === 'rocket') {
         const a = sm(0, 0.2, p) - sm(0.42, 0.56, p), b = sm(0.42, 0.56, p) - sm(0.82, 1, p);
         ry += a * 0.95 - b * 0.55; rzz += a * 0.85 - b * 0.35; rx += b * 0.55 - a * 0.12;
         r.position.x -= a * 0.07 + b * 0.02; r.position.y += a * 0.05 + b * 0.04; r.position.z += a * 0.06 + b * 0.03;
@@ -388,12 +393,9 @@ export class ViewModel {
     if (subs.slide) { this.slideK = Math.max(0, (this.slideK || 0) - dt * 11); subs.slide.position.z = subs.slide.userData.base.z + Math.sin(Math.min(1, this.slideK) * Math.PI) * 0.045; }
     if (this.drawT > 0) {
       this.drawT = Math.max(0, this.drawT - dt);
-      const d = drawPose(this.key, 1 - this.drawT / this.drawDur, subs, dt, this), k = 1 - ads * 0.9;
-      r.position.x += d.x * k; r.position.y += d.y * k; r.position.z += d.z * k; rx += d.rx * k; ry += d.ry * k; rzz += d.rz * k;
-      gunM.position.x += d.g.x; gunM.position.y += d.g.y; gunM.position.z += d.g.z; gunM.rotation.x += d.g.rx; gunM.rotation.y += d.g.ry; gunM.rotation.z += d.g.rz; gunM.scale.y = d.g.sy;
-      if (d.s !== 1 || d.sx !== 1) m.scale.set(d.s * d.sx, d.s, d.s / Math.max(0.6, d.sx));
-      if (u.L) { u.L.position.x += d.L.x; u.L.position.y += d.L.y; u.L.position.z += d.L.z; }
-      if (u.lg) for (const [h, o] of [[u.rg, d.R2], [u.lg, d.L2]]) { h.position.x += o.x; h.position.y += o.y; h.position.z += o.z; h.rotation.x += o.rx; h.rotation.y += o.ry; h.rotation.z += o.rz; }
+      const q = 1 - this.drawT / this.drawDur;
+      [rx, ry, rzz] = this.pose(drawPose(this.key, q, subs, dt, this, u.theme), 1 - ads * 0.9, u, m, gunM, r, rx, ry, rzz);
+      if (!this.unlocked && q > 0.76 && isKeySkin(u.theme)) { this.unlocked = true; this.burst(u, 46, 2.2); if (this.onUnlock) this.onUnlock(); }
     }
     if (u.gun2) u.gun2.rotation.z = 0;
     if (this.burstPending > 0) { this.burstPending -= dt; if (this.burstPending <= 0) this.burst(u, u.tier >= 6 ? 90 : u.tier >= 5 ? 60 : u.tier >= 4 ? 40 : 24, 1.6); }
@@ -452,12 +454,45 @@ export class ViewModel {
       if (u.det && s.detOut) { m.visible = true; gunM.visible = false; u.R.visible = false; } else m.visible = false;
     } else { gunM.visible = true; u.R.visible = true; }
     if (hideR) gunM.visible = false;
+    this.skinTrail(dt, u, s);
     if (u.gun2) u.gun2.visible = !hideL;
     this.updateParts(dt);
   }
+  // adds a pose from draws.js to what the hands are doing
+  pose(d, k, u, m, gunM, r, rx, ry, rzz) {
+    r.position.x += d.x * k; r.position.y += d.y * k; r.position.z += d.z * k;
+    gunM.position.x += d.g.x; gunM.position.y += d.g.y; gunM.position.z += d.g.z; gunM.rotation.x += d.g.rx; gunM.rotation.y += d.g.ry; gunM.rotation.z += d.g.rz; gunM.scale.y = d.g.sy;
+    if (d.s !== 1 || d.sx !== 1) m.scale.set(d.s * d.sx, d.s, d.s / Math.max(0.6, d.sx));
+    if (u.L) { u.L.position.x += d.L.x; u.L.position.y += d.L.y; u.L.position.z += d.L.z; }
+    if (u.gun2) for (const [h, o] of [[u.gun, d.RB], [u.gun2, d.LB]]) { h.position.y += o.y; h.position.z += o.z; h.rotation.x += o.rx; } // blades only, hands stay
+    if (u.lg) for (const [h, o] of [[u.rg, d.R2], [u.lg, d.L2]]) { h.position.x += o.x; h.position.y += o.y; h.position.z += o.z; h.rotation.x += o.rx; h.rotation.y += o.ry; h.rotation.z += o.rz; }
+    return [rx + d.rx * k, ry + d.ry * k, rzz + d.rz * k];
+  }
+  // special skins: light streams off the weapon while you run, and a ribbon follows every swing
+  skinTrail(dt, u, s) {
+    const f = skinFx(u.theme);
+    if (!f) { if (this.ribbon) this.ribbon.update(dt, null, null, 0, [0, 0, 0]); return; }
+    this.ribbon ||= new Ribbon(this.scene, 0.34);
+    this.root.updateMatrixWorld(true);
+    u.gun.getWorldPosition(_pv); _pv2.copy(u.gun.userData.muzzle).applyMatrix4(u.gun.matrixWorld);
+    const v = this.lastTip ? _pv2.distanceTo(this.lastTip) / Math.max(dt, 0.004) : 0; (this.lastTip ||= new THREE.Vector3()).copy(_pv2);
+    const melee = u.w.type === 'melee', k = melee ? clamp((v - 1.6) / 9, 0, this.drawT > 0 || this.inspT > 0 ? 0.1 : 0.3) : 0;
+    const run = s.moveAmt * (s.sprint ? 1 : 0.45), still = s.emote || s.ads || this.drawT > 0.2;
+    // running: the band streams off the end of the weapon and past you, like a scarf in the wind
+    const tail = !still && run > 0.2 && k < 0.05;
+    if (tail) { _pv3.copy(_pv2); const w = Math.sin(performance.now() / 90) * 0.006, h = melee ? 0.046 : 0.038; _pv3.y += h + w; _pv4.copy(_pv2); _pv4.y += w - h; this.ribbon.update(dt, _pv4, _pv3, Math.min(1, run), f.ribbon, [0, 1, 0], _flow.set(0.5 - s.strafe * 0.25, 0.2, 0.7 * run)); }
+    else this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.6), _pv2, s.emote ? 0 : k, f.ribbon, [0, 0.4, 1]);
+    this.trailT = (this.trailT || 0) + dt * run * 60;
+    while (this.trailT > 1 && !s.emote && !s.ads) {
+      this.trailT--;
+      if (this.parts.length >= MAXP) this.parts.shift();
+      const p = new THREE.Vector3().lerpVectors(_pv, _pv2, 0.15 + Math.random() * 0.85).add(new THREE.Vector3(rand(-0.02, 0.02), rand(-0.02, 0.02), rand(-0.02, 0.02)));
+      this.parts.push({ p, v: new THREE.Vector3(rand(0.1, 0.4) - s.strafe * 0.3, rand(-0.05, 0.16), rand(0.5, 1.0) * run), c: new THREE.Color(f.sparks[(Math.random() * f.sparks.length) | 0]), life: rand(0.35, 0.75), max: 0.8 });
+    }
+  }
   // sparkle burst along the weapon (rarity colours)
   burst(u, n, speed) {
-    const cols = TIER_COL[Math.min(6, u.tier)] || TIER_COL[3];
+    const cols = (skinFx(u.theme) || {}).sparks || TIER_COL[Math.min(6, u.tier)] || TIER_COL[3];
     u.gun.getWorldPosition(_pv); u.flash.getWorldPosition(_pv2);
     for (let i = 0; i < n; i++) {
       if (this.parts.length >= MAXP) this.parts.shift();
@@ -472,8 +507,8 @@ export class ViewModel {
     for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.life -= dt; if (q.life <= 0) { P.splice(i, 1); continue; } q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.pow(0.08, dt)); q.v.y += dt * 0.05; }
     for (let i = 0; i < MAXP; i++) {
       const q = P[i];
-      if (q) { const f = Math.min(1, q.life / 0.3); this.pPos.set([q.p.x, q.p.y, q.p.z], i * 3); this.pCol.set([q.c.r * f, q.c.g * f, q.c.b * f], i * 3); }
-      else { this.pPos[i * 3 + 2] = 10; this.pCol.fill(0, i * 3, i * 3 + 3); }
+      if (q) { const f = Math.min(1, q.life / 0.3); this.pPos.set([q.p.x, q.p.y, q.p.z], i * 3); this.pCol.set([q.c.r, q.c.g, q.c.b, f], i * 4); }
+      else { this.pPos[i * 3 + 2] = 10; this.pCol.fill(0, i * 4, i * 4 + 4); }
     }
     this.pGeo.attributes.position.needsUpdate = true; this.pGeo.attributes.color.needsUpdate = true;
   }

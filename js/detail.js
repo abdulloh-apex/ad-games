@@ -9,7 +9,7 @@ float dn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
              mix(mix(dh(i + vec3(0,0,1)), dh(i + vec3(1,0,1)), f.x), mix(dh(i + vec3(0,1,1)), dh(i + vec3(1,1,1)), f.x), f.y), f.z); }
 `;
 // ---- weapons. surf = (edge, metal, roughness, wood) for every part. wrap: 0 none, 1 plain colour, 2 pattern
-export function gunShader(m, { wrap = 0, key = '', extra = null, scale = '3.2' } = {}) {
+export function gunShader(m, { wrap = 0, key = '', extra = null, scale = '3.2', clean = false } = {}) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = DETAIL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 surf; varying vec4 vSurf; varying vec3 vOP;')
@@ -34,6 +34,7 @@ export function gunShader(m, { wrap = 0, key = '', extra = null, scale = '3.2' }
     gStreak = dn(vec3(vOP.xy * 210.0, vOP.z * 16.0));
     float grain = dn(vec3(vOP.xy * 85.0 + dn(vOP * 14.0) * 2.5, vOP.z * 8.0));
     diffuseColor.rgb *= mix(1.0, 0.5 + 0.75 * grain, vSurf.w * (1.0 - cover));
+    ${clean ? 'gGrime = 0.5; gStreak = 0.5;' : ''}
     diffuseColor.rgb *= 0.86 + 0.28 * gGrime;
     diffuseColor.rgb *= 1.0 + (gStreak - 0.5) * 0.3 * gMet;
     gWear = smoothstep(0.08, 0.27, vSurf.x) * smoothstep(0.42, 0.8, dn(vOP * 47.0 + 7.0) * 0.55 + dn(vOP * 190.0) * 0.45);
@@ -45,7 +46,7 @@ export function gunShader(m, { wrap = 0, key = '', extra = null, scale = '3.2' }
     // parts with a negative roughness glow in their own colour
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * step(vSurf.z, -0.01) * 0.62;\n' + (extra || ''));
   };
-  m.customProgramCacheKey = () => 'gun_' + wrap + '_' + key + scale;
+  m.customProgramCacheKey = () => 'gun_' + wrap + '_' + key + scale + (clean ? 'c' : '');
   return m;
 }
 // what a part is made of, guessed from its colour (sRGB hex): [metal, roughness, wood]

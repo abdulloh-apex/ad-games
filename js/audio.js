@@ -104,6 +104,7 @@ const S = {
   knife(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 700, f1: 3500, q: 2, dur: 0.18, att: 0.05, peak: 0.45 }); },
   // katana: the blade starts spinning / a bullet hits the blade. scythe: dash
   blade(d, t) { for (let i = 0; i < 4; i++) noiseHit(d, t + i * 0.17, { type: 'bandpass', f0: 900, f1: 4200, q: 2.4, dur: 0.17, att: 0.06, peak: 0.42 - i * 0.07 }); tone(d, t, { type: 'triangle', f0: 1400, f1: 2600, dur: 0.5, peak: 0.07 }); },
+  unlock(d, t) { for (const q of [0, 0.07]) { noiseHit(d, t + q, { type: 'bandpass', f0: 2600, f1: 1400, q: 3, dur: 0.035, peak: 0.6 }); tone(d, t + q, { type: 'square', f0: 900 - q * 2500, f1: 500, dur: 0.03, peak: 0.12 }); } for (const [f, q] of [[1568, 0.1], [2093, 0.16], [3136, 0.22]]) tone(d, t + q, { type: 'sine', f0: f, f1: f, dur: 0.4, peak: 0.13, att: 0.003 }); },
   clang(d, t) { noiseHit(d, t, { type: 'highpass', f0: 5200, f1: 2600, dur: 0.06, peak: 0.6 }); for (const [f, p, l] of [[2093, 0.34, 0.5], [3322, 0.24, 0.38], [4710, 0.16, 0.28], [6270, 0.1, 0.2]]) tone(d, t, { type: 'sine', f0: f * 1.02, f1: f, dur: l, peak: p, att: 0.001 }); tone(d, t, { f0: 320, f1: 120, dur: 0.07, peak: 0.45 }); },
   dash(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 500, f1: 3000, q: 1, dur: 0.3, att: 0.04, peak: 0.7 }); tone(d, t, { type: 'sine', f0: 120, f1: 420, dur: 0.22, peak: 0.25 }); },
   stab(d, t) { noiseHit(d, t, { f0: 1500, f1: 200, dur: 0.09, peak: 0.8 }); tone(d, t, { f0: 140, f1: 60, dur: 0.08, peak: 0.6 }); },

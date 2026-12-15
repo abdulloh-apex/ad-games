@@ -88,12 +88,36 @@ const A = {
   warpstone: [1.0, (p, D) => { const u = 1 - sm(0, 0.5, p), o = 1 - sm(0.8, 1, p); D.y -= u * 0.24; D.g.y += 0.05 * hit(0.1, 0.4, 0.8, 1, p) + Math.sin(p * 12) * 0.008 * o; D.g.ry += (hit(0.3, 0.38, 0.48, 0.55, p) * 0.85 - hit(0.52, 0.6, 0.7, 0.78, p) * 0.85); D.g.rx += hit(0.3, 0.4, 0.7, 0.8, p) * -0.12; }], // floats, looks left, looks right, then at you
   warhorn: [0.8, (p, D) => { const u = 1 - sm(0, 0.36, p), k = hit(0.34, 0.5, 0.62, 0.86, p); D.y -= u * 0.28; D.rz += u * 0.9; D.z += k * 0.1; D.x -= k * 0.1; D.y += k * 0.06; D.rx += k * 0.3; }], // up to your mouth for a moment
 };
-export const drawTime = (k) => (A[k] ? A[k][0] : 0.55);
-const D = { L: {}, g: {}, R2: {}, L2: {} };
-export function drawPose(k, p, subs, dt, vm) {
-  D.x = D.y = D.z = D.rx = D.ry = D.rz = 0; D.s = D.sx = 1;
-  for (const o of [D.L, D.g, D.R2, D.L2]) { o.x = o.y = o.z = o.rx = o.ry = o.rz = 0; }
-  D.g.sy = 1;
-  if (A[k]) A[k][1](p, D, subs, dt, vm);
+// ---- special skins
+import { isKeySkin, isIceSkin } from './skinfx.js';
+const RING = [0.002, 0.101]; // y, z of the finger ring of the claw knives
+const ringSpin = (D, a) => { const c = Math.cos(a), s = Math.sin(a), [y, z] = RING; D.g.rx += a; D.g.y += y - (y * c - z * s); D.g.z += z - (y * s + z * c); };
+const isClaw = (k, t) => k === 'knife' && (t === 'karambit' || t === 'royal');
+const X = {
+  // claw knives: spun around your finger by the ring, caught
+  claw: [0.75, (p, D) => { const u = 1 - sm(0, 0.2, p), e = 1 - Math.pow(1 - clamp01((p - 0.06) / 0.72), 2.4); D.y -= u * 0.24 - hit(0.08, 0.22, 0.6, 0.85, p) * 0.1; ringSpin(D, -(1 - e) * Math.PI * 6); D.ry += (1 - sm(0.6, 0.9, p)) * 0.35; D.rx += wob(0.76, p, 26, 9) * 0.14; D.z += wob(0.76, p, 26, 9) * 0.02; }],
+  // key and crystal daggers: crossed, flipped around each other, struck apart
+  pair: [0.85, (p, D) => { const u = 1 - sm(0, 0.16, p), c = hit(0.02, 0.2, 0.62, 0.78, p), f = sm(0.2, 0.6, p), b = wob(0.7, p, 34, 10); D.y -= u * 0.25 - c * 0.05; for (const [o, q, g] of [[D.R2, 1, D.RB], [D.L2, -1, D.LB]]) { o.x -= q * c * 0.14; o.rz += q * c * 0.8; o.z -= c * 0.1; o.x += q * b * 0.03; g.rx -= f * Math.PI * 4; g.y += Math.sin(f * Math.PI) * 0.07; } }],
+};
+// showing off (T): keys open an invisible lock, ice floats, claws spin, daggers juggle
+const SHOW = {
+  claw: [1.9, (p, D) => { const a = sm(0.02, 0.14, p) - sm(0.86, 1, p); D.ry += a * 0.45; D.y += a * 0.05; ringSpin(D, -(sm(0.1, 0.44, p) * 6 - sm(0.5, 0.8, p) * 4) * Math.PI); D.rz += hit(0.1, 0.2, 0.75, 0.86, p) * 0.25; }],
+  pair: [2.0, (p, D) => { const a = Math.sin(sm(0.06, 0.44, p) * Math.PI), b = Math.sin(sm(0.46, 0.84, p) * Math.PI); D.RB.y += a * 0.17; D.RB.rx -= sm(0.06, 0.44, p) * Math.PI * 4; D.R2.y -= a * 0.03; D.LB.y += b * 0.17; D.LB.rx -= sm(0.46, 0.84, p) * Math.PI * 4; D.L2.y -= b * 0.03; D.R2.x -= hit(0.84, 0.9, 0.91, 1, p) * 0.17; D.L2.x += hit(0.84, 0.9, 0.91, 1, p) * 0.17; D.R2.rz += hit(0.84, 0.9, 0.91, 1, p) * 0.7; D.L2.rz -= hit(0.84, 0.9, 0.91, 1, p) * 0.7; }],
+  key: [2.4, (p, D) => { const a = sm(0.02, 0.18, p) - sm(0.82, 1, p), i = hit(0.24, 0.36, 0.7, 0.8, p), t = sm(0.4, 0.5, p) - sm(0.58, 0.68, p); D.x -= a * 0.09; D.y += a * 0.06; D.ry += a * 0.5 - i * 0.35; D.z -= i * 0.1; D.rz += t * 1.57; D.rx += wob(0.5, p, 40, 18) * 0.05 + wob(0.68, p, 40, 18) * 0.05; }],
+  ice: [2.4, (p, D) => { const a = sm(0.04, 0.24, p) - sm(0.78, 1, p); D.g.y += a * (0.1 + Math.sin(p * 13) * 0.012); D.g.ry += Math.sin(sm(0.1, 0.9, p) * Math.PI * 2) * 0.5; D.ry += a * 0.5; D.rz -= a * 0.35; D.x -= a * 0.07; }],
+};
+const kindOf = (k, t) => (isClaw(k, t) ? 'claw' : k === 'daggers' && (isKeySkin(t) || isIceSkin(t)) ? 'pair' : isKeySkin(t) ? 'key' : isIceSkin(t) ? 'ice' : null);
+export const drawTime = (k, t) => { const q = kindOf(k, t); return X[q] ? X[q][0] : (A[k] ? A[k][0] : 0.55) + (q === 'key' ? 0.3 : q === 'ice' ? 0.1 : 0); };
+export const showTime = (k, t) => { const q = kindOf(k, t); return q ? SHOW[q][0] : 0; };
+const D = { L: {}, g: {}, R2: {}, L2: {}, RB: {}, LB: {} }; // RB, LB = only the blades of the right and left hand
+const reset = () => { D.x = D.y = D.z = D.rx = D.ry = D.rz = 0; D.s = D.sx = 1; for (const o of [D.L, D.g, D.R2, D.L2, D.RB, D.LB]) o.x = o.y = o.z = o.rx = o.ry = o.rz = 0; D.g.sy = 1; return D; };
+export function drawPose(k, p, subs, dt, vm, t) {
+  reset();
+  const q = kindOf(k, t);
+  if (X[q]) { X[q][1](p, D, subs, dt, vm); return D; }
+  if (A[k]) A[k][1](q === 'key' ? Math.min(1, p / 0.68) : p, D, subs, dt, vm); // key skins: first the weapon's own animation...
+  if (q === 'key') { const i = hit(0.64, 0.72, 0.86, 0.96, p), u = sm(0.7, 0.77, p) - sm(0.84, 0.94, p); D.z -= i * 0.08; D.rz += u * 1.57; D.y += i * 0.02; } // ...then it turns like a key in a lock
+  if (q === 'ice') { const u = back(0, 0.5, p, 1.6); D.s = Math.max(0.05, u); } // grows out of frost
   return D;
 }
+export function showPose(k, p, t) { const q = kindOf(k, t); reset(); if (q) SHOW[q][1](p, D); return D; }

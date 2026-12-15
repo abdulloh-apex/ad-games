@@ -91,12 +91,12 @@ for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && !it.keys) { it.price = 
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id]) it.price *= 5;
 export const fmtPrice = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
 export const CASES = [
-  { id: 'skin', name: 'Skin Case', price: 125, desc: 'A random weapon skin', color: '#7b3fe4', pool: (it) => it.id.startsWith('w_') && it.id !== 'w_none' },
+  { id: 'skin', name: 'Skin Case', price: 125, desc: 'Random skin (no key skins)', color: '#7b3fe4', pool: (it) => it.id.startsWith('w_') && it.id !== 'w_none' },
   { id: 'avatar', name: 'Avatar Case', price: 40, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
   { id: 'hat', name: 'Hat Box', price: 30, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
 ];
 export function rarity(price) {
-  return price >= 1e6 ? ['Godly', 'r6'] : price >= 600 ? ['Mythic', 'r5'] : price >= 400 ? ['Legendary', 'r4'] : price >= 200 ? ['Epic', 'r3'] : price >= 75 ? ['Rare', 'r2'] : ['Common', 'r1'];
+  return price >= 1e6 ? ['Godly', 'r6'] : price >= 5000 && price < 9999 ? ['Royal', 'r7'] : price >= 600 ? ['Mythic', 'r5'] : price >= 400 ? ['Legendary', 'r4'] : price >= 200 ? ['Epic', 'r3'] : price >= 75 ? ['Rare', 'r2'] : ['Common', 'r1'];
 }
 export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0 }).price;
 
