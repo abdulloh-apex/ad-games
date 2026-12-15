@@ -105,7 +105,11 @@ export class ViewModel {
       const gun = makeWeaponMesh(k, { material: wm, dot: true, skin: skinTheme(src.skins, k) });
       gun.updateMatrixWorld(true);
       const gbb = new THREE.Box3().setFromObject(gun); // size of this exact model (skins too), before charm/aura
-      if (src.charm && /gun|rocket|melee/.test(w.type)) attachCharm(gun, src.charm);
+      if (src.charm && /gun|rocket|melee/.test(w.type)) {
+        // the charm hangs in front of your arm, so you can always see it
+        const c = attachCharm(gun, src.charm);
+        if (c) { c.traverse((o) => { o.renderOrder = 50; }); const h = c.userData.hook; h.renderOrder = 49; h.onBeforeRender = (r) => r.clearDepth(); }
+      }
       if (src.aura) attachAura(gun, src.aura);
       inner.add(gun);
       const h = w.hands;

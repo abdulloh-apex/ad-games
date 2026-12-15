@@ -71,7 +71,7 @@ export async function checkInbox() {
   const r = await Net.dmInbox();
   if (r && r.ok) {
     const now = new Map();
-    for (const f of r.rows) {
+    for (const f of (r && r.rows || [])) {
       if (isMuted(f.id)) continue;
       const fresh = (f.msgs || []).filter((m) => m.id > (told.get(f.id) || 0));
       told.set(f.id, f.last_id);

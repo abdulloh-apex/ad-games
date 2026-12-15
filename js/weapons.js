@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { gunShader, surfOf } from './detail.js';
+import { MORE, MORE_SKIN } from './gunparts.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // hands: two (rifle style) | heavy | shoulder | one (pistol style) | melee | util
@@ -56,6 +58,10 @@ for (const k in WEAPONS) WEAPONS[k].key = k;
 const _col = new THREE.Color();
 function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
   let g = geo.index ? geo.toNonIndexed() : geo;
+  // surf: how close to an edge (rounded boxes only), metal, roughness, wood. Used for worn edges, scratches and wood grain
+  const sf = surfOf(color), nr = g.attributes.normal, cnt = g.attributes.position.count, su = new Float32Array(cnt * 4), rb = geo.type === 'RoundedBoxGeometry' || geo.isRounded;
+  for (let i = 0; i < cnt; i++) { su[i * 4] = rb ? 1 - Math.max(Math.abs(nr.getX(i)), Math.abs(nr.getY(i)), Math.abs(nr.getZ(i))) : 0; su[i * 4 + 1] = sf[0]; su[i * 4 + 2] = sf[1]; su[i * 4 + 3] = sf[2]; }
+  g.setAttribute('surf', new THREE.BufferAttribute(su, 4));
   if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)));
   g.translate(x, y, z);
   _col.setHex(color);
@@ -65,8 +71,8 @@ function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
   if (g.attributes.uv) g.deleteAttribute('uv');
   return g;
 }
-const bx = (w, h, d, color, x, y, z, rx, ry, rz) => { const r = Math.min(w, h, d) * 0.22; return part(r > 0.0025 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, 0.012)) : new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz); };
-const cube = (w, h, d, color, x, y, z) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z);
+const bx = (w, h, d, color, x, y, z, rx, ry, rz) => { const r = Math.min(w, h, d) * 0.22; const g = r > 0.0012 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, 0.012)) : new THREE.BoxGeometry(w, h, d); g.isRounded = r > 0.0012; return part(g, color, x, y, z, rx, ry, rz); };
+const cube = (w, h, d, color, x, y, z, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
 const cyl = (r, h, color, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.CylinderGeometry(r, r, h, seg), color, x, y, z, rx, ry, rz);
 
 const DARK = 0x4a515c, MID = 0x5d6572, BLACK = 0x2c3036, ACC = 0xf2b33d, TAN = 0xc9b48a, WOOD = 0x8a5a33, OLIVE = 0x56663f, SILVER = 0xc9d0d8, RED = 0xd63a3a, GOLD = 0xe8b830;
@@ -436,8 +442,9 @@ export function getWeaponData(key, theme) {
   const ck = theme ? key + '|' + theme : key;
   if (!cache[ck]) {
     const b = BUILD[key]();
+    if ((!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
     if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
-    else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); b.sub = {}; }
+    else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); if (MORE_SKIN[theme]) b.parts.push(...MORE_SKIN[theme]({ bx, cyl, cube, HALF })); b.sub = {}; }
     const sub = {};
     const subParts = [];
     for (const [n, sp] of Object.entries(b.sub || {})) {
@@ -445,36 +452,30 @@ export function getWeaponData(key, theme) {
       const g = mergeGeometries(sp.parts);
       const pv = sp.pivot || [0, 0, 0];
       g.translate(-pv[0], -pv[1], -pv[2]);
-      g.computeVertexNormals();
       sub[n] = { geo: g, pivot: new THREE.Vector3(...pv) };
     }
     const all = mergeGeometries([...b.parts.map((p) => p.clone()), ...subParts]);
     const geo = mergeGeometries(b.parts);
-    geo.computeVertexNormals();
     cache[ck] = { geo, sub, all, muzzle: new THREE.Vector3(...b.muzzle), dot: b.dot ? new THREE.Vector3(...b.dot) : null };
   }
   return cache[ck];
 }
 const skinMats = {};
 const GLASSY = { glass: 1, crystal: 1, diamond: 1 };
+// pure neon colours (like a light saber blade) glow
+const NEON = `{ vec3 vc = vColor.rgb; float neon = step(0.98, max(vc.r, max(vc.g, vc.b))) * step(min(vc.r, min(vc.g, vc.b)), 0.02); totalEmissiveRadiance += vc * neon * 2.2; }`;
 export function skinMaterial(theme) {
-  if (!skinMats[theme] && (GLASSY[theme] || theme === 'owner')) {
-    const m = GLASSY[theme] ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.72, envMapIntensity: 2.6 })
-      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.72, envMapIntensity: 1.6 });
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { vec3 vc = vColor.rgb; float neon = step(0.98, max(vc.r, max(vc.g, vc.b))) * step(min(vc.r, min(vc.g, vc.b)), 0.02); totalEmissiveRadiance += vc * neon * 2.2; }'); };
-    m.customProgramCacheKey = () => 'skin_glass_' + theme;
-    skinMats[theme] = m;
-  }
-  if (!skinMats[theme]) {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: theme === 'keytana' || theme === 'keythe' || theme === 'brass' ? 0.25 : 0.42, metalness: theme === 'keytana' || theme === 'keythe' || theme === 'brass' || theme === 'disco' ? 0.85 : 0.2, flatShading: theme === 'disco' || theme === 'pixel' });
-    // pure neon colours (like a light saber blade) glow
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { vec3 vc = vColor.rgb; float neon = step(0.98, max(vc.r, max(vc.g, vc.b))) * step(min(vc.r, min(vc.g, vc.b)), 0.02); totalEmissiveRadiance += vc * neon * 2.2; }'); };
-    m.customProgramCacheKey = () => 'skin_neon_' + (m.flatShading ? 1 : 0);
-    skinMats[theme] = m;
-  }
-  return skinMats[theme];
+  if (skinMats[theme]) return skinMats[theme];
+  const glass = GLASSY[theme], gold = theme === 'keytana' || theme === 'keythe' || theme === 'brass' || theme === 'owner', flat = theme === 'disco' || theme === 'pixel';
+  const m = glass ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.74, envMapIntensity: 2.4, iridescence: 0.7, iridescenceIOR: 1.6, clearcoat: 1 })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: theme === 'disco' ? 0.12 : 0.4, metalness: theme === 'disco' ? 0.95 : 0.2, flatShading: flat, envMapIntensity: gold ? 1.6 : 1.25 });
+  if (glass || flat) {
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + NEON); };
+    m.customProgramCacheKey = () => 'skin_neon_' + (glass ? 'g' : 'f');
+  } else gunShader(m, { key: 'neon', extra: NEON });
+  return (skinMats[theme] = m);
 }
-export const baseGunMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.28 });
+export const baseGunMaterial = gunShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.28, envMapIntensity: 1.25 }), { key: 'base' });
 const wrapMats = {};
 const wrapTex = {};
 function wrapTexture(wrap) {
@@ -669,25 +670,16 @@ export function wrapMaterial(wrap) {
     if (wrap.pattern) {
       const tex = wrapTexture(wrap);
       const m = new THREE.MeshStandardMaterial({
-        vertexColors: true, map: tex, roughness: wrap.metal ? 0.3 : 0.5, metalness: wrap.metal ? 0.6 : 0.1,
+        vertexColors: true, map: tex, roughness: wrap.metal ? 0.26 : 0.45, metalness: wrap.metal ? 0.85 : 0.08, envMapIntensity: wrap.metal ? 1.5 : 1.2,
         emissive: wrap.glow ? 0xffffff : 0x000000, emissiveMap: wrap.glow ? tex : null, emissiveIntensity: wrap.glow || 0,
       });
       const scale = (wrap.scale || 3.2).toFixed(2);
-      m.onBeforeCompile = (sh) => {
-        sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-          vec3 an = abs(normal);
-          vMapUv = (an.x > 0.5 ? position.zy : an.y > 0.5 ? position.xz : position.xy) * ${scale};
-          #ifdef USE_EMISSIVEMAP
-          vEmissiveMapUv = vMapUv;
-          #endif`);
-        sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(0.5, 1.35, dot(vColor, vec3(0.299, 0.587, 0.114)));');
-      };
-      m.customProgramCacheKey = () => 'wrap_tri';
+      gunShader(m, { wrap: 2, key: 'w', scale });
       wrapMats[wrap.id] = m;
     } else {
-      wrapMats[wrap.id] = new THREE.MeshStandardMaterial({
-        vertexColors: true, color: wrap.color, roughness: wrap.metal ? 0.3 : 0.45, metalness: wrap.metal ? 0.65 : 0.15, emissive: wrap.glow || 0x000000,
-      });
+      wrapMats[wrap.id] = gunShader(new THREE.MeshStandardMaterial({
+        vertexColors: true, color: wrap.color, roughness: wrap.metal ? 0.24 : 0.42, metalness: wrap.metal ? 0.74 : 0.1, emissive: wrap.glow || (wrap.metal ? new THREE.Color(wrap.color).multiplyScalar(0.1) : 0x000000), envMapIntensity: wrap.metal ? 1.6 : 1.2,
+      }), { wrap: 1, key: 'c' });
     }
   }
   return wrapMats[wrap.id];
@@ -717,7 +709,7 @@ export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, s
     g.userData.subs[n] = m;
   }
   g.userData.muzzle = d.muzzle;
-  if (dot && d.dot) {
+  if (dot && d.dot && (!skin || skin === 'pixel')) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.002), dotMat);
     m.position.copy(d.dot);
     g.add(m);
@@ -727,43 +719,34 @@ export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, s
 
 
 // ---------------------------------------------------------------- charms (little keychains that hang off your weapons)
-const charmTex = {};
-export function charmTexture(ch) {
-  if (charmTex[ch.id]) return charmTex[ch.id];
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const draw = (img) => {
-    g.clearRect(0, 0, 128, 128);
-    g.fillStyle = ch.color || '#ffd23f'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#111'; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.fill();
-    if (img) { g.save(); g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.clip(); g.drawImage(img, 14, 14, 100, 100); g.restore(); }
-    else { g.font = '64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch.emoji || '⭐', 64, 70); }
-  };
-  draw(null);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  if (ch.logo) { const img = new Image(); img.onload = () => { draw(img); t.needsUpdate = true; }; img.src = 'assets/logo.jpg'; }
-  return (charmTex[ch.id] = t);
-}
-const linkGeo = new THREE.TorusGeometry(0.012, 0.004, 6, 12), discGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.014, 24);
+const linkGeo = new THREE.TorusGeometry(0.012, 0.004, 6, 12);
 const chainMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, metalness: 0.9, roughness: 0.3 });
 export const CHARM_SWING = [];
+let figure = null; // makes the tiny avatar (character.js fills this in)
+export const setCharmFigure = (f) => { figure = f; };
+const hookGeo = new THREE.TorusGeometry(0.014, 0.0035, 6, 14);
+let charmLook = (ch) => ch.avatar || null;
+export const setCharmLook = (f) => { charmLook = f; };
 export function attachCharm(gun, ch) {
   if (!ch || !gun) return null;
   const box = new THREE.Box3();
   gun.traverse((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone(); if (o !== gun) b.applyMatrix4(o.matrix); box.union(b); } });
   if (box.isEmpty()) return null;
   const pivot = new THREE.Group();
-  pivot.position.set(box.min.x - 0.01, box.min.y + (box.max.y - box.min.y) * 0.35, box.max.z - (box.max.z - box.min.z) * 0.3);
+  // near the front on the left side, so you see it while you play
+  pivot.position.set(Math.max(box.min.x, -0.06) - 0.012, box.min.y + (box.max.y - box.min.y) * 0.7, box.min.z + (box.max.z - box.min.z) * (box.max.z - box.min.z > 0.6 ? 0.4 : 0.6));
   const holder = new THREE.Group();
   pivot.add(holder);
-  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(linkGeo, chainMat); l.position.y = -0.016 - i * 0.02; l.rotation.y = i % 2 ? Math.PI / 2 : 0; holder.add(l); }
-  const rimMat = new THREE.MeshStandardMaterial({ color: ch.color || '#ffd23f', metalness: 0.7, roughness: 0.3 });
-  const faceMat = new THREE.MeshStandardMaterial({ map: charmTexture(ch), roughness: 0.4 });
-  const disc = new THREE.Mesh(discGeo, [rimMat, faceMat, faceMat]);
-  disc.rotation.z = Math.PI / 2;
-  disc.position.y = -0.11;
-  holder.add(disc);
+  for (let i = 0; i < 2; i++) { const l = new THREE.Mesh(linkGeo, chainMat); l.position.y = -0.016 - i * 0.02; l.rotation.y = i % 2 ? Math.PI / 2 : 0; holder.add(l); }
+  // the player the charm belongs to, as a tiny figure (hat, hair, clothes: everything they wear right now)
+  const hook = new THREE.Mesh(hookGeo, new THREE.MeshStandardMaterial({ color: ch.color || '#ffd23f', metalness: 0.9, roughness: 0.25 }));
+  hook.position.y = -0.056; holder.add(hook); pivot.userData.hook = hook;
+  const fig = figure(charmLook(ch)), s = 0.068;
+  const fb = new THREE.Box3().setFromObject(fig);
+  fig.scale.setScalar(s);
+  fig.position.y = -0.064 - Math.min(2.6, fb.max.y) * s;
+  fig.rotation.y = Math.PI * 0.82;
+  holder.add(fig);
   pivot.userData.charm = true;
   gun.add(pivot);
   CHARM_SWING.push(holder);

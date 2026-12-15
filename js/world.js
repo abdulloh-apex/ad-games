@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { surfaceMaterial, waterMaterial } from './textures.js';
+import { DETAIL } from './detail.js';
 
 import { MAPS } from './maps.js';
 export { MAPS };
@@ -201,8 +202,28 @@ export class World {
     scene.add(this.stars);
   }
 
+  // the real sky of this map (and its ground colour) is what shiny things mirror, so metal, glass and wet spots look right
+  makeEnv(def) {
+    if (def.indoor || !this.renderer) { this.scene.environment = this.roomEnv; this.scene.environmentIntensity = def.env ?? 0.27; }
+    else {
+      this.pm ||= new THREE.PMREMGenerator(this.renderer);
+      const es = new THREE.Scene(), gm = new THREE.MeshBasicMaterial({ color: def.floor, side: THREE.DoubleSide }), gr = new THREE.Mesh(new THREE.CircleGeometry(300, 32), gm);
+      gm.color.multiplyScalar(def.stars ? 1.2 : 0.8);
+      gr.rotation.x = -Math.PI / 2; gr.position.y = -6;
+      const sky = new THREE.Mesh(this.sky.geometry, this.sky.material);
+      es.add(sky, gr);
+      const old = this.envRT;
+      this.envRT = this.pm.fromScene(es, 0.015, 0.1, 900);
+      if (old) old.dispose();
+      gr.geometry.dispose(); gm.dispose();
+      this.scene.environment = this.envRT.texture;
+      this.scene.environmentIntensity = def.stars ? 2.8 : 0.66;
+    }
+    if (this.onEnv) this.onEnv(this.scene.environment, def);
+  }
   setShadows(quality) {
     this.quality = quality;
+    DETAIL.value = quality === 'low' ? 0 : 1;
     this.renderer.shadowMap.enabled = quality !== 'low';
     // High: shadows redrawn every frame (players cast them too). Medium: the map's shadows are drawn once = much faster
     this.renderer.shadowMap.autoUpdate = quality === 'high';
@@ -336,10 +357,10 @@ export class World {
     u.sunDir.value.copy(this.sun.position).normalize();
     this.sun.color.setHex(def.sun);
     this.sun.intensity = L.sun ?? 2.6;
-    this.hemi.intensity = (L.hemi ?? 1.15) * 0.8;
+    this.hemi.intensity = (L.hemi ?? 1.15) * (def.indoor ? 0.8 : def.stars ? 2 : 0.6);
     this.hemi.color.setHex(L.sky ?? 0xdfefff);
     this.hemi.groundColor.setHex(L.ground ?? 0x6b6250);
-    this.scene.environmentIntensity = def.env ?? 0.27;
+    this.makeEnv(def);
     const fog = L.fog || [def.sky[1], 80, 260];
     this.scene.fog = new THREE.Fog(fog[0], fog[1], fog[2]);
     this.stars.visible = !!def.stars;

@@ -14,13 +14,14 @@ import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmByI
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
-import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI } from './shop.js';
+import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI, charmLookOf } from './shop.js';
+import { myLook, CHARMS } from './catalog.js';
 import { Online } from './online.js';
 import { initFriends, addPartyChat, friendsTabShown, myFriends, gameDmLine } from './friends.js';
 import { initCommands, runCommand, suggest, CMDS, CHAT_CMDS } from './commands.js';
 import { sendDM, lastDm, closeDM } from './dm.js';
 import { VBADGE, nameHTML, drawBadge } from './badge.js';
-import { swingCharms, makeProjMesh, updateAuras } from './weapons.js';
+import { swingCharms, makeProjMesh, updateAuras, setCharmLook } from './weapons.js';
 import { mapKey, initBinds, bindLabel, keyFor } from './binds.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
@@ -40,7 +41,7 @@ if (isTouch) document.body.classList.add('touch');
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; // colours like a film camera
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.autoClear = false;
@@ -58,10 +59,13 @@ const world = new World(scene, renderer);
 const fx = new FX(scene);
 fx.camera = camera;
 const debris = new Debris(scene);
+debris.fx = fx;
 
 const vm = new ViewModel();
 vm.scene.environment = scene.environment;
 vm.scene.environmentIntensity = 0.5;
+world.roomEnv = scene.environment;
+world.onEnv = (env, def) => { vm.scene.environment = env; vm.scene.environmentIntensity = def.indoor ? 0.5 : def.stars ? 0.7 : 0.95; };
 const SKINS = [0xf5cd30, 0xf2c79b, 0xd9a066, 0xa8754f, 0x7a4e33, 0xffd9b8];
 const SHIRTS = [0xe33b3b, 0x3aa0ff, 0x58b368, 0xf2b33d, 0x9b59d6, 0x1f2937, 0xff7ab6, 0x18b4a8, 0xffffff, 0xf26b1d];
 const PANTS = [0x2b3445, 0x1f2937, 0x3b5998, 0x5b4636, 0x6b7280, 0x14532d, 0x111111];
@@ -242,11 +246,14 @@ function initTouch() {
 if (isTouch) initTouch();
 
 // ---------------------------------------------------------------- resize / quality
+function applyScale() {
+  const dpr = window.devicePixelRatio || 1, q = Settings.quality;
+  const pr = q === 'high' ? Math.min(dpr, isTouch ? 1.75 : 2) : q === 'medium' ? Math.min(dpr, isTouch ? 1.5 : 1.25) : Math.min(dpr, 1);
+  renderer.setPixelRatio(pr * (Settings.rscale || 1));
+}
 function applyQuality() {
-  const dpr = window.devicePixelRatio || 1;
   const q = Settings.quality;
-  const pr = q === 'high' ? Math.min(dpr, 2) : q === 'medium' ? Math.min(dpr, isTouch ? 1.5 : 1.25) : Math.min(dpr, 1);
-  renderer.setPixelRatio(pr * (q === 'low' ? Settings.rscale || 1 : 1));
+  applyScale();
   world.setShadows(q);
   if (G.chars) applyCharShadows();
   resize();
@@ -479,6 +486,7 @@ const hud = {
     }
     if (this.elimT > 0) { this.elimT -= dt; if (this.elimT <= 0) $('elim').style.opacity = 0; }
     const dd = $('dmgdir');
+    if (!G.player) this.dmgT = 0;
     if (this.dmgT > 0) {
       this.dmgT -= dt;
       dd.style.opacity = Math.min(1, this.dmgT);
@@ -954,6 +962,7 @@ function toMenu() {
   closeChat();
   clearMatch();
   G.state = 'menu';
+  Net.charms().then((l) => { if (Array.isArray(l)) for (const ch of l) CHARMS[ch.id] = ch; }).catch(() => {}); // newest looks of all charms
   G.paused = false;
   $('hud').classList.add('hidden');
   $('results').classList.add('hidden');
@@ -1368,6 +1377,17 @@ function genFinisherFx(t, d) {
   if (d.theme === 'storm') { bolt(t, 0xbfe6ff); soundAt('thunder', t.pos, 0.8); }
   if (d.theme === 'holy') { _e2.set(t.pos.x, t.pos.y + 30, t.pos.z); fx.tracer(t.pos, _e2, 0xfff3b0); fx.flashLight(_e, 50, 0.3); }
   if (d.theme === 'lava') fx.smoke(_e, 3, { color: 0x2a2220, size: 0.9, grow: 2, life: 1.4, alpha: 0.5, rise: 1.5 });
+  const go = (ms, f) => setTimeout(() => { if (G.state === 'match') f(at); }, ms), at = new THREE.Vector3(t.pos.x, t.pos.y + 1.1, t.pos.z), hit = (k) => { if (near) G.shake = Math.max(G.shake, k); };
+  switch (d.motion) {
+    case 'abduct': soundAt('warble', at, 0.9); go(500, (p) => { soundAt('warp', p, 0.7); fx.emit(p, 26, { color: col, speed: 1, up: 3.5, life: 1.4, size: 0.06, grav: -1.5 }); }); go(1500, (p) => fx.flashLight(p.setY(t.pos.y + 5), 40, 0.4)); break;
+    case 'slice': soundAt('knife', at, 1); fx.emit(at, 18, { color: col, speed: 5, up: 1, life: 0.5, size: 0.06, grav: 6 }); go(620, (p) => soundAt('land', p, 0.9)); break;
+    case 'meteor': soundAt('rpg', at, 0.8); go(590, (p) => { fx.explosion(p, 3.4); fx.emit(p, 46, { color: col, speed: 11, up: 7, life: 1.1, size: 0.12, grav: 12 }); fx.dust(t.pos, 0x6a5a4a, 12, 0.9); soundAt('explode', p, 1.1); hit(0.06); }); break;
+    case 'freeze': soundAt('freeze', at, 1); fx.smoke(at, 5, { color: 0xdff4ff, size: 0.9, grow: 1.6, life: 1.1, alpha: 0.4, rise: 0.2 }); go(1040, (p) => { fx.emit(p, 60, { color: [...col, 0xffffff], speed: 7, up: 3, life: 0.9, size: 0.1, grav: 14 }); soundAt('glass', p, 1); hit(0.02); }); break;
+    case 'dust': soundAt('hiss', at, 0.9); fx.dust(t.pos, col[0], 5, 0.5); break;
+    case 'firework': soundAt('flare', at, 1); go(840, (p) => { p.y = t.pos.y + 8.6; for (let i = 0; i < 3; i++) go(i * 170, () => { const q = p.clone().add(new THREE.Vector3(rand(-1.6, 1.6), rand(-0.6, 1.4), rand(-1.6, 1.6))); fx.emit(q, 44, { color: i === 1 ? [0xffffff, ...col] : col, speed: 8.5, up: 1, life: 1.5, size: 0.11, grav: 3 }); fx.flashLight(q, 90, 0.16); soundAt(i ? 'pop' : 'explode', q, 1); }); }); break;
+    case 'blackhole': soundAt('warp', at, 1); fx.flashLight(at, 30, 0.8); go(300, (p) => fx.emit(p, 20, { color: col, speed: 2.5, up: 0.5, life: 1.2, size: 0.07, grav: -0.5 })); go(1950, (p) => { p.y = t.pos.y + 1.7; fx.emit(p, 50, { color: [...col, 0xffffff], speed: 10, up: 1, life: 0.6, size: 0.08, grav: 1 }); fx.flashLight(p, 160, 0.14); soundAt('boing', p, 0.9); hit(0.03); }); break;
+    case 'crush': go(310, () => { fx.dust(t.pos, 0xcbbfa6, 16, 1.1); fx.emit(t.pos, 26, { color: [...col, 0xd0d0d0], speed: 6, up: 2.5, life: 0.7, size: 0.1, grav: 14 }); soundAt('explode', t.pos, 0.8); soundAt('stepMetal', t.pos, 1); hit(0.06); }); break;
+  }
   const ic = FIN_ICONS[d.theme];
   if (ic) for (let i = 0; i < 8; i++) fx.icon(_e2.set(t.pos.x + rand(-0.6, 0.6), t.pos.y + rand(0.6, 1.8), t.pos.z + rand(-0.6, 0.6)), ic[0], ic[1], { up: rand(0.6, 1.6), life: 1.6, size: 0.35, drift: 1.5 });
 }
@@ -2755,19 +2775,26 @@ function updateMenu(dt) {
 
 // ---------------------------------------------------------------- main loop
 let last = performance.now(), fpsN = 0, fpsT = 0;
-// auto graphics: if the game runs slow on this computer, lower the quality by itself (until you pick one in Settings)
-const AQ = { start: 0, n: 0, done: false };
+// auto graphics: keeps the game smooth by itself while you play.
+// 1) slow? draw a few less pixels, step by step. 2) still slow? lower the quality (not if you picked one yourself). 3) smooth for a while? sharper again
+const AQ = { start: 0, n: 0, good: 0, from: 0, bad: 1.01, off: false };
+function setScale(v) { Settings.rscale = Math.round(v * 100) / 100; saveSettings(); applyScale(); resize(); }
 function autoQuality(now) {
-  if (Settings.qManual || AQ.done || G.state !== 'match' || G.paused || G.phase !== 'fight' || document.hidden) { AQ.start = 0; return; }
+  if (AQ.off || G.state !== 'match' || G.paused || G.phase !== 'fight' || document.hidden) { AQ.start = 0; return; }
   if (!AQ.start) { AQ.start = now; AQ.n = 0; return; }
   AQ.n++;
-  if (now - AQ.start < 3000) return;
-  const fps = (AQ.n * 1000) / (now - AQ.start);
+  if (now - AQ.start < 2000) return;
+  const fps = (AQ.n * 1000) / (now - AQ.start), sc = Settings.rscale || 1, low = Settings.quality === 'low', min = low ? 0.55 : 0.7;
   AQ.start = 0;
-  if (fps < 45 && Settings.quality !== 'low') { Settings.quality = Settings.quality === 'high' ? 'medium' : 'low'; saveSettings(); syncSettings(); applyQuality(); }
-  // still slow on Low: draw fewer pixels (the game gets a bit softer but much smoother)
-  else if (fps < 40 && (Settings.rscale || 1) > 0.6) { Settings.rscale = Math.max(0.6, (Settings.rscale || 1) - 0.15); saveSettings(); applyQuality(); }
-  else AQ.done = true;
+  if (fps < 50) {
+    AQ.good = 0;
+    if (!AQ.from) AQ.from = fps;
+    if (sc > min) { AQ.bad = sc; setScale(Math.max(min, sc - (fps < 35 ? 0.2 : 0.1))); return; }
+    const helped = fps > AQ.from * 1.08;
+    AQ.from = 0;
+    if (!low && !Settings.qManual) { Settings.quality = Settings.quality === 'high' ? 'medium' : 'low'; Settings.rscale = helped ? 0.85 : 1; AQ.bad = 1.01; saveSettings(); syncSettings(); applyQuality(); return; }
+    if (!helped) { setScale(1); AQ.off = true; } // fewer pixels do not help this computer: keep it sharp
+  } else if (fps > 57 && sc < 1 && ++AQ.good >= 4 && sc + 0.05 < AQ.bad) { AQ.good = 0; setScale(Math.min(1, sc + 0.05)); }
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -2864,6 +2891,10 @@ function initMenu() {
   });
   document.querySelectorAll('#boardTabs button').forEach((b) => (b.onclick = () => loadBoard(b.dataset.t)));
   initSafety();
+  setCharmLook(charmLookOf);
+  // your charm follows your avatar: when you change clothes, everyone who has your charm sees it
+  let lookT = 0;
+  addEventListener('rv-equip', () => { if (!Profile.charm) return; clearTimeout(lookT); lookT = setTimeout(() => Net.charmAvatar(myLook()), 1500); });
   $('playBtn').onclick = () => startMatch(null, $('rankedChk').checked);
   const RANK_NOTE = '🏆 Win +25 ELO against players, +15 against bots. Lose −15 or −10. Nobody online? You play a bot and it still counts. Leaving is a loss.';
   $('rankedChk').onchange = () => {
@@ -2930,7 +2961,7 @@ function initMenu() {
   $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
   $('showFps').onchange = (e) => { Settings.showFps = e.target.checked; $('fps').textContent = ''; saveSettings(); };
   $('qualSeg').querySelectorAll('button').forEach((b) => {
-    b.onclick = () => { Settings.quality = b.dataset.v; Settings.qManual = true; Settings.rscale = 1; saveSettings(); syncSettings(); applyQuality(); };
+    b.onclick = () => { Settings.quality = b.dataset.v; Settings.qManual = true; Settings.rscale = 1; AQ.off = false; AQ.from = 0; AQ.bad = 1.01; saveSettings(); syncSettings(); applyQuality(); };
   });
   // name
   const save = async () => {
