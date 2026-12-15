@@ -58,6 +58,9 @@ export const Net = {
       return { ok: false, msg: ERR[r.error] || 'Could not save that name.' };
     } catch { return { ok: false, msg: 'Offline right now.' }; }
   },
+  dmSend(to, text) { return this.call('rv_dm_send', { p_to: to, p_text: text }); },
+  dmList(id, after) { return this.call('rv_dm_list', { p_with: id, p_after: after || 0 }); },
+  dmInbox() { return this.call('rv_dm_inbox'); },
   rankedStart(mid) { return this.call('rv_ranked_start', { p_match: mid }); },
   rankedMe(mid) { return this.call('rv_ranked_me', { p_match: mid || null }); },
   adminSet(name, level, rp, arch) { return this.call('rv_admin_set', { p_name: name, p_level: level, p_rp: rp, p_arch: !!arch }); },

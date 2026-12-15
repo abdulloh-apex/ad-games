@@ -4,11 +4,14 @@ import { filterText, isMuted, rememberChat, openReport } from './safety.js';
 import { Online } from './online.js';
 import { Sound } from './audio.js';
 import { nameHTML } from './badge.js';
+import { initDM, openDM, unreadOf, unreadAll } from './dm.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let ctx = null; // { meta(), onStart(msg), toast(text, btn, cb) }
 let friendsCache = [];
+export const myFriends = () => friendsCache.filter((f) => f.state === 'friends');
+const dot = () => $('frDot').classList.toggle('hidden', !friendsCache.some((f) => f.state === 'incoming') && !unreadAll());
 
 function toast(html, btnLabel, cb) {
   const t = $('toast');
@@ -25,7 +28,7 @@ async function loadFriends() {
   const box = $('friendList');
   if (!r || !r.ok) { box.innerHTML = '<div class="muted">Friends are offline right now.</div>'; return; }
   friendsCache = r.rows;
-  $('frDot').classList.toggle('hidden', !r.rows.some((f) => f.state === 'incoming'));
+  dot();
   if (!r.rows.length) { box.innerHTML = '<div class="muted">No friends yet. Search for a name above to add someone.</div>'; return; }
   box.innerHTML = '';
   for (const f of r.rows) {
@@ -39,6 +42,8 @@ async function loadFriends() {
       btn('ACCEPT', '', async () => { await Net.friendAdd(f.id); Sound.play('buy', 0.5); loadFriends(); });
       btn('✕', 'ghost', async () => { await Net.friendRemove(f.id); loadFriends(); });
     } else if (f.state === 'friends') {
+      const n = unreadOf(f.id);
+      btn(n ? `💬 ${n}` : '💬 CHAT', n ? 'has-new' : '', () => { Sound.play('click', 0.6); openDM(f); });
       if (Online.party && f.online) btn('INVITE', '', async () => { await Online.invite(f.id); $('partyMsg').className = 'ok'; $('partyMsg').textContent = `Invite sent to ${f.name}.`; });
       if (f.room && (!Online.party || Online.party.code !== f.room)) btn('JOIN', '', () => joinParty(f.room));
       btn('✕', 'ghost', async () => { if (confirm(`Remove ${f.name} from friends?`)) { await Net.friendRemove(f.id); loadFriends(); } });
@@ -93,10 +98,19 @@ async function joinParty(code) {
   }
 }
 
-export function addPartyChat(name, text, sys = false, from = 0) {
+// a friend's message shown in the match chat
+export function gameDmLine(f, text, mine) {
+  const log = $('gameChatLog'), el = document.createElement('div');
+  el.className = 'cm dm';
+  el.innerHTML = `<b>${mine ? 'To' : 'From'} ${esc(f.name)}:</b> ${esc(text)}`;
+  log.appendChild(el);
+  while (log.children.length > 40) log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+export function addPartyChat(name, text, sys = false, from = 0, only = null) {
   if (!sys && from && isMuted(from)) return;
   if (!sys) { text = filterText(text); name = filterText(name); rememberChat(from, name, text); }
-  for (const id of ['partyChat', 'gameChatLog']) {
+  for (const id of only ? [only] : ['partyChat', 'gameChatLog']) {
     const log = $(id);
     if (!log) continue;
     const el = document.createElement('div');
@@ -133,6 +147,7 @@ function renderParty(p) {
 
 export function initFriends(c) {
   ctx = c;
+  initDM({ inMatch: ctx.inMatch, gameLine: gameDmLine, toast: (n, t, cb) => toast(`<b>${esc(n)}:</b> ${esc(t)}`, 'REPLY', cb), changed: () => { dot(); if (ctx.tab() === 'friends') loadFriends(); } });
   $('friendSearch').addEventListener('input', () => { clearTimeout(searchT); searchT = setTimeout(search, 300); });
   $('partyCreate').onclick = async () => {
     Sound.unlock();

@@ -10,6 +10,26 @@ async function client() {
   return sb;
 }
 export { client as rtClient };
+// channels to write to other players (invites, "you have a message"). Kept open for a minute, then closed.
+const out = new Map();
+async function userCh(id) {
+  let o = out.get(id);
+  if (!o) {
+    const c = await client();
+    o = out.get(id);
+    if (!o) {
+      const ch = c.channel('rvu-' + id, { config: { broadcast: { self: false } } });
+      o = { ch, ready: new Promise((res) => { const to = setTimeout(() => res(false), 6000); ch.subscribe((st) => { if (st === 'SUBSCRIBED') { clearTimeout(to); res(true); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(to); res(false); } }); }) };
+      out.set(id, o);
+    }
+  }
+  const drop = async () => { out.delete(id); try { (await client()).removeChannel(o.ch); } catch {} };
+  clearTimeout(o.t);
+  o.t = setTimeout(drop, 60000);
+  if (await o.ready) return o.ch;
+  clearTimeout(o.t); drop();
+  return null;
+}
 const handlers = {};
 const emit = (ev, ...a) => (handlers[ev] || []).forEach((f) => f(...a));
 
@@ -26,17 +46,17 @@ export const Online = {
       const c = await client();
       this.inbox = c.channel('rvu-' + Net.me.id, { config: { broadcast: { self: false } } });
       this.inbox.on('broadcast', { event: 'invite' }, ({ payload }) => emit('invite', payload));
+      this.inbox.on('broadcast', { event: 'dm' }, () => emit('dm'));
       this.inbox.subscribe();
     } catch (e) { console.warn('realtime offline', e); }
   },
   async invite(friendId) {
     if (!this.party) return;
-    const c = await client();
-    const ch = c.channel('rvu-' + friendId, { config: { broadcast: { self: false } } });
-    await new Promise((res) => ch.subscribe((st) => { if (st === 'SUBSCRIBED') res(); }));
-    await ch.send({ type: 'broadcast', event: 'invite', payload: { from: Net.me.id, name: Net.me.name, code: this.party.code } });
-    setTimeout(() => c.removeChannel(ch), 1500);
+    const ch = await userCh(friendId);
+    if (ch) await ch.send({ type: 'broadcast', event: 'invite', payload: { from: Net.me.id, name: Net.me.name, code: this.party.code } });
   },
+  // tells a friend's game to look for new messages now (the message itself only goes through the server)
+  async nudge(friendId) { try { const ch = await userCh(friendId); if (ch) ch.send({ type: 'broadcast', event: 'dm', payload: {} }); } catch {} },
   async create(meta) {
     const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[(Math.random() * 32) | 0]).join('');
     return this.join(code, meta);

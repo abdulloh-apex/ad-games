@@ -16,7 +16,9 @@ import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
 import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI } from './shop.js';
 import { Online } from './online.js';
-import { initFriends, addPartyChat, friendsTabShown } from './friends.js';
+import { initFriends, addPartyChat, friendsTabShown, myFriends, gameDmLine } from './friends.js';
+import { initCommands, runCommand, suggest, CMDS, CHAT_CMDS } from './commands.js';
+import { sendDM, lastDm, closeDM } from './dm.js';
 import { VBADGE, nameHTML, drawBadge } from './badge.js';
 import { swingCharms, makeProjMesh, updateAuras } from './weapons.js';
 import { mapKey, initBinds, bindLabel, keyFor } from './binds.js';
@@ -91,7 +93,8 @@ addEventListener('keydown', (e) => {
   if (window.__rebinding) return;
   const code = mapKey(e.code);
   if (!code) return;
-  if (G.state === 'match' && (code === 'Enter' || code === 'Slash') && !G.paused) { e.preventDefault(); openChat(); return; }
+  if (G.state === 'match' && (code === 'Enter' || code === 'Slash' || e.key === '/') && !G.paused) { e.preventDefault(); openChat(code !== 'Enter' && Profile.admin ? '/' : ''); return; }
+  if (G.state === 'match' && Profile.admin && (code === 'KeyP' || (code === 'Escape' && G.apOpen)) && (!G.paused || G.apOpen)) { e.preventDefault(); toggleAP(); return; }
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
   if (G.state === 'match' && code === 'KeyM' && (!G.paused || G.loPick)) { e.preventDefault(); toggleLoadoutMenu(); return; }
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
@@ -132,9 +135,10 @@ document.addEventListener('pointerlockchange', () => {
   if (G.state !== 'match' || G.matchOver) return;
   if (locked()) {
     G.paused = false;
+    if (G.apOpen) { G.apOpen = false; $('apPanel').classList.add('hidden'); }
     $('pause').classList.add('hidden');
     $('clickPrompt').classList.add('hidden');
-  } else if ($('settings').classList.contains('hidden') && !G.loPick) setPaused(true);
+  } else if ($('settings').classList.contains('hidden') && !G.loPick && !G.apOpen) setPaused(true);
 });
 document.addEventListener('pointerlockerror', () => {
   if (G.state === 'match' && !G.matchOver) { $('pause').classList.add('hidden'); $('clickPrompt').classList.remove('hidden'); G.paused = true; }
@@ -144,6 +148,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.s
 
 function syncCheats() {
   if (!Profile.admin) G.cheats = {};
+  $('apBtn').classList.toggle('hidden', !Profile.admin);
   document.querySelectorAll('#ownerCmds input').forEach((i) => (i.checked = !!G.cheats[i.dataset.c]));
 }
 document.querySelectorAll('#ownerCmds input').forEach((i) => i.addEventListener('change', () => { if (Profile.admin) G.cheats[i.dataset.c] = i.checked; syncCheats(); }));
@@ -152,7 +157,6 @@ function setPaused(p) {
   $('pause').querySelector('.title').textContent = NET.on ? 'MENU · MATCH IS LIVE' : 'PAUSED';
   input.fire = false; input.ads = false; input.keys = {};
   $('pause').classList.toggle('hidden', !p);
-  $('ownerCmds').classList.toggle('hidden', !Profile.admin);
   // report / mute other real players in this match
   const others = G.chars ? G.chars.filter((c) => c.remote) : [];
   $('pauseReport').classList.toggle('hidden', !p || !others.length);
@@ -165,8 +169,8 @@ function setPaused(p) {
     $('pauseReportList').appendChild(b);
   }
   $('leaveBtn').textContent = NET.ranked && !G.matchOver ? 'LEAVE (COUNTS AS A LOSS)' : 'LEAVE MATCH';
+  if (p && G.apOpen) toggleAP(false);
   syncCheats();
-  if (p && Profile.admin) renderAdmin();
   if (p) $('clickPrompt').classList.add('hidden');
 }
 
@@ -614,11 +618,12 @@ function startMatch(online, rankedBots) {
   hud.build();
   $('killfeed').innerHTML = '';
   $('gameChatLog').innerHTML = '';
-  closeChat();
+  closeChat(); closeDM(); syncCheats();
+  addPartyChat('', isTouch ? 'Tap 💬 to chat.' : Profile.admin ? 'Press / to chat or write a command, like /fly. Press P for the AP list.' : 'Press / to chat. Write /w and a friend\'s name to message them.', true, 0, 'gameChatLog');
   nextRound();
   warmup();
   applyCharShadows();
-  if (online) chatSys(`Online match vs your party — ${G.chars.filter((c) => c.team === 'A').length}v${G.chars.filter((c) => c.team === 'B').length}. Press Enter to chat.`);
+  if (online) chatSys(`Online match vs your party — ${G.chars.filter((c) => c.team === 'A').length}v${G.chars.filter((c) => c.team === 'B').length}.`);
   G.paused = !isTouch;
   if (!isTouch) requestLock();
 }
@@ -905,6 +910,7 @@ async function finishMatch() {
     ['Eliminations', p.stats.kills], ['Deaths', p.stats.deaths], ['Damage', Math.round(p.stats.dmg)],
     ['Accuracy', acc + '%'], ['Headshots', p.stats.heads], ['Mode', G.gameMode === 'ffa' ? 'Free For All' : G.gameMode === 'gungame' ? 'Gun Game' : `${G.mode}v${G.mode}`],
   ].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  if (G.apOpen) { G.apOpen = false; $('apPanel').classList.add('hidden'); }
   $('hud').classList.add('hidden');
   $('results').classList.remove('hidden');
   $('resSave').textContent = 'Saving to leaderboard...';
@@ -940,6 +946,7 @@ async function finishMatch() {
 function toMenu() {
   clearRange();
   $('fps').textContent = ''; NET.ping = null;
+  G.apOpen = false; $('apPanel').classList.add('hidden');
   G.loPick = false; $('loMenu').classList.add('hidden'); $('loHint').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
   if (NET.on && G.state === 'match') Online.send('q');
@@ -2339,9 +2346,42 @@ async function adminCmd(targets, cmd) {
     else msg = 'Could not send that command (are you still the owner?)';
   }
   $('admMsg').textContent = msg;
+  chatLocal('👑 ' + msg);
   Sound.play('click', 0.6);
   setTimeout(renderAdmin, 60);
 }
+function goTo(c) { const p = G.player; p.pos.set(c.pos.x + 1.5, c.pos.y, c.pos.z); p.vel.set(0, 0, 0); $('admMsg').textContent = `Teleported to ${c.name}`; chatLocal(`👑 Teleported to ${c.name}`); }
+async function winMatch() {
+  const others = G.chars.filter((c) => !c.isPlayer), mates = others.filter((c) => c.team === 'A');
+  await adminCmd(others.filter((c) => c.team !== 'A'), 'lose');
+  if (mates.some((c) => c.remote)) await adminCmd(mates, 'win');
+  forceEnd(true);
+  if (G.apOpen) toggleAP(false);
+}
+// AP: the owner's command panel next to the chat (round AP button or the P key). The match keeps running while it is open.
+function toggleAP(force) {
+  const open = force !== undefined ? force : !G.apOpen;
+  if (open && (!Profile.admin || G.state !== 'match' || G.matchOver)) return;
+  G.apOpen = open;
+  $('apPanel').classList.toggle('hidden', !open);
+  if (open) {
+    closeEmoteMenu();
+    input.fire = false; input.ads = false; input.keys = {};
+    if (document.pointerLockElement) document.exitPointerLock();
+    syncCheats(); renderAdmin();
+    Sound.play('click', 0.6);
+  } else if (!isTouch && G.state === 'match' && !G.paused) requestLock();
+}
+$('apBtn').addEventListener('click', () => toggleAP());
+$('apClose').addEventListener('click', () => toggleAP(false));
+$('apList').innerHTML = [...CMDS, ...CHAT_CMDS].map((c) => `<button data-c="${c.c}"><b>/${c.c}${c.who ? ' <i>name</i>' : ''}</b><span>${esc(c.d)}</span></button>`).join('');
+$('apList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = [...CMDS, ...CHAT_CMDS].find((x) => x.c === b.dataset.c); openChat(`/${c.c}${c.who || c.num || c.c.length === 1 ? ' ' : ''}`); });
+initCommands({
+  admin: () => !!Profile.admin, others: () => G.chars.filter((c) => !c.isPlayer), cheats: () => G.cheats,
+  setCheat: (k, v) => { if (Profile.admin) G.cheats[k] = v; syncCheats(); }, adminCmd: (l, c) => adminCmd(l, c), goTo, win: winMatch, say: (t) => chatLocal(t),
+  openAP: () => toggleAP(true), friends: myFriends, lastDm,
+  dm: async (f, text) => { const r = await sendDM(f, text); if (r.ok) gameDmLine(f, r.txt, true); else chatLocal(r.msg); },
+});
 const ADM_ONE = [['freeze', '❄ Freeze'], ['jail', '🔒 Jail'], ['kill', '💀 Kill'], ['fling', '🚀 Fling'], ['blind', '😵 Blind'], ['slow', '🐢 Slow'], ['disarm', '🚫 Disarm'],
   ['bring', '🧲 Bring'], ['goto', '➡ Go to'], ['tiny', '🐜 Tiny'], ['giant', '🦖 Giant'], ['free', '✅ Free']];
 function renderAdmin() {
@@ -2358,14 +2398,7 @@ function renderAdmin() {
   btn(all, '😵 Blind all', () => adminCmd(others, 'blind'));
   btn(all, '🧲 Bring all', () => adminCmd(others, 'bring'));
   btn(all, '✅ Free all', () => adminCmd(others, 'free'));
-  btn(all, '🏆 Win match', async () => {
-    const mates = others.filter((c) => c.team === 'A');
-    await adminCmd(enemies, 'lose');
-    if (mates.some((c) => c.remote)) await adminCmd(mates, 'win');
-    forceEnd(true);
-    setPaused(false);
-    if (!isTouch) requestLock();
-  });
+  btn(all, '🏆 Win match', winMatch);
   const list = $('admPlayers');
   list.innerHTML = '';
   if (!others.length) list.innerHTML = '<div class="muted">No other players.</div>';
@@ -2378,7 +2411,7 @@ function renderAdmin() {
     for (const [cmd, label] of ADM_ONE) {
       const on = (cmd === 'freeze' && ad.freeze) || (cmd === 'jail' && ad.jail) || (cmd === 'tiny' && c.size < 1) || (cmd === 'giant' && c.size > 1);
       btn(box, on ? label.replace(/^\S+ /, '↩ ') : label, () => {
-        if (cmd === 'goto') { const p = G.player; p.pos.set(c.pos.x + 1.5, c.pos.y, c.pos.z); p.vel.set(0, 0, 0); $('admMsg').textContent = `Teleported to ${c.name}`; return; }
+        if (cmd === 'goto') { goTo(c); return; }
         adminCmd([c], on ? (cmd === 'freeze' ? 'unfreeze' : cmd === 'jail' ? 'unjail' : 'free') : cmd);
       }, on);
     }
@@ -2539,24 +2572,47 @@ $('tEmote').addEventListener('click', () => toggleEmoteMenu());
 // ---------------------------------------------------------------- chat
 const BOT_LINES = ['gg', 'lol', 'nice shot', 'ez', 'bruh', "let's go!", 'who is lagging', 'gg wp', 'nooo', 'u good bro?', ':)', 'run it back', 'one more round', 'how did u hit that', 'W', 'nah thats crazy'];
 function chatSys(text) { addPartyChat('', text, true); }
-function openChat() {
+function chatLocal(text) { addPartyChat('', text, true, 0, 'gameChatLog'); } // only you see this
+let sugI = 0;
+function showSug() {
+  const list = $('gameChat').classList.contains('open') ? suggest($('gameChatInput').value) : [], box = $('cmdSug');
+  sugI = Math.max(0, Math.min(sugI, list.length - 1));
+  box.classList.toggle('hidden', !list.length);
+  box.innerHTML = list.map((s, i) => `<button class="${i === sugI ? 'on' : ''}" data-f="${esc(s.fill)}"><b>${esc(s.show)}</b><span>${esc(s.d)}</span></button>`).join('');
+}
+const fillSug = (b) => { $('gameChatInput').value = b.dataset.f; sugI = 0; showSug(); $('gameChatInput').focus(); };
+$('cmdSug').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); e.preventDefault(); if (b) fillSug(b); });
+$('gameChatInput').addEventListener('input', () => { sugI = 0; showSug(); });
+$('gameChatInput').addEventListener('focus', () => { if (G.state === 'match') { $('gameChat').classList.add('open'); input.keys = {}; } });
+function openChat(text = '') {
   const box = $('gameChat');
   box.classList.add('open');
   input.keys = {}; input.fire = false; input.ads = false;
   const inp = $('gameChatInput');
-  inp.value = '';
+  inp.value = text;
   inp.focus();
+  inp.setSelectionRange(text.length, text.length);
+  showSug();
+  $('gameChatLog').scrollTop = 1e6;
 }
 function closeChat() {
   $('gameChat').classList.remove('open');
   const inp = $('gameChatInput');
   if (document.activeElement === inp) inp.blur();
+  inp.value = '';
+  $('cmdSug').classList.add('hidden');
 }
 function sendGameChat() {
   const inp = $('gameChatInput');
-  const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+  let v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 200);
   closeChat();
-  if (!v || !G.player) return;
+  if (!v || v === '/' || !G.player) return;
+  if (v[0] === '/') {
+    if (runCommand(v)) return;
+    if (Profile.admin) v = v.replace(/^\/+\s*/, ''); // not a command, so it is a normal message
+    if (!v) return;
+  }
+  v = v.slice(0, 120);
   const nm = G.player.name;
   if (Online.party) Online.send('chat', { n: nm, x: filterText(v) });
   addPartyChat(nm, v, false, Net.me ? Net.me.id : 0);
@@ -2568,9 +2624,11 @@ function sendGameChat() {
 $('gameChatInput').addEventListener('keydown', (e) => {
   e.stopPropagation();
   if (e.key === 'Enter') { e.preventDefault(); sendGameChat(); }
+  else if (e.key === 'Tab') { e.preventDefault(); const b = $('cmdSug').querySelector('button.on'); if (b && !$('cmdSug').classList.contains('hidden')) fillSug(b); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugI += e.key === 'ArrowDown' ? 1 : -1; showSug(); }
   else if (e.key === 'Escape') closeChat();
 });
-$('gameChatInput').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('gameChatInput')) $('gameChat').classList.remove('open'); }, 50));
+$('gameChatInput').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('gameChatInput')) { $('gameChat').classList.remove('open'); $('cmdSug').classList.add('hidden'); } }, 50));
 $('tChat').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); openChat(); }, { passive: false });
 $('tChat').addEventListener('click', () => openChat());
 
