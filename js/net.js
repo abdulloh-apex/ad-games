@@ -56,12 +56,6 @@ export const Net = {
       return { ok: false, msg: ERR[r.error] || 'Could not save that name.' };
     } catch { return { ok: false, msg: 'Offline right now.' }; }
   },
-  async submit(mode, win, kills, deaths) {
-    if (!this.me) return { ok: false, error: 'offline' };
-    try {
-      return await rpc('rv_submit', { p_id: this.me.id, p_token: this.me.token, p_mode: mode, p_win: win, p_kills: kills, p_deaths: deaths });
-    } catch { return { ok: false, error: 'offline' }; }
-  },
   async submit2(o) {
     if (!this.me) return { ok: false, error: 'offline' };
     try {
