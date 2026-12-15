@@ -768,3 +768,10 @@ body.in-range #topbar,body.in-range .topbar{display:none!important}
 .bp-tier.got{opacity:.55}.bp-tier.got .bp-st{color:#3cff6a}
 .bp-tier.final{flex-basis:130px;background:linear-gradient(180deg,#ffd23f55,#3a2400aa);border-color:#ffd23f}
 @keyframes bpPulse{50%{transform:translateY(-3px)}}
+/* hundreds of emotes + finishers */
+.emo-v{position:relative}.emo-v .fxb{position:absolute;right:-6px;bottom:-4px;font-size:.55em;font-style:normal;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.fin-v{border-radius:50%;background:radial-gradient(circle,var(--fc,#888) 0%,transparent 70%);width:64px;height:64px;display:flex;align-items:center;justify-content:center;margin:auto}
+.ars-q,.shop-q{grid-column:1/-1}.ars-q input{width:100%;box-sizing:border-box}
+.rv-sec .shop-q{min-width:220px}
+#emoteList .emo-ic{position:relative;font-size:20px;margin-right:6px}#emoteList .emo-ic i{position:absolute;right:-6px;bottom:-4px;font-size:11px;font-style:normal}
+.em-tip{font:700 11px Rubik,sans-serif;color:#cfd6e2;margin-top:6px;text-align:center}

@@ -121,6 +121,11 @@ const S = {
   go(d, t) { tone(d, t, { type: 'square', f0: 990, dur: 0.3, peak: 0.25 }); },
   win(d, t) { [523, 659, 784, 1046].forEach((f, i) => tone(d, t + i * 0.09, { type: 'triangle', f0: f, dur: 0.25, peak: 0.3 })); },
   lose(d, t) { [440, 349, 262].forEach((f, i) => tone(d, t + i * 0.13, { type: 'triangle', f0: f, dur: 0.3, peak: 0.3 })); },
+  // emote beat
+  kick(d, t) { tone(d, t, { type: 'sine', f0: 150, f1: 45, dur: 0.16, peak: 0.9 }); },
+  snare(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1800, f1: 1200, q: 0.8, dur: 0.12, peak: 0.5 }); tone(d, t, { type: 'triangle', f0: 220, f1: 160, dur: 0.06, peak: 0.25 }); },
+  hat(d, t) { noiseHit(d, t, { type: 'highpass', f0: 8000, f1: 7000, dur: 0.04, peak: 0.35 }); },
+  bass(d, t) { tone(d, t, { type: 'triangle', f0: 82, dur: 0.22, peak: 0.45 }); },
   click(d, t) { tone(d, t, { type: 'triangle', f0: 900, dur: 0.04, peak: 0.2 }); },
   // ---- each new weapon gets its own sound
   bow(d, t) { tone(d, t, { type: 'triangle', f0: 190, f1: 120, dur: 0.18, peak: 0.55 }); noiseHit(d, t, { type: 'bandpass', f0: 1400, f1: 500, q: 2, dur: 0.12, peak: 0.4 }); noiseHit(d, t + 0.02, { type: 'highpass', f0: 3000, f1: 2000, dur: 0.25, att: 0.02, peak: 0.15 }); },

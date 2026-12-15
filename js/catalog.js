@@ -1,4 +1,10 @@
 import { NEW_WRAPS, EMOTES, FINISHERS } from './items2.js';
+import { GEN_EMOTES } from './emotes2.js';
+import { GEN_FINISHERS } from './finishers2.js';
+const OLD_EMO = { em_wave: '👋', em_dance: '🕺', em_flex: '💪', em_laugh: '😂', em_spin: '🌀', em_sit: '🪑', em_salute: '🫡', em_clap: '👏', em_robot: '🤖', em_shuffle: '🦶', em_backflip: '🤸', em_crown: '👑' };
+for (const e of EMOTES) if (!e.emoji) e.emoji = OLD_EMO[e.id];
+EMOTES.push(...GEN_EMOTES);
+FINISHERS.push(...GEN_FINISHERS);
 // Everything that can be owned. Prices must match the rv_items table on the server.
 import { WEAPONS, NAMED_SKINS } from './weapons.js';
 import { AV_ITEMS, AV_DEFAULT, AV_BY_ID, AV_SLOTS } from './avatar.js';

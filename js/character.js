@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { EMOTE_DEF } from './emotes2.js';
+import { FIN_DEF } from './finishers2.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { wrapFor, skinTheme } from './catalog.js';
@@ -303,13 +305,21 @@ export class Character {
     const g = this.guns[this.weaponKey];
     if (g && g.userData.subs.barrels) g.userData.subs.barrels.rotation.z += this.spin * dt * 30;
     if (this.emote) this.emotePose(dt);
-    else if (this._emoHid) { this._emoHid = false; this.showWeapon(); this.body.rotation.y = 0; this.body.position.x = 0; }
+    else if (this._emoHid) { this._emoHid = false; this._ep = null; this._epId = null; this.showWeapon(); this.body.rotation.set(0, 0, 0); this.body.rotation.order = 'XYZ'; this.body.position.set(0, 0, 0); this.legR.rotation.z = this.legL.rotation.z = this.headPivot.rotation.z = 0; }
   }
   // emotes: full-body poses driven by time (t)
   emotePose(dt) {
     const e = this.emote, t = (e.t += dt), id = e.id, S = Math.sin, PI = Math.PI;
     if (!this._emoHid) { this._emoHid = true; for (const k in this.guns) this.guns[k].visible = false; for (const k in this.guns2 || {}) this.guns2[k].visible = false; }
     let rR = [0, 0, 0], rL = [0, 0, 0], lR = 0, lL = 0, by = 0, bry = 0, brx = 0, brz = 0, hx = 0, hy = 0, bx = 0;
+    let lRz = 0, lLz = 0, bz = 0, hz = 0, ux = 0, flags = '';
+    const def = EMOTE_DEF[id];
+    if (def) {
+      const o = { rR, rL, lR, lL, lRz, lLz, by, bx, bz, bry, brx, brz, ux, hx, hy, hz };
+      def.fn(t * def.sp, o);
+      ({ rR, rL, lR, lL, lRz, lLz, by, bx, bz, bry, brx, brz, ux, hx, hy, hz } = o);
+      flags = def.flags;
+    }
     switch (id) {
       case 'em_wave': rR = [0, 0, 2.7 + S(t * 9) * 0.35]; rL = [0.1, 0, -0.1]; hy = 0.2; break;
       case 'em_crown': rR = [0.3, 0, 2.5 + S(t * 6) * 0.25]; rL = [0.9, 0, -0.5]; hx = -0.15; by = 0.03 * S(t * 6); brx = -0.05; break;
@@ -324,14 +334,28 @@ export class Character {
       case 'em_shuffle': { const b = S(t * 10); rR = [0.2, 0, 0.6 + b * 0.5]; rL = [0.2, 0, -0.6 + b * 0.5]; bx = b * 0.12; brz = -b * 0.1; lR = b * 0.3; lL = -b * 0.3; by = Math.abs(S(t * 20)) * 0.06; break; }
       case 'em_backflip': { const p = Math.min(1, (t % 1.6) / 0.9); rR = [0, 0, 2.6]; rL = [0, 0, -2.6]; by = S(p * PI) * 1.6; brx = -p * PI * 2; lR = lL = -S(p * PI) * 1.2; break; }
     }
-    const d = (o, k, v, sp = 16) => { o[k] = damp(o[k], v, sp, dt); };
+    // emote pose has its own smoothed state, written straight onto the rig (so walking/aiming code can't weaken it)
+    if (this._epId !== id) {
+      // new emote: start smoothing fresh, and unwind big spin angles from the last one
+      this._epId = id; this._ep = null;
+      const w = (a) => Math.atan2(Math.sin(a), Math.cos(a)), r = this.body.rotation;
+      r.set(w(r.x), w(r.y), w(r.z));
+    }
+    const ep = this._ep || (this._ep = new Map());
+    const d = (o, k, v, sp = 16) => { let m = ep.get(o); if (!m) { m = {}; ep.set(o, m); } const cur = k in m ? m[k] : o[k]; o[k] = m[k] = damp(cur, v, sp, dt); };
     d(this.armR.rotation, 'x', rR[0]); d(this.armR.rotation, 'y', rR[1]); d(this.armR.rotation, 'z', rR[2]);
     d(this.armL.rotation, 'x', rL[0]); d(this.armL.rotation, 'y', rL[1]); d(this.armL.rotation, 'z', rL[2]);
-    d(this.legR.rotation, 'x', lR); d(this.legL.rotation, 'x', lL); this.legR.rotation.z = 0; this.legL.rotation.z = 0;
-    d(this.body.position, 'y', by, 20); d(this.body.position, 'x', bx, 20);
-    if (id === 'em_spin' || id === 'em_backflip') { this.body.rotation.y = id === 'em_spin' ? bry : 0; this.body.rotation.x = brx; } else { d(this.body.rotation, 'y', bry, 10); d(this.body.rotation, 'x', brx, 10); }
-    d(this.body.rotation, 'z', brz, 10);
-    d(this.headPivot.rotation, 'x', hx, 10); d(this.headPivot.rotation, 'y', hy, 10);
+    d(this.legR.rotation, 'x', lR); d(this.legL.rotation, 'x', lL); d(this.legR.rotation, 'z', lRz); d(this.legL.rotation, 'z', lLz);
+    d(this.body.position, 'y', by, 20); d(this.body.position, 'x', bx, 20); d(this.body.position, 'z', bz, 20);
+    this.body.rotation.order = flags.includes('s') && flags.includes('f') ? 'YXZ' : 'XYZ';
+    if (id === 'em_spin' || id === 'em_backflip') { this.body.rotation.y = id === 'em_spin' ? bry : 0; this.body.rotation.x = brx; }
+    else {
+      if (flags.includes('s')) this.body.rotation.y = bry; else d(this.body.rotation, 'y', bry, 10);
+      if (flags.includes('f')) this.body.rotation.x = brx; else d(this.body.rotation, 'x', brx, 10);
+    }
+    if (flags.includes('r')) this.body.rotation.z = brz; else d(this.body.rotation, 'z', brz, 10);
+    d(this.upper.rotation, 'x', ux, 12); this.upper.rotation.y = damp(this.upper.rotation.y, 0, 12, dt);
+    d(this.headPivot.rotation, 'x', hx, 10); d(this.headPivot.rotation, 'y', hy, 10); d(this.headPivot.rotation, 'z', hz, 10);
   }
 }
 
@@ -344,13 +368,35 @@ const FIN_MATS = {
   fin_lightning: () => new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }),
   fin_pixel: () => new THREE.MeshStandardMaterial({ color: 0x55ffcc, emissive: 0x119966, roughness: 0.6, flatShading: true }),
 };
+// generated finishers: one shared material per finisher
+const genMats = {};
+function genFinMat(id) {
+  if (genMats[id]) return genMats[id];
+  const d = FIN_DEF[id], c = d.color, g = d.glow;
+  const P = {
+    glass: { color: c, transparent: true, opacity: 0.72, roughness: 0.05, metalness: 0.1, emissive: g, emissiveIntensity: 0.8 },
+    gloss: { color: c, roughness: 0.12, metalness: 0.3, emissive: g },
+    metal: { color: c, roughness: 0.25, metalness: 1 },
+    chrome: { color: c, roughness: 0.04, metalness: 1 },
+    neon: { color: c, emissive: g, emissiveIntensity: 1.4, roughness: 0.5 },
+    goo: { color: c, emissive: g, emissiveIntensity: 0.9, transparent: true, opacity: 0.8, roughness: 0.2 },
+    ghost: { color: c, emissive: 0x2a1060, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false },
+    toon: { color: c, roughness: 0.85 },
+    flat: { color: c, emissive: g, emissiveIntensity: 1, flatShading: true, roughness: 0.6 },
+  }[d.kind];
+  return (genMats[id] = new THREE.MeshStandardMaterial(P));
+}
+const OLD_STYLE = { fin_pixel: 'pixel', fin_ascend: 'ascend', fin_ghost: 'haunt', fin_gold: 'gold', fin_ice: 'shatter' };
 // Roblox-style "break apart" when a character is eliminated
 export class Debris {
   constructor(scene) { this.scene = scene; this.items = []; }
   burst(c, dir, fin) {
     c.root.updateMatrixWorld(true);
     const list = [...c.parts, c.guns[c.weaponKey]];
-    const mat = FIN_MATS[fin] ? FIN_MATS[fin]() : null;
+    const gen = FIN_DEF[fin];
+    const mat = gen ? genFinMat(fin) : FIN_MATS[fin] ? FIN_MATS[fin]() : null;
+    const style = gen ? gen.motion : OLD_STYLE[fin] || '';
+    const cx = c.pos.x, cz = c.pos.z, cy = c.pos.y + 1.1;
     for (const p of list) {
       if (!p) continue;
       const m = p.clone();
@@ -359,34 +405,78 @@ export class Debris {
       this.scene.add(m);
       let v = new THREE.Vector3(dir.x * rand(3, 7) + rand(-2.5, 2.5), rand(2.5, 6.5), dir.z * rand(3, 7) + rand(-2.5, 2.5));
       let av = new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)), grav = 26;
-      if (fin === 'fin_gold') { v.multiplyScalar(0.25); v.y = 1; av.multiplyScalar(0.15); }
-      else if (fin === 'fin_ice') { v.multiplyScalar(1.6); }
-      else if (fin === 'fin_ascend' || fin === 'fin_ghost') { v.set(rand(-0.4, 0.4), rand(1.2, 2.2), rand(-0.4, 0.4)); av.multiplyScalar(0.08); grav = fin === 'fin_ghost' ? -0.5 : -1.2; }
-      else if (fin === 'fin_pixel') { v.multiplyScalar(0.4); av.set(0, 0, 0); grav = 6; }
-      this.items.push({ m, v, av, grav, fin, life: 0, half: p === c.head ? 0.25 : 0.2, s0: m.scale.x, floor: c.pos.y });
+      const it = { m, v, av, grav, fin, style, life: 0, half: p === c.head ? 0.25 : 0.2, s0: m.scale.x, floor: c.pos.y, rest: 0.35, cx, cz, cy, ph: rand(0, 6) };
+      switch (style) {
+        case 'gold': case 'statue': v.multiplyScalar(0.25); v.y = 1; av.multiplyScalar(0.15); break;
+        case 'shatter': v.multiplyScalar(1.7); av.multiplyScalar(1.5); break;
+        case 'ascend': case 'haunt': v.set(rand(-0.4, 0.4), rand(1.2, 2.2), rand(-0.4, 0.4)); av.multiplyScalar(0.08); it.grav = style === 'haunt' ? -0.5 : -1.2; break;
+        case 'pixel': v.multiplyScalar(0.4); av.set(0, 0, 0); it.grav = 6; break;
+        case 'boom': v.multiplyScalar(2.4); v.y += 5; av.multiplyScalar(2); break;
+        case 'tornado': it.a = Math.atan2(m.position.z - cz, m.position.x - cx); it.r = Math.hypot(m.position.x - cx, m.position.z - cz) + 0.3; av.multiplyScalar(0.6); break;
+        case 'implode': v.multiplyScalar(0.35); av.multiplyScalar(0.5); it.grav = 0; break;
+        case 'melt': v.multiplyScalar(0.12); v.y = 0; av.multiplyScalar(0.1); it.rest = 0; break;
+        case 'balloon': v.set(rand(-0.5, 0.5), rand(1.4, 2.6), rand(-0.5, 0.5)); av.multiplyScalar(0.08); it.grav = -0.6; break;
+        case 'rocket': v.set(rand(-1, 1), rand(9, 15), rand(-1, 1)); av.multiplyScalar(0.3); it.grav = -14; break;
+        case 'bounce': v.multiplyScalar(1.3); v.y += 4; it.rest = 0.88; break;
+      }
+      it.grav = style === 'ascend' || style === 'haunt' || style === 'implode' || style === 'balloon' || style === 'rocket' || style === 'pixel' ? it.grav : grav;
+      this.items.push(it);
     }
   }
+  _kill(i) { this.scene.remove(this.items[i].m); this.items.splice(i, 1); }
   update(dt) {
     const e = new THREE.Euler(), q = new THREE.Quaternion();
+    // shrink + remove after `from` seconds, over `len` seconds; returns true if removed
+    const fade = (it, i, from, len, step) => {
+      if (it.life <= from) return false;
+      let k = Math.max(0, 1 - (it.life - from) / len);
+      if (step) k = Math.floor(k * 6) / 6;
+      it.m.scale.setScalar(it.s0 * k);
+      if (k <= 0) { this._kill(i); return true; }
+      return false;
+    };
     for (let i = this.items.length - 1; i >= 0; i--) {
-      const it = this.items[i];
+      const it = this.items[i], m = it.m;
       it.life += dt;
-      it.v.y -= (it.grav ?? 26) * dt;
-      if (it.fin === 'fin_pixel' && it.life > 0.25) { const k = Math.max(0, 1 - (it.life - 0.25) / 0.7); it.m.scale.setScalar(it.s0 * (Math.floor(k * 6) / 6)); if (k <= 0) { this.scene.remove(it.m); this.items.splice(i, 1); continue; } }
-      if ((it.fin === 'fin_ascend' || it.fin === 'fin_ghost') && it.life > 1.6) { const k = Math.max(0, 1 - (it.life - 1.6) / 1.2); it.m.scale.setScalar(it.s0 * k); if (k <= 0) { this.scene.remove(it.m); this.items.splice(i, 1); continue; } }
-      it.m.position.addScaledVector(it.v, dt);
-      if (it.m.position.y < it.floor + it.half) {
-        it.m.position.y = it.floor + it.half;
-        it.v.y = Math.abs(it.v.y) > 2 ? -it.v.y * 0.35 : 0;
-        it.v.x *= 0.75; it.v.z *= 0.75; it.av.multiplyScalar(0.7);
-      }
       e.set(it.av.x * dt, it.av.y * dt, it.av.z * dt);
-      it.m.quaternion.multiply(q.setFromEuler(e));
-      if (it.life > 4) {
-        const sc = Math.max(0, 1 - (it.life - 4) / 0.6) * it.s0;
-        it.m.scale.setScalar(sc);
-        if (sc <= 0) { this.scene.remove(it.m); this.items.splice(i, 1); }
+      m.quaternion.multiply(q.setFromEuler(e));
+      const st = it.style;
+      if (st === 'tornado') {
+        it.a += (5 + it.life * 5) * dt; it.r += 0.7 * dt;
+        m.position.set(it.cx + Math.cos(it.a) * it.r, m.position.y + (0.8 + it.life * 1.5) * dt, it.cz + Math.sin(it.a) * it.r);
+        fade(it, i, 1.9, 0.7);
+        continue;
       }
+      if (st === 'implode' && it.life > 0.3) {
+        const k = 1 - Math.exp(-7 * dt);
+        m.position.x += (it.cx - m.position.x) * k; m.position.y += (it.cy - m.position.y) * k; m.position.z += (it.cz - m.position.z) * k;
+        it.av.multiplyScalar(1 + 3 * dt);
+        fade(it, i, 0.45, 0.4);
+        continue;
+      }
+      it.v.y -= it.grav * dt;
+      if (st === 'balloon') { m.position.x += Math.sin(it.life * 4 + it.ph) * 0.6 * dt; m.position.z += Math.cos(it.life * 3 + it.ph) * 0.6 * dt; }
+      if (st === 'statue' && it.life > 2) { m.position.y -= 0.9 * dt; if (it.life > 3.6) { this._kill(i); continue; } it.v.set(0, 0, 0); continue; }
+      m.position.addScaledVector(it.v, dt);
+      if (st !== 'rocket' && st !== 'balloon' && m.position.y < it.floor + it.half) {
+        m.position.y = it.floor + it.half;
+        it.v.y = Math.abs(it.v.y) > 1.5 ? -it.v.y * it.rest : 0;
+        const f = st === 'bounce' ? 0.96 : 0.75;
+        it.v.x *= f; it.v.z *= f; if (st !== 'bounce') it.av.multiplyScalar(0.7);
+      }
+      if (st === 'melt' && it.life > 0.45) {
+        const sy = Math.max(0.06, 1 - (it.life - 0.45) / 1.1), wide = 1 + (1 - sy) * 0.9;
+        m.scale.set(it.s0 * wide, it.s0 * sy, it.s0 * wide); it.av.set(0, 0, 0);
+        if (it.life > 3) { const k = Math.max(0, 1 - (it.life - 3) / 0.6); m.scale.multiplyScalar(Math.max(0.001, k)); if (k <= 0) { this._kill(i); } }
+        continue;
+      }
+      if (st === 'pixel' && it.life > 0.25) { if (fade(it, i, 0.25, 0.7, true)) continue; continue; }
+      if ((st === 'ascend' || st === 'haunt') && fade(it, i, 1.6, 1.2)) continue;
+      if (st === 'balloon' && fade(it, i, 2.6, 0.8)) continue;
+      if (st === 'rocket' && fade(it, i, 1.2, 0.4)) continue;
+      if (st === 'shatter' && fade(it, i, 1.4, 0.5)) continue;
+      if (st === 'bounce' && fade(it, i, 3.2, 0.5)) continue;
+      fade(it, i, 4, 0.6);
     }
   }
   clear() { for (const it of this.items) this.scene.remove(it.m); this.items.length = 0; }
