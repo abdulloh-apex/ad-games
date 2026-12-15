@@ -16,6 +16,8 @@ import { swingCharms, makeProjMesh, updateAuras } from './weapons.js';
 import { mapKey, initBinds, bindLabel } from './binds.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
+import { weaponThumb } from './tabicons.js';
+import { skinTheme } from './catalog.js';
 import { clamp, damp, rand, pick, wrapAngle, Settings, saveSettings, isTouch } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -282,8 +284,7 @@ const hud = {
     this.slots = G.player.loadout.map((k, i) => {
       const el = document.createElement('div');
       el.className = 'slot';
-      el.innerHTML = `<span class="k">${i + 1}</span><canvas></canvas><span class="n"></span>`;
-      drawIcon(el.querySelector('canvas'), k);
+      el.innerHTML = `<span class="k">${i + 1}</span><img class="hb-th" src="${weaponThumb(k, skinTheme(Equip.skins, k))}"><span class="n"></span>`;
       const sel = (e) => { e.preventDefault(); selectSlot(G.player, i); };
       el.addEventListener('touchstart', sel, { passive: false });
       el.addEventListener('mousedown', sel);
@@ -468,6 +469,7 @@ function safeAvatar(av) {
 }
 
 function startMatch(online) {
+  if (G.banned) { $('banScreen').classList.remove('hidden'); return; }
   clearMatch();
   Sound.unlock();
   NET.on = NET.was = !!online;
@@ -838,7 +840,8 @@ function meleeHit(c) {
   for (const t of G.chars) {
     if (!t.alive || t.team === c.team) continue;
     const dx = t.pos.x - c.pos.x, dz = t.pos.z - c.pos.z, dy = t.pos.y - c.pos.y, dist = Math.hypot(dx, dz);
-    if (dist > w.range || Math.abs(dy) > 1.8) continue;
+    const range = w.range * (c.heavyHit ? 1.4 : 1);
+    if (dist > range || Math.abs(dy) > 1.8) continue;
     const dot = (dx * _f.x + dz * _f.z) / (dist * Math.hypot(_f.x, _f.z) || 1);
     if (dist > 1.0 && dot < w.arc) continue;
     _o.set(c.pos.x, c.pos.y + 1.4, c.pos.z);
@@ -849,13 +852,17 @@ function meleeHit(c) {
   targets.sort((a, b) => a.dist - b.dist);
   for (const { t } of w.multi ? targets : targets.slice(0, 1)) {
     const dir = new THREE.Vector3(t.pos.x - c.pos.x, 0, t.pos.z - c.pos.z).normalize();
-    const behind = -Math.sin(t.yaw) * dir.x - Math.cos(t.yaw) * dir.z > 0.5;
+    // behind them = you are at their back, or you face the same way they face (sliding in from behind counts)
+    const behind = -Math.sin(t.yaw) * dir.x - Math.cos(t.yaw) * dir.z > 0.35 || Math.cos(c.yaw - t.yaw) > 0.55;
     const at = new THREE.Vector3(t.pos.x, t.pos.y + 1.3, t.pos.z);
     c.stats.hits++;
     fx.hitPuff(at, false);
     soundAt('stab', at, 1);
-    applyDamage(t, w.dmg * (behind ? (w.key === 'knife' ? 2 : 1.5) : 1), c, w.key, false, dir, at);
+    const dmg = behind ? w.backstab || w.dmg * 1.5 : w.dmg;
+    if (behind && w.backstab && c.isPlayer) { hud.banner('BACKSTAB!', '', '#ff4b4b', 0.6); Sound.play('head', 0.9); fx.emit(at, 16, { color: [0xff2b2b, 0xffffff], speed: 4, up: 2, life: 0.5, size: 0.09, grav: 8 }); }
+    applyDamage(t, dmg, c, w.key, false, dir, at);
   }
+  c.heavyHit = false;
 }
 
 function applyDamage(t, amount, attacker, wkey, head, dir, at) {
@@ -1058,6 +1065,16 @@ function updateNades(dt) {
   }
 }
 // ---------------------------------------------------------------- projectiles (bow, crossbow, paintball, slingshot, flare gun, grenade launcher)
+function throwDagger(c, side) {
+  if (!c.alive) return;
+  const w = WEAPONS.daggers;
+  aimBasis(c);
+  _o.set(c.pos.x, c.pos.y + c.eyeY, c.pos.z);
+  const from = _e.copy(_o).addScaledVector(_f, 0.45).addScaledVector(_r, 0.16 * side).addScaledVector(_u, -0.12);
+  _d.copy(_f).addScaledVector(_r, -0.012 * side).normalize();
+  spawnProj(c, from.clone(), _d.clone(), w);
+  if (c.isPlayer) { Sound.play('knife', 0.7); netEv('p', 'daggers', r2(from.x), r2(from.y), r2(from.z), r2(_d.x * 1000) / 1000, r2(_d.y * 1000) / 1000, r2(_d.z * 1000) / 1000); }
+}
 function spawnProj(c, pos, dir, w) {
   const mesh = makeProjMesh(w.proj.kind);
   mesh.position.copy(pos);
@@ -1226,7 +1243,7 @@ function explodeAt(pos, owner, wkey, R, maxDmg, selfMul, knock) {
     dir.normalize();
     const self = c === owner;
     // your own explosions launch you hard (rocket / grenade / satchel jumps for trickshots)
-    const lift = self ? { rpg: 19, satchel: 22, grenade: 16 }[wkey] || 8 : 7;
+    const lift = self ? { rpg: 19, satchel: 22, grenade: 16, doom: 24 }[wkey] || 8 : 7;
     c.vel.addScaledVector(dir, knock * k * (self ? 1.7 : 1));
     c.vel.y = Math.min(32, Math.max(c.vel.y, 0) + lift * Math.max(k, self ? 0.55 : 0));
     if (self) c.launchT = 1.2;
@@ -1421,6 +1438,13 @@ function controlCharacter(c, inp, dt) {
   }
   if (inp.fire) tryFire(c, inp.firePressed);
   else if (inp.altPressed && w.kind === 'satchel') tryFire(c, true, true);
+  else if (inp.altPressed && w.heavy && c.cool <= 0 && c.switchT <= 0) { tryFire(c, true); c.heavyHit = true; c.cool = 1.1; c.meleeT = w.swing * 0.5; if (c.isPlayer) vm.fire('heavy', w); }
+  else if (inp.altPressed && w.key === 'daggers' && c.cool <= 0 && c.switchT <= 0 && !c.dagQ) { c.cool = 0.9; c.dagQ = [0.12, 0.27]; c.dagQT = 0; c.attackT = 0.3; if (c.isPlayer) vm.fire('dthrow'); }
+  if (c.dagQ) {
+    c.dagQT += dt;
+    while (c.dagQ.length && c.dagQT >= c.dagQ[0]) { c.dagQ.shift(); throwDagger(c, c.dagQ.length ? 1 : -1); }
+    if (!c.dagQ.length || c.weapon.key !== 'daggers') c.dagQ = null;
+  }
 }
 
 function separate() {
@@ -2088,7 +2112,7 @@ function initMenu() {
   for (const [id, m] of Object.entries(MAPS)) {
     const b = document.createElement('button');
     b.className = 'map-card' + (id === G.mapId ? ' on' : '');
-    b.innerHTML = `<div class="pv" style="background:${m.preview}"></div><div class="nm">${m.name}</div>`;
+    b.innerHTML = `<div class="pv" style="background:url(img/maps/${id}.jpg) center/cover,${m.preview}"></div><div class="nm">${m.name}</div>`;
     b.onclick = () => {
       Sound.unlock(); Sound.play('click', 0.6);
       G.mapId = id;
@@ -2110,6 +2134,17 @@ function initMenu() {
   seg('modeSeg', (v) => (G.mode = +v));
   document.querySelectorAll('#boardTabs button').forEach((b) => (b.onclick = () => loadBoard(b.dataset.t)));
   $('playBtn').onclick = () => startMatch();
+  // owner bans / suspensions (checked on the server every ping)
+  addEventListener('rv-banned', (e) => {
+    const r = e.detail, u = r.banned_until, forever = u === 'infinity' || new Date(u).getFullYear() > 9000;
+    G.banned = true;
+    if (G.state === 'match') toMenu();
+    $('banTitle').textContent = forever ? 'YOU ARE BANNED' : 'YOU ARE SUSPENDED';
+    $('banReason').textContent = r.ban_reason ? 'Reason: ' + r.ban_reason : '';
+    $('banLeft').textContent = forever ? 'This ban never ends.' : 'You can play again on ' + new Date(u).toLocaleString();
+    $('banScreen').classList.remove('hidden');
+  });
+  addEventListener('rv-unbanned', () => { if (G.banned) { G.banned = false; $('banScreen').classList.add('hidden'); } });
   $('againBtn').onclick = () => { if (NET.was) { toMenu(); setTab('friends'); } else startMatch(); };
   $('menuBtn').onclick = () => toMenu();
   $('resumeBtn').onclick = () => { if (isTouch) setPaused(false); else { $('pause').classList.add('hidden'); requestLock(); } };
@@ -2176,3 +2211,16 @@ Net.init().then((me) => {
   refreshProfile();
 });
 window.__G = G;
+// renders a bird's-eye picture of a map (used to make the map menu pictures)
+window.__mapShot = (id, w = 480, h = 270) => {
+  world.load(id);
+  const cam = new THREE.PerspectiveCamera(48, w / h, 0.1, 900), W = world.W, D = world.D;
+  if (world.def.indoor) { cam.position.set(W * 0.12, 2.2, D * 0.3); cam.lookAt(-W * 0.1, 1.6, -D * 0.2); }
+  else { cam.position.set(W * 0.42, Math.max(W, D) * 0.5, D * 0.72); cam.lookAt(0, 0, -D * 0.04); }
+  const old = new THREE.Vector2(); renderer.getSize(old);
+  renderer.setSize(w, h, false);
+  renderer.render(scene, cam);
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.82);
+  renderer.setSize(old.x, old.y, false);
+  return url;
+};

@@ -14,6 +14,8 @@ export const WEAPON_ITEMS = [
     ['slingshot', 1, 25], ['spray', 1, 20], ['shorty', 1, 30], ['flaregun', 1, 35], ['daggers', 1, 35], ['epistols', 1, 40], ['exogun', 1, 50], ['freezeray', 1, 50],
     ['fists', 2, 0], ['axe', 2, 55], ['chainsaw', 2, 60],
     ['smoke', 3, 25], ['molotov', 3, 35], ['jumppad', 3, 40], ['warhorn', 3, 40], ['warpstone', 3, 45], ['tripmine', 3, 50]].map(([id, slot, price]) => ({ id, slot, price, keys: true })),
+  // owner weapons: crazy strong, crazy expensive
+  ...[['doom', 0], ['thunder', 1], ['crownblade', 2]].map(([id, slot]) => ({ id, slot, price: 10000000, keys: true, owner: true })),
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
@@ -61,13 +63,16 @@ export const CHARMS = {};
 export const charmById = (id) => CHARMS[id] || null;
 // the game's money is KEYS (prices were designed in coins: 10 coins = 1 key)
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && !it.keys) { it.price = Math.max(1, Math.floor((it.price + 5) / 10)); it.keys = true; }
+// shop prices went up 5x (weapons stay the same); must match rv_items
+for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id]) it.price *= 5;
+export const fmtPrice = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
 export const CASES = [
-  { id: 'skin', name: 'Skin Case', price: 25, desc: 'A random weapon skin', color: '#7b3fe4', pool: (it) => it.id.startsWith('w_') && it.id !== 'w_none' },
-  { id: 'avatar', name: 'Avatar Case', price: 8, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
-  { id: 'hat', name: 'Hat Box', price: 6, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
+  { id: 'skin', name: 'Skin Case', price: 125, desc: 'A random weapon skin', color: '#7b3fe4', pool: (it) => it.id.startsWith('w_') && it.id !== 'w_none' },
+  { id: 'avatar', name: 'Avatar Case', price: 40, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
+  { id: 'hat', name: 'Hat Box', price: 30, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
 ];
 export function rarity(price) {
-  return price >= 120 ? ['Mythic', 'r5'] : price >= 80 ? ['Legendary', 'r4'] : price >= 40 ? ['Epic', 'r3'] : price >= 15 ? ['Rare', 'r2'] : ['Common', 'r1'];
+  return price >= 1e6 ? ['Godly', 'r6'] : price >= 600 ? ['Mythic', 'r5'] : price >= 400 ? ['Legendary', 'r4'] : price >= 200 ? ['Epic', 'r3'] : price >= 75 ? ['Rare', 'r2'] : ['Common', 'r1'];
 }
 export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0 }).price;
 

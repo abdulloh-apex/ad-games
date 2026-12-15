@@ -1,0 +1,84 @@
+// Owner-only admin tab: everyone who plays, where they play from, their stats, and ban / suspend / unban.
+// Every call is checked on the server (rv_is_admin), so nobody else can use it.
+import { Net } from './net.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let players = [], filter = 'all', timer = null, wired = false;
+
+const flag = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌐');
+function ago(t) {
+  if (!t) return 'never';
+  const s = (Date.now() - new Date(t).getTime()) / 1000;
+  return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' days ago';
+}
+function banLeft(u) {
+  if (!u) return '';
+  if (u === 'infinity' || new Date(u).getFullYear() > 9000) return 'forever';
+  const s = (new Date(u).getTime() - Date.now()) / 1000;
+  return s < 3600 ? Math.ceil(s / 60) + ' min left' : s < 86400 ? Math.ceil(s / 3600) + ' h left' : Math.ceil(s / 86400) + ' days left';
+}
+const statusTxt = (p) => (!p.online ? `⚪ Offline · seen ${ago(p.last_seen)}` : p.status === 'match' ? '🟢 Playing a match' : p.status === 'party' ? `🟢 In party ${esc(p.room || '')}` : '🟢 In the menu');
+
+async function load() {
+  const r = await Net.call('rv_admin_players');
+  if (!r || !r.ok) { $('admList').innerHTML = '<div class="adm-empty">Only the owner can see this.</div>'; return; }
+  players = r.players || [];
+  render();
+}
+function render() {
+  const q = ($('admSearch').value || '').trim().toLowerCase();
+  const on = players.filter((p) => p.online).length, bn = players.filter((p) => p.banned_until).length;
+  const cs = {};
+  for (const p of players) if (p.country) { const nm = p.country.split('|')[1] || p.country; cs[nm] = (cs[nm] || 0) + 1; }
+  const top = Object.entries(cs).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $('admCount').textContent = `· ${players.length}`;
+  $('admStats').innerHTML = `<span><b>${players.length}</b> players</span><span><b class="g">${on}</b> online now</span><span><b class="r">${bn}</b> banned</span>` +
+    top.map(([n, c]) => { const p = players.find((x) => x.country && (x.country.split('|')[1] || x.country) === n); return `<span>${flag(p.country.split('|')[0])} ${esc(n)} <b>${c}</b></span>`; }).join('');
+  const list = players.filter((p) => (filter === 'online' ? p.online : filter === 'banned' ? !!p.banned_until : true) && (!q || String(p.name).toLowerCase().includes(q) || String(p.id).includes(q)));
+  $('admList').innerHTML = list.length ? '' : '<div class="adm-empty">No players here.</div>';
+  for (const p of list) {
+    const [cc, cn] = (p.country || '|Unknown').split('|');
+    const kd = p.deaths ? (p.kills / p.deaths).toFixed(2) : p.kills;
+    const row = document.createElement('div');
+    row.className = 'adm-row' + (p.banned_until ? ' banned' : '') + (p.online ? ' on' : '');
+    row.innerHTML = `
+      <div class="adm-top"><span class="adm-flag" title="${esc(cn)}">${flag(cc)}</span>
+        <div class="adm-nm"><b>${esc(p.name)}</b>${p.is_admin ? ' <i class="ownr">OWNER</i>' : ''}<small>#${p.id} · ${esc(cn || 'Unknown')} · ${esc(p.device || 'device unknown')}</small></div>
+        <span class="adm-st">${statusTxt(p)}</span></div>
+      <div class="adm-grid">
+        <span><i class="lvl-star sm">${p.level}</i> Level ${p.level}<small>${p.xp} XP</small></span>
+        <span>🔑 ${p.keys}<small>keys</small></span>
+        <span>🏆 ${p.wins} / ${p.losses}<small>wins / losses</small></span>
+        <span>💀 ${p.kills} / ${p.deaths}<small>K/D ${kd}</small></span>
+        <span>🎮 ${p.matches}<small>matches</small></span>
+        <span>🔥 ${p.best_streak}<small>best streak</small></span>
+        <span>🎁 ${p.items}<small>items owned</small></span>
+        <span>📅 ${new Date(p.joined).toLocaleDateString()}<small>joined</small></span>
+      </div>
+      ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? ' · ' + esc(p.ban_reason) : ''}</div>` : ''}
+      ${p.is_admin ? '' : `<div class="adm-act">${p.banned_until ? '<button class="btn small green" data-a="unban">UNBAN</button>' : `
+        <input class="txt adm-rs" maxlength="120" placeholder="Reason (optional)">
+        <button class="btn small" data-m="60">SUSPEND 1H</button><button class="btn small" data-m="1440">1 DAY</button><button class="btn small" data-m="10080">7 DAYS</button>
+        <button class="btn small red" data-m="0">BAN FOREVER</button>`}</div>`}`;
+    row.querySelectorAll('button[data-m]').forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      const r = await Net.call('rv_admin_ban', { p_target: p.id, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
+      if (r && r.ok) { p.banned_until = r.banned_until; p.ban_reason = row.querySelector('.adm-rs').value; render(); } else b.disabled = false;
+    }));
+    const ub = row.querySelector('button[data-a="unban"]');
+    if (ub) ub.onclick = async () => { ub.disabled = true; const r = await Net.call('rv_admin_unban', { p_target: p.id }); if (r && r.ok) { p.banned_until = null; p.ban_reason = null; render(); } };
+    $('admList').appendChild(row);
+  }
+}
+export function showAdmin() {
+  if (!wired) {
+    wired = true;
+    $('admSearch').oninput = render;
+    $('admRefresh').onclick = load;
+    $('admFilter').querySelectorAll('button').forEach((b) => (b.onclick = () => { filter = b.dataset.f; $('admFilter').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); render(); }));
+  }
+  load();
+  clearInterval(timer);
+  timer = setInterval(() => { if ($('tab-admin').classList.contains('hidden')) clearInterval(timer); else load(); }, 15000);
+}

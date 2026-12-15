@@ -86,6 +86,16 @@ const GEN = {
     for (let i = 0; i < 700; i++) { const v = 150 + Math.random() * 105 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(Math.random() * n, Math.random() * n, 4 + Math.random() * 6, 2 + Math.random() * 4, Math.random() * 3, 0, Math.PI * 2); g.fill(); }
     noise(g, n, 20);
   },
+  snow(g, n) {
+    g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, n, n); blotches(g, n, 40, 12, 50, false, 0.05); blotches(g, n, 30, 10, 40, true, 0.1); noise(g, n, 10);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${0.5 + Math.random() * 0.5})`; g.fillRect(Math.random() * n, Math.random() * n, 1.5, 1.5); }
+  },
+  ice(g, n) {
+    g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, n, n); blotches(g, n, 30, 20, 60, true, 0.12); blotches(g, n, 20, 20, 60, false, 0.06);
+    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1;
+    for (let i = 0; i < 14; i++) { let x = Math.random() * n, y = Math.random() * n; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - 0.5) * 50; y += (Math.random() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); }
+    noise(g, n, 6);
+  },
   asphalt(g, n) {
     g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, n, n); noise(g, n, 60); blotches(g, n, 20, 20, 60, false, 0.08);
   },
@@ -164,7 +174,7 @@ const SPEC = {
   asphalt: { tile: 3, ns: 2, rough: 0.95 }, brick: { tile: 3, ns: 4, rough: 0.9 }, wood: { tile: 2.4, ns: 3, rough: 0.75 }, stone: { tile: 3, ns: 3, rough: 0.9 },
   carpet: { tile: 2, ns: 2.5, rough: 1 }, wallpaper: { tile: 2, ns: 1, rough: 0.8 }, ceiling: { tile: 2.4, ns: 2, rough: 0.9 }, metal: { tile: 1.5, ns: 1, rough: 0.35, metal: 0.65 },
   shingle: { tile: 2, ns: 4, rough: 0.85 }, pool: { tile: 2, ns: 2, rough: 0.3 },
-  plastic: { tile: 4, rough: 0.35 },
+  plastic: { tile: 4, rough: 0.35 }, snow: { tile: 4, ns: 1.2, rough: 0.9 }, ice: { tile: 5, ns: 0.8, rough: 0.12, metal: 0.1 },
 };
 const cache = {};
 export function surfaceMaterial(type, renderer) {
