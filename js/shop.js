@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Net } from './net.js';
 import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
-import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
+import { WEAPONS, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
 import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';

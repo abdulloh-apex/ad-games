@@ -18,9 +18,19 @@ function init() {
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 }
 
-function out(vol, pan) {
+function out(vol, pan, muffle = 0) {
   const g = ctx.createGain();
   g.gain.value = vol;
+  if (muffle > 0.02) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 9000 * Math.pow(1 - Math.min(0.95, muffle), 2) + 350;
+    const g2 = ctx.createGain(); g2.gain.value = vol;
+    g.gain.value = 1;
+    g.connect(f).connect(g2);
+    const p = pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (p) { p.pan.value = Math.max(-1, Math.min(1, pan)); g2.connect(p).connect(master); } else g2.connect(master);
+    return g;
+  }
   if (pan && ctx.createStereoPanner) {
     const p = ctx.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
@@ -112,6 +122,34 @@ const S = {
   win(d, t) { [523, 659, 784, 1046].forEach((f, i) => tone(d, t + i * 0.09, { type: 'triangle', f0: f, dur: 0.25, peak: 0.3 })); },
   lose(d, t) { [440, 349, 262].forEach((f, i) => tone(d, t + i * 0.13, { type: 'triangle', f0: f, dur: 0.3, peak: 0.3 })); },
   click(d, t) { tone(d, t, { type: 'triangle', f0: 900, dur: 0.04, peak: 0.2 }); },
+  // ---- each new weapon gets its own sound
+  bow(d, t) { tone(d, t, { type: 'triangle', f0: 190, f1: 120, dur: 0.18, peak: 0.55 }); noiseHit(d, t, { type: 'bandpass', f0: 1400, f1: 500, q: 2, dur: 0.12, peak: 0.4 }); noiseHit(d, t + 0.02, { type: 'highpass', f0: 3000, f1: 2000, dur: 0.25, att: 0.02, peak: 0.15 }); },
+  crossbow(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 900, f1: 300, q: 2, dur: 0.1, peak: 0.8 }); tone(d, t, { type: 'square', f0: 240, f1: 120, dur: 0.08, peak: 0.25 }); },
+  laser(d, t) { tone(d, t, { type: 'sawtooth', f0: 1800, f1: 300, dur: 0.14, peak: 0.28 }); tone(d, t, { type: 'sine', f0: 900, f1: 150, dur: 0.12, peak: 0.35 }); },
+  pop(d, t) { tone(d, t, { type: 'sine', f0: 420, f1: 160, dur: 0.07, peak: 0.6 }); noiseHit(d, t, { f0: 2500, f1: 600, dur: 0.05, peak: 0.4 }); },
+  flame(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 700, f1: 500, q: 0.6, dur: 0.14, att: 0.02, peak: 0.35 }); noiseHit(d, t, { f0: 400, f1: 150, dur: 0.12, peak: 0.25 }); },
+  freeze(d, t) { tone(d, t, { type: 'sine', f0: 2400, f1: 1600, dur: 0.12, peak: 0.12 }); noiseHit(d, t, { type: 'highpass', f0: 5000, f1: 3500, dur: 0.12, peak: 0.25 }); },
+  snap(d, t) { tone(d, t, { type: 'triangle', f0: 320, f1: 90, dur: 0.1, peak: 0.6 }); noiseHit(d, t, { type: 'bandpass', f0: 1800, f1: 700, q: 2, dur: 0.06, peak: 0.35 }); },
+  spray(d, t) { noiseHit(d, t, { type: 'highpass', f0: 4200, f1: 3000, dur: 0.12, att: 0.01, peak: 0.3 }); },
+  warble(d, t) { tone(d, t, { type: 'sawtooth', f0: 220, f1: 660, dur: 0.18, peak: 0.18 }); tone(d, t + 0.05, { type: 'sine', f0: 880, f1: 220, dur: 0.16, peak: 0.25 }); },
+  pew(d, t) { tone(d, t, { type: 'square', f0: 1300, f1: 220, dur: 0.1, peak: 0.22 }); noiseHit(d, t, { f0: 3000, f1: 800, dur: 0.05, peak: 0.3 }); },
+  zap(d, t) { tone(d, t, { type: 'sawtooth', f0: 600, f1: 2400, dur: 0.08, peak: 0.2 }); noiseHit(d, t, { type: 'bandpass', f0: 3000, f1: 1500, q: 1, dur: 0.06, peak: 0.3 }); },
+  flare(d, t) { noiseHit(d, t, { f0: 2600, f1: 300, dur: 0.2, peak: 0.8 }); noiseHit(d, t + 0.05, { type: 'highpass', f0: 4000, f1: 2500, dur: 0.6, att: 0.05, peak: 0.15 }); },
+  doom(d, t) { noiseHit(d, t, { f0: 1800, f1: 60, dur: 0.6, peak: 1 }); tone(d, t, { type: 'sawtooth', f0: 110, f1: 35, dur: 0.5, peak: 0.6 }); noiseHit(d, t, { type: 'bandpass', f0: 500, f1: 2600, q: 0.7, dur: 0.5, att: 0.03, peak: 0.6 }); },
+  thunder(d, t) { noiseHit(d, t, { type: 'highpass', f0: 6000, f1: 1500, dur: 0.15, peak: 0.9 }); tone(d, t, { type: 'square', f0: 140, f1: 40, dur: 0.25, peak: 0.6 }); },
+  punch(d, t) { tone(d, t, { f0: 160, f1: 60, dur: 0.09, peak: 0.7 }); noiseHit(d, t, { f0: 1200, f1: 200, dur: 0.07, peak: 0.5 }); },
+  chainsaw(d, t) { tone(d, t, { type: 'sawtooth', f0: 95, f1: 140, dur: 0.25, att: 0.02, peak: 0.25 }); noiseHit(d, t, { type: 'bandpass', f0: 1600, f1: 900, q: 1, dur: 0.25, peak: 0.25 }); },
+  heavy(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 400, f1: 1600, q: 1.2, dur: 0.28, att: 0.08, peak: 0.6 }); },
+  horn(d, t) { [196, 247, 294].forEach((f) => tone(d, t, { type: 'sawtooth', f0: f, dur: 1.2, att: 0.08, peak: 0.12 })); },
+  glass(d, t) { noiseHit(d, t, { type: 'highpass', f0: 5000, f1: 2500, dur: 0.3, peak: 0.6 }); [2400, 3100, 3900].forEach((f, i) => tone(d, t + i * 0.03, { type: 'sine', f0: f, dur: 0.12, peak: 0.12 })); },
+  hiss(d, t) { noiseHit(d, t, { type: 'highpass', f0: 3500, f1: 2500, dur: 0.9, att: 0.1, peak: 0.25 }); },
+  warp(d, t) { tone(d, t, { type: 'sine', f0: 200, f1: 1600, dur: 0.35, peak: 0.3 }); tone(d, t + 0.1, { type: 'triangle', f0: 1600, f1: 300, dur: 0.3, peak: 0.2 }); },
+  // footsteps on different floors
+  stepGrass(d, t) { noiseHit(d, t, { f0: 700, f1: 120, dur: 0.08, att: 0.006, peak: 0.22 }); noiseHit(d, t, { type: 'highpass', f0: 3500, f1: 2500, dur: 0.05, peak: 0.06 }); },
+  stepMetal(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 2600, f1: 1800, q: 3, dur: 0.08, peak: 0.25 }); tone(d, t, { type: 'triangle', f0: 420, f1: 300, dur: 0.06, peak: 0.08 }); },
+  stepWood(d, t) { noiseHit(d, t, { f0: 600, f1: 150, dur: 0.07, peak: 0.25 }); tone(d, t, { f0: 180, f1: 110, dur: 0.06, peak: 0.25 }); },
+  stepSnow(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1800, f1: 900, q: 0.8, dur: 0.12, att: 0.01, peak: 0.25 }); },
+  stepWater(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1100, f1: 600, q: 1, dur: 0.16, att: 0.01, peak: 0.28 }); },
 };
 
 export const Sound = {
@@ -123,8 +161,8 @@ export const Sound = {
     volume = v;
     if (master) master.gain.value = v;
   },
-  play(name, vol = 1, pan = 0) {
+  play(name, vol = 1, pan = 0, muffle = 0) {
     if (!ctx || ctx.state !== 'running' || vol < 0.01 || !S[name]) return;
-    S[name](out(vol, pan), ctx.currentTime);
+    S[name](out(vol, pan, muffle), ctx.currentTime);
   },
 };
