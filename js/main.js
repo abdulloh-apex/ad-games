@@ -12,6 +12,8 @@ import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
+import { EMOTE_DEF } from './emotes2.js';
+import { FIN_DEF } from './finishers2.js';
 import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI } from './shop.js';
 import { Online } from './online.js';
 import { initFriends, addPartyChat, friendsTabShown } from './friends.js';
@@ -1249,8 +1251,39 @@ function warmup() {
   } catch (e) { console.warn('warmup', e); }
 }
 
+function bolt(t, color = 0xbfe6ff) {
+  const top = new THREE.Vector3(t.pos.x, t.pos.y + 40, t.pos.z);
+  let prev = top.clone();
+  for (let i = 1; i <= 6; i++) { const nx = new THREE.Vector3(t.pos.x + rand(-1.2, 1.2) * (i < 6 ? 1 : 0), t.pos.y + 40 - (40 * i) / 6, t.pos.z + rand(-1.2, 1.2) * (i < 6 ? 1 : 0)); fx.tracer(prev, nx, color); prev = nx; }
+  fx.flashLight(_e, 60, 0.15);
+}
+const FIN_ICONS = { frost: ['❄', '#e8f8ff'], galaxy: ['✦', '#d8c8ff'], sakura: ['🌸', '#ffffff'], candy: ['🍬', '#ffffff'], pumpkin: ['🎃', '#ffffff'], holy: ['✦', '#fff3b0'], bubblegum: ['○', '#ffb6e1'], diamond: ['✦', '#ffffff'], glitch: ['▮', '#00ffd5'] };
+// the generated finishers (Ruby Shatter, Lava Tornado, ...): particles + sound by how they break apart, extras by look
+function genFinisherFx(t, d) {
+  const col = d.parts, near = t.pos.distanceTo(camera.position) < 25;
+  switch (d.motion) {
+    case 'shatter': fx.emit(_e, 32, { color: col, speed: 6.5, up: 3, life: 0.9, size: 0.09, grav: 14 }); soundAt('glass', t.pos, 0.9); break;
+    case 'statue': fx.emit(_e, 22, { color: col, speed: 2.5, up: 2, life: 1.2, size: 0.07, grav: 1 }); soundAt('snap', t.pos, 0.7); break;
+    case 'ascend': for (let i = 0; i < 4; i++) fx.emit(_e, 9, { color: col, speed: 0.5, up: 4 + i, life: 1.6, size: 0.08, grav: -2 }); soundAt('heal', t.pos, 0.8); break;
+    case 'haunt': fx.emit(_e, 20, { color: col, speed: 1.5, up: 2.5, life: 1.4, size: 0.12, grav: -1.5 }); fx.smoke(_e, 4, { color: col[0], size: 0.8, grow: 1.5, life: 1.2, alpha: 0.35, rise: 1.2 }); soundAt('warble', t.pos, 0.7); break;
+    case 'pixel': fx.emit(_e, 40, { color: col, speed: 2.5, up: 2, life: 1, size: 0.12, grav: 3 }); soundAt('pop', t.pos, 0.8); break;
+    case 'boom': fx.explosion(_e, 2.4); fx.emit(_e, 40, { color: col, speed: 9, up: 6, life: 1, size: 0.1, grav: 10 }); soundAt('explode', t.pos, 0.9); if (near) G.shake = Math.max(G.shake, 0.04); break;
+    case 'tornado': for (let i = 0; i < 5; i++) { _e2.set(t.pos.x, t.pos.y + 0.3 + i * 0.5, t.pos.z); fx.emit(_e2, 8, { color: col, speed: 3.5, up: 2.5 + i * 0.6, life: 1.4, size: 0.07, grav: -1 }); } fx.dust(t.pos, col[0], 8, 0.6); soundAt('warble', t.pos, 0.8); break;
+    case 'implode': fx.flashLight(_e, 40, 0.5); fx.emit(_e, 30, { color: col, speed: 1.2, up: 0.5, life: 0.9, size: 0.08, grav: 0 }); soundAt('warp', t.pos, 0.9); setTimeout(() => { fx.emit(_e2.set(t.pos.x, t.pos.y + 1.1, t.pos.z), 36, { color: col, speed: 8, up: 2, life: 0.7, size: 0.09, grav: 4 }); fx.flashLight(_e2, 80, 0.12); }, 650); break;
+    case 'melt': fx.smoke(_e, 5, { color: col[0], size: 0.7, grow: 1.4, life: 1.4, alpha: 0.4, rise: 0.6 }); fx.emit(_e, 16, { color: col, speed: 1.5, up: 1, life: 1.2, size: 0.07, grav: 8 }); soundAt('hiss', t.pos, 0.8); break;
+    case 'balloon': fx.emit(_e, 24, { color: col, speed: 3, up: 3, life: 1.2, size: 0.08, grav: 4 }); soundAt('boing', t.pos, 0.8); break;
+    case 'rocket': _e2.set(t.pos.x, t.pos.y + 30, t.pos.z); fx.tracer(_e, _e2, col[0]); fx.smoke(t.pos, 6, { color: 0xcfcfcf, size: 1, grow: 2, life: 1.2, alpha: 0.5, rise: 0.4, speed: 2 }); fx.emit(t.pos, 30, { color: [0xff6a1a, 0xffd23f, ...col], speed: 3, up: 1, life: 0.8, size: 0.09, grav: 3 }); soundAt('rpg', t.pos, 0.9); break;
+    case 'bounce': fx.emit(_e, 26, { color: col, speed: 4, up: 4, life: 1.1, size: 0.08, grav: 9 }); soundAt('boing', t.pos, 0.9); break;
+  }
+  if (d.theme === 'storm') { bolt(t, 0xbfe6ff); soundAt('thunder', t.pos, 0.8); }
+  if (d.theme === 'holy') { _e2.set(t.pos.x, t.pos.y + 30, t.pos.z); fx.tracer(t.pos, _e2, 0xfff3b0); fx.flashLight(_e, 50, 0.3); }
+  if (d.theme === 'lava') fx.smoke(_e, 3, { color: 0x2a2220, size: 0.9, grow: 2, life: 1.4, alpha: 0.5, rise: 1.5 });
+  const ic = FIN_ICONS[d.theme];
+  if (ic) for (let i = 0; i < 8; i++) fx.icon(_e2.set(t.pos.x + rand(-0.6, 0.6), t.pos.y + rand(0.6, 1.8), t.pos.z + rand(-0.6, 0.6)), ic[0], ic[1], { up: rand(0.6, 1.6), life: 1.6, size: 0.35, drift: 1.5 });
+}
 function finisherFx(t, fin) {
   _e.set(t.pos.x, t.pos.y + 1.1, t.pos.z);
+  if (FIN_DEF[fin]) { genFinisherFx(t, FIN_DEF[fin]); return; }
   switch (fin) {
     case 'fin_gold': fx.emit(_e, 26, { color: [0xffd23f, 0xfff3b0], speed: 3, up: 2, life: 1.2, size: 0.07, grav: 1 }); soundAt('buy', t.pos, 0.7); break;
     case 'fin_ice': fx.emit(_e, 30, { color: [0xbfefff, 0xffffff, 0x6fd0ff], speed: 6, up: 3, life: 0.9, size: 0.1, grav: 14 }); soundAt('bounce', t.pos, 0.8); break;
@@ -1912,6 +1945,7 @@ function updateMatch(dt) {
   updateRockets(dt);
   for (const c of G.chars) {
     if (c.alive) c.animate(dt);
+    if (c.emote && c.alive) emoteFx(c, dt);
     // footsteps
     if (c.alive && c.onGround && c.moveAmt > 0.35) {
       const st = Math.floor(c.walkPhase / Math.PI);
@@ -2255,6 +2289,12 @@ function renderAdmin() {
 
 // ---------------------------------------------------------------- emotes (B)
 const ownedEmotes = () => EMOTES.filter((e) => Owned.has(e.id));
+// your emote wheel: the (up to 8) emotes you picked, filled up with others you own
+function wheelEmotes() {
+  const pick8 = (Equip.emotes || []).map((id) => EMOTES.find((e) => e.id === id)).filter((e) => e && Owned.has(e.id));
+  for (const e of ownedEmotes()) { if (pick8.length >= 8) break; if (!pick8.includes(e)) pick8.push(e); }
+  return pick8.slice(0, 8);
+}
 function emoteMenuOpen() { return !$('emoteMenu').classList.contains('hidden'); }
 // ---------------------------------------------------------------- change weapons between rounds (M)
 // you can open it any time in a match; it stays open as long as you want (but enemies can still hit you)
@@ -2334,22 +2374,64 @@ function toggleEmoteMenu() {
   if (!G.player || !G.player.alive) return;
   const box = $('emoteList');
   box.innerHTML = '';
-  ownedEmotes().forEach((e, i) => {
+  wheelEmotes().forEach((e, i) => {
     const b = document.createElement('button');
-    b.innerHTML = `<b>${i + 1}</b>${esc(e.name)}`;
+    b.innerHTML = `<b>${i + 1}</b><span class="emo-ic">${e.emoji || '💃'}${e.fxe ? `<i>${e.fxe}</i>` : ''}</span>${esc(e.name)}`;
     b.onclick = () => pickEmote(i);
     box.appendChild(b);
   });
   $('emoteMenu').classList.remove('hidden');
 }
 function pickEmote(i) {
-  const e = ownedEmotes()[i];
+  const e = wheelEmotes()[i];
   closeEmoteMenu();
   const p = G.player;
   if (!e || !p || !p.alive || G.state !== 'match') return;
   p.emote = { id: e.id, t: 0 };
   p.reloadT = 0; p.ads = false;
   Sound.play('click', 0.5);
+}
+// emote effects (hearts, notes, fire, snow...) and a little beat for dance emotes
+const NOTE_COL = ['#ffd23f', '#ff4f8b', '#4fd2ff', '#8aff5a', '#c08cff'];
+const RAINBOW = [0xff3b3b, 0xff9a1a, 0xffe14d, 0x4be05b, 0x3aa0ff, 0xc04cff];
+function emoteFx(c, dt) {
+  const def = EMOTE_DEF[c.emote.id];
+  if (!def) return;
+  const dist = c.pos.distanceTo(camera.position);
+  if (def.dance && (c.isPlayer || c.remote) && dist < 22) {
+    c.beatT = (c.beatT ?? 0) - dt;
+    if (c.beatT <= 0) {
+      c.beatT += 0.25; c.beatN = (c.beatN || 0) + 1;
+      const v = c.isPlayer ? 0.32 : Math.max(0, 0.3 * (1 - dist / 22)), n = c.beatN % 8;
+      if (v > 0.02) { if (n % 4 === 0) Sound.play('kick', v); else if (n % 4 === 2) Sound.play('snare', v * 0.8); else Sound.play('hat', v * 0.6); if (n === 0 || n === 6) Sound.play('bass', v * 0.7); }
+    }
+  }
+  const k = def.fx;
+  if (!k || dist > 45) return;
+  c.efT = (c.efT ?? 0) - dt;
+  if (c.efT > 0) return;
+  const R = { gold: 0.08, love: 0.35, music: 0.3, fire: 0.05, frost: 0.18, neon: 0.06, cosmic: 0.12, storm: 0.1, party: 0.14, shadow: 0.16, toxic: 0.2, bubble: 0.15, zzz: 0.7, tears: 0.06, steam: 0.12, stars: 0.12 }[k] || 0.2;
+  c.efT = R;
+  const x = c.pos.x, y = c.pos.y, z = c.pos.z, T = performance.now() / 1000;
+  const around = (h, r = 0.6) => _e.set(x + rand(-r, r), y + h, z + rand(-r, r));
+  switch (k) {
+    case 'gold': fx.emit(around(rand(0.3, 2), 0.5), 3, { color: [0xffd23f, 0xfff3b0, 0xffffff], speed: 0.8, up: 1.2, life: 0.8, size: 0.05, grav: -0.3 }); break;
+    case 'love': fx.icon(around(2.1, 0.4), '❤', pick(['#ff4f8b', '#ff7aa8', '#ff2a68']), { up: 1, life: 1.6, size: 0.4 }); break;
+    case 'music': fx.icon(around(2.1, 0.5), pick(['♪', '♫', '♬']), pick(NOTE_COL), { up: 0.9, life: 1.6, size: 0.45, drift: 1.2 }); break;
+    case 'fire': fx.emit(_e.set(x + rand(-0.4, 0.4), y + 0.1, z + rand(-0.4, 0.4)), 4, { color: [0xff6a1a, 0xffd23f, 0xff3b1a], speed: 0.6, up: 3.2, life: 0.6, size: 0.08, grav: -1.5 }); break;
+    case 'frost': fx.icon(around(2.6, 0.9), '❄', '#e8f8ff', { up: -0.6, life: 2, size: 0.3, drift: 0.5 }); fx.emit(around(rand(0.3, 2), 0.5), 2, { color: [0xbfefff, 0xffffff], speed: 0.6, up: 0.4, life: 0.8, size: 0.05, grav: 0.3 }); break;
+    case 'neon': fx.emit(around(rand(0.2, 2.2), 0.55), 3, { color: RAINBOW[Math.floor(T * 6) % 6], speed: 1, up: 1, life: 0.9, size: 0.07, grav: -0.5 }); break;
+    case 'cosmic': fx.icon(around(rand(0.4, 2.4), 0.8), '✦', pick(['#d8c8ff', '#ffffff', '#8ab4ff']), { up: 0.4, life: 1.4, size: 0.3, drift: 0.6 }); fx.emit(around(rand(0.3, 2), 0.6), 2, { color: [0xb04cff, 0x4a8cff], speed: 0.6, up: 0.6, life: 1, size: 0.05, grav: -0.2 }); break;
+    case 'storm': fx.emit(around(rand(0.3, 2), 0.5), 4, { color: [0xbfe6ff, 0xffffff, 0x4a8cff], speed: 3, up: 1, life: 0.3, size: 0.05, grav: 0 }); if (Math.random() < 0.25) { fx.tracer(around(rand(0.5, 2), 0.7).clone(), around(rand(0.5, 2), 0.7), 0xbfe6ff); } break;
+    case 'party': fx.emit(around(2.6, 0.3), 6, { color: RAINBOW, speed: 2.5, up: 2, life: 1.4, size: 0.06, grav: 4 }); break;
+    case 'shadow': fx.smoke(_e.set(x, y + 0.2, z), 1, { color: 0x15151c, size: 0.7, grow: 1.6, life: 1.1, alpha: 0.45, rise: 0.8, spread: 0.5 }); break;
+    case 'toxic': fx.icon(around(rand(0.2, 1.5), 0.6), '●', pick(['#8aff1a', '#5fd000']), { up: 0.7, life: 1.4, size: 0.2, drift: 0.4 }); break;
+    case 'bubble': fx.icon(around(rand(0.5, 1.8), 0.6), '○', pick(['#bfefff', '#ffffff', '#ffd0f0']), { up: 0.7, life: 2, size: 0.3, drift: 0.6 }); break;
+    case 'zzz': fx.icon(_e.set(x + 0.3, y + 0.8, z), 'Z', '#ffffff', { up: 0.5, life: 2, size: 0.35, drift: 0.3 }); break;
+    case 'tears': fx.emit(_e.set(x, y + 1.9, z), 2, { color: [0x6fd0ff, 0xbfefff], speed: 1.6, up: 0.8, life: 0.6, size: 0.05, grav: 2 }); break;
+    case 'steam': fx.smoke(_e.set(x, y + 2.2, z), 1, { color: 0xffffff, size: 0.35, grow: 1.6, life: 0.7, alpha: 0.5, rise: 2.2, spread: 0.15 }); break;
+    case 'stars': { const a = T * 5; fx.icon(_e.set(x + Math.cos(a) * 0.45, y + 2.15, z + Math.sin(a) * 0.45), '★', '#ffd23f', { up: 0, life: 0.6, size: 0.25, drift: 0 }); break; }
+  }
 }
 function stopEmote() { const p = G.player; if (p && p.emote) { p.emote = null; p.root.visible = false; } }
 $('tEmote').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); toggleEmoteMenu(); }, { passive: false });
@@ -2717,6 +2799,7 @@ Net.init().then((me) => {
 });
 window.__G = G;
 window.__fx = fx;
+window.__kill = (t, a, w) => kill(t, a, w || "rifle", false, new THREE.Vector3(0, 0, -1));
 // renders a bird's-eye picture of a map (used to make the map menu pictures)
 window.__mapShot = (id, w = 480, h = 270) => {
   world.load(id);

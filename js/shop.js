@@ -3,7 +3,7 @@ import { Net } from './net.js';
 import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
 import { WEAPONS, wrapSwatch } from './weapons.js';
-import { Character } from './character.js';
+import { Character, Debris } from './character.js';
 import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';
 import { showBattlePass, initBattlePass } from './battlepass.js';
@@ -19,6 +19,17 @@ let tab = 'play', shopTab = 'home';
 let preview = null; // { item } what the preview character shows
 const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
 const EMO_ICON = { em_wave: '👋', em_dance: '🕺', em_flex: '💪', em_laugh: '😂', em_spin: '🌀', em_sit: '🪑', em_salute: '🫡', em_clap: '👏', em_robot: '🤖', em_shuffle: '🦶', em_backflip: '🤸', em_crown: '👑' };
+export function emoVis(o) {
+  const d = document.createElement('div'); d.className = 'big-emo emo-v';
+  d.innerHTML = `<span>${EMO_ICON[o.id] || o.emoji || '💃'}</span>${o.fxe ? `<i class="fxb">${o.fxe}</i>` : ''}`;
+  return d;
+}
+export function finVis(o) {
+  const d = document.createElement('div'); d.className = 'big-emo fin-v';
+  d.textContent = FIN_ICON[o.id] || o.emoji || '✨';
+  if (o.color != null) d.style.setProperty('--fc', '#' + o.color.toString(16).padStart(6, '0'));
+  return d;
+}
 const FIN_ICON = { fin_gold: '🥇', fin_ice: '🧊', fin_ascend: '😇', fin_confetti: '🎉', fin_lightning: '⚡', fin_pixel: '👾', fin_ghost: '👻' };
 let avCat = 'hat', avTry = null, onFriends = null;
 export function onFriendsTab(f) { onFriends = f; }
@@ -94,7 +105,7 @@ export function setTab(t) {
 
 // ---------------------------------------------------------------- weapons (like the Rivals arsenal)
 // left: your weapons. right: the picked weapon with its skins, wraps, charm, aura and finisher.
-let arsSel = null, arsTab = 'skins', arsFilter = -1;
+let arsSel = null, arsTab = 'skins', arsFilter = -1, arsQ = '';
 const slotOf = (k) => WEAPON_ITEMS.find((w) => w.id === k).slot;
 function arsPick(k) { arsSel = k; preview = { item: k }; renderLoadout(); rebuildPreview(); }
 function renderLoadout() {
@@ -135,7 +146,7 @@ function renderLoadout() {
   eq.textContent = isOn ? '✓ EQUIPPED' : 'EQUIP';
   eq.className = 'btn ' + (isOn ? 'ars-on' : 'ars-go');
   eq.onclick = () => { if (isOn) return; Equip.loadout[s] = K; saveEquip(); Sound.play('buy', 0.5); renderLoadout(); rebuildPreview(); };
-  $('arsTabs').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === arsTab); b.onclick = () => { arsTab = b.dataset.t; Sound.play('click', 0.4); renderLoadout(); }; });
+  $('arsTabs').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === arsTab); b.onclick = () => { arsTab = b.dataset.t; arsQ = ''; Sound.play('click', 0.4); renderLoadout(); }; });
   // cards
   const grid = $('arsGrid');
   grid.innerHTML = '';
@@ -153,6 +164,13 @@ function renderLoadout() {
   const goShop = (t) => { setTab('shop'); setShopTab(t); };
   const done = () => { saveEquip(); renderLoadout(); rebuildPreview(); };
   let note = '';
+  const searchBox = (what) => {
+    const w = document.createElement('div'); w.className = 'ars-q';
+    w.innerHTML = `<input class="txt" placeholder="🔍 Search your ${what}..." value="${esc(arsQ)}">`;
+    grid.appendChild(w);
+    const inp = w.querySelector('input');
+    inp.oninput = () => { arsQ = inp.value.trim().toLowerCase(); clearTimeout(inp._t); inp._t = setTimeout(() => { renderLoadout(); const n = $('arsGrid').querySelector('.ars-q input'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
+  };
   if (arsTab === 'skins') {
     const list = [{ id: '', name: 'Default', price: 0 }, ...SKINS.filter((x) => x.weapon === K)];
     for (const o of list) {
@@ -165,6 +183,21 @@ function renderLoadout() {
       });
     }
     note = 'Skins change what this weapon looks like.';
+  } else if (arsTab === 'emotes') {
+    // emote wheel: pick up to 8 emotes for the B menu
+    searchBox('emotes');
+    const wheel = (Equip.emotes || []).filter((id) => Owned.has(id));
+    for (const o of EMOTES.filter((e) => Owned.has(e.id) && (!arsQ || e.name.toLowerCase().includes(arsQ)))) {
+      const at = wheel.indexOf(o.id);
+      card(o.name, emoVis(o), o.price, at >= 0, true, () => {
+        const w = (Equip.emotes || []).filter((id) => Owned.has(id));
+        const i = w.indexOf(o.id);
+        if (i >= 0) w.splice(i, 1); else { w.push(o.id); if (w.length > 8) w.shift(); }
+        Equip.emotes = w; preview = { item: K, emote: o.id }; done();
+      }, at >= 0 ? `✓ WHEEL #${at + 1}` : 'Add to wheel');
+    }
+    card(`Get more emotes (${EMOTES.filter((o) => !Owned.has(o.id)).length})`, div('big-emo', '🛒'), 0, false, true, () => goShop('emotes'), 'Shop');
+    note = `Click emotes to put them on your emote wheel (up to 8). In a match press <b>B</b> and a number. Wheel: ${wheel.length}/8`;
   } else if (arsTab === 'wraps') {
     const cur = Equip.wraps[K] || '';
     card('Same as all weapons', div('sw-wrap', '', `background:${wrapSwatch(wrapById(Equip.wrap))}`), 0, !cur, true, () => { delete Equip.wraps[K]; preview = { item: K }; done(); }, wrapById(Equip.wrap).name);
@@ -175,15 +208,17 @@ function renderLoadout() {
     card('Get more wraps', div('big-emo', '🛒'), 0, false, true, () => goShop('wrapsx'), 'Shop');
     note = `Wraps paint this weapon. <button class="lnk" id="arsAll">Use ${esc(wrapById(Equip.wraps[K] || Equip.wrap).name)} on ALL weapons</button>`;
   } else {
-    const key = arsTab, src = key === 'aura' ? AURAS : key === 'finisher' ? FINISHERS : Object.values(CHARMS);
+    const key = arsTab, src = key === 'aura' ? AURAS : key === 'finisher' ? FINISHERS.filter((o) => Owned.has(o.id) && (!arsQ || o.name.toLowerCase().includes(arsQ))) : Object.values(CHARMS);
+    if (key === 'finisher') searchBox('finishers');
     card('None', div('big-emo', '✖'), 0, Equip[key] === 'none', true, () => { Equip[key] = 'none'; done(); });
     for (const o of src) {
       const own = Owned.has(o.id);
       if (!own && key === 'charm') continue;
       const vis = key === 'aura' ? (() => { const d = div('aura-orb'); d.style.setProperty('--ac', '#' + o.color.toString(16).padStart(6, '0')); if (o.kind === 'rainbow') d.classList.add('rb'); return d; })()
-        : div('big-emo', key === 'finisher' ? FIN_ICON[o.id] || '✨' : o.emoji || '⭐');
-      card(o.name, vis, o.price || 0, Equip[key] === o.id, own, () => { if (!own) return goShop(key === 'aura' ? 'auras' : 'finishers'); Equip[key] = o.id; done(); });
+        : key === 'finisher' ? finVis(o) : div('big-emo', o.emoji || '⭐');
+      card(o.name, vis, o.price || 0, Equip[key] === o.id, own, () => { if (!own) return goShop(key === 'aura' ? 'auras' : 'finishers'); Equip[key] = o.id; if (key === 'finisher') preview = { item: K, fin: o.id }; done(); });
     }
+    if (key === 'finisher') card(`Get more finishers (${FINISHERS.filter((o) => !Owned.has(o.id)).length})`, div('big-emo', '🛒'), 0, false, true, () => goShop('finishers'), 'Shop');
     note = key === 'charm' ? (src.some((o) => Owned.has(o.id)) ? 'Your charm hangs on all your weapons.' : 'Eliminate a content creator online to win their charm!')
       : key === 'aura' ? 'Your aura glows on all your weapons.' : 'Finishers play when you eliminate someone.';
   }
@@ -213,7 +248,8 @@ function itemVisual(it) {
   if (k === 'weapons' || k === 'skins') { const im = document.createElement('img'); im.className = 'wthumb'; im.src = weaponThumb(k === 'skins' ? it.weapon : it.id, k === 'skins' ? it.theme : null); return im; }
   if (k === 'wraps') { const d = document.createElement('div'); d.className = 'sw-wrap'; d.style.background = wrapSwatch(it); return d; }
   if (k === 'auras') { const d = document.createElement('div'); d.className = 'aura-orb'; d.style.setProperty('--ac', '#' + it.color.toString(16).padStart(6, '0')); if (it.kind === 'rainbow') d.classList.add('rb'); return d; }
-  if (k === 'emotes' || k === 'finishers') { const d = document.createElement('div'); d.className = 'big-emo'; d.textContent = (k === 'emotes' ? EMO_ICON : FIN_ICON)[it.id] || '✨'; return d; }
+  if (k === 'emotes') return emoVis(it);
+  if (k === 'finishers') return finVis(it);
   if (k === 'outfits') { const d = document.createElement('div'); d.className = 'sw3'; d.innerHTML = `<span style="background:${hex(it.skin)}"></span><span style="background:${hex(it.shirt)}"></span><span style="background:${hex(it.pants)}"></span>`; return d; }
   return thumbFor(it);
 }
@@ -281,6 +317,7 @@ function section(grid, title, right) {
   h.innerHTML = `<b>${title}</b>${right ? `<span>${right}</span>` : ''}`;
   grid.appendChild(h);
 }
+let shopQ = '';
 function renderShop() {
   const grid = $('shopGrid');
   grid.innerHTML = '';
@@ -312,8 +349,14 @@ function renderShop() {
     grid.appendChild(d);
   } else if (shopTab === 'weapons') add(WEAPON_ITEMS.filter((w) => w.price > 0), (it) => SLOTS[it.slot]);
   else if (shopTab === 'outfits') add(OUTFITS.filter((o) => o.price > 0), () => 'Bundle');
-  else if (shopTab === 'emotes') add(EMOTES.filter((o) => o.price > 0), () => 'Emote · press B in a match');
-  else if (shopTab === 'finishers') add(FINISHERS, () => 'Finisher');
+  else if (shopTab === 'emotes' || shopTab === 'finishers') {
+    const em = shopTab === 'emotes', all = em ? EMOTES.filter((o) => o.price > 0) : FINISHERS;
+    section(grid, em ? `💃 ${all.length} EMOTES` : `💀 ${all.length} FINISHERS`, `<input class="txt shop-q" id="shopQ" placeholder="🔍 Search ${em ? 'emotes' : 'finishers'}..." value="${esc(shopQ)}">`);
+    const q = shopQ.trim().toLowerCase(), list = all.filter((o) => !q || o.name.toLowerCase().includes(q)).sort((a, b) => a.price - b.price);
+    add(list, () => (em ? 'Emote · press B in a match' : 'Finisher'));
+    const qi = $('shopQ');
+    qi.oninput = () => { shopQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { renderShop(); const n = $('shopQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  }
   else if (shopTab === 'auras') add(AURAS, () => 'Aura');
   else if (shopTab === 'wrapsx') add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
   else add(SKINS, (it) => WEAPONS[it.weapon].name);
@@ -505,6 +548,9 @@ function rebuildPreview() {
   const c = new Character({ name: 'preview', team: 'A', outfit, avatar: resolveAvatar(av, bundle), wrap, wraps: item && item.startsWith('w_') ? {} : Equip.wraps, skins: item && item.startsWith('ws_') ? { [itemById(item).weapon]: item } : item && item.startsWith('w_') ? {} : Equip.skins, charm: charmById(Equip.charm), aura: auraById(item && item.startsWith('au_') ? item : Equip.aura), loadout });
   c.slot = slot;
   c.showWeapon();
+  const em = preview && (preview.emote || (preview.item && preview.item.startsWith('em_') ? preview.item : null));
+  if (em) c.emote = { id: em, t: 0 };
+  pv.fin = preview && (preview.fin || (preview.item && preview.item.startsWith('fin_') ? preview.item : null)); pv.finT = 0;
   c.root.traverse((o) => { o.castShadow = false; });
   c.pitch = -0.08;
   pv.char = c;
@@ -521,6 +567,14 @@ export function renderPreview(dt) {
   c.vel.set(0, 0, 0);
   c.onGround = true;
   c.animate(dt);
+  // finisher preview: break apart, then come back
+  if (pv.fin) {
+    if (!pv.debris) pv.debris = new Debris(pv.scene);
+    pv.finT += dt;
+    if (pv.finT > 0.9 && c.root.visible) { pv.debris.burst(c, new THREE.Vector3(0, 0, 1), pv.fin); c.root.visible = false; }
+    if (pv.finT > 3.6) { pv.finT = 0; pv.debris.clear(); c.root.visible = true; }
+  } else if (pv.debris && pv.debris.items.length) pv.debris.clear();
+  if (pv.debris) pv.debris.update(dt);
   pv.renderer.render(pv.scene, pv.camera);
 }
 

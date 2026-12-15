@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797335899">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797335899","./js/avatar.js":"./js/avatar.js?v=1797335899","./js/badge.js":"./js/badge.js?v=1797335899","./js/bot.js":"./js/bot.js?v=1797335899","./js/catalog.js":"./js/catalog.js?v=1797335899","./js/character.js":"./js/character.js?v=1797335899","./js/friends.js":"./js/friends.js?v=1797335899","./js/fx.js":"./js/fx.js?v=1797335899","./js/main.js":"./js/main.js?v=1797335899","./js/maps.js":"./js/maps.js?v=1797335899","./js/net.js":"./js/net.js?v=1797335899","./js/online.js":"./js/online.js?v=1797335899","./js/shop.js":"./js/shop.js?v=1797335899","./js/textures.js":"./js/textures.js?v=1797335899","./js/util.js":"./js/util.js?v=1797335899","./js/viewmodel.js":"./js/viewmodel.js?v=1797335899","./js/weapons.js":"./js/weapons.js?v=1797335899","./js/world.js":"./js/world.js?v=1797335899","./js/binds.js":"./js/binds.js?v=1797335899","./js/items2.js":"./js/items2.js?v=1797335899","./js/tabicons.js":"./js/tabicons.js?v=1797335899","./js/admin.js":"./js/admin.js?v=1797335899","./js/maps2.js":"./js/maps2.js?v=1797335899","./js/matchmaking.js":"./js/matchmaking.js?v=1797335899","./js/quests.js":"./js/quests.js?v=1797335899","./js/anticheat.js":"./js/anticheat.js?v=1797335899","./js/safety.js":"./js/safety.js?v=1797335899","./js/battlepass.js":"./js/battlepass.js?v=1797335899"}}</script>
+<link rel="stylesheet" href="style.css?v=1797336932">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797336932","./js/avatar.js":"./js/avatar.js?v=1797336932","./js/badge.js":"./js/badge.js?v=1797336932","./js/bot.js":"./js/bot.js?v=1797336932","./js/catalog.js":"./js/catalog.js?v=1797336932","./js/character.js":"./js/character.js?v=1797336932","./js/friends.js":"./js/friends.js?v=1797336932","./js/fx.js":"./js/fx.js?v=1797336932","./js/main.js":"./js/main.js?v=1797336932","./js/maps.js":"./js/maps.js?v=1797336932","./js/net.js":"./js/net.js?v=1797336932","./js/online.js":"./js/online.js?v=1797336932","./js/shop.js":"./js/shop.js?v=1797336932","./js/textures.js":"./js/textures.js?v=1797336932","./js/util.js":"./js/util.js?v=1797336932","./js/viewmodel.js":"./js/viewmodel.js?v=1797336932","./js/weapons.js":"./js/weapons.js?v=1797336932","./js/world.js":"./js/world.js?v=1797336932","./js/binds.js":"./js/binds.js?v=1797336932","./js/items2.js":"./js/items2.js?v=1797336932","./js/tabicons.js":"./js/tabicons.js?v=1797336932","./js/admin.js":"./js/admin.js?v=1797336932","./js/maps2.js":"./js/maps2.js?v=1797336932","./js/matchmaking.js":"./js/matchmaking.js?v=1797336932","./js/quests.js":"./js/quests.js?v=1797336932","./js/anticheat.js":"./js/anticheat.js?v=1797336932","./js/safety.js":"./js/safety.js?v=1797336932","./js/battlepass.js":"./js/battlepass.js?v=1797336932","./js/emotes2.js":"./js/emotes2.js?v=1797336932","./js/finishers2.js":"./js/finishers2.js?v=1797336932"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -64,7 +64,7 @@
       </div>
       <div class="ars-right">
         <div class="ars-head"><img id="arsImg" alt=""><div class="ars-ttl"><small id="arsSlot"></small><h2 id="arsName"></h2><span id="arsDesc"></span></div><button id="arsEquip" class="btn"></button></div>
-        <div class="ars-tabs" id="arsTabs"><button data-t="skins" class="on">🎨 SKINS</button><button data-t="wraps">🧻 WRAPS</button><button data-t="charm">🔑 CHARM</button><button data-t="aura">✨ AURA</button><button data-t="finisher">💀 FINISHER</button></div>
+        <div class="ars-tabs" id="arsTabs"><button data-t="skins" class="on">🎨 SKINS</button><button data-t="wraps">🧻 WRAPS</button><button data-t="charm">🔑 CHARM</button><button data-t="aura">✨ AURA</button><button data-t="emotes">💃 EMOTES</button><button data-t="finisher">💀 FINISHER</button></div>
         <div id="arsNote" class="muted"></div>
         <div class="ars-grid" id="arsGrid"></div>
         <label id="myCharmRow" class="set check hidden"><input type="checkbox" id="myCharmOn"> Players who eliminate me win my charm</label>
@@ -222,7 +222,7 @@
 <div id="toast" class="hidden"></div>
 <div id="loHint" class="hidden"><b id="loKey">M</b> CHANGE WEAPONS</div>
 <div id="loMenu" class="hidden"><div class="lo-top"><h2>CHANGE WEAPONS</h2><span id="loTimer"></span><button class="btn small" id="loDone">DONE</button></div><div id="loCols"></div><small class="lo-tip">Click a weapon to switch to it. Take your time — but enemies can still hit you while this is open. Press M or DONE to close.</small></div>
-<div id="emoteMenu" class="hidden"><div class="em-title">EMOTES <small>press a number</small></div><div id="emoteList"></div></div>
+<div id="emoteMenu" class="hidden"><div class="em-title">EMOTES <small>press a number</small></div><div id="emoteList"></div><div class="em-tip">Change your wheel: WEAPONS → 💃 EMOTES</div></div>
 <div id="caseOpen" class="overlay hidden"><div class="case-box"><div class="case-title" id="caseTitle">SKIN CASE</div><div class="reel-win"><div class="reel" id="reel"></div><i class="reel-mark"></i></div><div id="caseWin" class="case-win"></div><button class="btn" id="caseOk">NICE!</button></div></div>
 
 <div id="clickPrompt" class="overlay hidden"><div class="card small-card"><div class="title">CLICK TO CONTINUE</div></div></div>
@@ -296,7 +296,7 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797335899"></script>
+<script type="module" src="js/main.js?v=1797336932"></script>
 <div id="rangeInfo" class="hidden"></div>
   <div id="tutBox" class="hidden"></div>
   <div id="mmBox" class="hidden"><div class="mm-in"><div class="mm-spin"></div><h2 id="mmTitle">FINDING A MATCH</h2><p id="mmStatus">Looking for players...</p><b id="mmTime">10</b><button class="btn small" id="mmCancel">CANCEL</button></div></div>

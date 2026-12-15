@@ -219,6 +219,7 @@ export class FX {
   }
 
   clear() {
+    if (this.icons) for (const it of this.icons) { it.life = 0; it.sp.visible = false; }
     this.holes.count = 0;
     for (const q of this.puffs) q.life = 0;
     for (const r of this.rings) r.m.visible = false;
@@ -226,7 +227,38 @@ export class FX {
     this.booms.length = 0;
   }
 
+  // floating symbol sprites (hearts, music notes, snowflakes, Zzz, stars...) for emotes
+  icon(pos, ch, color = '#ffffff', { up = 1.2, life = 1.4, size = 0.35, drift = 0.4, grav = 0, vx = 0, vz = 0 } = {}) {
+    if (!this.icons) { this.icons = []; this.iconTex = {}; this.ii = 0; }
+    const key = ch + color;
+    let tex = this.iconTex[key];
+    if (!tex) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      const g = cv.getContext('2d'); g.font = '900 48px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Rubik,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 6; g.fillStyle = color; g.fillText(ch, 32, 35);
+      tex = this.iconTex[key] = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    }
+    let it = this.icons.find((x) => x.life <= 0);
+    if (!it) {
+      if (this.icons.length >= 60) it = this.icons[(this.ii = (this.ii + 1) % 60)];
+      else { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); sp.renderOrder = 3; this.scene.add(sp); it = { sp, life: 0 }; this.icons.push(it); }
+    }
+    it.sp.material.map = tex; it.sp.material.needsUpdate = true; it.sp.visible = true;
+    it.sp.position.copy(pos); it.v = new THREE.Vector3(vx + (Math.random() - 0.5) * drift, up, vz + (Math.random() - 0.5) * drift);
+    it.life = it.max = life; it.size = size; it.grav = grav; it.ph = Math.random() * 6;
+  }
   update(dt) {
+    if (this.icons) for (const it of this.icons) {
+      if (it.life <= 0) continue;
+      it.life -= dt;
+      it.v.y -= it.grav * dt;
+      it.sp.position.addScaledVector(it.v, dt);
+      it.sp.position.x += Math.sin(it.life * 5 + it.ph) * 0.3 * dt;
+      const k = it.life / it.max, s = it.size * Math.min(1, (1 - k) * 6) * (0.6 + 0.4 * k);
+      it.sp.scale.set(s, s, s);
+      it.sp.material.opacity = Math.min(1, k * 3);
+      if (it.life <= 0) it.sp.visible = false;
+    }
     for (const t of this.tracers) {
       if (t.life <= 0) continue;
       t.life -= dt;
