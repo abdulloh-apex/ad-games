@@ -28,6 +28,7 @@ import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js
 import { weaponThumb } from './tabicons.js';
 import { skinTheme } from './catalog.js';
 import { clamp, damp, rand, pick, wrapAngle, Settings, saveSettings, isTouch } from './util.js';
+import { Recoil, shakeAmt, shakeAt, flashChar, updateFlashes, casing, medalsFor, medalsReset, showMedals, updateMedals, hideMedals } from './feel.js';
 
 const $ = (id) => document.getElementById(id);
 if (isTouch) document.body.classList.add('touch');
@@ -75,8 +76,9 @@ const G = {
   score: { A: 0, B: 0 }, round: 0, phase: 'countdown', phaseT: 0, roundTime: 0, matchOver: false, lastCount: -1,
   frozen: true, world, rockets: [], projs: [], zones: [], fires: [], blind: 0, cheats: {},
   recoilP: 0, recoilY: 0, shake: 0, stepOff: 0, eyeOff: 1.82, bloom: 0, deathPos: new THREE.Vector3(), killer: null,
-  camPos: new THREE.Vector3(), menuAngle: 0,
+  camPos: new THREE.Vector3(), menuAngle: 0, fovBase: Settings.fov, punch: 0, shakeT: 0,
 };
+const recoil = new Recoil(), _shk = { x: 0, y: 0, z: 0 };
 
 // ---------------------------------------------------------------- input
 const input = { keys: {}, pressed: new Set(), fire: false, firePressed: false, ads: false, altPressed: false, dx: 0, dy: 0, wheel: 0 };
@@ -415,8 +417,8 @@ const hud = {
     const h = $('hitmarker');
     h.className = kind;
     h.style.opacity = 1;
-    h.style.transform = 'scale(1.25)';
-    this.hitT = kind === 'kill' ? 0.4 : 0.22;
+    h.style.transform = 'scale(1.5)';
+    this.hitMax = this.hitT = kind === 'kill' ? 0.45 : kind === 'head' ? 0.28 : 0.2;
   },
   elimT: 0,
   elim(name) {
@@ -453,7 +455,8 @@ const hud = {
     el.className = 'dn' + (head ? ' h' : '');
     el.textContent = amount;
     $('dmgnums').appendChild(el);
-    this.dnums.push({ el, p: pos.clone(), life: 0.75, ox: rand(-14, 14) });
+    el.style.fontSize = Math.round((head ? 25 : 19) + Math.min(13, amount * 0.13)) + 'px';
+    this.dnums.push({ el, p: pos.clone(), life: 0.8, ox: rand(-10, 10), vx: rand(-46, 46), vy: -95, oy: -14 });
     if (this.dnums.length > 14) { const d = this.dnums.shift(); d.el.remove(); }
   },
   frame(dt) {
@@ -461,7 +464,10 @@ const hud = {
     if (this.hitT > 0) {
       this.hitT -= dt;
       const h = $('hitmarker');
-      h.style.transform = `scale(${1 + Math.max(0, this.hitT) * 1.2})`;
+      // snaps out big, then settles and fades
+      const k = Math.max(0, this.hitT) / (this.hitMax || 0.2), kill = h.className === 'kill';
+      h.style.transform = `scale(${1 + k * k * (kill ? 0.9 : 0.5)})`;
+      h.style.opacity = Math.min(1, k * 2.2);
       if (this.hitT <= 0) h.style.opacity = 0;
     }
     if (this.elimT > 0) { this.elimT -= dt; if (this.elimT <= 0) $('elim').style.opacity = 0; }
@@ -479,13 +485,15 @@ const hud = {
     for (let i = this.dnums.length - 1; i >= 0; i--) {
       const d = this.dnums[i];
       d.life -= dt;
-      d.p.y += dt * 1.2;
+      d.ox += d.vx * dt; d.oy += d.vy * dt; d.vy += 300 * dt; // little hop, then falls
       if (d.life <= 0) { d.el.remove(); this.dnums.splice(i, 1); continue; }
       _v.copy(d.p).project(camera);
       if (_v.z > 1) { d.el.style.opacity = 0; continue; }
-      d.el.style.opacity = Math.min(1, d.life * 3);
+      d.el.style.opacity = Math.min(1, d.life * 3.5);
+      const pop = 1 + 0.75 * Math.max(0, (d.life - 0.68) / 0.12);
+      d.el.style.transform = `translate(-50%,-50%) scale(${pop.toFixed(2)})`;
       d.el.style.left = ((_v.x + 1) / 2) * w + d.ox + 'px';
-      d.el.style.top = ((1 - _v.y) / 2) * h + 'px';
+      d.el.style.top = ((1 - _v.y) / 2) * h + d.oy + 'px';
     }
   },
 };
@@ -631,6 +639,9 @@ function nextRound() {
   for (const b of G.bots) b.reset();
   const p = G.player;
   vm.setWeapon(p.weaponKey);
+  recoil.reset(); G.roundKills = 0; G.lastHit = null; G.punch = 0;
+  if (G.round === 1) { medalsReset(true); G.nemesis = null; }
+  hideMedals();
   G.recoilP = G.recoilY = 0; G.bloom = 0; G.stepOff = 0; G.eyeOff = p.eyeY; G.killer = null;
   G.phase = 'countdown'; G.phaseT = 3; G.lastCount = -1; G.roundTime = 0; G.frozen = true;
   hud.banner('ROUND ' + G.round, G.score.A === 4 && G.score.B === 4 ? 'MATCH POINT — BOTH TEAMS' : G.score.A === 4 || G.score.B === 4 ? 'MATCH POINT' : 'GET READY', '#fff', 1.2);
@@ -948,7 +959,14 @@ function currentSpread(c, w) {
   if (!c.onGround) s += 0.035;
   if (c.slideT > 0) s += 0.01;
   s *= 1 - c.crouch * 0.25;
-  if (c.isPlayer) s += G.bloom;
+  if (c.isPlayer) {
+    // your first shots go where you point. Holding the trigger and running make it less exact
+    if (!w.pellets && !w.flame && !w.scope) {
+      const heat = Math.min(1, G.bloom / 0.018), run = w.moveSpread * Math.min(1, hs / 7) * (c.ads ? 0.5 : 1);
+      s -= (c.ads ? w.adsSpread : w.spread) * (1 - c.crouch * 0.25) * 0.65 * (1 - heat) + run * (1 - c.crouch * 0.25) * 0.4;
+    }
+    s += G.bloom;
+  }
   return s;
 }
 
@@ -966,7 +984,9 @@ function tryFire(c, pressed, alt = false) {
       startReload(c);
       return;
     }
-    c.cool = c.isPlayer && G.cheats.rapid ? w.rate * 0.35 : w.rate;
+    // keep the leftover time from the last frame, so guns shoot equally fast at any FPS
+    c.cool = (c.isPlayer && G.cheats.rapid ? w.rate * 0.35 : w.rate) + (c.fired ? Math.min(0, c.cool) : 0);
+    c.fired = true;
     if (w.burst) { c.burstLeft = w.burst; c.burstT = 0; return; }
     fireShot(c);
   } else if (w.type === 'melee') {
@@ -1011,10 +1031,9 @@ function fireShot(c) {
     vm.fire('gun', w);
     Sound.play(w.snd, 0.75);
     fx.flashLight(_mz, w.key === 'shotgun' || w.key === 'sniper' ? 40 : 22, 0.05);
-    const rec = w.recoil * (c.ads ? 0.65 : 1) * (c.crouch > 0.5 ? 0.8 : 1);
-    c.pitch = clamp(c.pitch + rec * 0.45, -1.5, 1.5);
-    G.recoilP += rec * 0.55;
-    G.recoilY += rand(-0.35, 0.35) * rec;
+    recoil.kick(w, w.recoil * (c.ads ? 0.65 : 1) * (c.crouch > 0.5 ? 0.8 : 1));
+    casing(fx, w, camera.position, _f, _r, _u, ads > 0.5);
+    G.punch = Math.min(2.2, G.punch + w.recoil * 22 * shakeAmt());
     G.bloom = Math.min(0.03, G.bloom + (w.auto ? 0.0035 : 0.006));
     G.shake = Math.max(G.shake, 0.003 + w.recoil * 0.15);
   } else {
@@ -1128,9 +1147,11 @@ function applyDamage(t, amount, attacker, wkey, head, dir, at) {
     netEv('h', t.remote, amount, head ? 1 : 0, wkey, dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, G.round);
     attacker.stats.dmg += Math.min(amount, Math.max(0, t.health));
     t.flinch = Math.min(1, amount / 40);
+    flashChar(t, head);
+    G.lastHit = { t, back: !!WEAPONS[wkey] && amount >= 150 && WEAPONS[wkey].type === 'melee', air: !attacker.onGround, scoped: attacker.ads };
     hud.dmgNum(at || t.pos, amount, head);
     hud.hit(head ? 'head' : '');
-    Sound.play(head ? 'head' : 'hit', 0.8);
+    Sound.play(head ? 'head' : 'hit', 0.8, 0, 0, 1.25 - clamp(t.health - amount, 0, 100) * 0.0025);
     return;
   }
   if (t.isPlayer && G.cheats.god) return;
@@ -1150,7 +1171,10 @@ function applyDamage(t, amount, attacker, wkey, head, dir, at) {
   }
   if (attacker && attacker.isPlayer && t !== attacker) {
     hud.dmgNum(at || t.pos, amount, head);
-    if (t.health > 0) { hud.hit(head ? 'head' : ''); Sound.play(head ? 'head' : 'hit', 0.8); }
+    flashChar(t, head);
+    G.lastHit = { t, back: !!WEAPONS[wkey] && amount >= 150 && WEAPONS[wkey].type === 'melee', air: !attacker.onGround, scoped: attacker.ads };
+    // the hit sound gets higher when they are almost out of health
+    if (t.health > 0) { hud.hit(head ? 'head' : ''); Sound.play(head ? 'head' : 'hit', 0.8, 0, 0, 1.25 - t.health * 0.0025); }
   }
   if (t.tag) drawTag(t);
   if (t.health <= 0) kill(t, attacker, wkey, head, dir);
@@ -1177,10 +1201,23 @@ function kill(t, attacker, wkey, head, dir) {
     Sound.play('kill', 0.8);
     hud.hit('kill');
     hud.elim(t.name);
+    G.punch -= 2.4 * shakeAmt();
+    if (wkey && wkey !== 'admin') {
+      const kw = WEAPONS[wkey] || {}, lh = G.lastHit && G.lastHit.t === t ? G.lastHit : {}, foes = G.chars.filter((c) => c.team !== attacker.team);
+      showMedals(medalsFor({
+        now: performance.now() / 1000, head, dist: t.pos.distanceTo(attacker.pos), air: !!lh.air && !attacker.onGround, targetAir: !t.onGround && t.pos.y > 0.8 && !t.slideT,
+        noscope: !!kw.scope && !lh.scoped, backstab: !!lh.back, melee: kw.type === 'melee', hp: attacker.alive ? attacker.health : 100, payback: G.nemesis === t && !range(),
+        ace: !ffa() && !range() && foes.length > 1 && foes.every((c) => !c.alive) && (G.roundKills = (G.roundKills || 0) + 1) >= foes.length,
+      }));
+      if (!ffa() && !range() && foes.some((c) => c.alive)) G.roundKills = (G.roundKills || 0) + 1;
+      if (G.nemesis === t) G.nemesis = null;
+    }
   }
   if (t.isPlayer) {
     G.deathPos.copy(camera.position);
     G.killer = attacker && attacker !== t ? attacker : null;
+    if (G.killer) G.nemesis = G.killer;
+    medalsReset(); hideMedals();
     G.deadAt = performance.now();
     if (NET.on) { netEv('k', attacker ? (attacker === t ? Online.myId : attacker.remote || 0) : 0, wkey, head ? 1 : 0, dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, G.round); NET.sendT = 0; }
   }
@@ -1661,7 +1698,8 @@ G.canSee = (c, t) => {
 const IDLE = { mx: 0, mz: 0, jump: false, sprint: false, crouch: false, slidePress: false, fire: false, firePressed: false, reload: false, slot: -1, ads: false };
 
 function controlCharacter(c, inp, dt) {
-  c.cool = Math.max(0, c.cool - dt);
+  c.cool = Math.max(-dt, c.cool - dt);
+  if (!inp.fire) c.fired = false;
   if (c.switchT > 0) c.switchT = Math.max(0, c.switchT - dt);
   if (c.launchT > 0) { c.launchT -= dt; if (c.onGround && c.launchT < 1.0) c.launchT = 0; }
   if (c.attackT > 0) c.attackT = Math.max(0, c.attackT - dt);
@@ -1674,7 +1712,7 @@ function controlCharacter(c, inp, dt) {
   if (c.burstLeft > 0) {
     c.burstT -= dt;
     if (c.burstT <= 0 && c.alive) {
-      if (c.weapon.burst && c.mags[c.weaponKey] > 0) { fireShot(c); c.burstLeft--; c.burstT = c.weapon.burstGap; } else c.burstLeft = 0;
+      if (c.weapon.burst && c.mags[c.weaponKey] > 0) { fireShot(c); c.burstLeft--; c.burstT += c.weapon.burstGap; } else c.burstLeft = 0;
     }
   }
   if (c.pumpT > 0) { const pv = c.pumpT; c.pumpT -= dt; if (pv > 0.5 && c.pumpT <= 0.5) { if (c.isPlayer) Sound.play('pump', 0.5); else soundAt('pump', c.pos, 0.4); } }
@@ -1713,7 +1751,13 @@ function controlCharacter(c, inp, dt) {
   if (inp.reload) startReload(c);
 
   const hs = Math.hypot(c.vel.x, c.vel.z);
-  if (inp.slidePress && c.onGround && hs > 7.2 && c.slideT <= 0) {
+  // pressed slide or jump a moment too early (still in the air)? It is remembered until you land.
+  // Pressed jump a moment too late (just ran off an edge)? It still works.
+  c.slideBuf = inp.slidePress ? 0.22 : Math.max(0, (c.slideBuf || 0) - dt);
+  c.jumpBuf = inp.jumpPressed ? 0.13 : Math.max(0, (c.jumpBuf || 0) - dt);
+  c.coyote = c.onGround ? 0.1 : Math.max(0, (c.coyote || 0) - dt);
+  if (c.slideBuf > 0 && c.onGround && hs > 7.2 && c.slideT <= 0) {
+    c.slideBuf = 0;
     c.slideT = 0.8;
     const k = Math.max(hs, 13.5) / hs;
     c.vel.x *= k; c.vel.z *= k;
@@ -1761,14 +1805,16 @@ function controlCharacter(c, inp, dt) {
     }
   }
   if (fly) { c.vel.y = (inp.jump ? 10 : 0) - (inp.crouch ? 10 : 0) + (noclip ? 0 : GRAVITY * dt); c.crouch = 0; c.slideT = 0; }
-  else if (inp.jumpPressed && !c.onGround && DJ_WEAPONS.has(w.key) && !(c.djUsed && c.djUsed.has(w.key)) && c.switchT <= 0.2) {
+  else if (inp.jumpPressed && !c.onGround && !(c.coyote > 0 && c.vel.y <= 0) && DJ_WEAPONS.has(w.key) && !(c.djUsed && c.djUsed.has(w.key)) && c.switchT <= 0.2) {
     (c.djUsed ||= new Set()).add(w.key);
+    c.jumpBuf = 0;
     c.vel.y = Math.max(c.vel.y, c.isPlayer && G.cheats.jump ? 19 : 8.2);
     if (c.isPlayer) Sound.play('bounce', 0.55); else soundAt('bounce', c.pos, 0.5);
     _dj.set(c.pos.x, c.pos.y + 0.05, c.pos.z);
     fx.emit(_dj, 10, { color: [0xffffff, 0xcfe8ff], speed: 3.2, up: 0.4, life: 0.3, size: 0.1, grav: 1 });
   }
-  else if (inp.jump && c.onGround) {
+  else if ((c.onGround && (inp.jump || c.jumpBuf > 0)) || (inp.jumpPressed && c.coyote > 0 && c.vel.y <= 0)) {
+    c.jumpBuf = c.coyote = 0;
     c.vel.y = c.isPlayer && G.cheats.jump ? 21 : 8.4;
     c.onGround = false;
     if (c.slideT > 0) c.slideT = 0;
@@ -1835,13 +1881,16 @@ function separate() {
 
 function playerInput() {
   const p = G.player, k = input.keys;
-  const sens = 0.0022 * Settings.sens * (p.ads ? 0.75 : 1) * (camera.fov / Settings.fov);
+  // zoomed in: the crosshair moves over the target at the same speed as without zoom (times your aim sensitivity)
+  const zoom = Math.min(1, Math.tan((G.fovBase * Math.PI) / 360) / Math.tan((Settings.fov * Math.PI) / 360));
+  const sens = 0.0022 * Settings.sens * (p.ads ? Settings.adsSens ?? 0.85 : 1) * zoom;
   const dx = input.dx, dy = input.dy;
   input.dx = input.dy = 0;
   G.lookDX = dx; G.lookDY = dy;
   if (p.alive) {
-    p.yaw -= dx * sens;
-    p.pitch = clamp(p.pitch - dy * sens, -1.5, 1.5);
+    const [mp, my] = recoil.counter(-dy * sens, -dx * sens);
+    p.yaw += my;
+    p.pitch = clamp(p.pitch + mp, -1.5, 1.5);
   }
   const pr = input.pressed;
   let f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + touch.my;
@@ -2478,9 +2527,12 @@ $('tChat').addEventListener('click', () => openChat());
 function updateCamera(dt) {
   const p = G.player;
   G.shake = Math.max(0, G.shake - dt * 0.08);
-  const sx = (Math.random() - 0.5) * G.shake * 2, sy = (Math.random() - 0.5) * G.shake * 2;
-  G.recoilP = damp(G.recoilP, 0, 9, dt);
-  G.recoilY = damp(G.recoilY, 0, 9, dt);
+  G.shakeT += dt;
+  const { x: sx, y: sy, z: sz } = shakeAt(G.shakeT, G.shake, _shk);
+  recoil.update(dt);
+  G.recoilP = recoil.p; G.recoilY = recoil.y;
+  G.punch = damp(G.punch, 0, 11, dt);
+  updateFlashes(dt); updateMedals(dt);
   const w = p.weapon;
   if (p.alive && p.emote) {
     // emotes are shown in third person, like Rivals
@@ -2503,10 +2555,11 @@ function updateCamera(dt) {
     const tilt = (p.slideT > 0 ? 0.06 : 0) - vr * 0.0025;
     G.roll = damp(G.roll || 0, tilt, 10, dt);
     camera.position.y += -Math.abs(Math.cos(p.walkPhase)) * 0.035 * p.moveAmt * (p.ads ? 0.2 : 1) - p.landT * 0.12;
-    camera.rotation.set(p.pitch + G.recoilP + sx, p.yaw + G.recoilY + sy, G.roll);
+    camera.rotation.set(clamp(p.pitch + G.recoilP + sx, -1.55, 1.55), p.yaw + G.recoilY + sy, G.roll + sz);
     const adsK = p.ads ? w.adsFov || 1 : 1;
     const target = Settings.fov * adsK * (p.sprinting ? 1.07 : 1) * (p.slideT > 0 ? 1.1 : 1);
-    const nf = damp(camera.fov, target, 14, dt);
+    G.fovBase = damp(G.fovBase, target, 14, dt);
+    const nf = G.fovBase + G.punch * adsK;
     if (Math.abs(nf - camera.fov) > 0.01) { camera.fov = nf; camera.updateProjectionMatrix(); }
   } else {
     const k = G.killer;
@@ -2518,7 +2571,7 @@ function updateCamera(dt) {
       camera.position.set(pov.pos.x, pov.pos.y + pov.eyeY, pov.pos.z);
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pov.pitch, pov.yaw, 0, 'YXZ'));
       camera.quaternion.slerp(q, 1 - Math.exp(-18 * dt));
-      $('elim').innerHTML = `👁 VIEWING <span style="color:#ff6b6b">${esc(pov.name)}</span>`;
+      $('elim').innerHTML = `👁 VIEWING <span style="color:#ff6b6b">${esc(pov.name)}</span> · ${Math.max(0, pov.health)} HP LEFT`;
       $('elim').style.opacity = 1;
       hud.elimT = 0.2;
     } else if (mate && G.phase === 'fight') {
@@ -2545,6 +2598,7 @@ function updateCamera(dt) {
         _look(_f, dt, 4);
       }
     }
+    G.fovBase = Settings.fov;
     if (Math.abs(camera.fov - Settings.fov) > 0.01) { camera.fov = Settings.fov; camera.updateProjectionMatrix(); }
   }
   if (hud.set('dead', p.alive)) $('hud').classList.toggle('dead', !p.alive);
@@ -2579,9 +2633,14 @@ function _look(target, dt, k) {
 
 function updateMenu(dt) {
   G.menuAngle += dt * 0.06;
-  const R = world.W ? Math.max(world.W, world.D) * 0.55 : 30;
-  camera.position.set(Math.sin(G.menuAngle) * R, 13, Math.cos(G.menuAngle) * R);
-  camera.lookAt(0, 0, 0);
+  const S = world.W ? Math.max(world.W, world.D) : 50;
+  if (world.def && world.def.indoor) {
+    const a = Math.sin(G.menuAngle * 1.5) * 0.25;
+    camera.position.set(world.W * 0.12, 2.2, world.D * 0.3); camera.lookAt(-world.W * (0.1 + a * 0.3), 1.6, -world.D * 0.2);
+  } else {
+    // fly above the map, higher than its walls
+    camera.position.set(Math.sin(G.menuAngle) * S * 0.62, S * 0.36, Math.cos(G.menuAngle) * S * 0.62); camera.lookAt(0, 0, 0);
+  }
   if (Math.abs(camera.fov - 60) > 0.01) { camera.fov = 60; camera.updateProjectionMatrix(); }
   fx.update(dt);
 }
@@ -2747,6 +2806,8 @@ function initMenu() {
   };
   bind('sens', 'sens', (v) => v.toFixed(2));
   bind('fov', 'fov', (v) => v + '°');
+  bind('adsSens', 'adsSens', (v) => v.toFixed(2));
+  bind('shake', 'shake', (v) => (v ? v + '%' : 'OFF'));
   bind('vol', 'vol', (v) => v + '%', () => Sound.setVolume(Settings.vol / 100));
   $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
   $('showFps').onchange = (e) => { Settings.showFps = e.target.checked; $('fps').textContent = ''; saveSettings(); };
@@ -2769,6 +2830,10 @@ function initMenu() {
 function syncSettings() {
   $('sens').value = Settings.sens; $('sensV').textContent = (+Settings.sens).toFixed(2);
   $('fov').value = Settings.fov; $('fovV').textContent = Settings.fov + '°';
+  if (Settings.adsSens == null) Settings.adsSens = 0.85;
+  if (Settings.shake == null) Settings.shake = 100;
+  $('adsSens').value = Settings.adsSens; $('adsSensV').textContent = (+Settings.adsSens).toFixed(2);
+  $('shake').value = Settings.shake; $('shakeV').textContent = Settings.shake ? Settings.shake + '%' : 'OFF';
   $('vol').value = Settings.vol; $('volV').textContent = Settings.vol + '%';
   $('showFps').checked = Settings.showFps;
   $('qualSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === Settings.quality));

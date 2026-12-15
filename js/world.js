@@ -339,7 +339,7 @@ export class World {
     this.hemi.intensity = (L.hemi ?? 1.15) * 0.8;
     this.hemi.color.setHex(L.sky ?? 0xdfefff);
     this.hemi.groundColor.setHex(L.ground ?? 0x6b6250);
-    this.scene.environmentIntensity = def.env ?? 0.45;
+    this.scene.environmentIntensity = def.env ?? 0.27;
     const fog = L.fog || [def.sky[1], 80, 260];
     this.scene.fog = new THREE.Fog(fog[0], fog[1], fog[2]);
     this.stars.visible = !!def.stars;
