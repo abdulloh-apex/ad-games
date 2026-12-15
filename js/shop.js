@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { showRankCard, lvlStar } from './rank.js';
 import { Net } from './net.js';
 import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
@@ -44,7 +45,7 @@ export function setLevelUI() {
   const el = document.getElementById('lvlStar');
   if (!el) return;
   const lv = Profile.level || 0, xp = Profile.xp || 0, cur = lv * lv * 20, next = (lv + 1) * (lv + 1) * 20;
-  el.innerHTML = `<i class="lvl-star">${lv}</i><span class="lvl-bar"><b style="width:${Math.round(((xp - cur) / (next - cur)) * 100)}%"></b></span><small>${xp - cur}/${next - cur} XP</small>`;
+  el.innerHTML = `${lvlStar(lv, false)}<span class="lvl-bar"><b style="width:${Math.round(((xp - cur) / (next - cur)) * 100)}%"></b></span><small>${xp - cur}/${next - cur} XP</small>`;
 }
 initQuests({ profile: Profile, onKeys: (c) => { setCoins(c, true); showBattlePass(); } });
 initBattlePass({ onKeys: (c) => setCoins(c, true) });
@@ -57,6 +58,8 @@ export async function refreshProfile() {
     if (r.name && Net.me && r.name !== Net.me.name) { Net.me.name = r.name; Net.save(); if (document.activeElement !== $('nameInput')) $('nameInput').value = r.name; }
     Profile.charm = r.charm || null;
     Profile.level = r.level || 0; Profile.xp = r.xp || 0;
+    if (r.rp != null) { Object.assign(Profile, { rp: r.rp, rank: r.rank, rwins: r.rwins, rlosses: r.rlosses }); showRankCard(Profile); }
+    Net.rankedMe().then((x) => { if (x && x.ok) { Object.assign(Profile, { rp: x.rp, rank: x.rank, rwins: x.rwins, rlosses: x.rlosses }); showRankCard(Profile); } });
     Net.quests().then((q) => { if (q && q.ok) { Profile.wkills = q.wkills || {}; Profile.rp = q.rp; Profile.rank = q.rank; if (tab === 'loadout') renderLoadout(); } });
     setLevelUI();
     try { const list = await Net.charms(); if (Array.isArray(list)) for (const ch of list) CHARMS[ch.id] = ch; } catch {}

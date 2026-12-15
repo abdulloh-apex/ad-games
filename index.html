@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797368000">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797368000","./js/avatar.js":"./js/avatar.js?v=1797368000","./js/badge.js":"./js/badge.js?v=1797368000","./js/bot.js":"./js/bot.js?v=1797368000","./js/catalog.js":"./js/catalog.js?v=1797368000","./js/character.js":"./js/character.js?v=1797368000","./js/friends.js":"./js/friends.js?v=1797368000","./js/fx.js":"./js/fx.js?v=1797368000","./js/main.js":"./js/main.js?v=1797368000","./js/maps.js":"./js/maps.js?v=1797368000","./js/net.js":"./js/net.js?v=1797368000","./js/online.js":"./js/online.js?v=1797368000","./js/shop.js":"./js/shop.js?v=1797368000","./js/textures.js":"./js/textures.js?v=1797368000","./js/util.js":"./js/util.js?v=1797368000","./js/viewmodel.js":"./js/viewmodel.js?v=1797368000","./js/weapons.js":"./js/weapons.js?v=1797368000","./js/world.js":"./js/world.js?v=1797368000","./js/binds.js":"./js/binds.js?v=1797368000","./js/items2.js":"./js/items2.js?v=1797368000","./js/tabicons.js":"./js/tabicons.js?v=1797368000","./js/admin.js":"./js/admin.js?v=1797368000","./js/maps2.js":"./js/maps2.js?v=1797368000","./js/matchmaking.js":"./js/matchmaking.js?v=1797368000","./js/quests.js":"./js/quests.js?v=1797368000","./js/anticheat.js":"./js/anticheat.js?v=1797368000","./js/safety.js":"./js/safety.js?v=1797368000","./js/battlepass.js":"./js/battlepass.js?v=1797368000","./js/emotes2.js":"./js/emotes2.js?v=1797368000","./js/finishers2.js":"./js/finishers2.js?v=1797368000","./js/feel.js":"./js/feel.js?v=1797368000"}}</script>
+<link rel="stylesheet" href="style.css?v=1797372600">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797372600","./js/avatar.js":"./js/avatar.js?v=1797372600","./js/badge.js":"./js/badge.js?v=1797372600","./js/bot.js":"./js/bot.js?v=1797372600","./js/catalog.js":"./js/catalog.js?v=1797372600","./js/character.js":"./js/character.js?v=1797372600","./js/friends.js":"./js/friends.js?v=1797372600","./js/fx.js":"./js/fx.js?v=1797372600","./js/main.js":"./js/main.js?v=1797372600","./js/maps.js":"./js/maps.js?v=1797372600","./js/net.js":"./js/net.js?v=1797372600","./js/online.js":"./js/online.js?v=1797372600","./js/shop.js":"./js/shop.js?v=1797372600","./js/textures.js":"./js/textures.js?v=1797372600","./js/util.js":"./js/util.js?v=1797372600","./js/viewmodel.js":"./js/viewmodel.js?v=1797372600","./js/weapons.js":"./js/weapons.js?v=1797372600","./js/world.js":"./js/world.js?v=1797372600","./js/binds.js":"./js/binds.js?v=1797372600","./js/items2.js":"./js/items2.js?v=1797372600","./js/tabicons.js":"./js/tabicons.js?v=1797372600","./js/admin.js":"./js/admin.js?v=1797372600","./js/maps2.js":"./js/maps2.js?v=1797372600","./js/matchmaking.js":"./js/matchmaking.js?v=1797372600","./js/quests.js":"./js/quests.js?v=1797372600","./js/anticheat.js":"./js/anticheat.js?v=1797372600","./js/safety.js":"./js/safety.js?v=1797372600","./js/battlepass.js":"./js/battlepass.js?v=1797372600","./js/emotes2.js":"./js/emotes2.js?v=1797372600","./js/finishers2.js":"./js/finishers2.js?v=1797372600","./js/feel.js":"./js/feel.js?v=1797372600","./js/rank.js":"./js/rank.js?v=1797372600"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -40,6 +40,7 @@
       <div class="seg" id="modeSeg"><button data-v="1" class="on">1v1</button><button data-v="2">2v2</button><button data-v="3">3v3</button></div>
       <button id="findBtn" class="btn play-btn">FIND MATCH</button>
       <div class="row gap2 play-row"><label class="set check rk-chk"><input type="checkbox" id="rankedChk"> 🏆 RANKED 1v1</label><button id="playBtn" class="btn small ghost">PLAY VS BOTS</button></div>
+      <div id="playRank" class="play-rank hidden"></div>
       <div class="row gap2 play-row"><button id="rangeBtn" class="btn small ghost">🎯 TRAINING RANGE</button><button id="tutBtn" class="btn small ghost">📘 TUTORIAL</button></div>
       <div class="muted botnote">🌐 Finds real players. Nobody in 10 seconds? You play bots (5 levels below you).</div>
       <h3>MAP</h3>
@@ -134,6 +135,17 @@
         <div class="seg" id="admView"><button data-v="players" class="on">👥 Players</button><button data-v="reports">🚩 Reports <b id="admRepN"></b></button></div>
         <div class="seg" id="admFilter"><button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="banned">Banned</button><button data-f="flagged">Reported</button></div>
         <button class="btn small" id="admRefresh">⟳</button></div>
+      <div id="setBox" class="set-box">
+        <b>⭐ SET LEVEL AND RANK</b>
+        <div class="set-row">
+          <label>Player name<span><input id="setName" class="txt" list="setNames" maxlength="20" placeholder="Name" autocomplete="off" spellcheck="false"><button class="btn small" id="setMe">ME</button></span></label>
+          <label>Star level<input id="setLevel" class="txt" type="number" min="0" max="999" placeholder="Keep"></label>
+          <label>Rank<select id="setRank" class="txt"></select></label>
+          <label>ELO<input id="setElo" class="txt" type="number" min="0" max="99999" placeholder="Keep"></label>
+          <button class="btn play-btn small-play" id="setBtn">SET</button>
+        </div>
+        <datalist id="setNames"></datalist><div id="setMsg"></div>
+      </div>
       <div id="admStats" class="adm-stats"></div>
       <div id="admList" class="adm-list"></div>
     </div>
@@ -261,6 +273,7 @@
     <div id="resTitle" class="title">VICTORY</div>
     <div id="resScore"></div>
     <div id="resStats" class="stats"></div>
+    <div id="resRank"></div>
     <div id="resCoins"></div><div id="resExtra"></div>
     <div id="resSave" class="muted"></div>
     <div class="row gap"><button id="againBtn" class="btn play-btn">PLAY AGAIN</button><button id="menuBtn" class="btn ghost">MENU</button></div>
@@ -300,7 +313,7 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797368000"></script>
+<script type="module" src="js/main.js?v=1797372600"></script>
 <div id="rangeInfo" class="hidden"></div>
   <div id="tutBox" class="hidden"></div>
   <div id="mmBox" class="hidden"><div class="mm-in"><div class="mm-spin"></div><h2 id="mmTitle">FINDING A MATCH</h2><p id="mmStatus">Looking for players...</p><b id="mmTime">10</b><button class="btn small" id="mmCancel">CANCEL</button></div></div>

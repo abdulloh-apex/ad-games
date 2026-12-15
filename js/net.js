@@ -4,11 +4,12 @@ export const URL = 'https://qcwrkqcoehmpftdwwkwj.supabase.co';
 export const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjd3JrcWNvZWhtcGZ0ZHd3a3dqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDgxNjAsImV4cCI6MjExMTcyNDE2MH0.jOqumWIX9lEGFMnO-CvPZExtZHdAJIYyrzVqTJi7xGA';
 const STORE = 'rv_identity';
 
-async function rpc(fn, args = {}) {
+async function rpc(fn, args = {}, keep = false) {
   const r = await fetch(`${URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
+    keepalive: keep, // still sends when the page is closing
   });
   if (!r.ok) throw new Error(`${fn} ${r.status}`);
   return r.json();
@@ -57,10 +58,13 @@ export const Net = {
       return { ok: false, msg: ERR[r.error] || 'Could not save that name.' };
     } catch { return { ok: false, msg: 'Offline right now.' }; }
   },
+  rankedStart(mid) { return this.call('rv_ranked_start', { p_match: mid }); },
+  rankedMe(mid) { return this.call('rv_ranked_me', { p_match: mid || null }); },
+  adminSet(name, level, rp, arch) { return this.call('rv_admin_set', { p_name: name, p_level: level, p_rp: rp, p_arch: !!arch }); },
   async submit2(o) {
     if (!this.me) return { ok: false, error: 'offline' };
     try {
-      return await rpc('rv_submit2', { p_id: this.me.id, p_token: this.me.token, p_mode: o.mode, p_win: o.win, p_kills: o.kills, p_deaths: o.deaths, p_heads: o.heads, p_wkills: o.wk, p_dur: o.dur, p_match: o.mid || null, p_ranked: !!o.ranked });
+      return await rpc('rv_submit2', { p_id: this.me.id, p_token: this.me.token, p_mode: o.mode, p_win: o.win, p_kills: o.kills, p_deaths: o.deaths, p_heads: o.heads, p_wkills: o.wk, p_dur: o.dur, p_match: o.mid || null, p_ranked: !!o.ranked }, !!o.closing);
     } catch { return { ok: false, error: 'offline' }; }
   },
   quests() { return this.call('rv_quests'); },

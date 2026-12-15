@@ -3,11 +3,10 @@ import { Net } from './net.js';
 import { WEAPONS } from './weapons.js';
 import { WEAPON_ITEMS, MASTERY, masteryOf, Owned } from './catalog.js';
 import { weaponThumb } from './tabicons.js';
+import { rankInfo, rankBadge, showRankCard } from './rank.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const RANKS = [['Bronze', 0, '#c97a3a'], ['Silver', 200, '#c0c8d4'], ['Gold', 500, '#ffd23f'], ['Platinum', 900, '#5fe0d0'], ['Diamond', 1400, '#5fb2ff'], ['Onyx', 2000, '#9a7bff'], ['Nightmare', 3000, '#ff2b4b']];
-export const rankInfo = (rp) => { let i = 0; RANKS.forEach((r, k) => { if (rp >= r[1]) i = k; }); return { name: RANKS[i][0], color: RANKS[i][2], next: RANKS[i + 1] ? RANKS[i + 1][1] : null, from: RANKS[i][1] }; };
 const left = (s) => (s > 86400 ? `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`);
 let ctx = { onKeys: () => {}, profile: {} };
 export function initQuests(c) { ctx = c; }
@@ -15,11 +14,12 @@ export function initQuests(c) { ctx = c; }
 export async function showQuests() {
   const r = await Net.quests();
   if (!r || !r.ok) { $('qDaily').innerHTML = '<div class="muted">Go online to see your challenges.</div>'; return; }
-  Object.assign(ctx.profile, { wkills: r.wkills || {}, rp: r.rp, rank: r.rank });
-  const ri = rankInfo(r.rp || 0), pct = ri.next ? Math.round(((r.rp - ri.from) / (ri.next - ri.from)) * 100) : 100;
-  $('qRank').innerHTML = `<div class="rk-badge" style="--rc:${ri.color}">🏆</div><div class="rk-txt"><small>RANKED 1v1</small><b style="color:${ri.color}">${ri.name.toUpperCase()}</b>
-    <span class="lvl-bar"><b style="width:${pct}%;background:${ri.color}"></b></span><small>${r.rp} RP${ri.next ? ` · ${ri.next - r.rp} RP to the next rank` : ' · top rank!'} · ${r.rwins}W ${r.rlosses}L</small></div>
-    <div class="rk-help">Turn on <b>🏆 RANKED 1v1</b> next to FIND MATCH. Win = +25 RP, lose = −15 RP. It only counts when both players' games report the same result.</div>`;
+  Object.assign(ctx.profile, { wkills: r.wkills || {}, rp: r.rp, rank: r.rank, rwins: r.rwins, rlosses: r.rlosses });
+  showRankCard(ctx.profile);
+  const ri = rankInfo(r.rp || 0, r.rank), pct = ri.next ? Math.round(((r.rp - ri.from) / (ri.next - ri.from)) * 100) : 100;
+  $('qRank').innerHTML = `${rankBadge(ri, 58)}<div class="rk-txt"><small>RANKED 1v1</small><b style="color:${ri.color}">${ri.name.toUpperCase()}</b>
+    <span class="lvl-bar"><b style="width:${pct}%;background:${ri.color}"></b></span><small>${r.rp} ELO${ri.next ? ` · ${ri.next - r.rp} to ${ri.nextName}` : ''} · ${r.rwins}W ${r.rlosses}L</small></div>
+    <div class="rk-help">Turn on <b>🏆 RANKED 1v1</b> next to FIND MATCH. Beat a player: +25 ELO or more. Lose: −15. Nobody online? You play a bot: win +15, lose −10. Bots get harder when your rank goes up. Leaving counts as a loss. <b>Nemesis</b> starts at 3600 ELO, and the 10 best players are <b>Archnemesis</b>.</div>`;
   $('qDayEnd').textContent = `· new ones in ${left(r.day_ends)}`;
   $('qWeekEnd').textContent = `· new ones in ${left(r.week_ends)}`;
   const list = (el, arr, period) => {

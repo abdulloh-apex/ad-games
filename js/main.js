@@ -26,6 +26,7 @@ import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
 import { weaponThumb } from './tabicons.js';
+import { showRankCard, rankResult, rankInfo, rankBadge, lvlStar } from './rank.js';
 import { skinTheme } from './catalog.js';
 import { clamp, damp, rand, pick, wrapAngle, Settings, saveSettings, isTouch } from './util.js';
 import { Recoil, shakeAmt, shakeAt, flashChar, updateFlashes, casing, medalsFor, medalsReset, showMedals, updateMedals, hideMedals } from './feel.js';
@@ -163,6 +164,7 @@ function setPaused(p) {
     b.onclick = () => openReport(c.remote, c.name);
     $('pauseReportList').appendChild(b);
   }
+  $('leaveBtn').textContent = NET.ranked && !G.matchOver ? 'LEAVE (COUNTS AS A LOSS)' : 'LEAVE MATCH';
   syncCheats();
   if (p && Profile.admin) renderAdmin();
   if (p) $('clickPrompt').classList.add('hidden');
@@ -399,7 +401,8 @@ const hud = {
       $('scoreA').textContent = G.score.A;
       $('scoreB').textContent = G.score.B;
       $('roundLabel').textContent = G.gameMode === 'ffa' ? 'FFA' : G.gameMode === 'gungame' ? 'GUN GAME' : 'ROUND ' + G.round;
-      $('roundFt').textContent = G.gameMode === 'ffa' ? `FIRST TO ${FFA_GOAL}` : G.gameMode === 'gungame' ? `${GUN_LADDER.length} WEAPONS` : 'FIRST TO 5';
+      $('roundLabel').classList.toggle('rkd', !!NET.ranked);
+      $('roundFt').textContent = G.gameMode === 'ffa' ? `FIRST TO ${FFA_GOAL}` : G.gameMode === 'gungame' ? `${GUN_LADDER.length} WEAPONS` : NET.ranked ? '🏆 RANKED' : 'FIRST TO 5';
     }
   },
   bannerT: 0,
@@ -525,7 +528,7 @@ function safeAvatar(av) {
   return o;
 }
 
-function startMatch(online) {
+function startMatch(online, rankedBots) {
   $('mmBox').classList.add('hidden');
   if (G.banned) { $('banScreen').classList.remove('hidden'); return; }
   clearMatch();
@@ -533,7 +536,9 @@ function startMatch(online) {
   if (online) G.gameMode = 'duel';
   G.ffaWinner = null;
   NET.on = NET.was = !!online;
-  NET.ranked = !!(online && online.ranked); NET.mid = online && online.mid ? String(online.mid) : null; NET.cheat = new Map();
+  NET.ranked = online ? !!(online.ranked && online.mid) : !!rankedBots && G.gameMode === 'duel'; G.rankedDone = false;
+  if (NET.ranked && !online) G.mode = 1;
+  NET.mid = online && online.mid ? String(online.mid) : null; NET.cheat = new Map();
   NET.q = []; NET.sendT = 0; NET.remotes = new Map();
   if (online && MAPS[online.map]) G.mapId = online.map;
   world.load(range() ? 'range' : G.mapId);
@@ -577,7 +582,8 @@ function startMatch(online) {
     G.chars.push(player);
     const addBot = (team) => {
       // bots are 5 levels below you (level 5 or less = level 0 bots)
-      const level = Math.max(0, (Profile.level || 0) - 5);
+      // (ranked: they also get harder when your rank goes up)
+      const level = Math.max(0, (Profile.level || 0) - 5, NET.ranked ? Math.min(150, Math.round(((Profile.rp || 0) / 3600) * 110)) : 0);
       const c = new Character({ name: names.pop(), team, avatar: resolveAvatar(randomAvatar(), Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap: Math.random() < 0.3 ? pick(WRAPS) : WRAPS[0], loadout: botLoadout(level) });
       c.level = level;
       c.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
@@ -599,6 +605,7 @@ function startMatch(online) {
   G.matchOver = false;
   player.stats = { kills: 0, deaths: 0, dmg: 0, shots: 0, hits: 0, heads: 0, wk: {} };
   G.matchStart = performance.now();
+  if (NET.ranked && NET.mid) Net.rankedStart(NET.mid);
   G.state = 'match';
   $('menu').classList.add('hidden');
   $('results').classList.add('hidden');
@@ -855,6 +862,36 @@ function checkRoundEnd() {
   else if (!aA) endRound('B');
 }
 
+const matchReport = (win, closing) => {
+  const s = G.player.stats;
+  return { mode: G.gameMode === 'ffa' ? 'ffa' : G.gameMode === 'gungame' ? 'gg' : `${G.mode}v${G.mode}`, win, kills: s.kills, deaths: s.deaths, heads: s.heads, wk: s.wk, dur: Math.round((performance.now() - (G.matchStart || 0)) / 1000), mid: NET.was ? NET.mid : null, ranked: NET.ranked, closing };
+};
+// leaving a ranked match counts as a loss
+function quitRanked(closing) {
+  if (G.state !== 'match' || G.matchOver || !NET.ranked || G.rankedDone) return;
+  G.rankedDone = true;
+  Net.submit2(matchReport(false, closing)).then((r) => { if (r && r.ok) { if (r.rp != null) setRank(r); if (r.level != null) { Profile.level = r.level; Profile.xp = r.xp; setLevelUI(); } } });
+}
+function setRank(r) {
+  if (r.rp_change > 0) Profile.rwins = (Profile.rwins || 0) + 1; else if (r.rp_change != null) Profile.rlosses = (Profile.rlosses || 0) + 1;
+  if (r.rwins != null) { Profile.rwins = r.rwins; Profile.rlosses = r.rlosses; }
+  Profile.rp = r.rp; Profile.rank = r.rank;
+  showRankCard(Profile);
+}
+function showRankResult(before, r, change) {
+  $('resRank').innerHTML = rankResult(before, r.rp, r.rank, change);
+  setRank(r);
+  if ($('resRank').querySelector('.up')) Sound.play('win', 0.8);
+}
+// the other player's game has not answered yet: ask the server again for a while
+async function waitForRank(before, mid) {
+  for (let i = 0; i < 16; i++) {
+    await new Promise((res) => setTimeout(res, i < 5 ? 1500 : 4000));
+    const r = await Net.rankedMe(mid);
+    if (r && r.ok && r.done) { if (NET.mid === mid && G.state === 'results') showRankResult(before, r, r.rp - before.rp); else setRank(r); return; }
+  }
+  if (NET.mid === mid && G.state === 'results') $('resRank').innerHTML = '<div class="rx r">🏆 Still waiting for the other player. Your ELO will be added later.</div>';
+}
 async function finishMatch() {
   if (range()) { toMenu(); return; }
   G.state = 'results';
@@ -871,17 +908,24 @@ async function finishMatch() {
   $('hud').classList.add('hidden');
   $('results').classList.remove('hidden');
   $('resSave').textContent = 'Saving to leaderboard...';
-  $('againBtn').textContent = NET.was ? 'BACK TO PARTY' : 'PLAY AGAIN';
+  $('againBtn').textContent = NET.ranked ? 'FIND NEXT MATCH' : NET.was ? 'BACK TO PARTY' : 'PLAY AGAIN';
+  const ranked = NET.ranked && !G.rankedDone, mid = NET.mid, before = { rp: Profile.rp || 0, rank: Profile.rank };
+  G.rankedDone = true;
+  $('resRank').innerHTML = ranked ? '<div class="rx r">🏆 Counting your ELO...</div>' : '';
   if (NET.on) { netTick(1, true); NET.on = false; }
   $('resCoins').textContent = ''; $('resExtra').innerHTML = '';
-  const r = await Net.submit2({ mode: G.gameMode === 'ffa' ? 'ffa' : G.gameMode === 'gungame' ? 'gg' : `${G.mode}v${G.mode}`, win: won, kills: p.stats.kills, deaths: p.stats.deaths, heads: p.stats.heads, wk: p.stats.wk, dur: Math.round((performance.now() - (G.matchStart || 0)) / 1000), mid: NET.was ? NET.mid : null, ranked: NET.was && NET.ranked });
+  const r = await Net.submit2(matchReport(won));
+  if (ranked) {
+    if (!r || !r.ok) $('resRank').innerHTML = '';
+    else if (r.rp_change != null) showRankResult(before, { rp: r.rp, rank: r.rank, rp_change: r.rp_change }, r.rp_change);
+    else waitForRank(before, mid);
+  }
   if (r && r.ok && r.earned != null) {
     $('resCoins').textContent = `+${r.earned} 🔑 KEYS   +${r.xp_gained || 0} XP`;
     const ex = [];
     for (const q of r.quests_done || []) ex.push(`<div class="rx q">✅ Challenge done: <b>${esc(q)}</b> — claim it in CHALLENGES</div>`);
     for (const m of r.mastery || []) ex.push(`<div class="rx m">⭐ ${esc((WEAPONS[m.w] || { name: m.w }).name)} mastery <b>level ${m.lvl}</b>${m.lvl >= 10 ? ' — you unlocked its Mastered wrap!' : ''}</div>`);
     if (r.mastery_keys) ex.push(`<div class="rx m">+${r.mastery_keys} 🔑 for weapon mastery</div>`);
-    if (NET.was && NET.ranked) ex.push(r.rp_change == null ? '<div class="rx r">🏆 Ranked points are added when your opponent\'s game reports the same result.</div>' : `<div class="rx r">🏆 ${r.rp_change >= 0 ? '+' : ''}${r.rp_change} RP · ${esc(r.rank)} (${r.rp} RP)</div>`);
     $('resExtra').innerHTML = ex.join('');
     if (r.wkills) Profile.wkills = r.wkills;
     setCoins(r.coins, true); Sound.play('buy', 0.6);
@@ -1138,6 +1182,8 @@ function meleeHit(c) {
 
 function applyDamage(t, amount, attacker, wkey, head, dir, at) {
   if (!t.alive || G.phase !== 'fight') return;
+  // nobody can hurt themselves or their own team (your own explosions still launch you for rocket jumps)
+  if (attacker && (attacker === t || attacker.team === t.team)) return;
   if (range() && attacker && attacker.isPlayer && t !== attacker) rangeHit(t, amount, head, wkey);
   if (attacker && attacker.buffT > 0) amount *= 1.2;
   if (t.remote) {
@@ -2166,10 +2212,14 @@ function removeRemote(id, why) {
   hud.build();
   chatSys(`${c.name} ${why || 'left the match'}.`);
   if (!NET.remotes.size && G.state === 'match' && !G.matchOver) {
+    // the other side left, so you win
     G.matchOver = true;
+    G.score.A = 5;
     G.phase = 'roundEnd';
     G.phaseT = 2.5;
-    hud.banner('MATCH ENDED', 'EVERYONE LEFT', '#fff', 2.4);
+    G.frozen = false;
+    hud.banner('VICTORY', 'EVERYONE ELSE LEFT', '#ffd23f', 2.4);
+    Sound.play('win', 0.9);
   } else checkRoundEnd();
 }
 Online.on('msg', (m) => {
@@ -2712,9 +2762,9 @@ async function loadBoard(tab) {
   if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
   if (!r.rows.length) list.innerHTML = '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
-    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm"><i class="lvl-star sm">${x.level || 0}</i> ${nameHTML(x.name, x.verified, x.owner)}</span><span class="v">${tab === 'rank' ? `<small class="rkn">${x.rank_name}</small> ` : ''}${x.value}</span></div>`).join('');
+    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${lvlStar(x.level)} ${nameHTML(x.name, x.verified, x.owner)}</span><span class="v">${tab === 'rank' ? `<span title="${x.rank_name}">${rankBadge(rankInfo(x.value, x.rank_name), 24)}</span> ` : ''}${x.value}</span></div>`).join('');
   }
-  const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak', rank: 'RP' }[tab];
+  const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak', rank: 'ELO' }[tab];
   $('boardMe').textContent = r.me ? `You: #${r.me.rank} · ${r.me.value} ${label}` : `You are not ranked yet · ${r.total} players`;
 }
 
@@ -2752,10 +2802,19 @@ function initMenu() {
     $('findBtn').classList.toggle('hidden', !duel); $('rankedChk').parentElement.classList.toggle('hidden', !duel);
     $('playBtn').textContent = duel ? 'PLAY VS BOTS' : 'PLAY'; $('playBtn').classList.toggle('play-btn', !duel); $('playBtn').classList.toggle('small', duel); $('playBtn').classList.toggle('ghost', duel);
     document.querySelector('.botnote').textContent = MODE_NOTE[v];
+    if (duel) $('rankedChk').onchange();
   });
   document.querySelectorAll('#boardTabs button').forEach((b) => (b.onclick = () => loadBoard(b.dataset.t)));
   initSafety();
-  $('playBtn').onclick = () => startMatch();
+  $('playBtn').onclick = () => startMatch(null, $('rankedChk').checked);
+  const RANK_NOTE = '🏆 Win +25 ELO against players, +15 against bots. Lose −15 or −10. Nobody online? You play a bot and it still counts. Leaving is a loss.';
+  $('rankedChk').onchange = () => {
+    const on = $('rankedChk').checked;
+    $('playBtn').textContent = on ? 'RANKED VS BOT' : 'PLAY VS BOTS';
+    $('modeSeg').style.opacity = on ? 0.4 : 1; // ranked is always 1v1
+    document.querySelector('.botnote').textContent = on ? RANK_NOTE : MODE_NOTE.duel;
+  };
+  addEventListener('pagehide', (e) => { if (!e.persisted) quitRanked(true); });
   // ---- matchmaking
   const mmClose = () => $('mmBox').classList.add('hidden');
   $('findBtn').onclick = () => {
@@ -2768,7 +2827,7 @@ function initMenu() {
     MM.find({
       mode: G.mode, ranked, meta: partyMeta, maps: Object.keys(MAPS).filter((k) => k !== 'backrooms' && !MAPS[k].hidden),
       onStatus: (t, sec) => { $('mmStatus').textContent = t; $('mmTime').textContent = sec; },
-      onBots: () => { mmClose(); if (G.state === 'menu') { if (ranked) G.mode = 1; startMatch(); } },
+      onBots: () => { mmClose(); if (G.state === 'menu') startMatch(null, ranked); },
       onFound: () => { $('mmStatus').textContent = 'Match found!'; setTimeout(mmClose, 2500); },
       onStart: (m) => { mmClose(); startMatch(m); },
       onError: (m) => { mmClose(); alert(m); },
@@ -2785,11 +2844,12 @@ function initMenu() {
     $('banLeft').textContent = forever ? 'This ban never ends.' : 'You can play again on ' + new Date(u).toLocaleString();
     $('banScreen').classList.remove('hidden');
   });
+  addEventListener('rv-refresh', () => { refreshProfile(); loadBoard(boardTab); });
   addEventListener('rv-unbanned', () => { if (G.banned) { G.banned = false; $('banScreen').classList.add('hidden'); } });
-  $('againBtn').onclick = () => { if (NET.was) { toMenu(); setTab('friends'); } else startMatch(); };
+  $('againBtn').onclick = () => { if (NET.ranked) { toMenu(); setTab('play'); $('rankedChk').checked = true; $('rankedChk').onchange(); $('findBtn').onclick(); } else if (NET.was) { toMenu(); setTab('friends'); } else startMatch(); };
   $('menuBtn').onclick = () => toMenu();
   $('resumeBtn').onclick = () => { if (isTouch) setPaused(false); else { $('pause').classList.add('hidden'); requestLock(); } };
-  $('leaveBtn').onclick = () => toMenu();
+  $('leaveBtn').onclick = () => { quitRanked(); toMenu(); };
   $('rangeBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(false); };
   $('tutBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(true); };
   try { if (!localStorage.getItem('rv_tut')) $('tutBtn').classList.add('new'); } catch {}
