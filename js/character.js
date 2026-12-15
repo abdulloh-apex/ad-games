@@ -34,6 +34,8 @@ function getFaceMat() {
 const faceGeo = new THREE.PlaneGeometry(0.44, 0.44);
 const decalGeo = new THREE.PlaneGeometry(0.76, 0.76);
 
+const BLOB_GEO = new THREE.CircleGeometry(0.75, 20);
+const BLOB_MAT = new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
 export class Character {
   constructor({ name, team, outfit, avatar, wrap, wraps, skins, charm, aura, isPlayer = false, loadout }) {
     this.name = name;
@@ -153,6 +155,12 @@ export class Character {
     this.showWeapon();
   }
 
+  // real shadows (High) or a soft blob under the feet (Medium/Low)
+  setShadow(on) {
+    this.root.traverse((o) => { if (o.isMesh && o !== this.blob) o.castShadow = on; });
+    if (!this.blob) { this.blob = new THREE.Mesh(BLOB_GEO, BLOB_MAT.clone()); this.blob.rotation.x = -Math.PI / 2; this.blob.renderOrder = 1; this.root.add(this.blob); }
+    this.blob.visible = !on;
+  }
   showWeapon() { for (const k in this.guns) this.guns[k].visible = k === this.weaponKey; for (const k in this.guns2 || {}) this.guns2[k].visible = k === this.weaponKey; }
 
   muzzleWorld(out) {
@@ -173,9 +181,12 @@ export class Character {
     this.burstLeft = 0; this.spin = 0; this.boltT = 0; this.pumpT = 0; this.blindT = 0;
     this.crouch = 0; this.slideT = 0; this.ads = false; this.kick = 0; this.flinch = 0;
     this.onGround = true;
+    this.dying = null; this.root.rotation.x = 0; this.root.rotation.z = 0; this.hipYaw = 0;
     this.root.visible = !this.isPlayer;
     this.showWeapon();
   }
+  // fall over when eliminated (then break apart, Roblox style)
+  startDeath(forward) { this.dying = { t: 0, dir: forward ? -1 : 1, side: Math.random() < 0.5 ? -1 : 1 }; }
 
   headBox() {
     const k = this.size, y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5) * k, h = 0.3 * k;
@@ -189,6 +200,18 @@ export class Character {
   // procedural animation: walk/strafe/sprint cycles, leaning, landing, recoil, reload, swings
   animate(dt) {
     this.t += dt;
+    if (this.dying) {
+      const d = this.dying, k = Math.min(1, (d.t += dt) / 0.5), e = k * k * (3 - 2 * k);
+      this.root.position.copy(this.pos);
+      this.root.rotation.y = this.yaw;
+      this.root.rotation.x = d.dir * e * 1.45;
+      this.root.rotation.z = d.side * e * 0.25;
+      this.armR.rotation.x = damp(this.armR.rotation.x, -d.dir * 2.4, 8, dt); this.armL.rotation.x = damp(this.armL.rotation.x, -d.dir * 2.2, 8, dt);
+      this.armR.rotation.z = damp(this.armR.rotation.z, 0.5, 8, dt); this.armL.rotation.z = damp(this.armL.rotation.z, -0.5, 8, dt);
+      this.legR.rotation.x = damp(this.legR.rotation.x, 0.25, 8, dt); this.legL.rotation.x = damp(this.legL.rotation.x, -0.2, 8, dt);
+      this.headPivot.rotation.x = damp(this.headPivot.rotation.x, d.dir * 0.4, 8, dt);
+      return;
+    }
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const vf = -this.vel.x * sy - this.vel.z * cy, vr = this.vel.x * cy - this.vel.z * sy;
     const hs = Math.hypot(this.vel.x, this.vel.z);
@@ -207,23 +230,29 @@ export class Character {
 
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
+    // strafing: hips turn toward where you run, upper body keeps aiming
+    const moveAng = hs > 1.5 && ground ? Math.atan2(vr, Math.abs(vf) + 0.001) * (vf >= 0 ? 1 : -1) : 0;
+    this.hipYaw = damp(this.hipYaw || 0, Math.max(-0.75, Math.min(0.75, -moveAng * 0.7)), 10, dt);
     // body bob, lean and landing squash
     const bob = -Math.abs(Math.cos(ph)) * 0.07 * mv + Math.sin(this.t * 2.1) * 0.012 * (1 - mv);
     this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.18, 18, dt);
     this.body.position.z = damp(this.body.position.z, slide * 0.3, 14, dt);
     this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 + (vf / 7) * 0.06 * mv + this.sprintAmt * 0.12 - this.flinch * 0.25, 10, dt);
     this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv, 8, dt);
-    this.upper.rotation.y = damp(this.upper.rotation.y, s * 0.08 * mv + this.flinch * 0.3 * this.swingDir, 12, dt);
+    this.body.rotation.y = this.emote ? this.body.rotation.y : this.hipYaw;
+    this.upper.rotation.y = damp(this.upper.rotation.y, s * 0.08 * mv + this.flinch * 0.3 * this.swingDir - this.hipYaw, 12, dt);
     this.upper.rotation.x = damp(this.upper.rotation.x, this.pitch * 0.12, 12, dt);
     this.torso.scale.y = 1 + Math.sin(this.t * 2.1) * 0.012;
     // legs
     const crouchLeg = this.crouch * 0.6 + this.landT * 0.4;
     const lp = s * amp * fwdK, lr = s * amp * 0.45 * sideK;
-    this.legR.rotation.x = damp(this.legR.rotation.x, lp + this.air * 0.55 - crouchLeg + slide * -1.1, 20, dt);
-    this.legL.rotation.x = damp(this.legL.rotation.x, -lp - this.air * 0.3 + crouchLeg * 0.6 + slide * -1.3, 20, dt);
+    const rising = this.vel.y > 1 ? 1 : 0, falling = this.vel.y < -3 ? 1 : 0;
+    const airR = this.air * (rising ? 0.95 : falling ? 0.25 : 0.55), airL = this.air * (rising ? -0.55 : falling ? -0.1 : -0.3);
+    this.legR.rotation.x = damp(this.legR.rotation.x, lp + airR - crouchLeg + slide * -1.1, 16, dt);
+    this.legL.rotation.x = damp(this.legL.rotation.x, -lp + airL + crouchLeg * 0.6 + slide * -1.3, 16, dt);
     this.legR.rotation.z = damp(this.legR.rotation.z, lr + this.air * 0.08, 20, dt);
     this.legL.rotation.z = damp(this.legL.rotation.z, -lr - this.air * 0.08, 20, dt);
-    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5, 15, dt);
+    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5 - this.flinch * 0.45, 15, dt);
     this.headPivot.rotation.y = damp(this.headPivot.rotation.y, -this.upper.rotation.y * 0.8, 15, dt);
 
     // arms
@@ -245,12 +274,16 @@ export class Character {
     } else if (w.type === 'melee') {
       rx = 0.45 + s * 0.35 * mv + this.air * 0.3; ry = 0.05;
       lx = -s * 0.6 * mv + this.air * 0.5; ly = 0; lz = -0.08 - this.air * 0.2;
+      if (w.dual) { lx = rx; ly = -0.05; lz = 0; }
       if (this.attackT > 0) {
         const p = 1 - this.attackT / w.swing;
         const e = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
-        rx = 0.5 + e * 2.3 * (p < 0.3 ? 1 : 1);
-        ry = this.swingDir * (-0.6 + p * 1.2);
-        rz = this.swingDir * e * 0.4;
+        if (w.dual && this.swingDir < 0) { lx = 0.5 + e * 2.1; ly = -0.2 + p * 0.4; }
+        else {
+          rx = 0.5 + e * 2.3;
+          ry = this.swingDir * (-0.6 + p * 1.2);
+          rz = this.swingDir * e * 0.4;
+        }
       }
     } else if (w.type === 'heal') {
       rx = 1.2; ry = -0.45; lx = 1.0; ly = 0.4;

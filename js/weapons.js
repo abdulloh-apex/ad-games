@@ -781,6 +781,7 @@ export function swingCharms(t) {
 
 // ---------------------------------------------------------------- projectiles (arrows, bolts, paintballs, rocks, flares, grenades)
 const projGeo = {};
+const projMats = {};
 export function makeProjMesh(kind) {
   if (!projGeo[kind]) {
     const P = {
@@ -798,7 +799,8 @@ export function makeProjMesh(kind) {
     projGeo[kind].computeVertexNormals();
   }
   const glow = { flare: 0xff7a00, spark: 0x33f6ff, missile: 0xff3000 }[kind];
-  return new THREE.Mesh(projGeo[kind], glow ? new THREE.MeshStandardMaterial({ vertexColors: true, emissive: glow, emissiveIntensity: kind === 'missile' ? 0.35 : 1.5 }) : baseGunMaterial);
+  if (glow && !projMats[kind]) projMats[kind] = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: glow, emissiveIntensity: kind === 'missile' ? 0.35 : 1.5 });
+  return new THREE.Mesh(projGeo[kind], glow ? projMats[kind] : baseGunMaterial);
 }
 
 // ---------------------------------------------------------------- weapon auras (glow shell + floating sparks)
