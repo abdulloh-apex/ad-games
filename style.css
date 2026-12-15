@@ -949,3 +949,31 @@ body.touch .slot .qk{display:none}
 .r7t{color:#ffcf3a}
 .rv-card.r7,.reel-it.r7{background:radial-gradient(ellipse at 50% 42%,#5a3a12 0%,#24160a 55%,#0d0806 100%);border-color:#ffcf3a;box-shadow:0 0 0 2px #3b2400,0 0 16px rgba(255,190,40,.55)}
 .ars-card.r7{border-bottom-color:#ffcf3a;background:linear-gradient(160deg,#4a3010,#14100c 70%)!important}
+
+/* hotkeys */
+.hk-card{width:860px;max-width:96vw;max-height:94vh}
+.hk-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hk-note{font-size:13px;font-weight:700;color:#ffd23f;min-height:18px}
+#hotkeys .bind-list{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;max-height:none;overflow:auto;align-items:start}
+.bind-g h4{margin:0 0 6px;font-size:13px;letter-spacing:1px;color:#9fb0cc}
+.bind-g{display:flex;flex-direction:column;gap:5px}
+#hotkeys .bind-row{background:rgba(255,255,255,.04);border-radius:6px;padding:4px 4px 4px 10px}
+#hotkeys .bind-row button{min-width:128px;height:30px;font-size:13px;cursor:pointer}
+#hotkeys .bind-row button:hover{outline:2px solid #fff}
+#hotkeys .bind-row.mine button{color:#ffd23f}
+#hotkeys .bind-row button.wait{background:#ffd23f;color:#3a2600;-webkit-text-stroke:0}
+.hk-fix{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:#9fb0cc}.hk-fix b{color:#fff;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 6px;margin-right:4px}
+.pause-2{display:flex;gap:10px}.pause-2 .btn{flex:1}
+#tabbar .gear-tb,#menu.full .tabbar .gear-tb{flex:0 0 auto;padding:0 14px;font-size:20px;line-height:1}
+.lb-row .bot-t{font-style:normal;font-size:12px;opacity:.75;margin-left:5px;cursor:help}
+.set-box .set-row+.set-row{margin-top:8px}
+@media (max-width:760px),(max-height:520px){#hotkeys .bind-list{gap:10px 12px}.hk-card{padding:12px}#hotkeys .bind-row button{min-width:88px;font-size:11px}#hotkeys .bind-row{font-size:12px}}
+@media (max-width:560px){#hotkeys .bind-list{grid-template-columns:1fr}}
+#hotkeys .hk-card{width:1020px}
+#hotkeys .bind-list{display:block;column-count:3;column-gap:20px}
+#hotkeys .bind-g{break-inside:avoid;margin-bottom:12px;gap:4px}
+#hotkeys .bind-row{padding:3px 3px 3px 10px}
+#hotkeys .bind-row button{min-width:112px}
+@media (min-width:981px){#hotkeys .bind-g.col{break-before:column}}
+@media (max-width:980px){#hotkeys .bind-list{column-count:2}}
+@media (max-width:560px){#hotkeys .bind-list{column-count:1}}

@@ -449,7 +449,7 @@ export function showMyCharm(failed) {
 }
 function charmVis(ch) { const d = document.createElement('div'); d.className = 'charm-pic'; const i = document.createElement('img'); i.alt = ''; i.src = charmThumb(charmLookOf(ch)); d.style.setProperty('--cc', ch.color || '#ffd23f'); d.appendChild(i); return d; }
 async function loadCharms() {
-  const list = await Net.charms();
+  const list = await Net.charms().catch(() => null);
   if (Array.isArray(list)) for (const ch of list) CHARMS[ch.id] = ch;
   const box = $('chList');
   if (!box || !Profile.admin) return;
@@ -800,7 +800,7 @@ export function initShop() {
   } catch {}
   $('avBundleOff').onclick = () => { Equip.outfit = 'o_default'; saveEquip(); renderAvatar(); rebuildPreview(); };
   initPreview();
-  document.querySelectorAll('#tabbar button').forEach((b) => (b.onclick = () => { Sound.unlock(); Sound.play('click', 0.6); setTab(b.dataset.tab); }));
+  document.querySelectorAll('#tabbar button[data-tab]').forEach((b) => (b.onclick = () => { Sound.unlock(); Sound.play('click', 0.6); setTab(b.dataset.tab); }));
   document.querySelectorAll('#shopTabs button[data-s]').forEach((b) => (b.onclick = () => setShopTab(b.dataset.s)));
   $('shopClose').onclick = () => setTab('play');
   $('shopMore').onclick = () => { const on = !$('shopTabs').classList.contains('more'); $('shopTabs').classList.toggle('more', on); $('shopMore').lastChild.textContent = on ? '← Back' : 'More →'; setShopTab(on ? 'weapons' : 'home'); };
