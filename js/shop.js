@@ -4,9 +4,10 @@ import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
 import { WEAPONS, drawIcon, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
+import { showAdmin } from './admin.js';
 import { renderTabIcons, weaponThumb } from './tabicons.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { fmtPrice, skinTheme, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -51,6 +52,8 @@ export async function refreshProfile() {
     setCoins(0);
   }
   $('adminPanel').classList.toggle('hidden', !Profile.admin);
+  $('adminTabBtn').classList.toggle('hidden', !Profile.admin);
+  if (r && r.ok && r.banned_until) window.dispatchEvent(new CustomEvent('rv-banned', { detail: r }));
   $('ownerBadge').classList.toggle('hidden', !Profile.admin);
   $('nameBadge').innerHTML = Profile.verified || Profile.admin ? VBADGE : '';
   setCoins(Profile.coins);
@@ -70,7 +73,8 @@ export function currentTab() { return tab; }
 export function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  for (const id of ['play', 'loadout', 'avatar', 'shop', 'friends', 'codes']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  for (const id of ['play', 'loadout', 'avatar', 'shop', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  if (t === 'admin') showAdmin();
   if (t === 'avatar') { avTry = null; renderAvatar(); }
   if (t === 'friends' && onFriends) onFriends();
   if (t === 'loadout' || t === 'shop' || t === 'avatar') {
@@ -94,8 +98,8 @@ function renderLoadout() {
       const own = Owned.has(it.id), on = Equip.loadout[s] === it.id;
       const b = document.createElement('button');
       b.className = 'wcard' + (on ? ' on' : '') + (own ? '' : ' locked');
-      b.innerHTML = `<canvas></canvas><span class="nm">${WEAPONS[it.id].name}</span>${own ? '' : `<span class="pr">${it.price}</span>`}`;
-      drawIcon(b.querySelector('canvas'), it.id);
+      b.innerHTML = `<img class="lo-th" src="${weaponThumb(it.id, skinTheme(Equip.skins, it.id))}"><span class="nm">${WEAPONS[it.id].name}</span>${own ? '' : `<span class="pr">${fmtPrice(it.price)}</span>`}`;
+      if (it.owner) b.classList.add('ownerw');
       b.onclick = () => {
         Sound.unlock();
         if (!own) { setTab('shop'); setShopTab('weapons'); preview = { item: it.id }; rebuildPreview(); return; }
@@ -244,7 +248,7 @@ function shopCard(it, sub) {
   const own = Owned.has(it.id), [rname, rcls] = rarity(it.price);
   const c = document.createElement('div');
   c.className = `rv-card ${rcls}`;
-  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + it.price}</button>`;
+  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + fmtPrice(it.price)}</button>`;
   c.querySelector('.rv-vis').appendChild(itemVisual(it));
   c.onclick = () => { if (ITEM_KIND(it.id) !== 'avatar') { preview = { item: it.id }; rebuildPreview(); } };
   c.querySelector('.rv-price').onclick = async (e) => {

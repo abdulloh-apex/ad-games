@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm, attachAura } from './weapons.js';
-import { wrapFor, skinTheme } from './catalog.js';
+import { wrapFor, skinTheme, priceOf, rarity } from './catalog.js';
 import { damp, clamp, rand } from './util.js';
 
 // First-person arms + weapon in their own render pass. Motion uses damped springs for a weighty feel.
@@ -14,6 +14,17 @@ class Spring {
 }
 const HIP = { two: [0.16, -0.165, -0.42], heavy: [0.19, -0.21, -0.46], shoulder: [0.17, -0.14, -0.38], one: [0.15, -0.15, -0.42], melee: [0.17, -0.18, -0.4], long: [0.2, -0.2, -0.36], util: [0.17, -0.17, -0.4] };
 const S = 0.6; // weapon scale in first person
+// rarer skins get fancier animations: 3 Epic, 4 Legendary, 5 Mythic, 6 Godly
+const TIER_COL = { 3: [0xb04cff, 0xe2b8ff], 4: [0xff4d4d, 0xffb0b0], 5: [0xffd23f, 0xfff0a0], 6: [0xfff27a, 0x7ffcff, 0xff7af0, 0xffffff] };
+const MAXP = 160;
+const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3();
+function sparkTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+}
 
 function flashTexture() {
   const c = document.createElement('canvas');
@@ -51,6 +62,15 @@ export class ViewModel {
     this.landS = new Spring(160, 14);
     this.equip = new Spring(140, 15);
     this.pos = new THREE.Vector3();
+    // sparkles for rare skins
+    this.pGeo = new THREE.BufferGeometry();
+    this.pPos = new Float32Array(MAXP * 3); this.pCol = new Float32Array(MAXP * 3);
+    this.pGeo.setAttribute('position', new THREE.BufferAttribute(this.pPos, 3));
+    this.pGeo.setAttribute('color', new THREE.BufferAttribute(this.pCol, 3));
+    this.pts = new THREE.Points(this.pGeo, new THREE.PointsMaterial({ size: 0.022, map: sparkTex(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    this.pts.frustumCulled = false; this.pts.renderOrder = 10;
+    this.scene.add(this.pts);
+    this.parts = []; this.sparkT = 0; this.heavyT = 0; this.dthrowT = 0;
     this.adsAmt = 0; this.sprintAmt = 0; this.flashT = 0; this.slash = 0; this.slashDir = 1; this.throwT = 0; this.cylRot = 0; this.t = 0; this.inspT = 0; this.detT = 0;
   }
 
@@ -93,6 +113,22 @@ export class ViewModel {
       else R = arm(0, 0, 0.06, 0.45, 0.25);
       inner.add(R);
       if (L) inner.add(L);
+      let rg = null, lg = null, gun2 = null;
+      if (w.dual) {
+        // one in each hand
+        // daggers tip up and a bit bigger so you can see the blades over your hands
+        const tilt = w.key === 'daggers' ? 0.75 : 0, big = w.key === 'daggers' ? 1.45 : 1;
+        const h1 = new THREE.Group(); h1.rotation.x = tilt; h1.scale.setScalar(big); h1.position.y = tilt ? 0.03 : 0; h1.add(gun);
+        rg = new THREE.Group(); rg.add(h1, R); inner.add(rg);
+        gun2 = makeWeaponMesh(k, { material: wm, dot: true, skin: skinTheme(src.skins, k) });
+        if (src.aura) attachAura(gun2, src.aura);
+        const h2 = new THREE.Group(); h2.rotation.x = tilt; h2.scale.setScalar(big); h2.position.y = h1.position.y; h2.add(gun2);
+        lg = new THREE.Group(); lg.add(h2, arm(0, 0, 0.06, 0.45, -0.25)); lg.position.set(-0.56, 0, 0); lg.rotation.y = 0.12;
+        inner.add(lg);
+      }
+      const sk = src.skins && src.skins[k], wr = wrapFor(k, src.wraps, wrap);
+      const tierOf = (pr) => +rarity(pr)[1].slice(1);
+      const tier = w.owner ? 6 : Math.max(sk ? tierOf(priceOf(sk)) : 1, wr && wr.id !== 'w_none' ? tierOf(wr.price || 0) : 1);
       const fl = new THREE.Group();
       const p1 = new THREE.Mesh(this.flashGeo, this.flashMat), p2 = new THREE.Mesh(this.flashGeo, this.flashMat);
       p2.rotation.y = Math.PI / 2;
@@ -119,7 +155,7 @@ export class ViewModel {
         if (h === 'heavy') ads = new THREE.Vector3(0.09, -0.19, -0.44);
       }
       const hipKey = w.type === 'melee' && w.long ? 'long' : h;
-      Object.assign(g.userData, { gun, inner, R, L, flash: fl, ads, hip: new THREE.Vector3(...HIP[hipKey]), w });
+      Object.assign(g.userData, { gun, inner, R, L, flash: fl, ads, hip: new THREE.Vector3(...HIP[hipKey]), w, rg, lg, gun2, tier });
       g.visible = false;
       this.root.add(g);
       this.models[k] = g;
@@ -137,13 +173,19 @@ export class ViewModel {
     this.inspT = 0;
     const w = this.models[k].userData.w;
     this.drawDur = w.type === 'rocket' ? 0.75 : w.key === 'revolver' || w.key === 'shotgun' || w.key === 'sniper' ? 0.7 : w.type === 'melee' ? 0.55 : 0.5;
+    const tier = this.models[k].userData.tier;
+    if (tier >= 3) this.drawDur += 0.15 * (tier - 2);
     this.drawT = this.drawDur;
+    this.heavyT = 0; this.dthrowT = 0;
     this.pos.copy(this.models[k].userData.hip);
+    this.burstPending = tier >= 3 ? 0.12 : 0;
   }
   fire(kind, w) {
     const m = this.models[this.key];
     this.inspT = 0;
     if (kind === 'detonate') { this.detT = 1; return; }
+    if (kind === 'heavy') { this.slash = 0; this.heavyT = 1; return; }
+    if (kind === 'dthrow') { this.dthrowT = 1; return; }
     if (kind === 'gun') {
       const r = (w && w.recoil) || 0.01;
       const heavy = r * 40;
@@ -204,6 +246,7 @@ export class ViewModel {
     const subs = u.gun.userData.subs;
     const rp = s.reloadP;
     if (u.L) { u.L.position.copy(u.L.userData.base); }
+    if (u.lg) { u.rg.position.set(0, 0, 0); u.rg.rotation.set(0, 0, 0); u.lg.position.set(-0.56, 0, 0); u.lg.rotation.set(0, 0.12, 0); }
     if (subs.mag) { subs.mag.position.copy(subs.mag.userData.base); subs.mag.visible = true; }
     if (subs.cyl && rp < 0) subs.cyl.position.x = subs.cyl.userData.base.x;
     if (subs.rocket) subs.rocket.visible = !s.empty || (rp >= 0.6);
@@ -248,7 +291,13 @@ export class ViewModel {
       this.slash = Math.max(0, this.slash - dt / (w.swing || 0.32));
       const p = 1 - this.slash, e = p < 0.28 ? sm(0, 0.28, p) : 1 - sm(0.28, 1, p), d = this.slashDir;
       const big = w.long ? 1.4 : 1;
-      if (w.key === 'fists') { r.position.z -= e * 0.34; r.position.x -= d * e * 0.12; rx += e * 0.1; rzz += d * e * 0.25; }
+      if (u.lg) {
+        // left and right hand take turns
+        const hand = d > 0 ? u.rg : u.lg, sx = d > 0 ? 1 : -1;
+        if (w.key === 'fists') { hand.position.z -= e * 0.62; hand.position.x -= sx * e * 0.16; hand.position.y += e * 0.06; hand.rotation.x = e * 0.15; }
+        else { hand.position.z -= e * 0.5; hand.position.y += e * 0.07; hand.rotation.x = -e * 0.35; hand.rotation.z = sx * e * 0.45; }
+        rzz += d * e * 0.06; rx += e * 0.04;
+      } else if (w.key === 'fists') { r.position.z -= e * 0.34; r.position.x -= d * e * 0.12; rx += e * 0.1; rzz += d * e * 0.25; }
       else if (w.key === 'chainsaw') { r.position.z -= e * 0.1; rx += e * 0.12; }
       else if (w.key === 'daggers') { r.position.z -= e * 0.25; ry += d * e * 0.4; rzz += d * e * 0.6; }
       else if (w.key === 'axe') { rx -= e * 1.3 - sm(0.3, 1, p) * 1.3; r.position.y += e * 0.12; r.position.z -= e * 0.1; rzz += d * e * 0.3; }
@@ -329,6 +378,35 @@ export class ViewModel {
         else { ry += inv * 1.2; rzz -= inv * 0.6; r.position.z += inv * 0.15; }
       } else { gunM.position.y = Math.sin(p * Math.PI) * 0.12; gunM.rotation.y = (1 - p) * Math.PI * 2; }
     }
+    // rare skins: extra spins when you pull them out
+    if (this.drawT > 0 && u.tier >= 3) {
+      const p = 1 - this.drawT / this.drawDur, spins = u.tier >= 5 ? 2 : 1, k = 1 - sm(0, 0.75, p);
+      if (w.type === 'melee') { gunM.rotation.z += k * Math.PI * 2 * spins; if (u.gun2) u.gun2.rotation.z = -k * Math.PI * 2 * spins; }
+      else gunM.rotation.z += k * Math.PI * 2 * spins;
+      if (u.tier >= 5) r.position.y += Math.sin(sm(0, 0.8, p) * Math.PI) * 0.035;
+    } else if (u.gun2) u.gun2.rotation.z = 0;
+    if (this.burstPending > 0) { this.burstPending -= dt; if (this.burstPending <= 0) this.burst(u, u.tier >= 6 ? 90 : u.tier >= 5 ? 60 : u.tier >= 4 ? 40 : 24, 1.6); }
+    if (u.tier >= 4 && !s.emote) { this.sparkT -= dt * (u.tier - 3) * (this.inspT > 0 ? 4 : 1); if (this.sparkT <= 0) { this.sparkT = 0.22; this.burst(u, 1, 0.25); } }
+    // knife heavy stab (right click): pull back, then lunge
+    if (this.heavyT > 0) {
+      this.heavyT = Math.max(0, this.heavyT - dt / 0.6);
+      const p = 1 - this.heavyT, wind = sm(0, 0.3, p) - sm(0.3, 0.42, p), thr = sm(0.3, 0.42, p) - sm(0.62, 1, p);
+      r.position.z += wind * 0.12 - thr * 0.34; r.position.y += wind * 0.05 - thr * 0.02; r.position.x -= thr * 0.06;
+      rx += wind * 0.55 - thr * 0.25; ry -= wind * 0.35 - thr * 0.15; gunM.rotation.x -= thr * 0.7;
+    }
+    // daggers: throw the right one, then the left one, then new ones pop back in
+    let hideR = false, hideL = false;
+    if (this.dthrowT > 0 && u.lg) {
+      this.dthrowT = Math.max(0, this.dthrowT - dt / 0.9);
+      const p = 1 - this.dthrowT;
+      for (const [hand, t0] of [[u.rg, 0], [u.lg, 0.17]]) {
+        const q = p - t0, wind = sm(0, 0.08, q) - sm(0.08, 0.14, q), thr = sm(0.08, 0.14, q) - sm(0.2, 0.42, q);
+        hand.position.z += wind * 0.3 - thr * 0.6; hand.position.y += wind * 0.3 + thr * 0.05; hand.rotation.x += wind * 1.0 - thr * 0.5;
+      }
+      hideR = p > 0.13 && p < 0.78; hideL = p > 0.3 && p < 0.84;
+      const back = sm(0.78, 0.95, p) * (1 - sm(0.95, 1, p));
+      rx += back * 0.1;
+    }
     // ---- satchel detonator
     if (u.det) {
       const out = !!s.detOut;
@@ -347,6 +425,31 @@ export class ViewModel {
     if ((w.type === 'throw' || w.type === 'heal') && s.utilLeft <= 0 && this.throwT <= 0) {
       if (u.det && s.detOut) { m.visible = true; gunM.visible = false; u.R.visible = false; } else m.visible = false;
     } else { gunM.visible = true; u.R.visible = true; }
+    if (hideR) gunM.visible = false;
+    if (u.gun2) u.gun2.visible = !hideL;
+    this.updateParts(dt);
+  }
+  // sparkle burst along the weapon (rarity colours)
+  burst(u, n, speed) {
+    const cols = TIER_COL[Math.min(6, u.tier)] || TIER_COL[3];
+    u.gun.getWorldPosition(_pv); u.flash.getWorldPosition(_pv2);
+    for (let i = 0; i < n; i++) {
+      if (this.parts.length >= MAXP) this.parts.shift();
+      const t = Math.random(), c = new THREE.Color(cols[(Math.random() * cols.length) | 0]);
+      const p = new THREE.Vector3().lerpVectors(_pv, _pv2, t).add(new THREE.Vector3(rand(-0.02, 0.02), rand(-0.02, 0.02), rand(-0.02, 0.02)));
+      const v = new THREE.Vector3(rand(-1, 1), rand(-0.6, 1.2), rand(-1, 1)).normalize().multiplyScalar(speed * rand(0.2, 0.5) * 0.3);
+      this.parts.push({ p, v, c, life: rand(0.35, 0.8), max: 0.8 });
+    }
+  }
+  updateParts(dt) {
+    const P = this.parts;
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.life -= dt; if (q.life <= 0) { P.splice(i, 1); continue; } q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.pow(0.08, dt)); q.v.y += dt * 0.05; }
+    for (let i = 0; i < MAXP; i++) {
+      const q = P[i];
+      if (q) { const f = Math.min(1, q.life / 0.3); this.pPos.set([q.p.x, q.p.y, q.p.z], i * 3); this.pCol.set([q.c.r * f, q.c.g * f, q.c.b * f], i * 3); }
+      else { this.pPos[i * 3 + 2] = 10; this.pCol.fill(0, i * 3, i * 3 + 3); }
+    }
+    this.pGeo.attributes.position.needsUpdate = true; this.pGeo.attributes.color.needsUpdate = true;
   }
   render(renderer) { renderer.render(this.scene, this.camera); }
 }

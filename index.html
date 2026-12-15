@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Fredoka:wght@500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797291619">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797291619","./js/avatar.js":"./js/avatar.js?v=1797291619","./js/badge.js":"./js/badge.js?v=1797291619","./js/bot.js":"./js/bot.js?v=1797291619","./js/catalog.js":"./js/catalog.js?v=1797291619","./js/character.js":"./js/character.js?v=1797291619","./js/friends.js":"./js/friends.js?v=1797291619","./js/fx.js":"./js/fx.js?v=1797291619","./js/main.js":"./js/main.js?v=1797291619","./js/maps.js":"./js/maps.js?v=1797291619","./js/net.js":"./js/net.js?v=1797291619","./js/online.js":"./js/online.js?v=1797291619","./js/shop.js":"./js/shop.js?v=1797291619","./js/textures.js":"./js/textures.js?v=1797291619","./js/util.js":"./js/util.js?v=1797291619","./js/viewmodel.js":"./js/viewmodel.js?v=1797291619","./js/weapons.js":"./js/weapons.js?v=1797291619","./js/world.js":"./js/world.js?v=1797291619","./js/binds.js":"./js/binds.js?v=1797291619","./js/items2.js":"./js/items2.js?v=1797291619","./js/tabicons.js":"./js/tabicons.js?v=1797291619"}}</script>
+<link rel="stylesheet" href="style.css?v=1797303714">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./js/audio.js":"./js/audio.js?v=1797303714","./js/avatar.js":"./js/avatar.js?v=1797303714","./js/badge.js":"./js/badge.js?v=1797303714","./js/bot.js":"./js/bot.js?v=1797303714","./js/catalog.js":"./js/catalog.js?v=1797303714","./js/character.js":"./js/character.js?v=1797303714","./js/friends.js":"./js/friends.js?v=1797303714","./js/fx.js":"./js/fx.js?v=1797303714","./js/main.js":"./js/main.js?v=1797303714","./js/maps.js":"./js/maps.js?v=1797303714","./js/net.js":"./js/net.js?v=1797303714","./js/online.js":"./js/online.js?v=1797303714","./js/shop.js":"./js/shop.js?v=1797303714","./js/textures.js":"./js/textures.js?v=1797303714","./js/util.js":"./js/util.js?v=1797303714","./js/viewmodel.js":"./js/viewmodel.js?v=1797303714","./js/weapons.js":"./js/weapons.js?v=1797303714","./js/world.js":"./js/world.js?v=1797303714","./js/binds.js":"./js/binds.js?v=1797303714","./js/items2.js":"./js/items2.js?v=1797303714","./js/tabicons.js":"./js/tabicons.js?v=1797303714","./js/admin.js":"./js/admin.js?v=1797303714","./js/maps2.js":"./js/maps2.js?v=1797303714"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -30,7 +30,7 @@
   </div>
   <div class="tabbar" id="tabbar">
     <button data-tab="play" class="on">PLAY</button><button data-tab="loadout">LOADOUT</button><button data-tab="avatar">AVATAR</button><button data-tab="shop">SHOP</button><button data-tab="friends">FRIENDS<i id="frDot" class="hidden"></i></button><button data-tab="codes">CODES</button>
-  </div>
+  <button data-tab="admin" id="adminTabBtn" class="hidden admin-tb">👑 ADMIN</button></div>
 
   <div class="menu-main tab" id="tab-play">
     <div class="panel play">
@@ -114,6 +114,17 @@
         <button id="partyLeave" class="btn ghost danger small">LEAVE PARTY</button>
       </div>
       <div id="partyMsg"></div>
+    </div>
+  </div>
+
+  <div class="menu-main tab hidden" id="tab-admin">
+    <div class="panel adm-panel">
+      <div class="adm-head"><h3>👑 PLAYERS <span id="admCount"></span></h3>
+        <input id="admSearch" class="txt" placeholder="Search name or ID" autocomplete="off" spellcheck="false">
+        <div class="seg" id="admFilter"><button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="banned">Banned</button></div>
+        <button class="btn small" id="admRefresh">⟳</button></div>
+      <div id="admStats" class="adm-stats"></div>
+      <div id="admList" class="adm-list"></div>
     </div>
   </div>
 
@@ -258,6 +269,7 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=1797291619"></script>
+<script type="module" src="js/main.js?v=1797303714"></script>
+<div id="banScreen" class="hidden"><div class="ban-box"><div class="ban-ic">⛔</div><h2 id="banTitle">YOU ARE BANNED</h2><p id="banReason"></p><p id="banLeft"></p><small>Only the owner can unban you.</small></div></div>
 </body>
 </html>

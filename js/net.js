@@ -70,7 +70,22 @@ export const Net = {
   profile() { return this.call('rv_profile'); },
   charms() { return rpc('rv_charm_list', {}); },
   openCase(id) { return this.call('rv_open_case', { p_case: id }); },
-  ping(status, room) { return this.call('rv_ping', { p_status: status, p_room: room || null }); },
+  async ping(status, room) {
+    const r = await this.call('rv_ping', { p_status: status, p_room: room || null });
+    if (r && r.ok) window.dispatchEvent(new CustomEvent(r.banned_until ? 'rv-banned' : 'rv-unbanned', { detail: r }));
+    if (r && r.ok && !this._geo) { this._geo = true; this.sendGeo(); }
+    return r;
+  },
+  // only the country is saved (no IP, no city), so the owner can see where players are from
+  async sendGeo() {
+    let country = null;
+    try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000); const j = await (await fetch('https://get.geojs.io/v1/ip/country.json', { signal: ctl.signal })).json(); if (j && j.name) country = `${j.country}|${j.name}`; } catch {}
+    if (!country) { const reg = (navigator.language || '').split('-')[1]; if (reg) country = `${reg.toUpperCase()}|${reg.toUpperCase()}`; }
+    const ua = navigator.userAgent, mob = /Mobi|Android|iPhone|iPad/i.test(ua);
+    const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    const os = /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+    return this.call('rv_geo', { p_country: country, p_device: `${mob ? '📱' : '💻'} ${os} ${br}`.trim() });
+  },
   search(q) { return this.call('rv_search', { p_q: q }); },
   friendAdd(id) { return this.call('rv_friend_add', { p_other: id }); },
   friendRemove(id) { return this.call('rv_friend_remove', { p_other: id }); },

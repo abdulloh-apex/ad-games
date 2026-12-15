@@ -552,3 +552,40 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .aura-orb.rb{background:radial-gradient(circle,#fff 0%,#ff3bd0 30%,transparent 70%);animation:auraPulse 1.6s ease-in-out infinite,auraHue 3s linear infinite}
 @keyframes auraPulse{50%{transform:scale(1.12)}}@keyframes auraHue{to{filter:hue-rotate(360deg)}}
 .aura-dot{display:inline-block;width:14px;height:14px;border-radius:50%;box-shadow:0 0 8px currentColor;vertical-align:middle}
+/* loadout + hotbar weapon pictures */
+.wcard .lo-th{width:100%;max-width:120px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.wcard.ownerw{background:linear-gradient(160deg,#3a2a08,#1b2230 60%);border-color:#ffd23f55}
+.wcard.ownerw .nm{color:#ffd23f}
+.slot .hb-th{width:62px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.r6{--rc:#fff27a;background:linear-gradient(135deg,#ff4fd8,#ffd23f,#4fe8ff,#8a5cff)!important}
+/* admin tab */
+.admin-tb{color:#ffd23f!important}
+.adm-panel{flex:1;min-width:0;max-height:calc(100vh - 190px);display:flex;flex-direction:column}
+.adm-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.adm-head h3{margin:0;flex:1}
+.adm-head .txt{width:200px}
+.adm-stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.adm-stats span{background:#141a25;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;color:#c7cfdd}
+.adm-stats b{color:#fff}.adm-stats b.g{color:#4be05b}.adm-stats b.r{color:#ff5a5a}
+.adm-list{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.adm-row{background:#141a25;border:2px solid #232c3d;border-radius:10px;padding:10px 12px}
+.adm-row.on{border-color:#2f7d3a}.adm-row.banned{border-color:#8a2a2a;background:#1d1418}
+.adm-top{display:flex;align-items:center;gap:10px}
+.adm-flag{font-size:28px;line-height:1}
+.adm-nm{flex:1;min-width:0}.adm-nm b{font-size:15px}.adm-nm small{display:block;color:#8d98ab;font-size:11px;font-weight:600}
+.adm-nm .ownr{font-style:normal;background:#ffd23f;color:#000;font-size:10px;font-weight:900;padding:1px 5px;border-radius:4px}
+.adm-st{font-size:12px;font-weight:700;color:#c7cfdd;white-space:nowrap}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-top:8px}
+.adm-grid span{background:#1b2230;border-radius:7px;padding:5px 8px;font-size:13px;font-weight:800;display:flex;flex-direction:column}
+.adm-grid small{color:#8d98ab;font-size:10px;font-weight:700}
+.adm-ban{margin-top:8px;color:#ff6b6b;font-weight:900;font-size:13px}
+.adm-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.adm-act .adm-rs{flex:1;min-width:140px;height:32px}
+.adm-act .btn.red{background:#d63a3a;color:#fff}.adm-act .btn.green{background:#3cc24a;color:#fff}
+.adm-empty{color:#8d98ab;padding:20px;text-align:center;font-weight:700}
+#banScreen{position:fixed;inset:0;z-index:9999;background:rgba(8,10,16,.94);display:flex;align-items:center;justify-content:center}
+#banScreen.hidden{display:none}
+.ban-box{text-align:center;color:#fff;max-width:420px;padding:30px;background:#1b2230;border:3px solid #d63a3a;border-radius:16px}
+.ban-ic{font-size:64px}.ban-box h2{font-family:Fredoka,sans-serif;font-size:32px;margin:8px 0;color:#ff5a5a}
+.ban-box p{font-weight:700;margin:6px 0}.ban-box small{color:#8d98ab}
+.rv-card.r6{border-color:#fff;box-shadow:0 0 18px #ff7af088}

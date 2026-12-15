@@ -124,12 +124,20 @@ export class Character {
       g.visible = false;
       this.hand.add(g);
       this.guns[k] = g;
+      if (WEAPONS[k].dual) {
+        // daggers / fists: the left hand holds one too
+        if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.7, -0.02); this.armL.add(this.handL); this.guns2 = {}; }
+        const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true });
+        if (this.aura) attachAura(g2, this.aura);
+        g2.rotation.x = -Math.PI / 2; g2.scale.setScalar(1.25); g2.visible = false;
+        this.handL.add(g2); this.guns2[k] = g2;
+      }
     }
     this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh];
     this.showWeapon();
   }
 
-  showWeapon() { for (const k in this.guns) this.guns[k].visible = k === this.weaponKey; }
+  showWeapon() { for (const k in this.guns) this.guns[k].visible = k === this.weaponKey; for (const k in this.guns2 || {}) this.guns2[k].visible = k === this.weaponKey; }
 
   muzzleWorld(out) {
     const g = this.guns[this.weaponKey];
@@ -251,7 +259,7 @@ export class Character {
   // emotes: full-body poses driven by time (t)
   emotePose(dt) {
     const e = this.emote, t = (e.t += dt), id = e.id, S = Math.sin, PI = Math.PI;
-    if (!this._emoHid) { this._emoHid = true; for (const k in this.guns) this.guns[k].visible = false; }
+    if (!this._emoHid) { this._emoHid = true; for (const k in this.guns) this.guns[k].visible = false; for (const k in this.guns2 || {}) this.guns2[k].visible = false; }
     let rR = [0, 0, 0], rL = [0, 0, 0], lR = 0, lL = 0, by = 0, bry = 0, brx = 0, brz = 0, hx = 0, hy = 0, bx = 0;
     switch (id) {
       case 'em_wave': rR = [0, 0, 2.7 + S(t * 9) * 0.35]; rL = [0.1, 0, -0.1]; hy = 0.2; break;
