@@ -1,5 +1,6 @@
 // FRIENDS tab: search players, friend requests, online status, parties with invites and chat.
 import { Net } from './net.js';
+import { filterText, isMuted, rememberChat, openReport } from './safety.js';
 import { Online } from './online.js';
 import { Sound } from './audio.js';
 import { nameHTML } from './badge.js';
@@ -92,13 +93,17 @@ async function joinParty(code) {
   }
 }
 
-export function addPartyChat(name, text, sys = false) {
+export function addPartyChat(name, text, sys = false, from = 0) {
+  if (!sys && from && isMuted(from)) return;
+  if (!sys) { text = filterText(text); name = filterText(name); rememberChat(from, name, text); }
   for (const id of ['partyChat', 'gameChatLog']) {
     const log = $(id);
     if (!log) continue;
     const el = document.createElement('div');
     el.className = 'cm' + (sys ? ' sys' : '');
-    el.innerHTML = sys ? esc(text) : `<b>${esc(name)}:</b> ${esc(text)}`;
+    el.innerHTML = sys ? esc(text) : `<b class="${from && (!Net.me || from !== Net.me.id) ? 'cm-who' : ''}" title="Mute or report">${esc(name)}:</b> ${esc(text)}`;
+    const who = el.querySelector('.cm-who');
+    if (who) who.onclick = () => openReport(from, name);
     log.appendChild(el);
     while (log.children.length > 40) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
@@ -154,8 +159,8 @@ export function initFriends(c) {
   const sendChat = (input) => {
     const v = input.value.trim().slice(0, 120);
     if (!v || !Online.party) return;
-    Online.send('chat', { n: Net.me.name, x: v });
-    addPartyChat(Net.me.name, v);
+    Online.send('chat', { n: Net.me.name, x: filterText(v) });
+    addPartyChat(Net.me.name, v, false, Net.me.id);
     input.value = '';
   };
   $('partyChatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(e.target); });
@@ -165,7 +170,7 @@ export function initFriends(c) {
     Sound.play('beep', 0.6);
     toast(`<b>${esc(inv.name)}</b> invited you to their party`, 'JOIN', () => joinParty(inv.code));
   });
-  Online.on('msg', (m) => { if (m.t === 'chat') addPartyChat(m.n, m.x); });
+  Online.on('msg', (m) => { if (m.t === 'chat') addPartyChat(m.n, m.x, false, m.i); });
   // presence heartbeat + refresh friends
   const beat = () => {
     if (!Net.me) return;

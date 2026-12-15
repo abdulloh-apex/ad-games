@@ -255,6 +255,31 @@ export const NEW_MAPS = {
     deco: [B(0, 0, 3, 56, 0.02, 0x8a7350, 0, { m: 'concrete' }), B(0, 0, 64, 3, 0.02, 0x8a7350, 0, { m: 'concrete' })],
   }, both(merge(tank(12, 7, 1), bunker(-20, 10, 1), tower(-27, 21, 1), sandbags(0, 13, 9), sandbags(-12, 18, 6), sandbags(14, 18, 6), sandbags(-24, 2, 6, false), sandbags(24, 4, 6, false),
     tent(14, 23.5), crates(-9, 6), barrel(8, -2, 0x5d6b3d), barrel(9, -1, 0x5d6b3d), crater(-10, -4), crater(20, 5, 1.6), flag(-6, 25, 0x3c6fe0), wire(-16, 14, 8), crates(25, 12)))),
+  // training range: shoot dummies at 10 / 20 / 40 / 60 / 80 m, moving targets, and a movement course
+  range: merge({
+    name: 'Training Range', hidden: true, W: 44, D: 100, wallH: 9, spawnZ: 44, scale: 1, clouds: 0.6,
+    sky: [0x5aa6f2, 0xe8f2ff], sun: 0xfff6e6, floor: 0xb9bec8, wall: 0x6f7a8c, preview: 'linear-gradient(135deg,#b9bec8,#6f7a8c)',
+    floorM: 'grid', wallM: 'concrete', propM: 'concrete', mat: {},
+    boxes: [
+      // shooting booth wall the player stands behind
+      B(4, 38, 14, 0.6, 1.1, 0x8796ad, 0, { m: 'metal' }),
+      // movement course on the left: steps, jump boxes, a slide tunnel, ramps
+      B(-12, 30, 3, 3, 1.0, 0xf2c230, 0, { m: 'plastic' }), B(-12, 26, 3, 3, 2.0, 0xf2c230, 0, { m: 'plastic' }), B(-12, 22, 3, 3, 3.0, 0xf2c230, 0, { m: 'plastic' }),
+      B(-15.5, 12, 0.6, 6, 1.4, 0x3c6fe0, 0, { m: 'plastic' }), B(-8.5, 12, 0.6, 6, 1.4, 0x3c6fe0, 0, { m: 'plastic' }), B(-12, 12, 7.6, 6, 0.4, 0x3c6fe0, 1.4, { m: 'plastic' }),
+      B(-12, 0, 6, 1, 1.1, 0xe33b3b, 0, { m: 'plastic' }), B(-12, -6, 6, 1, 1.1, 0xe33b3b, 0, { m: 'plastic' }),
+      B(-12, -20, 8, 8, 3.0, 0x8a93a3, 0, { m: 'concrete' }),
+    ],
+    ramps: [R(-12, -12.5, 6, 7, 3.0, '-z', 0x8a93a3, 0, { m: 'concrete' })],
+    deco: [
+      // distance lines (10, 20, 40, 60, 80 m)
+      ...[[32, 0x3cc24a], [22, 0xf2c230], [2, 0xff8a1a], [-18, 0xe33b3b], [-38, 0xb04cff]].map(([z, c]) => B(8.5, z, 20, 0.5, 0.03, c, 0, { m: 'plastic' })),
+      // target boards behind the dummies
+      ...[32, 22, 2, -18, -38].flatMap((z) => [B(4, z - 1.4, 2.6, 0.2, 3, 0xffffff, 0, { m: 'plastic' }), B(4, z - 1.5, 1.6, 0.06, 1.6, 0xe33b3b, 1.0), B(4, z - 1.54, 0.8, 0.06, 0.8, 0xffffff, 1.4)]),
+      // rails for the moving targets
+      ...[22, 2].map((z) => B(14, z, 12, 0.3, 0.12, 0x2a2f38, 0, { m: 'metal' })),
+      B(4, 41, 40, 6, 0.03, 0x2a3346, 0, { m: 'plastic' }),
+    ],
+  }, scenery('city', 44, 100, { ground: 0x9aa0ad, groundM: 'concrete', seed: 21 })),
 };
 // the red team's flag on their side
 NEW_MAPS.battleground.deco.forEach((b) => { if (b.c === 0x3c6fe0 && b.z < 0) b.c = 0xe8443a; });

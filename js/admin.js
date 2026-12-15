@@ -4,7 +4,7 @@ import { Net } from './net.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let players = [], filter = 'all', timer = null, wired = false;
+let players = [], filter = 'all', timer = null, wired = false, view = 'players', reports = [], showDone = false;
 
 const flag = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌐');
 function ago(t) {
@@ -20,7 +20,47 @@ function banLeft(u) {
 }
 const statusTxt = (p) => (!p.online ? `⚪ Offline · seen ${ago(p.last_seen)}` : p.status === 'match' ? '🟢 Playing a match' : p.status === 'party' ? `🟢 In party ${esc(p.room || '')}` : '🟢 In the menu');
 
+async function loadReports() {
+  const r = await Net.call('rv_admin_reports', { p_all: showDone });
+  if (!r || !r.ok) return;
+  reports = r.reports || [];
+  $('admRepN').textContent = r.open ? r.open : '';
+  if (view === 'reports') renderReports();
+}
+// reports from players: YOU decide what happens (nothing is banned automatically)
+function renderReports() {
+  const box = $('admList');
+  box.innerHTML = `<div class="adm-rhead"><label class="set check"><input type="checkbox" id="admShowDone" ${showDone ? 'checked' : ''}> Show finished reports too</label></div>`;
+  $('admShowDone').onchange = (e) => { showDone = e.target.checked; loadReports(); };
+  if (!reports.length) { box.insertAdjacentHTML('beforeend', '<div class="adm-empty">No reports right now. 🎉</div>'); return; }
+  for (const r of reports) {
+    const row = document.createElement('div');
+    row.className = 'adm-row rep' + (r.handled ? ' done' : '');
+    row.innerHTML = `
+      <div class="adm-top"><span class="adm-flag">🚩</span>
+        <div class="adm-nm"><b>${esc(r.target_name)}</b> <small>#${r.target} · reported for <b class="rr">${esc(r.reason)}</b> · ${ago(r.created_at)} · by ${esc(r.reporter_name)} (#${r.reporter})</small></div>
+        <span class="adm-st">${r.target_reports} report${r.target_reports > 1 ? 's' : ''} in 14 days</span></div>
+      ${r.details ? `<div class="rep-d">"${esc(r.details)}"</div>` : ''}
+      ${r.chat ? `<pre class="rep-chat">${esc(r.chat)}</pre>` : ''}
+      ${r.target_banned ? `<div class="adm-ban">⛔ Already banned · ${banLeft(r.target_banned)}</div>` : ''}
+      <div class="adm-act">${r.target_banned ? '<button class="btn small green" data-a="unban">UNBAN</button>' : `<input class="txt adm-rs" maxlength="120" placeholder="Reason" value="${esc(r.reason)}">
+        <button class="btn small" data-m="60">SUSPEND 1H</button><button class="btn small" data-m="1440">1 DAY</button><button class="btn small" data-m="10080">7 DAYS</button><button class="btn small red" data-m="0">BAN FOREVER</button>`}
+        ${r.handled ? '' : '<button class="btn small ghost" data-a="done">✓ DONE (do nothing)</button>'}</div>`;
+    row.querySelectorAll('button[data-m]').forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      const x = await Net.call('rv_admin_ban', { p_target: r.target, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
+      if (x && x.ok) { await Net.call('rv_admin_report_done', { p_rid: r.id }); loadReports(); } else b.disabled = false;
+    }));
+    const ub = row.querySelector('button[data-a="unban"]');
+    if (ub) ub.onclick = async () => { await Net.call('rv_admin_unban', { p_target: r.target }); loadReports(); };
+    const dn = row.querySelector('button[data-a="done"]');
+    if (dn) dn.onclick = async () => { dn.disabled = true; await Net.call('rv_admin_report_done', { p_rid: r.id }); loadReports(); };
+    box.appendChild(row);
+  }
+}
 async function load() {
+  loadReports();
+  if (view === 'reports') return;
   const r = await Net.call('rv_admin_players');
   if (!r || !r.ok) { $('admList').innerHTML = '<div class="adm-empty">Only the owner can see this.</div>'; return; }
   players = r.players || [];
@@ -36,6 +76,7 @@ function render() {
   $('admStats').innerHTML = `<span><b>${players.length}</b> players</span><span><b class="g">${on}</b> online now</span><span><b class="r">${bn}</b> banned</span>` +
     top.map(([n, c]) => { const p = players.find((x) => x.country && (x.country.split('|')[1] || x.country) === n); return `<span>${flag(p.country.split('|')[0])} ${esc(n)} <b>${c}</b></span>`; }).join('');
   const list = players.filter((p) => (filter === 'online' ? p.online : filter === 'banned' ? !!p.banned_until : filter === 'flagged' ? p.flags > 0 : true) && (!q || String(p.name).toLowerCase().includes(q) || String(p.id).includes(q)));
+  if (view !== 'players') return;
   $('admList').innerHTML = list.length ? '' : '<div class="adm-empty">No players here.</div>';
   for (const p of list) {
     const [cc, cn] = (p.country || '|Unknown').split('|');
@@ -57,6 +98,7 @@ function render() {
         <span>📅 ${new Date(p.joined).toLocaleDateString()}<small>joined</small></span>
         <span>🏆 ${p.rp || 0}<small>${esc(p.rank || 'Bronze')} RP</small></span>
       </div>
+      ${p.reports ? `<div class="adm-flag-w">🚩 ${p.reports} player report${p.reports > 1 ? 's' : ''} (last 14 days) — see Reports</div>` : ''}
       ${p.flags ? `<div class="adm-flag-w">⚠ ${p.flags} cheat report${p.flags > 1 ? 's' : ''} (last 14 days)${p.flag_reason ? ' · ' + esc(p.flag_reason) : ''}</div>` : ''}
       ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? ' · ' + esc(p.ban_reason) : ''}</div>` : ''}
       ${p.is_admin ? '' : `<div class="adm-act">${p.banned_until ? '<button class="btn small green" data-a="unban">UNBAN</button>' : `
@@ -78,6 +120,13 @@ export function showAdmin() {
     wired = true;
     $('admSearch').oninput = render;
     $('admRefresh').onclick = load;
+    $('admView').querySelectorAll('button').forEach((b) => (b.onclick = () => {
+      view = b.dataset.v;
+      $('admView').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      $('admFilter').classList.toggle('hidden', view !== 'players'); $('admSearch').classList.toggle('hidden', view !== 'players');
+      if (view === 'reports') renderReports(); else render();
+      load();
+    }));
     $('admFilter').querySelectorAll('button').forEach((b) => (b.onclick = () => { filter = b.dataset.f; $('admFilter').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); render(); }));
   }
   load();

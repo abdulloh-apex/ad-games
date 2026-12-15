@@ -48,6 +48,19 @@ export const WRAPS = [
   { id: 'w_galaxy', name: 'Galaxy', price: 1500, pattern: 'galaxy', scale: 2.2, glow: 0.8 },
 ];
 WRAPS.push(...NEW_WRAPS, { id: 'w_owner', name: "Abdulloh's Crown", price: 99999, keys: true, pattern: 'owner', scale: 2.4, metal: true, owner: true });
+// Season 1 "Frostfall" battle pass rewards (never sold, only from the pass)
+export const BP_WRAPS = [
+  { id: 'w_s1_snowcamo', name: 'Snowdrift Camo', pattern: 'camo', pal: ['#e8f6ff', '#9cc9e8', '#5b8db8', '#ffffff'] },
+  { id: 'w_s1_peppermint', name: 'Peppermint', pattern: 'stripes', pal: ['#ffffff', '#e8243a'] },
+  { id: 'w_s1_icehex', name: 'Ice Hex', pattern: 'hex', pal: ['#bdf3ff', '#2b7fb8'], metal: true },
+  { id: 'w_s1_winternight', name: 'Winter Night', pattern: 'stars', pal: ['#0b1a3a', '#e8f8ff'], glow: 0.5 },
+  { id: 'w_s1_aurora', name: 'Aurora', pattern: 'grad', pal: ['#3cff9e', '#3a7bff', '#b04cff'], glow: 0.4 },
+  { id: 'w_s1_blueflame', name: 'Blue Flames', pattern: 'flames', pal: ['#0c1a33', '#3aa8ff', '#d8f4ff'], glow: 0.5 },
+  { id: 'w_s1_frostmarble', name: 'Frost Marble', pattern: 'marble', pal: ['#eefaff', '#7fb8d8'], metal: true },
+  { id: 'w_s1_icicle', name: 'Icicle', pattern: 'stripes', pal: ['#dff7ff', '#5fb8e8'], metal: true },
+  { id: 'w_s1_champion', name: 'Frostfall Champion', pattern: 'marble', pal: ['#ffffff', '#ffd23f'], metal: true, glow: 0.7 },
+].map((w) => ({ ...w, price: 99999, keys: true, bp: 1 }));
+WRAPS.push(...BP_WRAPS);
 // weapon mastery level 10 unlocks a golden "Mastered" wrap for that weapon (given by the server, never sold)
 export const MASTERY = [10, 25, 50, 100, 175, 275, 400, 550, 750, 1000];
 export const masteryOf = (kills) => { let l = 0; for (const t of MASTERY) if (kills >= t) l++; return l; };
@@ -59,6 +72,7 @@ for (const w of WEAPON_ITEMS) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id,
 // auras: glowing effects around your weapons
 export const AURAS = [['fire', 'Fire Aura', 120, 0xff6a1a], ['ice', 'Frost Aura', 120, 0x7fe0ff], ['electric', 'Electric Aura', 150, 0xfff04a], ['shadow', 'Shadow Aura', 150, 0x8a2be2],
   ['galaxy', 'Galaxy Aura', 180, 0xc04cff], ['rainbow', 'Rainbow Aura', 200, 0xff3bd0], ['gold', 'Golden Aura', 250, 0xffd23f]].map(([k, name, price, color]) => ({ id: 'au_' + k, kind: k, name, price, color, keys: true }));
+AURAS.push({ id: 'au_s1_blizzard', kind: 'ice', name: 'Blizzard Aura', price: 99999, color: 0xe8f8ff, keys: true, bp: 1 }, { id: 'au_s1_aurora', kind: 'galaxy', name: 'Northern Lights Aura', price: 99999, color: 0x3cff9e, keys: true, bp: 1 });
 export const auraById = (id) => AURAS.find((a) => a.id === id) || null;
 export const skinTheme = (skins, key) => { const id = skins && skins[key]; return id && id.startsWith('ws_') ? id.split('_').pop() : null; };
 export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS, ...AURAS];

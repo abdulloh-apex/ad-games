@@ -16,6 +16,7 @@ async function rpc(fn, args = {}) {
 
 const ERR = {
   taken: 'That name is taken. Try another one.',
+  bad: 'That name is not allowed. Pick a nicer one.',
   short: 'Name must be at least 3 characters.',
   long: 'Name must be 16 characters or less.',
   chars: 'Use letters, numbers, spaces, _ . - only.',
