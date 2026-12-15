@@ -742,7 +742,7 @@ body.touch .slot .hb-th{width:44px;height:24px}
 #tutBox button{pointer-events:auto}
 @keyframes tutPop{from{transform:translateX(-50%) scale(.8);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 #tutBtn.new{position:relative;box-shadow:0 0 0 3px #ffd23f}
-#tutBtn.new::after{content:'NEW';position:absolute;top:-8px;right:-8px;background:#ff3b3b;color:#fff;font:900 10px Rubik;padding:2px 5px;border-radius:6px}
+#tutBtn.new::after{content:'NEW';position:absolute;top:-8px;right:-8px;background:#ff3b3b;color:#fff;font:900 10px Rubik,sans-serif;padding:2px 5px;border-radius:6px}
 body.touch #tutBox{bottom:auto;top:110px}
 body.in-range #topbar,body.in-range .topbar{display:none!important}
 /* battle pass */
@@ -751,17 +751,17 @@ body.in-range #topbar,body.in-range .topbar{display:none!important}
 .bp-head>div:first-child{display:flex;flex-direction:column}
 .bp-head b{font:900 22px Fredoka,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .bp-head small{font:700 11px Rubik,sans-serif;color:#dff4ff;letter-spacing:.5px}
-.bp-prog{flex:1;min-width:200px;display:flex;flex-direction:column;gap:3px}.bp-prog span{font:800 13px Rubik;color:#fff}.bp-prog .lvl-bar b{background:#ffd23f}
+.bp-prog{flex:1;min-width:200px;display:flex;flex-direction:column;gap:3px}.bp-prog span{font:800 13px Rubik,sans-serif;color:#fff}.bp-prog .lvl-bar b{background:#ffd23f}
 .bp-help{font:600 12px Rubik,sans-serif;color:#e8f6ff;margin:8px 0}
 .bp-track{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-behavior:smooth}
 .bp-tier{flex:0 0 108px;height:150px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(10,20,40,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 4px;font-family:Rubik,sans-serif;cursor:default;position:relative}
-.bp-tier b{font:800 12px Rubik;line-height:1.1;text-align:center}.bp-tier small{font:700 9px Rubik;opacity:.75}
-.bp-tier .bp-n{font:900 12px Rubik;background:rgba(255,255,255,.15);border-radius:6px;padding:1px 7px}
+.bp-tier b{font:800 12px Rubik,sans-serif;line-height:1.1;text-align:center}.bp-tier small{font:700 9px Rubik,sans-serif;opacity:.75}
+.bp-tier .bp-n{font:900 12px Rubik,sans-serif;background:rgba(255,255,255,.15);border-radius:6px;padding:1px 7px}
 .bp-ic{width:58px;height:46px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:26px}
 .bp-ic.keys{background:radial-gradient(#ffe680,#e0a21a)}.bp-ic.keys .key{transform:scale(1.8)}
 .bp-ic.wrap{background-size:cover;border:2px solid rgba(255,255,255,.5)}
 .bp-ic.aura{background:radial-gradient(var(--ac),transparent 70%);color:#fff;text-shadow:0 0 10px var(--ac)}
-.bp-tier .bp-st{font:900 10px Rubik;opacity:.85}
+.bp-tier .bp-st{font:900 10px Rubik,sans-serif;opacity:.85}
 .bp-tier.item{background:rgba(60,30,110,.6);border-color:#b48cff}
 .bp-tier.open{border-color:#ffd23f;box-shadow:0 0 14px rgba(255,210,63,.6);cursor:pointer;animation:bpPulse 1.4s infinite}
 .bp-tier.open .bp-st{color:#ffd23f}
@@ -858,3 +858,68 @@ body.touch #gameChat.open{width:min(420px,60vw);z-index:5}body.touch #gameChat.o
 body.touch #apBtn{left:0;top:calc(100% + 6px);width:36px;height:36px;font-size:13px}body.touch #gameChat.open #apBtn{left:calc(100% + 8px);top:0}
 body.touch #apPanel{left:12px;top:8px;max-height:calc(100vh - 16px)}
 @media (max-width:1100px){body:not(.touch) #gameChat{top:72px}}
+.rank-svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.charm-pic{display:flex;align-items:flex-end;justify-content:center;width:100%;height:84px;border-radius:8px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--cc) 55%,transparent),transparent 70%)}
+.charm-pic img{height:84px;width:auto}.charm-mini{width:44px;height:32px;object-fit:contain}
+/* soft dark corners, like a camera lens */
+#hud::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 58%,rgba(4,8,16,.34) 100%);z-index:-1}
+/* ---- full screen tabs: everything except PLAY fills the screen, with the tabs on top */
+#menu.full{padding:12px 16px 14px;gap:12px;overflow:hidden;background:linear-gradient(180deg,rgba(7,10,17,.93),rgba(10,14,24,.86))}
+#menu.full .brandrow,#menu.full .namebox{display:none}
+#menu.full .menu-top{position:absolute;top:12px;right:16px;z-index:2}
+#menu.full .coins{height:46px;box-sizing:border-box;display:flex;align-items:center}
+#menu.full .tabbar{margin-right:128px;flex:none;gap:7px}
+#menu.full .tabbar button{flex:1 1 auto;height:46px;padding:0 12px;white-space:nowrap}
+#menu.full .menu-main:not(.hidden){flex:1;min-height:0;flex-wrap:nowrap;align-items:stretch;gap:14px}
+#menu.full .menu-main>.panel{flex:1 1 0;width:auto;min-width:0;max-width:none;height:auto;min-height:0;max-height:none;overflow:auto}
+#menu.full .preview-wrap{flex:0 0 clamp(250px,27vw,560px);min-width:0;max-width:none;position:relative;top:auto;min-height:0}
+#menu.full .preview-wrap>div:first-child{flex:1 1 0;width:100%;height:auto;min-height:0;position:relative;overflow:hidden}
+#menu.full .preview-wrap>div:first-child canvas{position:absolute;inset:0;width:100%;height:100%}
+#menu.full .panel.arsenal{grid-template-columns:clamp(250px,23vw,400px) 1fr;gap:20px;overflow:hidden}
+#menu.full #tab-shop>.panel,#menu.full #tab-avatar>.panel{overflow:hidden}
+#menu.full .shop-grid,#menu.full .av-grid{flex:1 1 0;min-height:0;max-height:none}
+#menu.full .av-grid{align-content:start;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+#menu.full .av-tile img,#menu.full .av-tile canvas{width:100px;height:100px}
+#menu.full .av-tile .nm,#menu.full .av-tile .pr{font-size:13px}
+#menu.full .av-cats button{font-size:15px;padding:10px 16px}
+#menu.full .rv-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+#menu.full .ars-slot img{width:100%;height:56px}
+#menu.full .ars-slot span{font-size:12px}
+#menu.full .ars-filter button{font-size:12px!important;padding:8px 2px!important}
+#menu.full .ars-row{padding:6px 10px}
+#menu.full .ars-row img{width:84px;height:44px}
+#menu.full .ars-row .nm{font-size:14px}#menu.full .ars-row .nm small{font-size:10px}
+#menu.full .ars-head{padding:12px 18px;gap:18px}
+#menu.full .ars-head img{width:200px;height:112px}
+#menu.full .ars-ttl h2{font-size:32px}
+#menu.full .ars-ttl span{font-size:14px}
+#menu.full .ars-tabs button{font-size:14px;padding:12px 4px}
+#menu.full .ars-grid{flex:1 1 0;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#menu.full .ars-card .v,#menu.full .ars-card .v img{height:92px}
+#menu.full .ars-card .v .sw-wrap{width:80px;height:80px}
+#menu.full .ars-card .v .big-emo{font-size:46px}
+#menu.full .ars-card b{font-size:13px}#menu.full .ars-card small{font-size:11px}
+#menu.full .charm-pic{height:92px}#menu.full .charm-pic img{height:92px}
+#menu.full #tab-friends .fr-list{max-height:none}
+#menu.full #tab-codes .panel{flex:1 1 0}
+#menu.full .bp-tier{flex-basis:132px;height:176px}
+#menu.full .q-mastery{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+@media (max-width:1100px){#menu.full .tabbar button{padding:0 7px;font-size:14px}#menu.full .ars-head img{width:130px;height:74px}#menu.full .ars-ttl h2{font-size:22px}#menu.full .ars-tabs button{font-size:11px;padding:9px 2px}#menu.full .ars-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}#menu.full .ars-card .v,#menu.full .ars-card .v img,#menu.full .charm-pic,#menu.full .charm-pic img{height:66px}#menu.full .ars-card .v .sw-wrap{width:58px;height:58px}#menu.full .rv-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}}
+/* phones held sideways */
+@media (max-height:520px){#menu.full{padding:6px 10px;gap:6px}#menu.full .menu-top{top:6px;right:10px}#menu.full .coins,#menu.full .tabbar button{height:34px}#menu.full .tabbar{margin-right:100px;overflow-x:auto;scrollbar-width:none}#menu.full .tabbar button{font-size:12px}#menu.full .preview-wrap{flex-basis:24vw}#menu.full .panel.arsenal{grid-template-columns:190px 1fr;gap:10px}#menu.full .ars-left h3,#menu.full .ars-ttl span{display:none}#menu.full .ars-slot img{height:24px}#menu.full .ars-slot small{display:none}#menu.full .ars-head{padding:5px 10px}#menu.full .ars-head img{width:72px;height:36px}#menu.full .ars-ttl h2{font-size:16px}#menu.full .ars-tabs button{padding:6px 2px;font-size:10px}#menu.full .av-cats{flex-wrap:nowrap;overflow-x:auto;flex:none}#menu.full .av-cats button{font-size:12px;padding:6px 10px;flex:none}}
+/* phones held upright */
+@media (max-width:820px) and (min-height:521px){#menu.full{padding:8px}#menu.full .menu-top{top:8px;right:8px}#menu.full .tabbar{margin-right:104px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}#menu.full .tabbar button{flex:none;font-size:14px;padding:0 12px;height:42px}#menu.full .coins{height:42px}#menu.full .menu-main:not(.hidden){flex-direction:column;gap:8px}#menu.full .menu-main>.panel{padding:10px;order:2}#menu.full .preview-wrap{flex:0 0 24vh;order:1;width:100%}#menu.full .panel.arsenal{grid-template-columns:132px 1fr;gap:8px}#menu.full .ars-slots{grid-template-columns:1fr 1fr}#menu.full .ars-slot img{height:26px}#menu.full .ars-slot small,#menu.full .ars-row .eq,#menu.full .ars-ttl span{display:none}#menu.full .ars-row img{width:40px;height:26px}#menu.full .ars-row .nm{font-size:11px}#menu.full .ars-head{flex-wrap:wrap;padding:8px;gap:6px}#menu.full .ars-head img{width:70px;height:40px}#menu.full .ars-ttl h2{font-size:16px}#menu.full .ars-tabs button{flex:1 1 30%}#menu.full #tab-friends:not(.hidden),#menu.full #tab-codes:not(.hidden){overflow:auto;display:block}#menu.full #tab-friends>.panel,#menu.full #tab-codes>.panel{margin-bottom:8px}}
+#menu.full .av-tile{min-height:160px}
+#menu.full #shopMsg:empty{display:none}
+@media (max-width:1500px){#menu.full .ars-tabs button{font-size:12px;padding:11px 2px}}
+@media (max-width:820px),(max-height:520px){#menu.full .av-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}#menu.full .av-tile{min-height:128px}#menu.full .av-tile img,#menu.full .av-tile canvas{width:76px;height:76px}#menu.full .av-tile .nm,#menu.full .av-tile .pr{font-size:11px}}
+#menu.full .shop-grid,#menu.full .av-grid,#menu.full .ars-grid{grid-auto-rows:max-content}
+#menu.full .ars-right,#menu.full .ars-left{min-width:0}
+#menu.full .ars-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+#menu.full .ars-slot span,#menu.full .ars-row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#menu.full .panel.arsenal{grid-template-columns:clamp(220px,23vw,440px) minmax(0,1fr)}
+#menu.full .rv-tabs button{white-space:nowrap}
+@media (min-width:1600px){#menu.full .rv-grid{grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}#menu.full .ars-grid{grid-template-columns:repeat(auto-fill,minmax(196px,1fr))}#menu.full .ars-card .v,#menu.full .ars-card .v img,#menu.full .charm-pic,#menu.full .charm-pic img{height:124px}#menu.full .ars-card b{font-size:15px}#menu.full .ars-card small{font-size:12px}#menu.full .ars-row img{width:104px;height:54px}#menu.full .ars-row .nm{font-size:17px}#menu.full .ars-slot img{height:74px}#menu.full .ars-tabs button{font-size:16px;padding:14px 4px}#menu.full .av-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}#menu.full .av-tile{min-height:188px}#menu.full .av-tile img,#menu.full .av-tile canvas{width:126px;height:126px}#menu.full .av-tile .nm,#menu.full .av-tile .pr{font-size:15px}#menu.full .tabbar button,#menu.full .coins{height:54px}#menu.full .tabbar button{font-size:20px}}
+@media (max-height:520px){#menu.full .panel.arsenal{grid-template-columns:190px minmax(0,1fr)}#menu.full .ars-tabs{flex-wrap:nowrap;flex:none}#menu.full .ars-tabs button{font-size:9px}}
+@media (max-width:820px) and (min-height:521px){#menu.full .panel.arsenal{grid-template-columns:124px minmax(0,1fr)}#menu.full .ars-slot span{font-size:9px}#menu.full .ars-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#menu.full .ars-filter button{font-size:10px!important;padding:6px 1px!important}#menu.full .rv-tabs{gap:4px}#menu.full .rv-tabs button{font-size:10px;-webkit-text-stroke:1.5px #000}#menu.full .rv-tabs button.on{-webkit-text-stroke:0}#menu.full .rv-tabs button span{width:34px;height:34px;top:-28px}#menu.full .rv-tabs button span img{width:34px;height:34px}#menu.full .rv-tabs .rv-x{flex-basis:36px}#menu.full .rv-sec b{font-size:16px}#menu.full .av-cats{flex-wrap:nowrap;overflow-x:auto;flex:none;scrollbar-width:none}#menu.full .av-cats button{flex:none;font-size:13px;padding:8px 12px}}
+@media (max-width:1100px){#menu.full .ars-row .eq{display:none}}

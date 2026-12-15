@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura } from './weapons.js';
-import { wrapFor, skinTheme } from './catalog.js';
+import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
+import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
 import { resolveAvatar, buildAccessory } from './avatar.js';
 
@@ -34,6 +34,21 @@ function getFaceMat() {
   return faceMat;
 }
 const faceGeo = new THREE.PlaneGeometry(0.44, 0.44);
+// half of an arm or leg. The picture on the sleeve continues over both halves
+function half(k, top) {
+  if (geos[k]) return geos[k];
+  const g = new RoundedBoxGeometry(0.4, 0.44, 0.4, 2, 0.05), uv = g.attributes.uv, n = g.attributes.normal;
+  for (let i = 0; i < uv.count; i++) if (Math.abs(n.getY(i)) < 0.7) uv.setY(i, uv.getY(i) * 0.5 + (top ? 0.5 : 0));
+  return (geos[k] = g);
+}
+const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1d2026, roughness: 0.55 }), soleMat = new THREE.MeshStandardMaterial({ color: 0xe9e9ec, roughness: 0.8 });
+// two-bone leg: keeps the foot on the ground when the hips go down. l = leg swing, h = hip height (0.8 = standing)
+const IK = [0, 0];
+function legIK(l, h) {
+  const s = 0.8 * Math.sin(l), d = Math.min(0.799, Math.max(0.12, Math.hypot(s, h))), a = Math.atan2(s, h), k = Math.acos(d / 0.8);
+  IK[0] = a + k; IK[1] = -2 * k;
+  return IK;
+}
 const decalGeo = new THREE.PlaneGeometry(0.76, 0.76);
 
 const BLOB_GEO = new THREE.CircleGeometry(0.75, 20);
@@ -102,24 +117,32 @@ export class Character {
     face.position.set(0, 0, -0.252);
     face.rotation.y = Math.PI;
     this.head.add(face);
-    const limb = rgeo('limb', 0.4, 0.8, 0.4, 0.05);
+    const upG = half('limbU', true), loG = half('limbL', false), handG = rgeo('hand', 0.412, 0.14, 0.412, 0.05), shoeG = rgeo('shoe', 0.42, 0.15, 0.47, 0.05), soleG = rgeo('sole', 0.43, 0.045, 0.49, 0.02);
     this.armR = pivot(this.upper, 0.6, 0.72, 0);
     this.armL = pivot(this.upper, -0.6, 0.72, 0);
     this.legR = pivot(body, 0.2, 0.8, 0);
     this.legL = pivot(body, -0.2, 0.8, 0);
-    this.armRMesh = m(limb, av.armMat, this.armR, 0, -0.32, 0);
-    this.armLMesh = m(limb, av.armMat, this.armL, 0, -0.32, 0);
-    this.legRMesh = m(limb, av.pantsMat, this.legR, 0, -0.4, 0);
-    this.legLMesh = m(limb, av.pantsMat, this.legL, 0, -0.4, 0);
+    this.armRMesh = m(upG, av.armMat, this.armR, 0, -0.14, 0);
+    this.armLMesh = m(upG, av.armMat, this.armL, 0, -0.14, 0);
+    this.legRMesh = m(upG, av.pantsMat, this.legR, 0, -0.2, 0);
+    this.legLMesh = m(upG, av.pantsMat, this.legL, 0, -0.2, 0);
+    // elbows and knees
+    this.foreR = pivot(this.armR, 0, -0.32, 0); this.foreL = pivot(this.armL, 0, -0.32, 0);
+    this.shinR = pivot(this.legR, 0, -0.4, 0); this.shinL = pivot(this.legL, 0, -0.4, 0);
+    this.lowers = [m(loG, av.armMat, this.foreR, 0, -0.19, 0), m(loG, av.armMat, this.foreL, 0, -0.19, 0), m(loG, av.pantsMat, this.shinR, 0, -0.19, 0), m(loG, av.pantsMat, this.shinL, 0, -0.19, 0)];
+    for (let i = 0; i < 4; i++) {
+      if (i < 2) m(handG, av.skinColor, this.lowers[i], 0, -0.152, 0);
+      else { m(shoeG, shoeMat, this.lowers[i], 0, -0.13, -0.03); m(soleG, soleMat, this.lowers[i], 0, -0.19, -0.03); }
+    }
     for (const id of av.acc) {
       const a = buildAccessory(id);
       if (a) (a.slot === 'head' ? this.head : this.torso).add(a.mesh);
     }
     this.hand = new THREE.Group();
-    this.hand.position.set(0, -0.7, -0.02);
-    this.armR.add(this.hand);
+    this.hand.position.set(0, -0.38, -0.02);
+    this.foreR.add(this.hand);
     this.buildGuns();
-    this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh];
+    this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh, ...this.lowers];
     this.showWeapon();
   }
 
@@ -136,7 +159,7 @@ export class Character {
       this.guns[k] = g;
       if (WEAPONS[k].dual) {
         // daggers / fists: the left hand holds one too
-        if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.7, -0.02); this.armL.add(this.handL); }
+        if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.38, -0.02); this.foreL.add(this.handL); }
         const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true });
         if (this.aura) attachAura(g2, this.aura);
         g2.rotation.x = -Math.PI / 2; g2.scale.setScalar(1.25); g2.visible = false;
@@ -210,7 +233,9 @@ export class Character {
       this.root.rotation.z = d.side * e * 0.25;
       this.armR.rotation.x = damp(this.armR.rotation.x, -d.dir * 2.4, 8, dt); this.armL.rotation.x = damp(this.armL.rotation.x, -d.dir * 2.2, 8, dt);
       this.armR.rotation.z = damp(this.armR.rotation.z, 0.5, 8, dt); this.armL.rotation.z = damp(this.armL.rotation.z, -0.5, 8, dt);
-      this.legR.rotation.x = damp(this.legR.rotation.x, 0.25, 8, dt); this.legL.rotation.x = damp(this.legL.rotation.x, -0.2, 8, dt);
+      this.legR.rotation.x = damp(this.legR.rotation.x, 0.5, 8, dt); this.legL.rotation.x = damp(this.legL.rotation.x, -0.1, 8, dt);
+      this.shinR.rotation.x = damp(this.shinR.rotation.x, -0.9, 8, dt); this.shinL.rotation.x = damp(this.shinL.rotation.x, -0.2, 8, dt);
+      this.foreR.rotation.x = damp(this.foreR.rotation.x, 0.5, 8, dt); this.foreL.rotation.x = damp(this.foreL.rotation.x, 0.8, 8, dt);
       this.headPivot.rotation.x = damp(this.headPivot.rotation.x, d.dir * 0.4, 8, dt);
       return;
     }
@@ -239,19 +264,30 @@ export class Character {
     const bob = -Math.abs(Math.cos(ph)) * 0.07 * mv + Math.sin(this.t * 2.1) * 0.012 * (1 - mv);
     this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.18, 18, dt);
     this.body.position.z = damp(this.body.position.z, slide * 0.3, 14, dt);
-    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 + (vf / 7) * 0.06 * mv + this.sprintAmt * 0.12 - this.flinch * 0.25, 10, dt);
+    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.16 + this.flinch * 0.22, 10, dt);
     this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv, 8, dt);
     this.body.rotation.y = this.emote ? this.body.rotation.y : this.hipYaw;
     this.upper.rotation.y = damp(this.upper.rotation.y, s * 0.08 * mv + this.flinch * 0.3 * this.swingDir - this.hipYaw, 12, dt);
     this.upper.rotation.x = damp(this.upper.rotation.x, this.pitch * 0.12, 12, dt);
     this.torso.scale.y = 1 + Math.sin(this.t * 2.1) * 0.012;
     // legs
-    const crouchLeg = this.crouch * 0.6 + this.landT * 0.4;
     const lp = s * amp * fwdK, lr = s * amp * 0.45 * sideK;
     const rising = this.vel.y > 1 ? 1 : 0, falling = this.vel.y < -3 ? 1 : 0;
     const airR = this.air * (rising ? 0.95 : falling ? 0.25 : 0.55), airL = this.air * (rising ? -0.55 : falling ? -0.1 : -0.3);
-    this.legR.rotation.x = damp(this.legR.rotation.x, lp + airR - crouchLeg + slide * -1.1, 16, dt);
-    this.legL.rotation.x = damp(this.legL.rotation.x, -lp + airL + crouchLeg * 0.6 + slide * -1.3, 16, dt);
+    // knees: feet stay on the ground (crouch, landing, idle), the leg that swings forward bends, jumping tucks one leg
+    const tilt = this.body.rotation.x, hip = 0.79 + this.body.position.y, c = Math.cos(ph) * (vf >= 0 ? 1 : -1), g0 = 1 - this.air;
+    let tR = lp, tL = -lp, kR = 0, kL = 0;
+    if (slide) { tR = 0.62; kR = -0.12; tL = 1.0; kL = -1.55; }
+    else {
+      [tR, kR] = legIK(lp, hip); [tL, kL] = legIK(-lp, hip);
+      const fR = Math.max(0, c) * mv * (0.75 + 0.55 * this.sprintAmt), fL = Math.max(0, -c) * mv * (0.75 + 0.55 * this.sprintAmt);
+      tR = (tR + fR * 0.45 - tilt) * g0 + airR; kR = (kR - fR) * g0 - this.air * (rising ? 1.25 : falling ? 0.35 : 0.7);
+      tL = (tL + fL * 0.45 - tilt) * g0 + airL; kL = (kL - fL) * g0 - this.air * (rising ? 0.7 : falling ? 0.25 : 0.45);
+    }
+    this.legR.rotation.x = damp(this.legR.rotation.x, tR, 18, dt);
+    this.legL.rotation.x = damp(this.legL.rotation.x, tL, 18, dt);
+    this.shinR.rotation.x = damp(this.shinR.rotation.x, kR, 18, dt);
+    this.shinL.rotation.x = damp(this.shinL.rotation.x, kL, 18, dt);
     this.legR.rotation.z = damp(this.legR.rotation.z, lr + this.air * 0.08, 20, dt);
     this.legL.rotation.z = damp(this.legL.rotation.z, -lr - this.air * 0.08, 20, dt);
     this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5 - this.flinch * 0.45, 15, dt);
@@ -259,46 +295,51 @@ export class Character {
 
     // arms
     const w = this.weapon;
-    let rx, ry, rz = 0, lx, ly, lz = 0, hz = 0;
+    let rx, ry, rz = 0, lx, ly, lz = 0, hz = 0, eR = 0.35, eL = 0.35; // e = elbows
     const aim = Math.PI / 2 + this.pitch * 0.88 - slide * 0.7;
     const sp = this.sprintAmt * (this.ads ? 0 : 1);
     if (w.type === 'gun' || w.type === 'rocket') {
       const one = w.hands === 'one';
       rx = aim + this.kick - sp * 0.75; ry = 0.12 + sp * 0.35;
       lx = aim - 0.05 + this.kick * 0.6 - sp * 0.7; ly = one ? -0.42 : w.hands === 'two' ? -0.62 : -0.5;
-      if (w.hands === 'shoulder') { rx = aim + 0.1 + this.kick; lx = aim - 0.1; ly = -0.55; }
+      eR = one ? 0.3 : 0.55; eL = one ? 0.55 : 0.7; lx -= 0.15;
+      if (w.hands === 'shoulder') { rx = aim + 0.1 + this.kick; lx = aim - 0.1; ly = -0.55; eR = 0.8; eL = 0.9; }
       if (this.reloadT > 0) {
         const p = 1 - this.reloadT / w.reload, k = Math.sin(p * Math.PI);
         rx -= k * 0.45; hz = k * 0.6;
-        lx -= k * (0.9 + Math.sin(p * Math.PI * 4) * 0.12); ly += k * 0.45;
+        lx -= k * (0.75 + Math.sin(p * Math.PI * 4) * 0.12); ly += k * 0.4; eL += k * 0.75;
       }
       if (this.pumpT > 0 || this.boltT > 0) { const k = Math.sin(Math.max(this.pumpT, this.boltT) * Math.PI); lx -= k * 0.25; ly += k * 0.1; }
     } else if (w.type === 'melee') {
       rx = 0.45 + s * 0.35 * mv + this.air * 0.3; ry = 0.05;
       lx = -s * 0.6 * mv + this.air * 0.5; ly = 0; lz = -0.08 - this.air * 0.2;
-      if (w.dual) { lx = rx; ly = -0.05; lz = 0; }
+      eR = 0.75; eL = 0.45 + mv * 0.5;
+      if (w.dual) { lx = rx; ly = -0.05; lz = 0; eR = eL = w.key === 'fists' ? 1.35 : 0.8; }
       if (this.attackT > 0) {
         const p = 1 - this.attackT / w.swing;
         const e = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
-        if (w.dual && this.swingDir < 0) { lx = 0.5 + e * 2.1; ly = -0.2 + p * 0.4; }
+        if (w.dual && this.swingDir < 0) { lx = 0.5 + e * 1.5; ly = -0.2 + p * 0.4; eL *= 1 - e; }
         else {
-          rx = 0.5 + e * 2.3;
+          eR *= 1 - e;
+          rx = 0.5 + e * (w.dual ? 1.5 : 2.3);
           ry = this.swingDir * (-0.6 + p * 1.2);
           rz = this.swingDir * e * 0.4;
         }
       }
     } else if (w.type === 'heal') {
-      rx = 1.2; ry = -0.45; lx = 1.0; ly = 0.4;
+      rx = 1.2; ry = -0.45; lx = 1.0; ly = 0.4; eR = 0.5; eL = 0.6;
       if (this.healT > 0) { const k = Math.sin((1 - this.healT / w.use) * Math.PI); rx += k * 0.3; lx += k * 0.4; }
     } else {
       rx = this.attackT > 0 ? 2.8 - (1 - this.attackT / 0.3) * 2.3 : 0.9 + this.pitch * 0.4 + s * 0.2 * mv; ry = 0.1;
       lx = -s * 0.5 * mv + 0.3; ly = -0.2;
     }
     if (this.switchT > 0) { const k = this.switchT / w.draw; rx -= k * 1.1; lx -= k * 0.6; }
-    this.armR.rotation.x = damp(this.armR.rotation.x, rx, 22, dt);
+    // the elbow takes part of the angle, so the gun still points exactly where you aim
+    this.foreR.rotation.x = damp(this.foreR.rotation.x, eR, 18, dt); this.foreL.rotation.x = damp(this.foreL.rotation.x, eL, 18, dt);
+    this.armR.rotation.x = damp(this.armR.rotation.x, rx - eR, 22, dt);
     this.armR.rotation.y = damp(this.armR.rotation.y, ry, 22, dt);
     this.armR.rotation.z = damp(this.armR.rotation.z, rz, 22, dt);
-    this.armL.rotation.x = damp(this.armL.rotation.x, lx, 18, dt);
+    this.armL.rotation.x = damp(this.armL.rotation.x, lx - eL * 0.6, 18, dt);
     this.armL.rotation.y = damp(this.armL.rotation.y, ly, 18, dt);
     this.armL.rotation.z = damp(this.armL.rotation.z, lz, 18, dt);
     this.hand.rotation.z = damp(this.hand.rotation.z, hz, 14, dt);
@@ -334,6 +375,14 @@ export class Character {
       case 'em_shuffle': { const b = S(t * 10); rR = [0.2, 0, 0.6 + b * 0.5]; rL = [0.2, 0, -0.6 + b * 0.5]; bx = b * 0.12; brz = -b * 0.1; lR = b * 0.3; lL = -b * 0.3; by = Math.abs(S(t * 20)) * 0.06; break; }
       case 'em_backflip': { const p = Math.min(1, (t % 1.6) / 0.9); rR = [0, 0, 2.6]; rL = [0, 0, -2.6]; by = S(p * PI) * 1.6; brx = -p * PI * 2; lR = lL = -S(p * PI) * 1.2; break; }
     }
+    // the emote lists count leaning forward, kicking forward and looking down as minus; this body uses plus
+    lR = -lR; lL = -lL; brx = -brx; ux = -ux; hx = -hx;
+    // knees and elbows
+    const upright = Math.abs(brx) < 0.35 && !/[fr]/.test(flags) && id !== 'em_backflip', sit = by < -0.6;
+    let kR = 0, kL = 0;
+    if (upright && !sit && by < 0.01) { let q = legIK(lR, 0.8 + by); if (0.8 * Math.cos(lR) > 0.8 + by - 0.02) { lR = q[0]; kR = q[1]; } q = legIK(lL, 0.8 + by); if (0.8 * Math.cos(lL) > 0.8 + by - 0.02) { lL = q[0]; kL = q[1]; } }
+    if (!sit) { if (lR < 0) kR += lR * 0.9; if (lL < 0) kL += lL * 0.9; if (by > 0.1 && upright) { kR -= by * 0.9; kL -= by * 0.9; lR += by * 0.4; lL += by * 0.4; } }
+    const el = (a) => 0.2 + 0.3 * Math.min(1, Math.abs(a[0]) * 0.6) + 0.22 * Math.min(1, Math.abs(a[2]) * 0.5), eR = id === 'em_flex' ? 1.75 : el(rR), eL = id === 'em_flex' ? 1.75 : el(rL);
     // emote pose has its own smoothed state, written straight onto the rig (so walking/aiming code can't weaken it)
     if (this._epId !== id) {
       // new emote: start smoothing fresh, and unwind big spin angles from the last one
@@ -343,6 +392,7 @@ export class Character {
     }
     const ep = this._ep || (this._ep = new Map());
     const d = (o, k, v, sp = 16) => { let m = ep.get(o); if (!m) { m = {}; ep.set(o, m); } const cur = k in m ? m[k] : o[k]; o[k] = m[k] = damp(cur, v, sp, dt); };
+    d(this.foreR.rotation, 'x', eR); d(this.foreL.rotation, 'x', eL); d(this.shinR.rotation, 'x', kR); d(this.shinL.rotation, 'x', kL);
     d(this.armR.rotation, 'x', rR[0]); d(this.armR.rotation, 'y', rR[1]); d(this.armR.rotation, 'z', rR[2]);
     d(this.armL.rotation, 'x', rL[0]); d(this.armL.rotation, 'y', rL[1]); d(this.armL.rotation, 'z', rL[2]);
     d(this.legR.rotation, 'x', lR); d(this.legL.rotation, 'x', lL); d(this.legR.rotation, 'z', lRz); d(this.legL.rotation, 'z', lLz);
@@ -387,13 +437,33 @@ function genFinMat(id) {
   return (genMats[id] = new THREE.MeshStandardMaterial(P));
 }
 const OLD_STYLE = { fin_pixel: 'pixel', fin_ascend: 'ascend', fin_ghost: 'haunt', fin_gold: 'gold', fin_ice: 'shatter' };
+const UPV = new THREE.Vector3(0, 1, 0);
+const GEO = {
+  disc: new THREE.SphereGeometry(1.5, 32, 12).scale(1, 0.17, 1), dome: new THREE.SphereGeometry(0.62, 20, 12), ringL: new THREE.TorusGeometry(1.12, 0.07, 8, 36), beam: new THREE.CylinderGeometry(0.5, 1.35, 6.1, 28, 1, true),
+  rock: new THREE.DodecahedronGeometry(0.85, 1), trail: new THREE.ConeGeometry(0.85, 7, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, 3.4), ball: new THREE.SphereGeometry(1, 28, 18), halo: new THREE.RingGeometry(1.12, 1.9, 48),
+  anvTop: new RoundedBoxGeometry(2.3, 0.5, 1.15, 2, 0.06), anvMid: new RoundedBoxGeometry(1.0, 0.5, 0.75, 2, 0.06), anvLow: new RoundedBoxGeometry(1.7, 0.4, 1.15, 2, 0.06), ice: new RoundedBoxGeometry(1.75, 2.45, 1.2, 2, 0.12), slash: new THREE.RingGeometry(0.75, 1.5, 40, 1, 0.3, 3.6).rotateX(-Math.PI / 2),
+};
+// a tiny copy of somebody's avatar (for charms). Feet at y = 0, about 2.1 high
+export function miniFigure(av) {
+  const g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; };
+  const torso = add(rgeo('torso', 0.8, 0.8, 0.4, 0.05), av.shirtMat, 0, 1.2, 0), head = add(rgeo('head', 0.5, 0.5, 0.5, 0.15, 3), av.skinColor, 0, 1.87, 0);
+  if (av.decalMat) { const d = add(decalGeo, av.decalMat, 0, 0, -0.202, torso); d.rotation.y = Math.PI; }
+  add(faceGeo, av.faceMat || getFaceMat(), 0, 0, -0.252, head).rotation.y = Math.PI;
+  const limb = rgeo('limb', 0.4, 0.8, 0.4, 0.05), hand = rgeo('hand', 0.412, 0.14, 0.412, 0.05);
+  for (const s of [1, -1]) { const a = add(limb, av.armMat, s * 0.66, 1.21, 0); a.rotation.z = s * 0.16; add(hand, av.skinColor, 0, -0.34, 0, a); const l = add(limb, av.pantsMat, s * 0.2, 0.4, 0); add(rgeo('shoe', 0.42, 0.15, 0.47, 0.05), shoeMat, 0, -0.33, -0.03, l); }
+  for (const id of av.acc) { const a = buildAccessory(id); if (a) (a.slot === 'head' ? head : torso).add(a.mesh); }
+  return g;
+}
+export const lookOf = (look) => resolveAvatar(look && typeof look.av === 'object' ? look.av : null, outfitById(look && look.outfit));
+setCharmFigure((look) => miniFigure(lookOf(look)));
 // Roblox-style "break apart" when a character is eliminated
 export class Debris {
-  constructor(scene) { this.scene = scene; this.items = []; }
+  constructor(scene) { this.scene = scene; this.items = []; this.props = []; this.fx = null; this.cols = null; }
   burst(c, dir, fin) {
     c.root.updateMatrixWorld(true);
     const list = [...c.parts, c.guns[c.weaponKey]];
     const gen = FIN_DEF[fin];
+    this.cols = gen ? gen.parts : null;
     const mat = gen ? genFinMat(fin) : FIN_MATS[fin] ? FIN_MATS[fin]() : null;
     const style = gen ? gen.motion : OLD_STYLE[fin] || '';
     const cx = c.pos.x, cz = c.pos.z, cy = c.pos.y + 1.1;
@@ -406,7 +476,10 @@ export class Debris {
       let v = new THREE.Vector3(dir.x * rand(3, 7) + rand(-2.5, 2.5), rand(2.5, 6.5), dir.z * rand(3, 7) + rand(-2.5, 2.5));
       let av = new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)), grav = 26;
       const it = { m, v, av, grav, fin, style, life: 0, half: p === c.head ? 0.25 : 0.2, s0: m.scale.x, floor: c.pos.y, rest: 0.35, cx, cz, cy, ph: rand(0, 6) };
+      const low = p === c.legRMesh || p === c.legLMesh || p === (c.lowers || [])[2] || p === (c.lowers || [])[3];
+      it.p0 = m.position.clone(); it.q0 = m.quaternion.clone(); it.low = low; it.late = Math.max(0, m.position.y - c.pos.y) / 2.2; it.own = 1;
       switch (style) {
+        case 'abduct': case 'blackhole': case 'freeze': case 'dust': case 'meteor': case 'crush': case 'slice': case 'firework': it.mode = 0; v.set(0, 0, 0); av.set(0, 0, 0); break;
         case 'gold': case 'statue': v.multiplyScalar(0.25); v.y = 1; av.multiplyScalar(0.15); break;
         case 'shatter': v.multiplyScalar(1.7); av.multiplyScalar(1.5); break;
         case 'ascend': case 'haunt': v.set(rand(-0.4, 0.4), rand(1.2, 2.2), rand(-0.4, 0.4)); av.multiplyScalar(0.08); it.grav = style === 'haunt' ? -0.5 : -1.2; break;
@@ -422,6 +495,74 @@ export class Debris {
       it.grav = style === 'ascend' || style === 'haunt' || style === 'implode' || style === 'balloon' || style === 'rocket' || style === 'pixel' ? it.grav : grav;
       this.items.push(it);
     }
+    if (gen) this.prop(style, gen, c.pos);
+  }
+  // extra things in the scene: UFO, meteor, black hole, anvil, ice block
+  prop(style, d, pos) {
+    const P = (geo, mat, f, len) => { const m = new THREE.Mesh(geo, mat); m.castShadow = false; this.scene.add(m); f(m, 0); this.props.push({ m, f, len, t: 0 }); return m; };
+    const x = pos.x, y = pos.y, z = pos.z, std = (o) => new THREE.MeshStandardMaterial(o), glow = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const cl = (v) => Math.max(0, Math.min(1, v)), E = (v) => v * v * (3 - 2 * v);
+    if (style === 'abduct') {
+      const fly = (m, t) => { const a = E(cl(t / 0.4)), b = cl((t - 2.1) / 0.5); m.position.set(x + (1 - a) * 9 + b * b * 16, y + 6.2 + Math.sin(t * 5) * 0.08 + b * b * 12, z - (1 - a) * 5); };
+      P(GEO.disc, std({ color: 0xb9c4d2, metalness: 0.95, roughness: 0.22 }), (m, t) => { fly(m, t); m.rotation.y = t * 4; }, 2.7);
+      P(GEO.dome, std({ color: d.color, emissive: d.parts[0], emissiveIntensity: 0.7, transparent: true, opacity: 0.8, roughness: 0.1 }), (m, t) => { fly(m, t); m.position.y += 0.2; }, 2.7);
+      P(GEO.ringL, glow(d.parts[0]), (m, t) => { fly(m, t); m.position.y -= 0.14; m.rotation.x = Math.PI / 2; }, 2.7);
+      const beam = glow(d.parts[0], 0); P(GEO.beam, beam, (m, t) => { m.position.set(x, y + 3.05, z); beam.opacity = 0.34 * cl((t - 0.35) * 6) * cl((2.1 - t) * 5) * (0.85 + 0.15 * Math.sin(t * 40)); m.rotation.y = t * 2; }, 2.2);
+    } else if (style === 'meteor') {
+      const k = (t) => cl(t / 0.6);
+      P(GEO.rock, std({ color: 0x3a2a24, emissive: d.parts[0], emissiveIntensity: 0.9, roughness: 1, flatShading: true }), (m, t) => { const q = 1 - k(t) * k(t); m.position.set(x + 7 * q, y + 0.7 + 17 * q, z + 5 * q); m.rotation.set(t * 9, t * 6, 0); m.visible = t < 0.6; }, 0.62);
+      const tr = glow(d.parts[0], 0.55); P(GEO.trail, tr, (m, t) => { const q = 1 - k(t) * k(t); m.position.set(x + 7 * q, y + 0.7 + 17 * q, z + 5 * q); m.lookAt(x + 70, y + 170, z + 50); m.visible = t < 0.6; }, 0.62);
+    } else if (style === 'blackhole') {
+      const s = (t) => E(cl(t / 0.45)) * E(cl((2.05 - t) / 0.25));
+      P(GEO.ball, new THREE.MeshBasicMaterial({ color: 0x000000 }), (m, t) => { m.position.set(x, y + 1.7, z); m.scale.setScalar(0.001 + 0.42 * s(t)); }, 2.1);
+      P(GEO.halo, glow(d.parts[0], 0.9), (m, t) => { m.position.set(x, y + 1.7, z); m.rotation.set(1.25, 0.25, t * 6); m.scale.setScalar(0.001 + 0.62 * s(t)); }, 2.1);
+      P(GEO.halo, glow(d.parts[1] || 0xffffff, 0.5), (m, t) => { m.position.set(x, y + 1.7, z); m.rotation.set(1.35, 0.2, -t * 9); m.scale.setScalar(0.001 + 0.85 * s(t)); }, 2.1);
+    } else if (style === 'crush') {
+      const mat = std({ color: 0x6a7380, metalness: 0.75, roughness: 0.36 }), yy = (t) => y + (t < 0.32 ? 9 * (1 - (t / 0.32) ** 2) : 0) + (t > 1.5 ? (t - 1.5) ** 2 * 30 : 0);
+      for (const [g, o] of [[GEO.anvTop, 1.08], [GEO.anvMid, 0.72], [GEO.anvLow, 0.32]]) P(g, mat, (m, t) => m.position.set(x, yy(t) + o, z), 2.3);
+    } else if (style === 'freeze') {
+      const ice = std({ color: d.color, emissive: d.glow, emissiveIntensity: 0.35, transparent: true, opacity: 0.42, roughness: 0.04, metalness: 0.1, depthWrite: false });
+      P(GEO.ice, ice, (m, t) => { m.position.set(x, y + 1.2, z); m.scale.set(1, 0.02 + 0.98 * E(cl(t / 0.25)), 1); m.position.y = y + 1.2 * m.scale.y; m.rotation.y = 0.3; m.visible = t < 1.05; }, 1.06);
+    } else if (style === 'slice') {
+      const sl = glow(d.parts[1] || 0xffffff, 0); P(GEO.slash, sl, (m, t) => { m.position.set(x, y + 1.15, z); m.rotation.set(0, t * 1.5, -0.42); m.scale.set(0.2 + cl(t / 0.09) * 1.2, 1, 0.2 + cl(t / 0.09) * 1.2); sl.opacity = cl((0.4 - t) * 4); }, 0.42);
+    }
+  }
+  // parts that follow a script instead of just falling. Returns true when it handled this frame
+  script(it, i, dt) {
+    const m = it.m, t = it.life, st = it.style, S = Math.sin, C = Math.cos;
+    const wild = (k, up) => { const a = Math.atan2(it.p0.z - it.cz, it.p0.x - it.cx) + rand(-0.6, 0.6); it.v.set(C(a) * rand(0.5, 1) * k, rand(0.3, 1) * up, S(a) * rand(0.5, 1) * k); it.av.set(rand(-9, 9), rand(-9, 9), rand(-9, 9)); it.grav = 26; it.mode = 1; it.t1 = t; };
+    const spin = (a, r, y) => { const a0 = Math.atan2(it.p0.z - it.cz, it.p0.x - it.cx), r0 = Math.hypot(it.p0.x - it.cx, it.p0.z - it.cz); m.position.set(it.cx + C(a0 + a) * r0 * r, y, it.cz + S(a0 + a) * r0 * r); m.quaternion.setFromAxisAngle(UPV, -a).multiply(it.q0); };
+    if (it.mode === 1) { if (t > it.t1 + 1.5) { const k = 1 - (t - it.t1 - 1.5) / 0.5; if (k <= 0) { this._kill(i); return true; } m.scale.setScalar(it.s0 * k); } return false; }
+    if (st === 'abduct') {
+      const u = Math.max(0, t - 0.55), k = Math.max(0.02, 1 - Math.max(0, u - 1.0) / 0.5);
+      spin(u * u * 2.6, 1, it.cy + (it.p0.y - it.cy) * k + 1.9 * u * u); m.scale.setScalar(it.s0 * k);
+      if (u > 1.5) this._kill(i);
+    } else if (st === 'blackhole') {
+      const u = Math.max(0, (t - 0.35 - (1 - it.late) * 0.25) / 1.15), e = Math.min(1, u * u);
+      spin(e * 9, 1 + S(Math.min(1, u) * 3.1) * 1.6 - e, it.p0.y + (it.cy + 0.6 - it.p0.y) * e); m.scale.setScalar(Math.max(0.001, it.s0 * (1 - e * 0.95)));
+      if (u >= 1) this._kill(i);
+    } else if (st === 'freeze') { if (t > 1.05) { wild(6, 5); if (this.fx) this.fx.emit(m.position, 4, { color: [0xffffff, 0xbfefff], speed: 4, up: 2, life: 0.7, size: 0.07, grav: 12 }); } }
+    else if (st === 'meteor') { if (t > 0.6) wild(13, 13); }
+    else if (st === 'firework') {
+      if (t < 0.85) { const u = t / 0.85; spin(u * 7, 1 - u * 0.5, it.p0.y + 8.5 * (1 - (1 - u) ** 2)); m.scale.setScalar(it.s0 * (1 - u * 0.35)); if (this.fx && Math.random() < 0.25) this.fx.emit(m.position, 1, { color: [0xffd23f, 0xff7020], speed: 0.6, up: -3, life: 0.4, size: 0.1, grav: 0 }); }
+      else { wild(9, 7); it.grav = 9; it.t1 = t - 0.7; }
+    } else if (st === 'dust') {
+      const u = t - 0.15 - it.late * 1.0;
+      if (u > 0) {
+        const k = Math.max(0, 1 - u / 0.55);
+        if (this.fx) this.fx.emit(m.position, 1 + (Math.random() < 0.5), { color: this.cols || [0xcbbfa6], speed: 1.2, up: 1.6, life: 1.1, size: 0.07, grav: -0.25 });
+        m.scale.set(it.s0 * k, it.s0 * (0.3 + 0.7 * k), it.s0 * k); m.position.x += dt * 0.5; m.position.y += dt * 0.35;
+        if (k <= 0) this._kill(i);
+      }
+    } else if (st === 'crush') {
+      if (t > 0.3) { const f = it.low ? 0.05 : 0.07 + it.late * 0.05; m.quaternion.copy(it.q0); m.scale.set(it.s0 * 1.75, it.s0 * 0.07, it.s0 * 1.75); m.position.set(it.cx + (it.p0.x - it.cx) * 1.9, it.floor + f, it.cz + (it.p0.z - it.cz) * 1.9); }
+      if (t > 3) { const k = 1 - (t - 3) / 0.5; m.scale.multiplyScalar(Math.max(0.001, k)); if (k <= 0) this._kill(i); }
+    } else if (st === 'slice') {
+      if (it.low || it.p0.y < it.floor + 0.75) { if (t > 0.75) { it.mode = 1; it.t1 = t + 0.6; it.v.set(rand(-0.6, 0.6), 0.5, rand(-0.6, 0.6)); it.av.set(1.6, 0, 1.2); it.grav = 26; } }
+      else if (t > 0.1 && t < 0.62) { const u = (t - 0.1) / 0.52; m.position.set(it.p0.x + u * u * 0.75, it.p0.y - u * u * 0.34, it.p0.z); }
+      else if (t >= 0.62) { it.mode = 1; it.t1 = t + 0.7; it.v.set(2.6, 0.6, rand(-0.4, 0.4)); it.av.set(0, 0, -3.2); it.grav = 26; }
+    }
+    return it.mode !== 1;
   }
   _kill(i) { this.scene.remove(this.items[i].m); this.items.splice(i, 1); }
   update(dt) {
@@ -435,9 +576,11 @@ export class Debris {
       if (k <= 0) { this._kill(i); return true; }
       return false;
     };
+    for (let i = this.props.length - 1; i >= 0; i--) { const q = this.props[i]; q.t += dt; if (q.t >= q.len) { this.scene.remove(q.m); q.m.material.dispose(); this.props.splice(i, 1); } else q.f(q.m, q.t); }
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i], m = it.m;
       it.life += dt;
+      if (it.mode !== undefined && this.script(it, i, dt)) continue;
       e.set(it.av.x * dt, it.av.y * dt, it.av.z * dt);
       m.quaternion.multiply(q.setFromEuler(e));
       const st = it.style;
@@ -479,5 +622,5 @@ export class Debris {
       fade(it, i, 4, 0.6);
     }
   }
-  clear() { for (const it of this.items) this.scene.remove(it.m); this.items.length = 0; }
+  clear() { for (const it of this.items) this.scene.remove(it.m); this.items.length = 0; for (const q of this.props) { this.scene.remove(q.m); q.m.material.dispose(); } this.props.length = 0; }
 }

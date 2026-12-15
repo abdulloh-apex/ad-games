@@ -1,7 +1,9 @@
-// Hundreds of finishers: 28 looks x 12 ways to break apart (Ruby Shatter, Lava Tornado, Galaxy Implosion...)
+// Hundreds of finishers: 28 looks x 20 ways to break apart (Ruby Shatter, Lava Tornado, Galaxy Implosion...)
 export const FIN_MOTIONS = [
   ['shatter', 'Shatter', '💥', 40], ['statue', 'Statue', '🗿', 60], ['ascend', 'Ascension', '😇', 70], ['haunt', 'Haunt', '👻', 60],
   ['pixel', 'Pixelate', '👾', 50], ['boom', 'Explosion', '💣', 120], ['tornado', 'Tornado', '🌪️', 150], ['implode', 'Implosion', '🌀', 140],
+  ['abduct', 'Abduction', '🛸', 170], ['slice', 'Slice', '🗡️', 90], ['meteor', 'Meteor', '☄️', 200], ['freeze', 'Deep Freeze', '🧊', 130],
+  ['dust', 'Dust', '🍂', 160], ['firework', 'Fireworks', '🎆', 150], ['blackhole', 'Black Hole', '🕳️', 220], ['crush', 'Anvil', '🔨', 100],
   ['melt', 'Meltdown', '🫠', 90], ['balloon', 'Balloons', '🎈', 80], ['rocket', 'Liftoff', '🚀', 110], ['bounce', 'Bouncy', '🏀', 45],
 ];
 // look: material kind, color, glow, particle colors, extra price

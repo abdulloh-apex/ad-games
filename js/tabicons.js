@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { makeWeaponMesh, wrapMaterial } from './weapons.js';
 import { wrapById } from './catalog.js';
+import { miniFigure, lookOf } from './character.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.1, ...o });
 function basket() {
@@ -85,6 +86,21 @@ export function renderTabIcons() {
   }
   r.dispose();
   return out;
+}
+
+// picture of a charm: the avatar of the player it belongs to
+export function charmThumb(look) {
+  weaponThumb('knife'); // makes sure the little picture studio exists
+  if (!tr) return '';
+  const ck = 'charm|' + JSON.stringify(look || 0);
+  if (thumbCache[ck]) return thumbCache[ck];
+  const obj = miniFigure(lookOf(look));
+  obj.rotation.y = Math.PI * 0.86;
+  tr.scene.add(obj);
+  tr.cam.position.set(0, 1.45, 5.4); tr.cam.lookAt(0, 1.22, 0);
+  tr.r.render(tr.scene, tr.cam);
+  tr.scene.remove(obj);
+  return (thumbCache[ck] = tr.r.domElement.toDataURL());
 }
 
 // colored 3D picture of a weapon (optionally in a skin), cached as an image URL

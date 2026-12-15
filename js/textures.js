@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { worldShader } from './detail.js';
 
 // Procedural surface textures (near-white so the map's vertex colors tint them) + matching normal maps.
 const N = 256;
 function canvas(n = N) { const c = document.createElement('canvas'); c.width = c.height = n; return c; }
 function noise(g, n, amt, base = 0) {
+  n = g.canvas.width; // the picture can be bigger than the units we draw in
   const img = g.getImageData(0, 0, n, n), d = img.data;
   for (let i = 0; i < d.length; i += 4) { const v = (Math.random() - 0.5) * amt + base; d[i] += v; d[i + 1] += v; d[i + 2] += v; }
   g.putImageData(img, 0, 0);
@@ -56,11 +58,16 @@ const GEN = {
     }
   },
   grid(g, n) {
-    g.fillStyle = '#f3f3f7'; g.fillRect(0, 0, n, n); noise(g, n, 6); blotches(g, n, 8, 30, 80, false, 0.025);
-    g.fillStyle = 'rgba(40,44,70,0.16)';
-    for (const p of [0, n / 2]) { g.fillRect(p - 1, 0, 2, n); g.fillRect(0, p - 1, n, 2); }
-    g.fillStyle = 'rgba(40,44,70,0.42)';
-    for (const x of [0, n / 2, n]) for (const y of [0, n / 2, n]) { g.fillRect(x - 9, y - 1.5, 18, 3); g.fillRect(x - 1.5, y - 9, 3, 18); }
+    // cast concrete panels: thin dark joints with a light lip, round tie holes, small pits and scuffs
+    g.fillStyle = '#dcdde1'; g.fillRect(0, 0, n, n); blotches(g, n, 26, 14, 60, false, 0.05); blotches(g, n, 20, 14, 60, true, 0.07);
+    for (const [px, py] of [[0, 0], [n / 2, 0], [0, n / 2], [n / 2, n / 2]]) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${0.02 + Math.random() * 0.05})`; g.fillRect(px, py, n / 2, n / 2); }
+    for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(30,32,40,${0.08 + Math.random() * 0.22})`; g.beginPath(); g.arc(Math.random() * n, Math.random() * n, 0.4 + Math.random() * 1.1, 0, 7); g.fill(); }
+    g.lineWidth = 0.6; for (let i = 0; i < 26; i++) { const x = Math.random() * n, y = Math.random() * n, a = Math.random() * 6.3, l = 6 + Math.random() * 26; g.strokeStyle = `rgba(${Math.random() < 0.5 ? '60,62,70' : '255,255,255'},${0.1 + Math.random() * 0.16})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    noise(g, n, 13);
+    for (const p of [0, n / 2, n]) { g.fillStyle = 'rgba(24,26,34,0.6)'; g.fillRect(p - 1, 0, 2, n); g.fillRect(0, p - 1, n, 2); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(p + 1, 0, 1, n); g.fillRect(0, p + 1, n, 1); }
+    for (const bx of [0, n / 2]) for (const by of [0, n / 2]) for (const [ox, oy] of [[18, 18], [n / 2 - 18, 18], [18, n / 2 - 18], [n / 2 - 18, n / 2 - 18]]) {
+      const x = bx + ox, y = by + oy; g.fillStyle = 'rgba(20,22,28,0.42)'; g.beginPath(); g.arc(x, y, 2.1, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 0.8; g.beginPath(); g.arc(x, y + 0.5, 2.6, 0.2, 2.9); g.stroke();
+    }
   },
   tile(g, n) {
     g.fillStyle = '#ececec'; g.fillRect(0, 0, n, n); noise(g, n, 12); blotches(g, n, 10, 20, 60, false, 0.04);
@@ -166,13 +173,30 @@ const GEN = {
     noise(g, n, 8);
   },
 };
-// tile = world units one texture covers; ns = normal strength
+// office buildings: rows of windows. Returns the glass mask too (glass is smooth and mirrors the sky, some rooms are lit)
+function facade(lit) {
+  const n = 512, c = canvas(n), g = c.getContext('2d'), r = canvas(n), rg = r.getContext('2d'), e = canvas(n), eg = e.getContext('2d'), k = 4, s = n / k;
+  g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, n, n); noise(g, n, 16); blotches(g, n, 18, 30, 120, false, 0.07);
+  rg.fillStyle = '#00d800'; rg.fillRect(0, 0, n, n); eg.fillStyle = '#000'; eg.fillRect(0, 0, n, n);
+  for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) {
+    const X = x * s + 14, Y = y * s + 18, w = s - 28, h = s - 44, on = Math.random() < lit, v = 34 + Math.random() * 34 | 0;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(X - 4, Y - 4, w + 8, h + 8);
+    const gr = g.createLinearGradient(0, Y, 0, Y + h); gr.addColorStop(0, `rgb(${v + 34},${v + 52},${v + 74})`); gr.addColorStop(1, `rgb(${v},${v + 10},${v + 24})`); g.fillStyle = gr; g.fillRect(X, Y, w, h);
+    if (Math.random() < 0.45) { g.fillStyle = 'rgba(225,225,215,0.35)'; g.fillRect(X, Y, w, h * (0.15 + Math.random() * 0.5)); }
+    g.fillStyle = '#b9bcc2'; g.fillRect(X + w / 2 - 2, Y, 4, h); g.fillRect(X, Y + h * 0.62, w, 3); g.fillStyle = '#f2f2f2'; g.fillRect(X - 8, Y + h + 4, w + 16, 6);
+    rg.fillStyle = '#001800'; rg.fillRect(X, Y, w, h);
+    if (on) { const c2 = Math.random() < 0.7 ? '255,214,140' : '190,220,255'; eg.fillStyle = `rgba(${c2},${0.45 + Math.random() * 0.5})`; eg.fillRect(X, Y, w, h); eg.fillStyle = '#000'; eg.fillRect(X + w / 2 - 2, Y, 4, h); }
+  }
+  g.fillStyle = 'rgba(0,0,0,0.16)'; for (let y = 0; y <= k; y++) g.fillRect(0, y * s - 2, n, 4);
+  return [c, r, e];
+}
+// tile = world units one texture covers; ns = normal strength; big = sharper picture
 const SPEC = {
   block: { tile: 2, ns: 3, rough: 0.9 }, corrugated: { tile: 2, ns: 4, rough: 0.55, metal: 0.25 }, lava: { tile: 6, ns: 1, rough: 0.6 },
-  grid: { tile: 3, ns: 1.6, rough: 0.6 },
-  tile: { tile: 4, ns: 2, rough: 0.55 }, concrete: { tile: 4, ns: 1.5, rough: 0.85 }, grass: { tile: 3, ns: 2.5, rough: 0.95 }, leaves: { tile: 2, ns: 3, rough: 0.9 },
-  asphalt: { tile: 3, ns: 2, rough: 0.95 }, brick: { tile: 3, ns: 4, rough: 0.9 }, wood: { tile: 2.4, ns: 3, rough: 0.75 }, stone: { tile: 3, ns: 3, rough: 0.9 },
-  carpet: { tile: 2, ns: 2.5, rough: 1 }, wallpaper: { tile: 2, ns: 1, rough: 0.8 }, ceiling: { tile: 2.4, ns: 2, rough: 0.9 }, metal: { tile: 1.5, ns: 1, rough: 0.35, metal: 0.65 },
+  grid: { tile: 4, ns: 2.2, rough: 0.62, big: 1, shine: 0.34 }, facade: { tile: 12.8, rough: 1 },
+  tile: { tile: 4, ns: 2, rough: 0.55 }, concrete: { tile: 4, ns: 1.8, rough: 0.82, big: 1 }, grass: { tile: 3, ns: 2.5, rough: 0.95 }, leaves: { tile: 2, ns: 3, rough: 0.9 },
+  asphalt: { tile: 3, ns: 2, rough: 0.9, big: 1, shine: 0.4 }, brick: { tile: 3, ns: 4, rough: 0.88, big: 1 }, wood: { tile: 2.4, ns: 3, rough: 0.68, big: 1 }, stone: { tile: 3, ns: 3, rough: 0.86, big: 1 },
+  carpet: { tile: 2, ns: 2.5, rough: 1 }, wallpaper: { tile: 2, ns: 1, rough: 0.8 }, ceiling: { tile: 2.4, ns: 2, rough: 0.9 }, metal: { tile: 1.5, ns: 1, rough: 0.42, metal: 0.75, shine: 0.35 },
   shingle: { tile: 2, ns: 4, rough: 0.85 }, pool: { tile: 2, ns: 2, rough: 0.3 },
   plastic: { tile: 4, rough: 0.35 }, snow: { tile: 4, ns: 1.2, rough: 0.9 }, ice: { tile: 5, ns: 0.8, rough: 0.12, metal: 0.1 },
 };
@@ -182,15 +206,21 @@ export function surfaceMaterial(type, renderer) {
   const spec = SPEC[type] || SPEC.plastic;
   let map = null, normalMap = null;
   if (GEN[type]) {
-    const c = canvas(), g = c.getContext('2d');
+    const K = spec.big ? 2 : 1, c = canvas(N * K), g = c.getContext('2d');
+    g.scale(K, K);
     GEN[type](g, N);
     map = new THREE.CanvasTexture(c);
     map.colorSpace = THREE.SRGBColorSpace;
-    normalMap = new THREE.CanvasTexture(heightToNormal(c, spec.ns));
+    normalMap = new THREE.CanvasTexture(heightToNormal(c, spec.ns * (K > 1 ? 1.35 : 1)));
     for (const t of [map, normalMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); }
   }
   const m = new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: spec.rough, metalness: spec.metal || 0 });
   if (normalMap) m.normalScale.set(0.7, 0.7);
+  if (type === 'facade') {
+    const [a, b, d] = facade(0.16).map((x, i) => { const t = new THREE.CanvasTexture(x); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (i !== 1) t.colorSpace = THREE.SRGBColorSpace; return t; });
+    m.map = a; m.roughnessMap = b; m.emissiveMap = d; m.emissive.set(0xffffff); m.emissiveIntensity = 0.55; m.envMapIntensity = 1.6;
+  }
+  if (!['lava', 'facade'].includes(type)) worldShader(m, { grime: type === 'plastic' ? 0.5 : ['snow', 'ice', 'pool'].includes(type) ? 0.35 : 1, shine: spec.shine || 0.16, key: type });
   if (type === 'lava') { m.emissive.set(0xffffff); m.emissiveMap = map; m.emissiveIntensity = 1.1; m.vertexColors = false; }
   m.userData.tile = spec.tile;
   cache[type] = m;

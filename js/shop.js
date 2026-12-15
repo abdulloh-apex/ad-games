@@ -8,7 +8,8 @@ import { Character, Debris } from './character.js';
 import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';
 import { showBattlePass, initBattlePass } from './battlepass.js';
-import { renderTabIcons, weaponThumb } from './tabicons.js';
+import { renderTabIcons, weaponThumb, charmThumb } from './tabicons.js';
+import { myLook } from './catalog.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
@@ -57,6 +58,7 @@ export async function refreshProfile() {
     Profile.verified = !!r.verified;
     if (r.name && Net.me && r.name !== Net.me.name) { Net.me.name = r.name; Net.save(); if (document.activeElement !== $('nameInput')) $('nameInput').value = r.name; }
     Profile.charm = r.charm || null;
+    if (Profile.charm) Net.charmAvatar(myLook());
     Profile.level = r.level || 0; Profile.xp = r.xp || 0;
     if (r.rp != null) { Object.assign(Profile, { rp: r.rp, rank: r.rank, rwins: r.rwins, rlosses: r.rlosses }); showRankCard(Profile); }
     Net.rankedMe().then((x) => { if (x && x.ok) { Object.assign(Profile, { rp: x.rp, rank: x.rank, rwins: x.rwins, rlosses: x.rlosses }); showRankCard(Profile); } });
@@ -93,6 +95,8 @@ export function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   for (const id of ['play', 'loadout', 'avatar', 'shop', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  $('menu').classList.toggle('full', t !== 'play'); // every other tab uses the whole screen
+  { const bar = $('tabbar'), on = bar.querySelector('.on'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - bar.clientWidth / 2 + on.offsetWidth / 2; } // phones: keep the open tab in view
   if (t === 'admin') showAdmin();
   if (t === 'quests') { showBattlePass(); showQuests(); }
   if (t === 'avatar') { avTry = null; renderAvatar(); }
@@ -218,11 +222,11 @@ function renderLoadout() {
       const own = Owned.has(o.id);
       if (!own && key === 'charm') continue;
       const vis = key === 'aura' ? (() => { const d = div('aura-orb'); d.style.setProperty('--ac', '#' + o.color.toString(16).padStart(6, '0')); if (o.kind === 'rainbow') d.classList.add('rb'); return d; })()
-        : key === 'finisher' ? finVis(o) : div('big-emo', o.emoji || '⭐');
+        : key === 'finisher' ? finVis(o) : charmVis(o);
       card(o.name, vis, o.price || 0, Equip[key] === o.id, own, () => { if (!own) return goShop(key === 'aura' ? 'auras' : 'finishers'); Equip[key] = o.id; if (key === 'finisher') preview = { item: K, fin: o.id }; done(); });
     }
     if (key === 'finisher') card(`Get more finishers (${FINISHERS.filter((o) => !Owned.has(o.id)).length})`, div('big-emo', '🛒'), 0, false, true, () => goShop('finishers'), 'Shop');
-    note = key === 'charm' ? (src.some((o) => Owned.has(o.id)) ? 'Your charm hangs on all your weapons.' : 'Eliminate a content creator online to win their charm!')
+    note = key === 'charm' ? (src.some((o) => Owned.has(o.id)) ? 'Charms are tiny copies of the player. When they change their avatar, the charm changes too.' : 'Eliminate a content creator online to win their charm!')
       : key === 'aura' ? 'Your aura glows on all your weapons.' : 'Finishers play when you eliminate someone.';
   }
   $('arsNote').innerHTML = note;
@@ -415,6 +419,9 @@ async function openCase(cs) {
 $('caseOk').onclick = () => $('caseOpen').classList.add('hidden');
 
 // ---------------------------------------------------------------- charms (owner gives them out)
+// a charm looks like the player it belongs to. Yours always shows how you look right now
+export const charmLookOf = (ch) => (Net.me && ch.owner === Net.me.id ? myLook() : ch.avatar);
+function charmVis(ch) { const d = document.createElement('div'); d.className = 'charm-pic'; const i = document.createElement('img'); i.alt = ''; i.src = charmThumb(charmLookOf(ch)); d.style.setProperty('--cc', ch.color || '#ffd23f'); d.appendChild(i); return d; }
 async function loadCharms() {
   const list = await Net.charms();
   if (Array.isArray(list)) for (const ch of list) CHARMS[ch.id] = ch;
@@ -424,7 +431,7 @@ async function loadCharms() {
   for (const ch of Object.values(CHARMS)) {
     const row = document.createElement('div');
     row.className = 'fr-row';
-    row.innerHTML = `<span style="font-size:20px">${esc(ch.emoji)}</span><span class="nm">${esc(ch.name)}<small>${ch.enabled ? 'drops on' : 'drops off'}</small></span><span class="acts"></span>`;
+    row.innerHTML = `<img class="charm-mini" alt="" src="${charmThumb(charmLookOf(ch))}"><span class="nm">${esc(ch.name)}<small>${ch.enabled ? 'drops on' : 'drops off'}</small></span><span class="acts"></span>`;
     if (ch.owner !== (Net.me && Net.me.id)) {
       const b = document.createElement('button');
       b.className = 'btn small ghost'; b.textContent = 'REMOVE';

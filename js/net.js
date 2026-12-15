@@ -80,6 +80,7 @@ export const Net = {
     catch { return { ok: false, error: 'offline' }; }
   },
   profile() { return this.call('rv_profile'); },
+  charmAvatar(look) { return this.call('rv_charm_avatar', { p_avatar: look }); },
   charms() { return rpc('rv_charm_list', {}); },
   openCase(id) { return this.call('rv_open_case', { p_case: id }); },
   async ping(status, room) {

@@ -149,8 +149,8 @@ export function scenery(kind, W, D, opt = {}) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rnd() * 0.15, dist = Rr + 28 + rnd() * 40, w = 9 + rnd() * 10, d = 9 + rnd() * 10, h = 16 + rnd() * 42;
       const x = Math.cos(a) * dist, z = Math.sin(a) * dist, col = [0x8d97a8, 0xa3abb8, 0x7b8596, 0xb8bec8, 0x6d7a8c][i % 5];
-      out.deco.push(B(x, z, w, d, h, col, -1, { m: 'concrete' }), B(x, z, w * 0.6, d * 0.6, 2.5, 0x5d6676, h - 1, { m: 'metal' }));
-      for (let y = 3; y < h - 3; y += 3.2) (night && rnd() < 0.6 ? out.glow : out.deco).push(B(x, z, w + 0.06, d + 0.06, 1.1, night ? 0xffe7a8 : 0x41536b, y, { m: 'plastic' }));
+      out.deco.push(B(x, z, w, d, h, col, -1, { m: 'facade' }), B(x, z, w + 0.5, d + 0.5, 0.7, 0x9aa1ab, h - 1, { m: 'concrete' }), B(x + w * 0.12, z - d * 0.1, w * 0.4, d * 0.35, 2.4, 0x6a7482, h - 0.4, { m: 'metal' }), B(x - w * 0.25, z + d * 0.2, 0.18, 0.18, 4 + rnd() * 4, 0x3a3f48, h - 0.4, { m: 'metal' }));
+      if (night) for (let y = 3; y < h - 3; y += 3.2) if (rnd() < 0.6) out.glow.push(B(x, z, w + 0.06, d + 0.06, 1.1, 0xffe7a8, y, { m: 'plastic' }));
     }
   }
   if (kind.includes('floes')) {
@@ -200,8 +200,8 @@ export const NEW_MAPS = {
       // steps down to the tracks
       ...m4([B(24, 4.95, 3, 0.7, 0.4, 0xb9b9bf, 0, { m: 'tile' }), B(24, 5.65, 3, 0.7, 0.8, 0xb9b9bf, 0, { m: 'tile' }), B(12, 4.95, 2.4, 0.7, 0.4, 0xb9b9bf, 0, { m: 'tile' }), B(12, 5.65, 2.4, 0.7, 0.8, 0xb9b9bf, 0, { m: 'tile' })]),
       // canopy pillars + roofs
-      ...mZ([-18, -9, 0, 9, 18].map((x) => B(x, 12.5, 0.5, 0.5, 4.0, 0x3a3f48, 1.2, { m: 'metal' }))), ...mZ([-16, -6, 6, 16].map((x) => B(x, 18.5, 0.5, 0.5, 4.0, 0x3a3f48, 1.2, { m: 'metal' }))),
-      ...mZ([B(0, 15.5, 44, 8, 0.3, 0x59606b, 5.2, { m: 'metal' })]),
+      ...mZ([-18, -9, 0, 9, 18].map((x) => B(x, 12.5, 0.5, 0.5, 4.0, 0x7a8492, 1.2, { m: 'metal' }))), ...mZ([-16, -6, 6, 16].map((x) => B(x, 18.5, 0.5, 0.5, 4.0, 0x7a8492, 1.2, { m: 'metal' }))),
+      ...mZ([B(0, 15.5, 44, 8, 0.3, 0xd5dae2, 5.2, { m: 'plastic' })]),
       // ticket booth in the middle of each platform side
       ...mZ([B(-22, 16, 3.5, 3, 2.6, 0x2a62c9, 1.2, { m: 'plastic' })]), ...mZ([B(22, 16, 3.5, 3, 2.6, 0x2a62c9, 1.2, { m: 'plastic' })]),
       // concrete blocks between the tracks

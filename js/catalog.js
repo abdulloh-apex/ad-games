@@ -105,7 +105,8 @@ export const Equip = Object.assign(
   { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, aura: 'none', avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
-export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} }
+export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} window.dispatchEvent(new Event('rv-equip')); }
+export const myLook = () => ({ av: { ...Equip.avatar }, outfit: Equip.outfit });
 export const Owned = new Set(ALL_ITEMS.filter((i) => i.price === 0).map((i) => i.id));
 export function setOwned(list) {
   for (const id of list || []) Owned.add(id);
