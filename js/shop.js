@@ -6,6 +6,7 @@ import { WEAPONS, wrapSwatch } from './weapons.js';
 import { Character } from './character.js';
 import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';
+import { showBattlePass, initBattlePass } from './battlepass.js';
 import { renderTabIcons, weaponThumb } from './tabicons.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
@@ -34,7 +35,8 @@ export function setLevelUI() {
   const lv = Profile.level || 0, xp = Profile.xp || 0, cur = lv * lv * 20, next = (lv + 1) * (lv + 1) * 20;
   el.innerHTML = `<i class="lvl-star">${lv}</i><span class="lvl-bar"><b style="width:${Math.round(((xp - cur) / (next - cur)) * 100)}%"></b></span><small>${xp - cur}/${next - cur} XP</small>`;
 }
-initQuests({ profile: Profile, onKeys: (c) => setCoins(c, true) });
+initQuests({ profile: Profile, onKeys: (c) => { setCoins(c, true); showBattlePass(); } });
+initBattlePass({ onKeys: (c) => setCoins(c, true) });
 export async function refreshProfile() {
   const r = await Net.profile();
   if (r && r.ok) {
@@ -78,7 +80,7 @@ export function setTab(t) {
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   for (const id of ['play', 'loadout', 'avatar', 'shop', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
   if (t === 'admin') showAdmin();
-  if (t === 'quests') showQuests();
+  if (t === 'quests') { showBattlePass(); showQuests(); }
   if (t === 'avatar') { avTry = null; renderAvatar(); }
   if (t === 'friends' && onFriends) onFriends();
   if (t === 'loadout' || t === 'shop' || t === 'avatar') {

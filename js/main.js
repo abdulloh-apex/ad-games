@@ -11,7 +11,7 @@ import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip } from './catalog.js';
-import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID } from './avatar.js';
+import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { initShop, refreshProfile, renderPreview, setCoins, Profile, setTab, onFriendsTab, currentTab, setLevelUI } from './shop.js';
 import { Online } from './online.js';
 import { initFriends, addPartyChat, friendsTabShown } from './friends.js';
@@ -21,6 +21,7 @@ import { mapKey, initBinds, bindLabel, keyFor } from './binds.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
 import { MM } from './matchmaking.js';
+import { filterText, openReport, initSafety } from './safety.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
 import { weaponThumb } from './tabicons.js';
 import { skinTheme } from './catalog.js';
@@ -147,6 +148,17 @@ function setPaused(p) {
   input.fire = false; input.ads = false; input.keys = {};
   $('pause').classList.toggle('hidden', !p);
   $('ownerCmds').classList.toggle('hidden', !Profile.admin);
+  // report / mute other real players in this match
+  const others = G.chars ? G.chars.filter((c) => c.remote) : [];
+  $('pauseReport').classList.toggle('hidden', !p || !others.length);
+  $('pauseReportList').innerHTML = '';
+  for (const c of others) {
+    const b = document.createElement('button');
+    b.className = 'btn small ghost rep-btn';
+    b.textContent = `🚩 ${c.name}`;
+    b.onclick = () => openReport(c.remote, c.name);
+    $('pauseReportList').appendChild(b);
+  }
   syncCheats();
   if (p && Profile.admin) renderAdmin();
   if (p) $('clickPrompt').classList.add('hidden');
@@ -514,7 +526,7 @@ function startMatch(online) {
   NET.ranked = !!(online && online.ranked); NET.mid = online && online.mid ? String(online.mid) : null; NET.cheat = new Map();
   NET.q = []; NET.sendT = 0; NET.remotes = new Map();
   if (online && MAPS[online.map]) G.mapId = online.map;
-  world.load(G.mapId);
+  world.load(range() ? 'range' : G.mapId);
   const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
   const me = (Net.me && Net.me.name) || 'You';
   const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), wraps: { ...Equip.wraps }, skins: { ...Equip.skins }, charm: charmById(Equip.charm), aura: auraById(Equip.aura), loadout: [...Equip.loadout], isPlayer: true });
@@ -563,7 +575,8 @@ function startMatch(online) {
       G.bots.push(new Bot(c, skillFromLevel(level)));
       makeTag(c, team === 'A');
     };
-    if (ffa()) for (let i = 0; i < 5; i++) addBot('B' + i);
+    if (range()) addDummies();
+    else if (ffa()) for (let i = 0; i < 5; i++) addBot('B' + i);
     else {
       for (let i = 1; i < G.mode; i++) addBot('A');
       for (let i = 0; i < G.mode; i++) addBot('B');
@@ -604,7 +617,7 @@ function nextRound() {
   for (const c of G.chars) {
     const st = c.spawnTeam || c.team;
     const list = world.spawns[st];
-    c.resetForRound(ffa() ? ffaSpawn(c) : list[order[st]++ % list.length]);
+    c.resetForRound(c.home ? homeSpawn(c) : ffa() ? ffaSpawn(c) : list[order[st]++ % list.length]);
     c.net = null; c.snaps = null;
     if (c.tag) { c.tag.sp.visible = true; c.tag.hp = -1; drawTag(c); }
   }
@@ -652,6 +665,119 @@ function endRound(winner, fromNet) {
 // ---------------------------------------------------------------- game modes: Free For All + Gun Game (vs bots, with respawns)
 const FFA_GOAL = 15, FFA_TIME = 300;
 const GUN_LADDER = ['rifle', 'shotgun', 'uzi', 'sniper', 'burst', 'revolver', 'bow', 'paintball', 'energy', 'crossbow', 'pistol', 'knife'];
+// ---------------------------------------------------------------- TRAINING RANGE + TUTORIAL
+const DUMMY_SPOTS = [[4, 32], [4, 22], [4, 2], [4, -18], [4, -38], [14, 22, 5], [14, 2, 6], [-12, -20.5]];
+const rangeObjs = [];
+function addDummies() {
+  DUMMY_SPOTS.forEach(([x, z, move], i) => {
+    const c = new Character({ name: move ? 'Moving' : 'Dummy', team: 'B', avatar: resolveAvatar({ ...AV_DEFAULT, shirt: 's_plain_red', face: 'f_smile' }), wrap: WRAPS[0], loadout: ['rifle', 'pistol', 'knife', 'grenade'] });
+    c.home = { x, z, y: i === 7 ? 3.05 : 0, yaw: Math.PI }; c.move = move || 0; c.level = 0; c.isDummy = true;
+    G.chars.push(c);
+    makeTag(c, false);
+  });
+  // distance signs
+  [[32, '10 m'], [22, '20 m'], [2, '40 m'], [-18, '60 m'], [-38, '80 m']].forEach(([z, t]) => {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+    const g = cv.getContext('2d'); g.fillStyle = 'rgba(13,17,23,.85)'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#fff'; g.font = '900 64px Rubik, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 128, 50);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false }));
+    sp.scale.set(2.4, 0.9, 1); sp.position.set(-0.5, 3.4, z); scene.add(sp); rangeObjs.push(sp);
+  });
+  $('rangeInfo').classList.remove('hidden'); document.body.classList.add('in-range');
+  $('rangeInfo').innerHTML = `🎯 <b>TRAINING RANGE</b> · ${isTouch ? 'tap 🔫' : 'press <b>M</b>'} to try ANY weapon · ${isTouch ? '⏸' : 'ESC'} to leave<br><span id="rangeHit">Shoot a dummy!</span>`;
+}
+const homeSpawn = (c) => ({ x: c.home.x, y: c.home.y, z: c.home.z, yaw: c.home.yaw });
+let rangeTot = { dmg: 0, n: 0, t0: 0 };
+function rangeHit(t, amount, head, wkey) {
+  const d = Math.hypot(t.pos.x - G.player.pos.x, t.pos.z - G.player.pos.z);
+  const now = performance.now();
+  if (now - rangeTot.t0 > 2500) rangeTot = { dmg: 0, n: 0, t0: now };
+  rangeTot.dmg += amount; rangeTot.n++; t.hurtAt = now;
+  const el = $('rangeHit');
+  if (el) el.innerHTML = `Last hit: <b>${Math.round(amount)}</b> damage${head ? ' · <b class="hs">HEADSHOT</b>' : ''} · ${Math.round(d)} m · ${WEAPONS[wkey] ? WEAPONS[wkey].name : ''} · combo ${Math.round(rangeTot.dmg)}`;
+  tutEvent('hit', { head });
+}
+function updateRange(dt) {
+  const p = G.player;
+  for (const c of G.chars) {
+    if (!c.alive && c.respawnT > 0) { c.respawnT -= dt; if (c.respawnT <= 0) respawn(c); }
+    if (c.isDummy && c.alive) {
+      c.health = Math.min(100, c.health + (c.health < 100 && performance.now() - (c.hurtAt || 0) > 3000 ? 40 * dt : 0));
+      if (c.move) { const ph = G.roundTime * 1.1 + c.home.z; const nx = c.home.x + Math.sin(ph) * c.move; c.vel.set((nx - c.pos.x) / Math.max(dt, 1e-3), 0, 0); c.pos.x = nx; }
+      c.yaw = Math.PI; c.onGround = true;
+    }
+  }
+  // grenades and other utility come back by themselves
+  const u = WEAPONS[p.loadout[3]];
+  if (u && u.count && p.util < u.count) { p.utilRe = (p.utilRe || 0) + dt; if (p.utilRe > 3) { p.utilRe = 0; p.util++; hud.build(); } }
+  updateTutorial(dt);
+}
+function clearRange() {
+  for (const o of rangeObjs) { scene.remove(o); if (o.material && o.material.map) o.material.map.dispose(); }
+  rangeObjs.length = 0;
+  $('rangeInfo').classList.add('hidden'); $('tutBox').classList.add('hidden'); document.body.classList.remove('in-range');
+  G.tut = null;
+  if (G.gameMode === 'range') G.gameMode = G.prevMode || 'duel';
+}
+function startRange(tutorial) {
+  G.prevMode = G.gameMode === 'range' ? G.prevMode : G.gameMode;
+  G.gameMode = 'range';
+  startMatch();
+  G.phaseT = 1.2;
+  if (tutorial) startTutorial();
+}
+// step-by-step tutorial for new players
+const TUT = [
+  { pc: 'Move with <b>W A S D</b> to the green circle', touch: 'Move with the <b>left side</b> of the screen to the green circle', ev: 'spot' },
+  { pc: 'Press <b>SPACE</b> to jump', touch: 'Tap <b>JUMP</b>', ev: 'jump' },
+  { pc: 'Hold <b>SHIFT</b> to sprint, then press <b>C</b> to slide', touch: 'Run, then tap <b>SLIDE</b>', ev: 'slide' },
+  { pc: '<b>Right click</b> to aim, <b>left click</b> to shoot a dummy', touch: 'Tap <b>AIM</b>, then hold <b>FIRE</b> to shoot a dummy', ev: 'hit' },
+  { pc: 'Get a <b>headshot</b> (aim at the head)', touch: 'Get a <b>headshot</b> (aim at the head)', ev: 'head' },
+  { pc: 'Press <b>3</b> for your knife and knife a dummy (walk up to it)', touch: 'Tap the <b>knife</b> at the bottom and knife a dummy', ev: 'melee' },
+  { pc: 'Throw a grenade: press <b>G</b>', touch: 'Throw a grenade: tap <b>💣</b>', ev: 'nade' },
+  { pc: 'Press <b>M</b> and pick any weapon to try', touch: 'Tap <b>🔫</b> and pick any weapon to try', ev: 'pick' },
+];
+function startTutorial() {
+  G.tut = { step: 0, t: 0 };
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.12, 8, 40), new THREE.MeshBasicMaterial({ color: 0x3cff6a }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(-4, 0.1, 30); scene.add(ring); rangeObjs.push(ring); G.tut.ring = ring;
+  showTut();
+}
+function showTut() {
+  const t = G.tut, b = $('tutBox');
+  b.classList.remove('hidden');
+  if (t.step >= TUT.length) {
+    b.innerHTML = `<b class="tt">🎉 TUTORIAL DONE!</b><span>You're ready. Press FIND MATCH in the menu to play real players!</span>`;
+    try { localStorage.setItem('rv_tut', '1'); } catch {}
+    $('tutBtn').classList.remove('new');
+    hud.banner('TUTORIAL COMPLETE!', 'GOOD LUCK OUT THERE', '#3cff6a', 2.5); Sound.play('win', 0.7);
+    setTimeout(() => b.classList.add('hidden'), 6000);
+    G.tut = null;
+    return;
+  }
+  b.innerHTML = `<small>STEP ${t.step + 1} / ${TUT.length}</small><b class="tt">${isTouch ? TUT[t.step].touch : TUT[t.step].pc}</b><button class="btn small ghost" id="tutSkip">SKIP TUTORIAL</button>`;
+  $('tutSkip').onclick = () => { try { localStorage.setItem('rv_tut', '1'); } catch {} b.classList.add('hidden'); G.tut = null; };
+  if (t.ring) t.ring.visible = TUT[t.step].ev === 'spot';
+}
+function tutEvent(ev, d = {}) {
+  const t = G.tut;
+  if (!t || t.step >= TUT.length) return;
+  const need = TUT[t.step].ev;
+  const ok = ev === need || (need === 'head' && ev === 'hit' && d.head) || (need === 'melee' && ev === 'kill' && d.attacker === G.player && WEAPONS[d.wkey] && WEAPONS[d.wkey].type === 'melee');
+  if (!ok) return;
+  t.step++;
+  Sound.play('buy', 0.6);
+  showTut();
+}
+function updateTutorial(dt) {
+  const t = G.tut, p = G.player;
+  if (!t) return;
+  if (t.ring) { t.ring.rotation.z += dt; t.ring.scale.setScalar(1 + Math.sin(performance.now() / 200) * 0.06); }
+  const need = TUT[t.step] && TUT[t.step].ev;
+  if (need === 'spot' && Math.hypot(p.pos.x + 4, p.pos.z - 30) < 2) tutEvent('spot');
+  else if (need === 'jump' && p.vel.y > 3) tutEvent('jump');
+  else if (need === 'slide' && p.slideT > 0) tutEvent('slide');
+  else if (need === 'nade' && G.nades.some((n) => n.owner === p)) tutEvent('nade');
+}
 function ffa() { return G.gameMode === 'ffa' || G.gameMode === 'gungame'; }
 const ggLoadout = (i) => { const w = GUN_LADDER[Math.min(i, GUN_LADDER.length - 1)]; return [w, 'fists', w === 'knife' ? 'katana' : 'knife', 'smoke']; };
 const ffaScore = (c) => (G.gameMode === 'gungame' ? c.gg || 0 : c.stats.kills);
@@ -673,7 +799,7 @@ function setCharLoadout(c, l) {
   const b = G.bots.find((x) => x.c === c); if (b) b.reset();
 }
 function respawn(c) {
-  c.resetForRound(ffaSpawn(c));
+  c.resetForRound(c.home ? homeSpawn(c) : range() && c.isPlayer ? world.spawns.A[0] : ffaSpawn(c));
   c.net = null; c.respawnT = 0;
   if (c.tag) { c.tag.sp.visible = true; c.tag.hp = -1; drawTag(c); }
   const b = G.bots.find((x) => x.c === c); if (b) b.reset();
@@ -707,7 +833,7 @@ function ffaWin(w) {
 }
 
 function checkRoundEnd() {
-  if (G.phase !== 'fight' || ffa()) return;
+  if (G.phase !== 'fight' || ffa() || range()) return;
   if (NET.on && !Online.isHost) return;
   const aA = G.chars.some((c) => c.team === 'A' && c.alive);
   const aB = G.chars.some((c) => c.team === 'B' && c.alive);
@@ -717,6 +843,7 @@ function checkRoundEnd() {
 }
 
 async function finishMatch() {
+  if (range()) { toMenu(); return; }
   G.state = 'results';
   if (document.pointerLockElement) document.exitPointerLock();
   const p = G.player, won = ffa() ? G.ffaWinner === p : G.score.A >= 5;
@@ -754,6 +881,7 @@ async function finishMatch() {
 }
 
 function toMenu() {
+  clearRange();
   $('fps').textContent = ''; NET.ping = null;
   G.loPick = false; $('loMenu').classList.add('hidden'); $('loHint').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
@@ -989,6 +1117,7 @@ function meleeHit(c) {
 
 function applyDamage(t, amount, attacker, wkey, head, dir, at) {
   if (!t.alive || G.phase !== 'fight') return;
+  if (range() && attacker && attacker.isPlayer && t !== attacker) rangeHit(t, amount, head, wkey);
   if (attacker && attacker.buffT > 0) amount *= 1.2;
   if (t.remote) {
     if (!attacker || !attacker.isPlayer) return;
@@ -1054,6 +1183,7 @@ function kill(t, attacker, wkey, head, dir) {
     if (NET.on) { netEv('k', attacker ? (attacker === t ? Online.myId : attacker.remote || 0) : 0, wkey, head ? 1 : 0, dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, G.round); NET.sendT = 0; }
   }
   soundAt('land', t.pos, 0.8);
+  if (range()) { t.respawnT = t.isPlayer ? 1.5 : 1.7; tutEvent('kill', { t, attacker, wkey }); return; }
   if (ffa()) { ffaKill(t, attacker, wkey); return; }
   checkRoundEnd();
 }
@@ -1742,6 +1872,8 @@ function updateMatch(dt) {
     const n = Math.ceil(G.phaseT);
     if (n !== G.lastCount && n > 0 && n <= 3) { G.lastCount = n; if (G.phaseT < 2.2) { hud.banner(String(n), '', '#fff', 0.9); } Sound.play('beep', 0.5); }
     if (G.phaseT <= 0) { G.phase = 'fight'; G.frozen = false; G.roundTime = 0; hud.banner('FIGHT!', '', '#ffd23f', 0.8); Sound.play('go', 0.5); }
+  } else if (G.phase === 'fight' && range()) {
+    updateRange(dt);
   } else if (G.phase === 'fight' && ffa()) {
     for (const c of G.chars) if (!c.alive && c.respawnT > 0) { c.respawnT -= dt; if (c.respawnT <= 0) respawn(c); }
     if (G.roundTime > FFA_TIME) { const top = [...G.chars].sort((a, b) => ffaScore(b) - ffaScore(a))[0]; ffaWin(top); }
@@ -2127,6 +2259,7 @@ function emoteMenuOpen() { return !$('emoteMenu').classList.contains('hidden'); 
 // ---------------------------------------------------------------- change weapons between rounds (M)
 // you can open it any time in a match; it stays open as long as you want (but enemies can still hit you)
 const canPickLoadout = () => G.state === 'match' && !G.matchOver && G.gameMode !== 'gungame';
+function range() { return G.gameMode === 'range'; }
 const betweenRounds = () => G.phase === 'roundEnd' || G.phase === 'countdown';
 function toggleLoadoutMenu(force) {
   const open = force !== undefined ? force : !G.loPick;
@@ -2150,7 +2283,7 @@ function renderLoadoutMenu() {
     const col = document.createElement('div');
     col.className = 'lo-c';
     col.innerHTML = `<h4>${label}</h4>`;
-    for (const it of WEAPON_ITEMS.filter((w) => w.slot === s && Owned.has(w.id))) {
+    for (const it of WEAPON_ITEMS.filter((w) => w.slot === s && (Owned.has(w.id) || (range() && !w.owner)))) {
       const b = document.createElement('button');
       b.className = 'lo-w' + (p.loadout[s] === it.id ? ' on' : '') + (it.owner ? ' ownerw' : '');
       b.innerHTML = `<img src="${weaponThumb(it.id, skinTheme(Equip.skins, it.id))}"><span>${WEAPONS[it.id].name}</span>`;
@@ -2168,6 +2301,7 @@ function renderLoadoutMenu() {
 }
 function applyLoadout(l) {
   const p = G.player;
+  if (range()) { setCharLoadout(p, l); warmup(); applyCharShadows(); tutEvent('pick'); return; }
   Equip.loadout = [...l]; saveEquip();
   // weapons you kept keep their ammo during a round; new ones come full
   const oldMags = { ...p.mags }, oldUtil = p.util, oldU = p.loadout[3], mid = G.phase === 'fight';
@@ -2180,8 +2314,8 @@ function applyLoadout(l) {
   if (NET.on) { netEv('lo', ...l); NET.sendT = 0; }
 }
 function updateLoadoutHint(dt) {
-  const can = canPickLoadout() && betweenRounds() && !G.paused;
-  $('loHint').classList.toggle('hidden', !can || !!G.loPick);
+  const can = canPickLoadout() && (betweenRounds() || range()) && !G.paused;
+  $('loHint').classList.toggle('hidden', !can || !!G.loPick || range());
   if (can) $('loKey').textContent = bindLabel(keyFor('loadout') || 'KeyM');
   if (G.loPick) {
     if (!canPickLoadout()) toggleLoadoutMenu(false);
@@ -2243,8 +2377,8 @@ function sendGameChat() {
   closeChat();
   if (!v || !G.player) return;
   const nm = G.player.name;
-  if (Online.party) Online.send('chat', { n: nm, x: v });
-  addPartyChat(nm, v);
+  if (Online.party) Online.send('chat', { n: nm, x: filterText(v) });
+  addPartyChat(nm, v, false, Net.me ? Net.me.id : 0);
   if (!NET.on && Math.random() < 0.45) {
     const bots = G.chars.filter((c) => !c.isPlayer);
     if (bots.length) setTimeout(() => { if (G.state === 'match' && !NET.on) addPartyChat(pick(bots).name, pick(BOT_LINES)); }, 900 + Math.random() * 1800);
@@ -2446,6 +2580,7 @@ async function loadBoard(tab) {
 function initMenu() {
   const maps = $('mapSeg');
   for (const [id, m] of Object.entries(MAPS)) {
+    if (m.hidden) continue;
     const b = document.createElement('button');
     b.className = 'map-card' + (id === G.mapId ? ' on' : '');
     b.innerHTML = `<div class="pv" style="background:url(img/maps/${id}.jpg) center/cover,${m.preview}"></div><div class="nm">${m.name}</div>`;
@@ -2478,6 +2613,7 @@ function initMenu() {
     document.querySelector('.botnote').textContent = MODE_NOTE[v];
   });
   document.querySelectorAll('#boardTabs button').forEach((b) => (b.onclick = () => loadBoard(b.dataset.t)));
+  initSafety();
   $('playBtn').onclick = () => startMatch();
   // ---- matchmaking
   const mmClose = () => $('mmBox').classList.add('hidden');
@@ -2489,7 +2625,7 @@ function initMenu() {
     $('mmStatus').textContent = 'Connecting...'; $('mmTime').textContent = '10';
     $('mmBox').classList.remove('hidden');
     MM.find({
-      mode: G.mode, ranked, meta: partyMeta, maps: Object.keys(MAPS).filter((k) => k !== 'backrooms'),
+      mode: G.mode, ranked, meta: partyMeta, maps: Object.keys(MAPS).filter((k) => k !== 'backrooms' && !MAPS[k].hidden),
       onStatus: (t, sec) => { $('mmStatus').textContent = t; $('mmTime').textContent = sec; },
       onBots: () => { mmClose(); if (G.state === 'menu') { if (ranked) G.mode = 1; startMatch(); } },
       onFound: () => { $('mmStatus').textContent = 'Match found!'; setTimeout(mmClose, 2500); },
@@ -2513,6 +2649,9 @@ function initMenu() {
   $('menuBtn').onclick = () => toMenu();
   $('resumeBtn').onclick = () => { if (isTouch) setPaused(false); else { $('pause').classList.add('hidden'); requestLock(); } };
   $('leaveBtn').onclick = () => toMenu();
+  $('rangeBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(false); };
+  $('tutBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(true); };
+  try { if (!localStorage.getItem('rv_tut')) $('tutBtn').classList.add('new'); } catch {}
   const openSettings = () => { syncSettings(); $('settings').classList.remove('hidden'); };
   $('settingsBtn').onclick = openSettings;
   $('pauseSettingsBtn').onclick = openSettings;
