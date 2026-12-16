@@ -35,7 +35,8 @@
     let last = performance.now();
     (function loop(t) {
       const dt = Math.min(50, t - last) / 16.7; last = t;
-      if (!menu.classList.contains('hidden') && menu.offsetParent !== null) {
+      if (!menu.classList.contains('hidden') && menu.getClientRects().length) {
+        if (cv.width !== menu.clientWidth || cv.height !== menu.clientHeight) size();
         g.clearRect(0, 0, W, H);
         g.fillStyle = 'rgba(255,255,255,.85)';
         for (const f of flakes) {
