@@ -12,7 +12,7 @@
       row.classList.add('has-hat');
       row.insertAdjacentHTML('afterbegin', `<svg class="santa-hat" viewBox="0 0 64 52" aria-hidden="true"><path d="M8 40 C14 18 30 4 50 8 C56 10 58 18 56 26 C50 20 40 20 34 26 C28 32 24 38 22 42 Z" fill="#e23b3b" stroke="#000" stroke-width="3" stroke-linejoin="round"/><rect x="4" y="36" width="42" height="12" rx="6" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="56" cy="28" r="7" fill="#fff" stroke="#000" stroke-width="3"/></svg>`);
       const tag = row.querySelector('[data-brand-tag]');
-      if (tag) setTimeout(() => (tag.textContent = '❄ HOLIDAY EVENT ❄'), 0);
+      if (tag) setTimeout(() => (tag.textContent = '❄ HOLIDAYS ❄'), 0);
     }
     // lights along the tab bar
     const bar = document.getElementById('tabbar');
