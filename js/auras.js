@@ -6,14 +6,14 @@ import * as THREE from 'three';
 const SAFE = `float ss(float a,float b,float x){ float d=b-a; d=abs(d)<1e-4?(d<0.?-1e-4:1e-4):d; float q=clamp((x-a)/d,0.,1.); return q*q*(3.-2.*q); }
 float pw(float x,float e){ return pow(max(x,1e-4),e); }
 `;
-const NOISE = `
+export const NOISE = `
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ return ns(p)*.6+ns(p*2.13+7.1)*.28+ns(p*4.4+3.7)*.12; }`;
 // colours in, premultiplied out: solid 1 = paint, 0 = pure light
-const OUT = (solid) => `if(!(a>.004)) discard; a=min(a,1.); col=clamp(col,0.,3.); gl_FragColor=vec4(col,1.);\n#include <colorspace_fragment>\ngl_FragColor=vec4(gl_FragColor.rgb*a,a*${solid.toFixed(2)});`;
-const mat = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...o, vertexShader: SAFE + o.vertexShader, fragmentShader: SAFE + o.fragmentShader });
-const C = (h) => new THREE.Color(h);
+export const OUT = (solid) => `if(!(a>.004)) discard; a=min(a,1.); col=clamp(col,0.,3.); gl_FragColor=vec4(col,1.);\n#include <colorspace_fragment>\ngl_FragColor=vec4(gl_FragColor.rgb*a,a*${solid.toFixed(2)});`;
+export const mat = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...o, vertexShader: SAFE + o.vertexShader, fragmentShader: SAFE + o.fragmentShader });
+export const C = (h) => new THREE.Color(h);
 
 // ---- 1. flames: one picture that always faces you and sits behind the body, so the outline burns
 const quad = new THREE.PlaneGeometry(1, 1);
@@ -32,7 +32,7 @@ function flames(T, o) {
   const q = new THREE.Mesh(quad, m); q.renderOrder = 3; return q;
 }
 // ---- 2. particles
-const SPR = {
+export const SPR = {
   dot: 'float d=length(q); a=ss(.5,.05,d);',
   star: 'float d=length(q); a=ss(.5,.0,d)*.5+max(0.,.06-abs(q.x*q.y)*9.)*14.*ss(.5,.2,d);',
   flake: 'float an=atan(q.y,q.x+1e-5), d=length(q); float s=abs(sin(an*3.)); a=step(d,.48)*ss(.16,.02,s*d*1.6)+ss(.13,.06,d); float b=abs(d-.3); a+=ss(.05,.01,b)*ss(.5,.2,s); a=min(a,1.);',
@@ -68,9 +68,9 @@ function dust(T, H, o) {
     fragmentShader: `varying vec3 vc; varying vec2 rt; varying float k2; void main(){ vec2 q=gl_PointCoord-.5; q.y=-q.y; q=mat2(rt.x,-rt.y,rt.y,rt.x)*q; vec3 col=vc; float a=0.; ${SPR[o.spr]} a=clamp(a,0.,1.)*${(o.a || 1).toFixed(2)}*k2; if(a<.01) discard; ${OUT(o.solid ?? 0.6)} }`,
   });
   m.uniforms.RES = RES;
-  const pts = new THREE.Points(seedGeo(o.n), m); pts.frustumCulled = false; pts.renderOrder = 5; return pts;
+  const pts = new THREE.Points(seedGeo(o.n), m); pts.frustumCulled = false; pts.renderOrder = 5; pts.userData.low = /rise|spiral|fall|burst/.test(o.move); return pts;
 }
-const RES = { value: 360 }; // half of the picture height in pixels
+export const RES = { value: 360 }; // half of the picture height in pixels
 export const setAuraRes = (h) => { RES.value = h / 2; };
 // ---- 3. the circle on the ground
 const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -116,7 +116,7 @@ function disc(T, c1, c2) {
   const q = new THREE.Mesh(g, m); q.position.y = 1.02; q.rotation.set(0.32, 0, 0.2); q.renderOrder = 6; return q;
 }
 // lightning that jumps around the body
-function lightning(n, color, core = 0xffffff) {
+export function lightning(n, color, core = 0xffffff, wide = 1) {
   const SEG = 9, pos = new Float32Array(n * SEG * 2 * 3 * 2), idx = []; let v = 0;
   for (let b = 0; b < n * 2; b++) { for (let i = 0; i < SEG - 1; i++) { const a = v + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } v += SEG * 2; }
   const g = new THREE.BufferGeometry(), at = new THREE.BufferAttribute(pos, 3), col = new Float32Array(pos.length), c = C(color), k = C(core);
@@ -127,7 +127,7 @@ function lightning(n, color, core = 0xffffff) {
   const strike = (b) => {
     const a0 = R() * 6.283, a1 = a0 + (R() - 0.5) * 2.2, y0 = 0.1 + R() * 2.1, y1 = R() * 2.2, r = 0.62 + R() * 0.28;
     for (let i = 0; i < SEG; i++) { const u = i / (SEG - 1), j = Math.sin(u * 3.14) * 0.16, a = a0 + (a1 - a0) * u; P[i * 3] = Math.cos(a) * r + (R() - 0.5) * j * 2; P[i * 3 + 1] = y0 + (y1 - y0) * u + (R() - 0.5) * j * 2; P[i * 3 + 2] = Math.sin(a) * r + (R() - 0.5) * j * 2; }
-    for (let w = 0; w < 2; w++) { const wd = w ? 0.014 : 0.04; let o = (b * 2 + w) * SEG * 6; for (let i = 0; i < SEG; i++) { const q = wd * (1 - Math.abs(i / (SEG - 1) - 0.5) * 1.4), out = 1 + w * 0.012; for (const s of [-1, 1]) { pos[o++] = P[i * 3] * out; pos[o++] = P[i * 3 + 1] + s * q; pos[o++] = P[i * 3 + 2] * out + s * q * 0.6; } } }
+    for (let w = 0; w < 2; w++) { const wd = (w ? 0.014 : 0.04) * wide; let o = (b * 2 + w) * SEG * 6; for (let i = 0; i < SEG; i++) { const q = wd * (1 - Math.abs(i / (SEG - 1) - 0.5) * 1.4), out = 1 + w * 0.012; for (const s of [-1, 1]) { pos[o++] = P[i * 3] * out; pos[o++] = P[i * 3 + 1] + s * q; pos[o++] = P[i * 3 + 2] * out + s * q * 0.6; } } }
   };
   const gone = (b) => pos.fill(0, b * SEG * 12, (b + 1) * SEG * 12);
   return [mesh, (t, dt) => { next -= dt; for (let b = 0; b < n; b++) { if (life[b] > 0 && (life[b] -= dt) <= 0) gone(b); else if (life[b] > 0 && R() < dt * 22) strike(b); } if (next <= 0) { next = 0.02 + R() * 0.09; const b = (R() * n) | 0; strike(b); life[b] = 0.14 + R() * 0.26; } at.needsUpdate = true; }];
@@ -170,7 +170,7 @@ export class PlayerAura {
     this.id = id; this.root = new THREE.Group(); this.T = { value: Math.random() * 20 }; this.H = { value: me ? 0.45 : 1 }; this.ticks = [];
     for (const x of BUILD[id](this.T, this.H)) {
       const [o, tick] = Array.isArray(x) ? x : [x];
-      if (me && (Array.isArray(x) || !(o.geometry === flat || o.isPoints))) continue;
+      if (me && (Array.isArray(x) || !(o.geometry === flat || o.userData.low))) continue; // nothing may fly past your eyes
       o.userData.fx = true; o.castShadow = o.receiveShadow = false; o.raycast = () => {};
       this.root.add(o); if (tick) this.ticks.push(tick);
     }

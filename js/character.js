@@ -155,7 +155,7 @@ export class Character {
     for (const k of this.loadout) {
       const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true, light: this.name !== 'preview' });
       if (this.charm && /gun|rocket|melee/.test(WEAPONS[k].type)) attachCharm(g, this.charm);
-      if (this.aura) attachAura(g, this.aura);
+      if (this.aura) attachAura(g, this.aura, this.name !== 'preview');
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
       g.visible = false;
@@ -165,7 +165,7 @@ export class Character {
         // daggers / fists: the left hand holds one too
         if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.38, -0.02); this.foreL.add(this.handL); }
         const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true, light: this.name !== 'preview' });
-        if (this.aura) attachAura(g2, this.aura);
+        if (this.aura) attachAura(g2, this.aura, this.name !== 'preview');
         g2.rotation.x = -Math.PI / 2; g2.scale.setScalar(1.25); g2.visible = false;
         this.handL.add(g2); this.guns2[k] = g2;
       }
@@ -217,7 +217,29 @@ export class Character {
     this.showWeapon();
   }
   // fall over when eliminated (then break apart, Roblox style)
-  startDeath(forward) { this.dying = { t: 0, dir: forward ? -1 : 1, side: Math.random() < 0.5 ? -1 : 1 }; }
+  // how: 'blast' thrown through the air, 'head' stiff like a board, 'spin' turns around, 'knees' drops to the knees first, 'fall' just falls
+  startDeath(forward, how = 'fall') { this.dying = { t: 0, dir: forward ? -1 : 1, side: Math.random() < 0.5 ? -1 : 1, how }; }
+  deathPose(dt) {
+    const d = this.dying, h = d.how, t = (d.t += dt), E = (a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }, r = this.root, S = Math.sin;
+    r.position.copy(this.pos); r.rotation.y = this.yaw;
+    let ar = [-d.dir * 2.4, 0.5], al = [-d.dir * 2.2, -0.5], lr = 0.5, ll = -0.1, sr = -0.9, sl = -0.2, hx = d.dir * 0.4, sp = 8, by = 0, ux = 0;
+    if (h === 'blast') { // a backflip through the air, then flat on the floor
+      const k = Math.min(1, t / 0.75), a = d.dir * (1.5 + Math.PI * 2) * (1 - Math.pow(1 - k, 1.6)), up = S(k * Math.PI) * 0.75;
+      r.rotation.x = a; r.rotation.z = d.side * 0.3 * k; const m = 1 - Math.cos(a), g = k < 1 ? 1 : 0; r.position.y += Math.max(0, m * 0.95 * (1 - k * k * k) + up) + (g ? 0 : 0.12);
+      ar = [2.6 + S(t * 14) * 0.5, 0.9]; al = [2.3 + S(t * 12) * 0.5, -0.9]; lr = 0.7 + S(t * 13) * 0.5; ll = -0.5 + S(t * 11) * 0.5; sp = 14;
+    } else if (h === 'head') { // stiff as a board, always backwards
+      const e = E(0.06, 0.62); r.rotation.x = e * e * 1.5; r.rotation.z = d.side * e * 0.08; hx = 0.75 * (1 - E(0.15, 0.5)); ar = [0.25, 0.12]; al = [0.25, -0.12]; lr = ll = 0; sr = sl = -0.08; sp = 16;
+      if (t > 0.6) r.position.y += Math.abs(S((t - 0.6) * 16)) * 0.07 * Math.max(0, 1 - (t - 0.6) * 4);
+    } else if (h === 'spin') {
+      const e = E(0, 0.75); r.rotation.y += d.side * e * Math.PI * 1.6; r.rotation.x = d.dir * E(0.25, 0.8) * 1.45; r.rotation.z = d.side * E(0.2, 0.8) * 0.14; r.position.y += E(0.3, 0.8) * 0.16; ar = [1.2, 1.5]; al = [1.0, -1.5]; lr = 0.35; ll = -0.35; sp = 10;
+    } else if (h === 'knees') { // knees, a moment, then the face
+      const a = E(0, 0.32), b = E(0.55, 1.0); by = -0.42 * a; r.rotation.x = -b * 1.45; r.position.y += b * 0.12; lr = ll = 0.12 * a; sr = sl = -1.75 * a * (1 - b * 0.8); ar = [0.3 + b * 1.6, 0.25]; al = [0.3 + b * 1.6, -0.25]; hx = -0.55 * a; ux = -0.25 * a; sp = 13;
+    } else { const e = E(0, 0.5); r.rotation.x = d.dir * e * 1.45; r.rotation.z = d.side * e * 0.25; }
+    const q = (o, k, v) => { o[k] = damp(o[k], v, sp, dt); };
+    q(this.armR.rotation, 'x', ar[0]); q(this.armR.rotation, 'z', ar[1]); q(this.armL.rotation, 'x', al[0]); q(this.armL.rotation, 'z', al[1]);
+    q(this.legR.rotation, 'x', lr); q(this.legL.rotation, 'x', ll); q(this.shinR.rotation, 'x', sr); q(this.shinL.rotation, 'x', sl); q(this.foreR.rotation, 'x', 0.45); q(this.foreL.rotation, 'x', 0.6);
+    q(this.headPivot.rotation, 'x', hx); q(this.body.position, 'y', by); q(this.body.rotation, 'x', 0); q(this.upper.rotation, 'x', ux);
+  }
 
   headBox() {
     const k = this.size, y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5) * k, h = 0.3 * k;
@@ -233,17 +255,7 @@ export class Character {
     this.t += dt;
     if (this.fxAura) { this.fxAura.root.visible = !this.dying; if (this.root.visible) this.fxAura.update(dt); }
     if (this.dying) {
-      const d = this.dying, k = Math.min(1, (d.t += dt) / 0.5), e = k * k * (3 - 2 * k);
-      this.root.position.copy(this.pos);
-      this.root.rotation.y = this.yaw;
-      this.root.rotation.x = d.dir * e * 1.45;
-      this.root.rotation.z = d.side * e * 0.25;
-      this.armR.rotation.x = damp(this.armR.rotation.x, -d.dir * 2.4, 8, dt); this.armL.rotation.x = damp(this.armL.rotation.x, -d.dir * 2.2, 8, dt);
-      this.armR.rotation.z = damp(this.armR.rotation.z, 0.5, 8, dt); this.armL.rotation.z = damp(this.armL.rotation.z, -0.5, 8, dt);
-      this.legR.rotation.x = damp(this.legR.rotation.x, 0.5, 8, dt); this.legL.rotation.x = damp(this.legL.rotation.x, -0.1, 8, dt);
-      this.shinR.rotation.x = damp(this.shinR.rotation.x, -0.9, 8, dt); this.shinL.rotation.x = damp(this.shinL.rotation.x, -0.2, 8, dt);
-      this.foreR.rotation.x = damp(this.foreR.rotation.x, 0.5, 8, dt); this.foreL.rotation.x = damp(this.foreL.rotation.x, 0.8, 8, dt);
-      this.headPivot.rotation.x = damp(this.headPivot.rotation.x, d.dir * 0.4, 8, dt);
+      this.deathPose(dt);
       return;
     }
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
@@ -253,7 +265,17 @@ export class Character {
     this.moveAmt = damp(this.moveAmt, ground ? Math.min(1, hs / 7) : 0, 10, dt);
     this.sprintAmt = damp(this.sprintAmt, this.sprinting && hs > 6 ? 1 : 0, 8, dt);
     this.air = damp(this.air, this.onGround ? 0 : 1, 10, dt);
-    this.landT = damp(this.landT, 0, 9, dt);
+    this.landT = damp(this.landT, 0, 7, dt);
+    // weight: the body leans into speeding up, stopping and turning, and swings back like a spring
+    const idt = 1 / Math.max(dt, 0.004), L = this.sway || (this.sway = { vf: 0, vr: 0, yaw: this.yaw, x: 0, z: 0, y: 0, dx: 0, dz: 0, dy: 0, idle: 0, fid: -1, next: 4 + Math.random() * 5, n: 0, was: 0, side: 1 });
+    const cl = (v, m) => Math.max(-m, Math.min(m, v)), dyaw = Math.atan2(Math.sin(this.yaw - L.yaw), Math.cos(this.yaw - L.yaw));
+    const push = (p, v, want) => { const n = Math.min(3, Math.ceil(dt * 60)), h = Math.min(dt, 0.05) / n; for (let i = 0; i < n; i++) { L[v] += ((want - L[p]) * 130 - L[v] * 15) * h; L[p] += L[v] * h; } };
+    push('x', 'dx', cl((vf - L.vf) * idt * -0.0055, 0.24)); push('z', 'dz', cl((vr - L.vr) * idt * -0.0045 + dyaw * idt * hs * 0.006, 0.2)); push('y', 'dy', cl(dyaw * idt * -0.05, 0.32));
+    L.vf = damp(L.vf, vf, 14, dt); L.vr = damp(L.vr, vr, 14, dt); L.yaw = this.yaw;
+    // standing around: shift the weight, look around, now and then check the weapon
+    L.idle = hs < 0.6 && this.onGround && this.attackT <= 0 && this.reloadT <= 0 && this.kick < 0.05 && !this.ads && !this.emote ? L.idle + dt : 0;
+    if (L.idle > L.next && L.fid < 0) { L.fid = 0; L.kind = (Math.random() * 3) | 0; } if (L.fid >= 0) { L.fid += dt / 1.9; if (L.fid >= 1 || L.idle === 0) { L.fid = -1; L.next = L.idle + 5 + Math.random() * 6; } }
+    const fid = L.fid >= 0 ? Math.sin(Math.min(1, L.fid) * Math.PI) : 0, rest = Math.min(1, L.idle * 0.7);
     this.flinch = damp(this.flinch, 0, 10, dt);
     this.kick = damp(this.kick, 0, 14, dt);
     this.walkPhase += hs * dt * 1.5;
@@ -269,13 +291,20 @@ export class Character {
     this.hipYaw = damp(this.hipYaw || 0, Math.max(-0.75, Math.min(0.75, -moveAng * 0.7)), 10, dt);
     // body bob, lean and landing squash
     const bob = -Math.abs(Math.cos(ph)) * 0.07 * mv + Math.sin(this.t * 2.1) * 0.012 * (1 - mv);
-    this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.18, 18, dt);
+    this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.34, 18, dt);
+    this.body.position.x = damp(this.body.position.x, s * 0.045 * mv * (1 - slide) + Math.sin(this.t * 0.7) * 0.035 * rest, 12, dt);
     this.body.position.z = damp(this.body.position.z, slide * 0.3, 14, dt);
-    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.16 + this.flinch * 0.22, 10, dt);
-    this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv, 8, dt);
+    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.2 + this.flinch * 0.22 - this.landT * 0.22 + L.x, 12, dt);
+    this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv + s * 0.035 * mv + L.z - Math.sin(this.t * 0.7) * 0.02 * rest + slide * 0.14, 10, dt);
     this.body.rotation.y = this.emote ? this.body.rotation.y : this.hipYaw;
-    this.upper.rotation.y = damp(this.upper.rotation.y, s * 0.08 * mv + this.flinch * 0.3 * this.swingDir - this.hipYaw, 12, dt);
-    this.upper.rotation.x = damp(this.upper.rotation.x, this.pitch * 0.12, 12, dt);
+    // every melee swing is different: slash, overhead chop, thrust. The whole body goes into it
+    const ww = this.weapon; if (this.attackT > L.was + 0.02) { L.n++; L.style = ww.dual ? 0 : L.n % 3; } L.was = this.attackT;
+    const ap = ww.type === 'melee' && this.attackT > 0 ? 1 - this.attackT / ww.swing : -1, ae = ap >= 0 ? (ap < 0.3 ? ap / 0.3 : 1 - (ap - 0.3) / 0.7) : 0, st = L.style || 0;
+    const twist = ap >= 0 ? (st === 2 ? (0.55 - ap * 1.1) * ae : this.swingDir * (0.75 - ap * 1.5) * (0.4 + ae * 0.6)) : 0;
+    const thr = ww.type === 'throw' && this.attackT > 0 ? 1 - this.attackT / 0.3 : -1;
+    this.upper.rotation.y = damp(this.upper.rotation.y, s * (0.1 + 0.1 * this.sprintAmt) * mv + this.flinch * 0.3 * this.swingDir - this.hipYaw + L.y + twist + (thr >= 0 ? 0.6 - thr * 1.1 : 0), ap >= 0 ? 24 : 12, dt);
+    this.upper.rotation.z = damp(this.upper.rotation.z, -s * 0.05 * mv + this.flinch * 0.16 * this.swingDir + Math.sin(this.t * 0.7) * 0.03 * rest, 12, dt);
+    this.upper.rotation.x = damp(this.upper.rotation.x, this.pitch * 0.12 + this.kick * 0.16 - ae * (st === 1 ? 0.34 : 0.16) - (thr >= 0 ? thr * 0.3 : 0) - (this.reloadT > 0 ? 0.07 : 0), 14, dt);
     this.torso.scale.y = 1 + Math.sin(this.t * 2.1) * 0.012;
     // legs
     const lp = s * amp * fwdK, lr = s * amp * 0.45 * sideK;
@@ -291,14 +320,18 @@ export class Character {
       tR = (tR + fR * 0.45 - tilt) * g0 + airR; kR = (kR - fR) * g0 - this.air * (rising ? 1.25 : falling ? 0.35 : 0.7);
       tL = (tL + fL * 0.45 - tilt) * g0 + airL; kL = (kL - fL) * g0 - this.air * (rising ? 0.7 : falling ? 0.25 : 0.45);
     }
+    // in the air you run on; a swing steps forward
+    if (this.air > 0.3 && hs > 3 && !slide) { const b = Math.sin(this.t * 9) * 0.3 * this.air; tR += b; tL -= b; kR -= Math.max(0, b) * 1.2; kL -= Math.max(0, -b) * 1.2; }
+    if (ae > 0 && mv < 0.3 && !this.air) { tL += ae * 0.42; kL -= ae * 0.3; tR -= ae * 0.22; }
     this.legR.rotation.x = damp(this.legR.rotation.x, tR, 18, dt);
     this.legL.rotation.x = damp(this.legL.rotation.x, tL, 18, dt);
     this.shinR.rotation.x = damp(this.shinR.rotation.x, kR, 18, dt);
     this.shinL.rotation.x = damp(this.shinL.rotation.x, kL, 18, dt);
     this.legR.rotation.z = damp(this.legR.rotation.z, lr + this.air * 0.08, 20, dt);
     this.legL.rotation.z = damp(this.legL.rotation.z, -lr - this.air * 0.08, 20, dt);
-    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5 - this.flinch * 0.45, 15, dt);
-    this.headPivot.rotation.y = damp(this.headPivot.rotation.y, -this.upper.rotation.y * 0.8, 15, dt);
+    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5 - this.flinch * 0.45 - L.x * 0.7 + this.sprintAmt * 0.12 - (this.reloadT > 0 ? 0.3 : 0) - fid * (L.kind === 0 ? 0.35 : 0) + Math.abs(Math.cos(ph)) * 0.03 * mv, 13, dt);
+    this.headPivot.rotation.z = damp(this.headPivot.rotation.z, -L.z * 0.8 - this.body.rotation.z * 0.5, 10, dt);
+    this.headPivot.rotation.y = damp(this.headPivot.rotation.y, -this.upper.rotation.y * 0.8 - L.y * 0.6 + (fid > 0 && L.kind === 1 ? Math.sin(L.fid * Math.PI * 2) * 0.75 : 0), 13, dt);
 
     // arms
     const w = this.weapon;
@@ -307,8 +340,8 @@ export class Character {
     const sp = this.sprintAmt * (this.ads ? 0 : 1);
     if (w.type === 'gun' || w.type === 'rocket') {
       const one = w.hands === 'one';
-      rx = aim + this.kick - sp * 0.75; ry = 0.12 + sp * 0.35;
-      lx = aim - 0.05 + this.kick * 0.6 - sp * 0.7; ly = one ? -0.42 : w.hands === 'two' ? -0.62 : -0.5;
+      rx = aim + this.kick - sp * (0.75 - s * 0.16); ry = 0.12 + sp * (0.35 + s * 0.1);
+      lx = aim - 0.05 + this.kick * 0.6 - sp * (0.7 - s * 0.16); ly = one ? -0.42 : w.hands === 'two' ? -0.62 : -0.5;
       eR = one ? 0.3 : 0.55; eL = one ? 0.55 : 0.7; lx -= 0.15;
       if (w.hands === 'shoulder') { rx = aim + 0.1 + this.kick; lx = aim - 0.1; ly = -0.55; eR = 0.8; eL = 0.9; }
       if (this.reloadT > 0) {
@@ -316,6 +349,7 @@ export class Character {
         rx -= k * 0.45; hz = k * 0.6;
         lx -= k * (0.75 + Math.sin(p * Math.PI * 4) * 0.12); ly += k * 0.4; eL += k * 0.75;
       }
+      if (fid > 0) { if (L.kind === 0) { rx -= fid * 0.35; lx -= fid * 0.25; ry -= fid * 0.45; hz = fid * 0.95; eR += fid * 0.5; } else if (L.kind === 2) { rx -= fid * 0.85; lx -= fid * 0.95; } } // check the gun / lower it and relax
       if (this.pumpT > 0 || this.boltT > 0) { const k = Math.sin(Math.max(this.pumpT, this.boltT) * Math.PI); lx -= k * 0.25; ly += k * 0.1; }
     } else if (w.type === 'melee') {
       rx = 0.45 + s * 0.35 * mv + this.air * 0.3; ry = 0.05;
@@ -331,6 +365,9 @@ export class Character {
           rx = 0.5 + e * (w.dual ? 1.5 : 2.3);
           ry = this.swingDir * (-0.6 + p * 1.2);
           rz = this.swingDir * e * 0.4;
+          if (st === 1) { rx = p < 0.3 ? 0.5 + e * 2.5 : 0.35 + e * 2.65; ry = -0.1; rz = 0.05; } // chop from above
+          else if (st === 2) { rx = 1.1 + e * 0.5; ry = -0.12; rz = 0; eR = p < 0.18 ? 1.5 : 0.05 + (1 - e) * 0.7; } // thrust
+          lx = -0.35 * e; lz = -0.55 * e; // the other arm keeps the balance
         }
       }
     } else if (w.type === 'heal') {

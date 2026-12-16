@@ -982,3 +982,15 @@ body.touch .slot .qk{display:none}
 .av-tile.aura-t img,#menu.full .av-tile.aura-t img{width:100%;height:auto;aspect-ratio:1;max-width:170px;background:radial-gradient(circle at 50% 45%,#55637f,#232c3d)}
 .av-tile .ds{font-size:10px;font-weight:600;color:rgba(255,255,255,.6);text-align:center;line-height:1.2}
 .rv-card .rv-vis img[data-pending]{opacity:.2}
+
+/* MVP ending */
+#mvpTag{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;text-align:center;animation:mvpIn .5s cubic-bezier(.2,1.5,.4,1)}
+#mvpTag.hidden{display:none}
+#mvpTag small{font-size:18px;font-weight:900;letter-spacing:4px;color:#ffd23f;text-shadow:0 2px 0 #000}
+#mvpTag b{font-size:min(54px,9vw);line-height:1;font-weight:900;color:#fff;text-shadow:0 4px 0 #000,0 0 30px rgba(255,210,63,.6)}
+#mvpTag span{font-size:17px;font-weight:800;color:#dfe8ff;text-shadow:0 2px 0 #000}
+@keyframes mvpIn{from{transform:translate(-50%,60px) scale(.7);opacity:0}}
+body.mvp :is(#crosshair,#slots,#elim,#health,#ammo,#scope,#medals,#reloadHint,#apBtn,#touch){opacity:0!important}
+body.mvp #banner{top:8vh!important}
+body.mvp #gameChat{opacity:0!important}
+#mvpTag i{font-style:normal;font-size:12px;font-weight:700;color:rgba(255,255,255,.55);margin-top:4px}

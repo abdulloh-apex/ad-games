@@ -110,7 +110,10 @@ function trigger(code, on) {
   if (on && (G.state !== 'match' || G.paused)) return;
   if (code === 'Mouse0') { input.fire = on; if (on) input.firePressed = true; } else { input.ads = on; if (on) input.altPressed = true; }
 }
+const skipMvp = (t) => { if (!G.mvp || G.mvp.t < t) return false; G.phaseT = 0; return true; };
+addEventListener('touchstart', () => skipMvp(1.5), { passive: true });
 function keyDown(code, e) {
+  if ((code === 'Space' || code === 'Enter') && G.mvp) { e.preventDefault(); skipMvp(0.5); return; }
   if (G.state === 'match' && (code === 'Enter' || code === 'Slash' || e.key === '/') && !G.paused) { e.preventDefault(); openChat(code !== 'Enter' && Profile.admin ? '/' : ''); return; }
   if (G.state === 'match' && Profile.admin && (code === 'KeyP' || (code === 'Escape' && G.apOpen)) && (!G.paused || G.apOpen)) { e.preventDefault(); toggleAP(); return; }
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
@@ -535,6 +538,7 @@ const _v = new THREE.Vector3();
 
 // ---------------------------------------------------------------- match setup
 function clearMatch() {
+  endMvp();
   if (G.myAura) { scene.remove(G.myAura.root); G.myAura = null; }
   trails.clear();
   for (const c of G.chars) if (c.adm && c.adm.cage) scene.remove(c.adm.cage);
@@ -713,7 +717,8 @@ function endRound(winner, fromNet) {
   for (const c of G.chars) if (!c.isPlayer && !c.remote && c.alive && c.team === winner && Math.random() < 0.6) setTimeout(() => { if (c.alive && G.phase === 'roundEnd') c.emote = { id: pick(EMOTES).id, t: 0 }; }, 400 + Math.random() * 900);
   if (G.score.A >= 5 || G.score.B >= 5) {
     G.matchOver = true;
-    G.phaseT = 3;
+    G.phaseT = 5.2;
+    startMvp(winner);
     hud.banner(G.score.A >= 5 ? 'VICTORY' : 'DEFEAT', `${G.score.A} - ${G.score.B}`, G.score.A >= 5 ? '#ffd23f' : '#ff5a5a', 3);
     Sound.play(G.score.A >= 5 ? 'win' : 'lose', 0.9);
   } else if (!winner) {
@@ -722,6 +727,35 @@ function endRound(winner, fromNet) {
     hud.banner(won ? 'ROUND WON' : 'ROUND LOST', `${G.score.A} - ${G.score.B}`, won ? '#5fb2ff' : '#ff5a5a', 2.6);
     Sound.play(won ? 'win' : 'lose', 0.6);
   }
+}
+
+// ---------------------------------------------------------------- the end of a match: the camera flies around the MVP, who celebrates
+function startMvp(team, c) {
+  const list = team ? G.chars.filter((x) => x.team === team) : [];
+  c ||= list.sort((a, b) => b.stats.kills - a.stats.kills || b.stats.dmg - a.stats.dmg)[0];
+  if (!c) return;
+  setTimeout(() => {
+    if (G.state !== 'match' || !G.matchOver || G.mvp || !G.chars.includes(c)) return;
+    c.dying = null; c.root.rotation.x = c.root.rotation.z = 0; c.slideT = 0; c.vel.set(0, 0, 0); c.pitch = 0; c.root.visible = true;
+    if (!c.alive && c === G.player && G.deathPos) c.pos.copy(G.deathPos);
+    // turn them to the side with the most room for the camera
+    let best = -1, yaw = c.yaw; _o.set(c.pos.x, c.pos.y + 1.5, c.pos.z);
+    for (let i = 0; i < 12; i++) { const y = c.yaw + (i * Math.PI) / 6; let room = 9; for (const o of [-0.6, 0, 0.6, 0.9]) { const a = y + Math.PI + 0.15 + o; _d.set(Math.sin(a), 0.02, Math.cos(a)); const h = world.raycast(_o, _d, 6); if (h) room = Math.min(room, h.t); } if (room > best + 0.4) { best = room; yaw = y; } }
+    G.mvp = { c, t: 0, yaw, e: { id: pick(EMOTES.filter((e) => !/sit|sleep|lie|dead/.test(e.id))).id, t: 0 } }; G.frozen = true;
+    for (const x of G.chars) if (x !== c && x.team === c.team && x.alive && !x.remote && !x.isPlayer) x.emote = { id: pick(EMOTES).id, t: 0 };
+    const el = $('mvpTag'); el.innerHTML = `<small>⭐ MVP</small><b>${esc(c.name)}</b><span>${c.stats.kills} elimination${c.stats.kills === 1 ? '' : 's'}${c.stats.heads ? ' · ' + c.stats.heads + ' headshots' : ''}</span><i>SPACE to skip</i>`; el.classList.remove('hidden'); document.body.classList.add('mvp');
+    fx.emit(new THREE.Vector3(c.pos.x, c.pos.y + 2.4, c.pos.z), 60, { color: [0xffd23f, 0xff5ad0, 0x5ad0ff, 0xffffff], speed: 5, up: 3, life: 2.2, size: 0.09, grav: 5 });
+  }, 1300);
+}
+function endMvp() { if (!G.mvp) return; G.mvp.c.emote = null; G.mvp = null; $('mvpTag').classList.add('hidden'); document.body.classList.remove('mvp'); }
+function mvpCam(dt) {
+  const m = G.mvp, c = m.c, k = Math.min(1, (m.t += dt) / 3.8), e = 1 - Math.pow(1 - k, 2), a = m.yaw + Math.PI + 0.9 - e * 1.5, r = 5.2 - e * 1.7;
+  c.yaw = m.yaw; c.root.visible = true; c.emote = m.e; if (!c.alive) { c.vel.set(0, 0, 0); c.animate(dt); }
+  _o.set(c.pos.x, c.pos.y + 1.5, c.pos.z); _e.set(c.pos.x + Math.sin(a) * r, c.pos.y + 0.9 + e * 0.9, c.pos.z + Math.cos(a) * r); _d.subVectors(_e, _o); const len = _d.length(); _d.divideScalar(len);
+  const hit = world.raycast(_o, _d, len); if (hit) _e.copy(_o).addScaledVector(_d, Math.max(1.3, hit.t - 0.25));
+  if (!m.on) { m.on = true; camera.position.copy(_e); } else camera.position.lerp(_e, 1 - Math.exp(-9 * dt));
+  camera.up.set(0, 1, 0); camera.lookAt(c.pos.x, c.pos.y + 1.25, c.pos.z);
+  if (Math.abs(camera.fov - 55) > 0.01) { camera.fov = G.fovBase = 55; camera.updateProjectionMatrix(); }
 }
 
 // ---------------------------------------------------------------- game modes: Free For All + Gun Game (vs bots, with respawns)
@@ -888,7 +922,8 @@ function ffaKill(t, a, wkey) {
 function ffaWin(w) {
   if (G.matchOver) return;
   G.ffaWinner = w; G.matchOver = true; if (G.botChat) G.botChat.end(w === G.player);
-  G.phase = 'roundEnd'; G.phaseT = 3.5; G.frozen = false;
+  G.phase = 'roundEnd'; G.phaseT = 5.2; G.frozen = false;
+  startMvp(null, w);
   const me = w === G.player;
   hud.banner(me ? 'VICTORY' : 'DEFEAT', me ? 'YOU WON!' : `${w.name} WON`, me ? '#ffd23f' : '#ff5a5a', 3);
   Sound.play(me ? 'win' : 'lose', 0.9);
@@ -935,6 +970,7 @@ async function waitForRank(before, mid) {
   if (NET.mid === mid && G.state === 'results') $('resRank').innerHTML = '<div class="rx r">🏆 Still waiting for the other player. Your ELO will be added later.</div>';
 }
 async function finishMatch() {
+  endMvp();
   if (range()) { toMenu(); return; }
   G.state = 'results';
   if (document.pointerLockElement) document.exitPointerLock();
@@ -1372,7 +1408,8 @@ function kill(t, attacker, wkey, head, dir) {
   else {
     // fall over first, then break apart
     const fwd = dir ? -Math.sin(t.yaw) * dir.x - Math.cos(t.yaw) * dir.z > 0 : false;
-    t.startDeath(fwd); t.deathDir = (dir || _d.set(0, 0, 0)).clone();
+    const dw = WEAPONS[wkey] || {}, how = dw.type === 'rocket' || dw.type === 'throw' || (dw.pellets && attacker && attacker.pos.distanceTo(t.pos) < 7) ? 'blast' : head ? 'head' : dw.type === 'melee' ? pick(['spin', 'knees', 'spin']) : pick(['fall', 'fall', 'spin', 'knees']);
+    t.startDeath(fwd, how); t.deathDir = (dir || _d.set(0, 0, 0)).clone();
     if (t.tag) t.tag.sp.visible = false;
   }
   if (fin) finisherFx(t, fin);
@@ -1416,7 +1453,7 @@ function updateDying(dt) {
     c.vel.x *= 1 - 3 * dt; c.vel.z *= 1 - 3 * dt;
     moveBody(c, world, dt);
     c.animate(dt);
-    if (c.dying.t > 1.25) {
+    if (c.dying.t > 1.45) {
       c.dying = null; c.root.rotation.x = 0; c.root.rotation.z = 0;
       debris.burst(c, c.deathDir || _d.set(0, 0, 0), null);
       c.root.visible = false;
@@ -2818,6 +2855,7 @@ function updateCamera(dt) {
   G.recoilP = recoil.p; G.recoilY = recoil.y;
   G.punch = damp(G.punch, 0, 11, dt);
   updateFlashes(dt); updateMedals(dt);
+  if (G.mvp) return mvpCam(dt);
   const w = p.weapon;
   if (p.alive && p.emote) {
     // emotes are shown in third person, like Rivals
@@ -2972,7 +3010,7 @@ function frame(now) {
   if (Settings.quality === 'high' && !G.noBloom) {
     try { getComposer().render(); } catch (e) { console.warn('bloom off', e); G.noBloom = true; renderer.clear(); renderer.render(scene, camera); }
   } else { renderer.clear(); renderer.render(scene, camera); }
-  if (G.state === 'match' && G.player && G.player.alive) {
+  if (!G.mvp && G.state === 'match' && G.player && G.player.alive) {
     const p = G.player;
     const w = p.weapon;
     const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);

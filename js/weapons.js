@@ -798,42 +798,4 @@ export function makeProjMesh(kind) {
   return new THREE.Mesh(projGeo[kind], glow ? projMats[kind] : baseGunMaterial);
 }
 
-// ---------------------------------------------------------------- weapon auras (glow shell + floating sparks)
-const AURA_LIST = [];
-export function attachAura(gun, aura) {
-  if (!aura || !gun) return;
-  const main = gun.children.find((o) => o.isMesh);
-  if (!main) return;
-  const g = main.geometry.clone();
-  const p = g.attributes.position, n = g.attributes.normal;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.012, p.getY(i) + n.getY(i) * 0.012, p.getZ(i) + n.getZ(i) * 0.012);
-  const shellMat = new THREE.MeshBasicMaterial({ color: aura.color, transparent: true, opacity: 0.35, blending: aura.kind === 'shadow' ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false });
-  const shell = new THREE.Mesh(g, shellMat);
-  gun.add(shell);
-  g.computeBoundingBox();
-  const b = g.boundingBox, N = 26, pos = new Float32Array(N * 3), spd = [];
-  for (let i = 0; i < N; i++) { pos[i * 3] = THREE.MathUtils.randFloat(b.min.x, b.max.x); pos[i * 3 + 1] = THREE.MathUtils.randFloat(b.min.y, b.max.y); pos[i * 3 + 2] = THREE.MathUtils.randFloat(b.min.z, b.max.z); spd.push(0.05 + Math.random() * 0.12); }
-  const pg = new THREE.BufferGeometry();
-  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: aura.kind === 'galaxy' ? 0xffffff : aura.color, size: 0.025, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  gun.add(pts);
-  AURA_LIST.push({ shell, pts, b, spd, aura, ph: Math.random() * 6 });
-}
-const _ac = new THREE.Color();
-export function updateAuras(t, dt) {
-  for (let i = AURA_LIST.length - 1; i >= 0; i--) {
-    const a = AURA_LIST[i];
-    if (!a.shell.parent || !a.shell.parent.parent) { AURA_LIST.splice(i, 1); continue; }
-    if (!a.shell.parent.visible) continue;
-    const k = a.aura.kind;
-    a.shell.material.opacity = 0.25 + Math.sin(t * 3 + a.ph) * 0.1 + (k === 'electric' ? (Math.random() < 0.15 ? 0.3 : 0) : 0);
-    if (k === 'rainbow') { _ac.setHSL((t * 0.25 + a.ph) % 1, 1, 0.55); a.shell.material.color.copy(_ac); a.pts.material.color.copy(_ac); }
-    const p = a.pts.geometry.attributes.position, h = a.b.max.y - a.b.min.y + 0.12;
-    for (let j = 0; j < p.count; j++) {
-      let y = p.getY(j) + a.spd[j] * dt * (k === 'shadow' ? -1 : 1);
-      if (y > a.b.max.y + 0.08) y -= h; else if (y < a.b.min.y - 0.04) y += h;
-      p.setY(j, y);
-    }
-    p.needsUpdate = true;
-  }
-}
+export { attachAura, updateAuras } from './gunaura.js';

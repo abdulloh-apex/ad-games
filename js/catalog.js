@@ -78,8 +78,8 @@ export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `w
 for (const w of WEAPON_ITEMS) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id, theme: 'pixel', name: `Pixel ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: 75, keys: true });
 // auras: glowing effects around your weapons
 export const AURAS = [['fire', 'Fire Aura', 120, 0xff6a1a], ['ice', 'Frost Aura', 120, 0x7fe0ff], ['electric', 'Electric Aura', 150, 0xfff04a], ['shadow', 'Shadow Aura', 150, 0x8a2be2],
-  ['galaxy', 'Galaxy Aura', 180, 0xc04cff], ['rainbow', 'Rainbow Aura', 200, 0xff3bd0], ['gold', 'Golden Aura', 250, 0xffd23f]].map(([k, name, price, color]) => ({ id: 'au_' + k, kind: k, name, price, color, keys: true }));
-AURAS.push({ id: 'au_s1_blizzard', kind: 'ice', name: 'Blizzard Aura', price: 99999, color: 0xe8f8ff, keys: true, bp: 1 }, { id: 'au_s1_aurora', kind: 'galaxy', name: 'Northern Lights Aura', price: 99999, color: 0x3cff9e, keys: true, bp: 1 });
+  ['galaxy', 'Galaxy Aura', 180, 0xc04cff], ['rainbow', 'Rainbow Aura', 200, 0xff3bd0], ['gold', 'Golden Aura', 250, 0xffd23f], ['toxic', 'Toxic Aura', 200, 0x8dff2a], ['lava', 'Lava Aura', 240, 0xff4a10], ['ocean', 'Ocean Aura', 240, 0x2f9dff], ['sakura', 'Blossom Aura', 260, 0xff8fc4], ['plasma', 'Plasma Aura', 280, 0xff4ae0], ['void', 'Void Aura', 400, 0xff2a50]].map(([k, name, price, color]) => ({ id: 'au_' + k, kind: k, name, price, color, keys: true }));
+AURAS.push({ id: 'au_s1_blizzard', kind: 'blizzard', name: 'Blizzard Aura', price: 99999, color: 0xe8f8ff, keys: true, bp: 1 }, { id: 'au_s1_aurora', kind: 'aurora', name: 'Northern Lights Aura', price: 99999, color: 0x3cff9e, keys: true, bp: 1 });
 // player auras: around your whole body (AVATAR tab)
 export { PLAYER_AURAS, playerAura };
 export const auraById = (id) => AURAS.find((a) => a.id === id) || null;
