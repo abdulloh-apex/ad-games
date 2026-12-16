@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { showRankCard, lvlStar } from './rank.js';
+import { showRankCard, lvlStar, rankBadge, rankInfo } from './rank.js';
+import { nameHTML } from './badge.js';
 import { Net } from './net.js';
 import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
@@ -70,6 +71,7 @@ export async function refreshProfile() {
     setOwned(r.owned);
     saveEquip();
     setCoins(r.coins);
+    checkGifts();
   } else {
     Profile.online = false;
     setCoins(0);
@@ -96,13 +98,14 @@ export function currentTab() { return tab; }
 export function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  for (const id of ['play', 'loadout', 'avatar', 'shop', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  for (const id of ['play', 'loadout', 'avatar', 'shop', 'gift', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
   $('menu').classList.toggle('full', t !== 'play'); // every other tab uses the whole screen
   { const bar = $('tabbar'), on = bar.querySelector('.on'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - bar.clientWidth / 2 + on.offsetWidth / 2; } // phones: keep the open tab in view
   if (t === 'admin') showAdmin();
   if (t === 'quests') { showBattlePass(); showQuests(); }
   if (t === 'avatar') { avTry = null; renderAvatar(); }
   if (t === 'friends' && onFriends) onFriends();
+  if (t === 'gift') renderGift();
   if (t === 'loadout' || t === 'shop' || t === 'avatar' || (t === 'play' && $('preview0'))) {
     const host = $(t === 'play' ? 'preview0' : t === 'loadout' ? 'preview' : t === 'shop' ? 'preview2' : 'preview3');
     host.appendChild(pv.renderer.domElement);
@@ -829,7 +832,122 @@ export function initShop() {
   $('acCreate').onclick = createCode;
   const sel = $('acItem');
   sel.innerHTML = '<option value="">None</option>' + [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS].filter((i) => i.price > 0).map((i) => `<option value="${i.id}">${esc(itemName(i.id))} (${i.price})</option>`).join('');
+  document.addEventListener('click', (e) => { const el = e.target.closest('[data-pid]'); if (el && +el.dataset.pid > 0) { e.stopPropagation(); showPlayerCard(+el.dataset.pid); } });
+  setInterval(() => { if (Profile.online) checkGifts(); }, 30000);
   renderAll();
   if ($('preview0')) setTab('play'); // your character stands in the lobby
 }
 export { priceOf };
+
+// ---------------------------------------------------------------- gifting: spend your own keys on an item for a friend
+let giftTo = null, giftOwned = null, giftCat = 'weapons', giftArm = null;
+const GIFT_CATS = [['weapons', 'Weapons'], ['skins', 'Skins'], ['wraps', 'Wraps'], ['outfits', 'Bundles'], ['avatar', 'Avatar'], ['emotes', 'Emotes'], ['finishers', 'Finishers'], ['auras', 'Auras']];
+function giftPool(cat) {
+  const src = { weapons: WEAPON_ITEMS, skins: SKINS, wraps: WRAPS, outfits: OUTFITS, avatar: AV_ITEMS, emotes: EMOTES, finishers: FINISHERS, auras: [...PLAYER_AURAS, ...AURAS] }[cat] || [];
+  const seen = new Set();
+  return src.filter((x) => x.price > 0 && x.price < 9999 && !seen.has(x.id) && seen.add(x.id) && !giftOwned.has(x.id)).sort((a, b) => a.price - b.price);
+}
+export function openGift(f) { if (f) { giftTo = { id: f.id, name: f.name }; giftOwned = null; } setTab('gift'); }
+function giftMsg(t, cls) { const m = $('giftMsg'); m.className = cls || ''; m.innerHTML = t; }
+async function renderGift() {
+  const pick = $('giftFriends'), grid = $('giftGrid'), cats = $('giftCats');
+  if (!Profile.online) { pick.innerHTML = ''; cats.innerHTML = ''; grid.innerHTML = '<div class="muted">Gifting is offline right now.</div>'; return; }
+  const r = await Net.friends(), fr = r && r.ok ? r.rows.filter((f) => f.state === 'friends') : [];
+  pick.innerHTML = '';
+  if (!fr.length) { cats.innerHTML = ''; grid.innerHTML = '<div class="gift-empty">🎁<b>Add a friend first</b><span>Find players in the FRIENDS tab, then come back to send them gifts.</span></div>'; return; }
+  if (!giftTo || !fr.some((f) => f.id === giftTo.id)) { giftTo = { id: fr[0].id, name: fr[0].name }; giftOwned = null; }
+  for (const f of fr) {
+    const b = document.createElement('button');
+    b.className = 'gift-fr' + (f.id === giftTo.id ? ' on' : '');
+    b.innerHTML = `<i class="pav" style="--pc:${avColor(f.id)}">${esc((f.name || '?')[0].toUpperCase())}</i><span>${esc(f.name)}</span><i class="dot ${f.online ? 'on' : ''}"></i>`;
+    b.onclick = () => { Sound.play('click', 0.6); giftTo = { id: f.id, name: f.name }; giftOwned = null; giftArm = null; renderGift(); };
+    pick.appendChild(b);
+  }
+  cats.innerHTML = GIFT_CATS.map(([k, n]) => `<button data-g="${k}" class="${k === giftCat ? 'on' : ''}">${n}</button>`).join('');
+  cats.querySelectorAll('button').forEach((b) => (b.onclick = () => { Sound.play('click', 0.6); giftCat = b.dataset.g; giftArm = null; renderGift(); }));
+  if (!giftOwned) {
+    grid.innerHTML = '<div class="muted">Loading...</div>';
+    const o = await Net.friendOwned(giftTo.id);
+    if (!o || !o.ok) { grid.innerHTML = '<div class="muted">Could not load their items. Try again.</div>'; return; }
+    giftOwned = new Set(o.owned || []);
+  }
+  const list = giftPool(giftCat);
+  grid.innerHTML = '';
+  grid.className = 'shop-grid rv-grid';
+  section(grid, `🎁 GIFT TO ${esc(giftTo.name.toUpperCase())}`, `${list.length} item${list.length === 1 ? '' : 's'} they don't have`);
+  if (!list.length) { const d = document.createElement('div'); d.className = 'gift-empty'; d.innerHTML = `✅<b>${esc(giftTo.name)} has everything here!</b><span>Try another category.</span>`; grid.appendChild(d); return; }
+  for (const it of list) {
+    const [rname, rcls] = rarity(it.price), c = document.createElement('div');
+    c.className = `rv-card ${rcls}`;
+    c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(rname)}</div><button class="rv-price gift-btn">🎁 ${KEY}${fmtPrice(it.price)}</button>`;
+    c.querySelector('.rv-vis').appendChild(itemVisual(it));
+    const btn = c.querySelector('.gift-btn');
+    btn.onclick = async (e) => {
+      e.stopPropagation();
+      if (!Profile.admin && Profile.coins < it.price) { giftMsg(`You need ${it.price - Profile.coins} more keys 🔑`, 'err'); Sound.play('empty', 0.6); return; }
+      if (giftArm !== it.id) { giftArm = it.id; grid.querySelectorAll('.gift-btn.arm').forEach((x) => { x.classList.remove('arm'); x.innerHTML = x.dataset.t; }); btn.dataset.t = btn.innerHTML; btn.classList.add('arm'); btn.textContent = 'TAP TO SEND'; return; }
+      btn.disabled = true; btn.textContent = 'SENDING...';
+      const x = await Net.gift(giftTo.id, it.id);
+      giftArm = null;
+      if (x && x.ok) {
+        setCoins(x.coins, true); Sound.play('buy', 0.7);
+        giftOwned.add(it.id);
+        giftMsg(`🎁 Sent <b>${esc(itemName(it.id))}</b> to ${esc(giftTo.name)}!`, 'ok');
+        c.classList.add('gone'); setTimeout(() => renderGift(), 350);
+      } else {
+        btn.disabled = false; btn.innerHTML = btn.dataset.t;
+        giftMsg({ coins: 'Not enough keys.', owned: 'They already own it.', friend: 'You can only gift friends.', banned: 'You are banned right now.' }[x && x.error] || 'Could not send right now.', 'err');
+        if (x && x.error === 'owned') { giftOwned.add(it.id); renderGift(); }
+      }
+    };
+    grid.appendChild(c);
+  }
+}
+// a gift a friend sent you: show it, then load your new items
+let giftQueue = [];
+async function checkGifts() {
+  const r = await Net.giftsNew();
+  if (!r || !r.ok || !r.rows || !r.rows.length) return;
+  giftQueue.push(...r.rows);
+  const p = await Net.profile();
+  if (p && p.ok) { setOwned(p.owned); renderAll(); }
+  showGiftToast();
+}
+function showGiftToast() {
+  let el = $('giftToast');
+  if (!el) { el = document.createElement('div'); el.id = 'giftToast'; el.className = 'overlay hidden'; document.body.appendChild(el); }
+  if (!giftQueue.length) { el.classList.add('hidden'); return; }
+  const g = giftQueue.shift(), it = itemById(g.item) || { id: g.item, price: 1 };
+  el.innerHTML = `<div class="gift-pop"><div class="gift-box">🎁</div><small>YOU GOT A GIFT!</small><b>${esc(g.from)}</b><span>sent you</span><div class="gift-item ${rarity(it.price)[1]}"></div><em>${esc(itemName(it.id))}</em><button class="btn play-btn" id="giftOk">THANKS!</button></div>`;
+  el.querySelector('.gift-item').appendChild(itemVisual(it));
+  el.classList.remove('hidden');
+  Sound.play('buy', 0.8);
+  $('giftOk').onclick = () => { Sound.play('click', 0.6); showGiftToast(); };
+}
+
+// ---------------------------------------------------------------- player profile card: click any name
+const avColor = (id) => ['#e8483f', '#2f7df6', '#2fbf5b', '#ffb21f', '#a35cff', '#ff7ab6', '#18c3c9', '#ff8a2a'][Math.abs(id) % 8];
+export async function showPlayerCard(id) {
+  let el = $('pcard');
+  if (!el) { el = document.createElement('div'); el.id = 'pcard'; el.className = 'overlay hidden'; document.body.appendChild(el); el.onclick = (e) => { if (e.target === el) el.classList.add('hidden'); }; }
+  el.innerHTML = '<div class="pc-box"><div class="muted">Loading...</div></div>';
+  el.classList.remove('hidden');
+  Sound.play('click', 0.6);
+  const p = await Net.playerCard(id);
+  if (!p || !p.ok) { el.innerHTML = '<div class="pc-box"><div class="muted">Could not load this player.</div><button class="btn" id="pcClose">CLOSE</button></div>'; $('pcClose').onclick = () => el.classList.add('hidden'); return; }
+  const ri = rankInfo(p.rp, p.rank), joined = p.joined ? new Date(p.joined).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '?';
+  const kd = p.deaths ? (p.kills / p.deaths).toFixed(2) : p.kills.toFixed(2);
+  const stat = (v, l) => `<div class="pc-st"><b>${v}</b><small>${l}</small></div>`;
+  el.innerHTML = `<div class="pc-box">
+    <button class="pc-x" id="pcClose">✖</button>
+    <div class="pc-top"><i class="pav big" style="--pc:${avColor(p.id)}">${esc((p.name || '?')[0].toUpperCase())}</i>
+      <div class="pc-who"><b>${nameHTML(p.name)}</b><span class="pc-on ${p.online ? 'on' : ''}"><i class="dot ${p.online ? 'on' : ''}"></i>${p.online ? 'Online' : 'Offline'}</span><small>📅 Joined ${joined}</small></div></div>
+    <div class="pc-lv">${lvlStar(p.level, false)}<div><b>LEVEL ${p.level}</b><small>${p.xp.toLocaleString()} XP</small></div><div class="pc-rk">${rankBadge(ri, 40)}<div><b style="color:${ri.color}">${ri.name.toUpperCase()}</b><small>${p.rp} ELO</small></div></div></div>
+    <div class="pc-grid">${stat(p.wins, '🏆 Wins')}${stat(p.kills, '💀 Eliminations')}${stat(kd, '🎯 K/D')}${stat(p.matches, '🎮 Matches')}${stat(p.best_streak, '🔥 Best streak')}${stat(p.items, '🎒 Items')}</div>
+    <div class="pc-acts">${p.me ? '<span class="muted">This is you!</span>' : p.friend ? '<button class="btn play-btn" id="pcGift">🎁 SEND A GIFT</button>' : '<button class="btn play-btn" id="pcAdd">➕ ADD FRIEND</button>'}</div>
+  </div>`;
+  $('pcClose').onclick = () => el.classList.add('hidden');
+  if ($('pcGift')) $('pcGift').onclick = () => { el.classList.add('hidden'); openGift({ id: p.id, name: p.name }); };
+  if ($('pcAdd')) $('pcAdd').onclick = async () => { const b = $('pcAdd'); b.disabled = true; const x = await Net.friendAdd(p.id); b.textContent = x && x.ok ? (x.state === 'friends' ? '✓ FRIENDS' : '✓ REQUEST SENT') : 'ERROR'; Sound.play('click', 0.6); };
+}
+
