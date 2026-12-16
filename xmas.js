@@ -1,7 +1,7 @@
 // Christmas look: falling snow on the menu, a Santa hat on the logo, lights on the tab bar.
 // Switch it all off with window.XMAS = false in brand.js.
 (function () {
-  if (!window.XMAS) return;
+  if (window.XMAS === false) return;
   document.documentElement.classList.add('xmas');
   document.addEventListener('DOMContentLoaded', () => {
     const menu = document.getElementById('menu');
