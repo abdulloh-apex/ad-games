@@ -167,7 +167,7 @@ export function scenery(kind, W, D, opt = {}) {
 // ======================================================================= new maps
 export const NEW_MAPS = {
   bridge: merge({
-    name: 'Bridge', W: 48, D: 76, wallH: 7, spawnZ: 32, spawnY: 1.0, water: true, scale: 1.1, clouds: 0.7,
+    name: 'Skyline Span', W: 48, D: 76, wallH: 7, spawnZ: 32, spawnY: 1.0, water: true, scale: 1.1, clouds: 0.7,
     sky: [0x4fa3f0, 0xe4f2ff], sun: 0xfff3dc, floor: 0x5f8a96, wall: 0x9a968c, preview: 'linear-gradient(135deg,#6cbf4a,#3f8fd0,#8a5a33)',
     floorM: 'stone', wallM: 'stone', propM: 'stone', mat: {},
     boxes: [
@@ -191,7 +191,7 @@ export const NEW_MAPS = {
     lamp(4.1, 6, 4.0, 1.8), lamp(-4.1, 6, 4.0, 1.8), tree(-22, 14, 1.0), tree(22, 33, 1.0, 1.1), pine(12, 35, 1.0, 1.3), bush(-9, 12, 1.0), bush(14, 12, 1.0), barrel(11, 22, 0x3a7ad6, 1.0), bench(-4, 34, false, 1.0)))),
 
   station: merge({
-    name: 'Station', W: 56, D: 44, wallH: 9, spawnZ: 18, spawnY: 1.2, scale: 1.1, clouds: 0.55,
+    name: 'Metro Core', W: 56, D: 44, wallH: 9, spawnZ: 18, spawnY: 1.2, scale: 1.1, clouds: 0.55,
     sky: [0x6aa8ef, 0xe8f0ff], sun: 0xfff3e0, floor: 0x6b6a66, wall: 0xb08a6e, preview: 'linear-gradient(135deg,#2a62c9,#c9c9cf,#6b6a66)',
     floorM: 'asphalt', wallM: 'brick', propM: 'tile', mat: {},
     boxes: [
@@ -217,7 +217,7 @@ export const NEW_MAPS = {
     crates(-14, 9, 1.2), lamp(-26, 8, 1.2), lamp(26, 8, 1.2)))),
 
   village: merge({
-    name: 'Village', W: 60, D: 56, wallH: 7, spawnZ: 24, scale: 1.1, clouds: 0.7,
+    name: 'Lantern Village', W: 60, D: 56, wallH: 7, spawnZ: 24, scale: 1.1, clouds: 0.7,
     sky: [0x58a8f5, 0xe6f3ff], sun: 0xfff1d8, floor: 0x76b84e, wall: 0x9a968c, preview: 'linear-gradient(135deg,#76b84e,#a6452f,#e8d2a8)',
     floorM: 'grass', wallM: 'stone', propM: 'wood', mat: {},
     boxes: [...mZ([B(-8, 19, 5, 1, 1.2, STONE, 0, { m: 'stone' }), B(8, 19, 5, 1, 1.2, STONE, 0, { m: 'stone' })])],
@@ -227,7 +227,7 @@ export const NEW_MAPS = {
     tree(-26, 22), tree(27, 10), pine(-27, 4, 0, 1.2), pine(26, 24, 0, 1.3), bush(-8, 23), bush(10, 24), flowers(-18, 6), flowers(18, 4, 0xffa020), bench(-3.5, 5.5), bench(3.5, 5.5)))),
 
   iceberg: merge({
-    name: 'Iceberg', W: 56, D: 50, wallH: 5, spawnZ: 21, scale: 1.15, clouds: 0.6, ocean: true, env: 0.24,
+    name: 'Frostbite', W: 56, D: 50, wallH: 5, spawnZ: 21, scale: 1.15, clouds: 0.6, ocean: true, env: 0.24,
     sky: [0x7cc0f5, 0xeef8ff], sun: 0xffffff, floor: SNOW, wall: 0xbfe6ff, preview: 'linear-gradient(135deg,#eef8ff,#7cc0f5,#a8dcff)',
     light: { sun: 1.75, hemi: 1.15, sky: 0xe8f6ff, ground: 0xa8c8e0, fog: [0xdff0ff, 70, 230] },
     floorM: 'snow', wallM: 'ice', propM: 'ice', mat: {},
@@ -243,7 +243,7 @@ export const NEW_MAPS = {
     both(merge(snowman(8, 19.5), pine(-26, 12, 0, 1.2, true), pine(26, 22, 0, 1.4, true), pine(-12, 22, 0, 1.1, true)))),
 
   battleground: merge({
-    name: 'Battleground', W: 64, D: 56, wallH: 7, spawnZ: 24, scale: 1.1, clouds: 0.5,
+    name: 'Warfront', W: 64, D: 56, wallH: 7, spawnZ: 24, scale: 1.1, clouds: 0.5,
     sky: [0x8ab0d8, 0xeae6dc], sun: 0xfff0d0, floor: 0x7c8c4e, wall: 0x8a7f6a, preview: 'linear-gradient(135deg,#5d6b3d,#c9b48a,#7c8c4e)',
     light: { sun: 2.1, hemi: 1.3, sky: 0xf0e8d8, ground: 0x6a6a4a, fog: [0xd8d2c0, 60, 220] },
     floorM: 'grass', wallM: 'concrete', propM: 'concrete', mat: {},

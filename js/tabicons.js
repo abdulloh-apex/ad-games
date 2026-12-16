@@ -1,4 +1,4 @@
-// 3D-rendered tab icons (like the item renders on Rivals' shop tabs) made from simple meshes + the game's own weapons
+// 3D-rendered tab icons made from simple meshes + the game's own weapons
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { makeWeaponMesh, wrapMaterial } from './weapons.js';

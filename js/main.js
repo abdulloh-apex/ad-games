@@ -1961,7 +1961,7 @@ function controlCharacter(c, inp, dt) {
     if (c.healT <= 0 && c.alive) {
       const hw = WEAPONS[c.loadout[3]];
       c.health = Math.min(100, c.health + hw.heal);
-      if (hw.kind === 'horn') { for (const m of G.chars) if (m.team === c.team && m.alive && !m.remote) m.buffT = 6; if (c.isPlayer) { Sound.play('horn', 0.8); hud.banner('WAR HORN', 'TEAM IS FASTER & STRONGER', '#ffd23f', 1.2); } else soundAt('boing', c.pos, 0.8); }
+      if (hw.kind === 'horn') { for (const m of G.chars) if (m.team === c.team && m.alive && !m.remote) m.buffT = 6; if (c.isPlayer) { Sound.play('horn', 0.8); hud.banner('RALLY HORN', 'TEAM IS FASTER & STRONGER', '#ffd23f', 1.2); } else soundAt('boing', c.pos, 0.8); }
       if (c.tag) drawTag(c);
       _e.set(c.pos.x, c.pos.y + 1.2, c.pos.z);
       fx.emit(_e, 14, { color: [0x5be08a, 0xffffff], speed: 2, up: 2, life: 0.6, size: 0.08, grav: -0.3 });
@@ -2858,7 +2858,7 @@ function updateCamera(dt) {
   if (G.mvp) return mvpCam(dt);
   const w = p.weapon;
   if (p.alive && p.emote) {
-    // emotes are shown in third person, like Rivals
+    // emotes are shown in third person
     p.root.visible = true;
     const bx = Math.sin(p.yaw), bz = Math.cos(p.yaw);
     _o.set(p.pos.x, p.pos.y + 1.7, p.pos.z);

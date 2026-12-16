@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22e3ff"/><stop offset=".55" stop-color="#7b5cff"/><stop offset="1" stop-color="#ff3d8b"/>
+    </linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#211a4d"/><stop offset="1" stop-color="#0a0818"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <polygon points="128,10 230,69 230,187 128,246 26,187 26,69" fill="url(#d)" stroke="url(#g)" stroke-width="10" stroke-linejoin="round"/>
+  <polygon points="128,34 209,81 209,175 128,222 47,175 47,81" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
+  <g fill="#22e3ff" opacity=".85">
+    <path d="M60 100h40l-9 13H51z"/><path d="M52 124h36l-9 13H43z"/><path d="M62 148h26l-9 13H53z"/>
+  </g>
+  <path filter="url(#glow)" fill="url(#g)" d="M156 36 L98 134 L130 134 L106 220 L178 110 L142 110 L168 36 Z"/>
+  <path fill="#fff" fill-opacity=".9" d="M152 54 L114 124 L134 124 Z"/>
+</svg>

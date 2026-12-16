@@ -16,7 +16,7 @@ export const WEAPON_ITEMS = [
   { id: 'pistol', slot: 1, price: 0 }, { id: 'uzi', slot: 1, price: 300 }, { id: 'revolver', slot: 1, price: 350 },
   { id: 'knife', slot: 2, price: 0 }, { id: 'katana', slot: 2, price: 300 }, { id: 'scythe', slot: 2, price: 550 },
   { id: 'grenade', slot: 3, price: 0 }, { id: 'flashbang', slot: 3, price: 300 }, { id: 'medkit', slot: 3, price: 400 }, { id: 'satchel', slot: 3, price: 500 },
-  // more Rivals weapons (prices already in keys)
+  // more weapons (prices already in keys)
   ...[['bow', 0, 45], ['crossbow', 0, 55], ['paintball', 0, 40], ['energy', 0, 65], ['gunblade', 0, 55], ['flamethrower', 0, 60], ['glauncher', 0, 70], ['distortion', 0, 75],
     ['slingshot', 1, 25], ['spray', 1, 20], ['shorty', 1, 30], ['flaregun', 1, 35], ['daggers', 1, 35], ['epistols', 1, 40], ['exogun', 1, 50], ['freezeray', 1, 50],
     ['fists', 2, 0], ['axe', 2, 55], ['chainsaw', 2, 60],
