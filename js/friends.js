@@ -35,7 +35,7 @@ async function loadFriends() {
   for (const f of r.rows) {
     const row = document.createElement('div');
     row.className = 'fr-row';
-    const status = f.state === 'incoming' ? 'wants to be friends' : f.state === 'sent' ? 'request sent' : f.online ? (f.room ? 'in a party' : f.status === 'match' ? 'in a match' : 'online') : 'offline';
+    const status = f.state === 'incoming' ? 'wants to be friends' : f.state === 'sent' ? 'request sent' : f.online ? (f.room ? 'in a private server' : f.status === 'match' ? 'in a match' : 'online') : 'offline';
     row.innerHTML = `<i class="dot ${f.online && f.state === 'friends' ? 'on' : ''}"></i><span class="nm pname" data-pid="${f.id}">${nameHTML(f.name, f.verified, f.owner)}<small>${status}</small></span><span class="acts"></span>`;
     const acts = row.querySelector('.acts');
     const btn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn small ' + cls; b.textContent = label; b.onclick = fn; acts.appendChild(b); };
@@ -127,20 +127,48 @@ export function addPartyChat(name, text, sys = false, from = 0, only = null) {
   }
 }
 
+// private server settings: the host keeps them and sends them to everyone in the server
+function psCfg(p) {
+  if (!p.cfg) p.cfg = { map: ctx.mapId(), win: 5, mode: 'auto', teams: {} };
+  return p.cfg;
+}
+function psSend() {
+  const p = Online.party;
+  if (!p || !Online.isHost) return;
+  Online.send('cfg', { c: p.cfg });
+  renderParty(p);
+}
 function renderParty(p) {
   $('partyNone').classList.toggle('hidden', !!p);
   $('partyIn').classList.toggle('hidden', !p);
   if (!p) return;
   $('partyCodeShow').textContent = p.code;
+  const host = Online.isHost, cfg = psCfg(p);
+  if (host && !p.cfgSent) { p.cfgSent = true; Online.send('cfg', { c: cfg }); }
+  const sel = $('psMap');
+  if (sel.options.length === 0) for (const [id, n] of ctx.maps()) sel.add(new Option(n, id));
+  sel.value = cfg.map; sel.disabled = !host;
+  for (const b of $('psWin').children) { b.classList.toggle('on', +b.dataset.w === cfg.win); b.disabled = !host; }
+  for (const b of $('psTeams').children) { b.classList.toggle('on', b.dataset.t === cfg.mode); b.disabled = !host; }
+  $('psNote').textContent = host ? 'You are the host. Invite friends from the list.' : 'The host picks the map and teams.';
   const list = $('partyMembers');
   list.innerHTML = '';
-  for (const [id, m] of p.members) {
+  let i = 0;
+  for (const [id, m] of [...p.members.entries()].sort((a, b) => a[1].t - b[1].t)) {
+    const tm = cfg.mode === 'pick' ? (cfg.teams[id] || (i % 2 ? 'B' : 'A')) : null; i++;
     const row = document.createElement('div');
     row.className = 'fr-row';
     row.innerHTML = `<i class="dot on"></i><span class="nm">${nameHTML(m.name, m.verified, m.owner)}${id === p.host ? ' <small class="host">HOST</small>' : ''}${id === Online.myId ? ' <small>(you)</small>' : ''}</span>`;
+    if (tm) {
+      const b = document.createElement('button');
+      b.className = 'btn small ps-team ' + (tm === 'A' ? 'blue' : 'red');
+      b.textContent = tm === 'A' ? 'BLUE' : 'RED';
+      b.disabled = !host;
+      b.onclick = () => { cfg.teams[id] = tm === 'A' ? 'B' : 'A'; psSend(); };
+      row.appendChild(b);
+    }
     list.appendChild(row);
   }
-  const host = Online.isHost;
   $('partyStart').classList.toggle('hidden', !host);
   $('partyWait').classList.toggle('hidden', host);
   $('partyStart').disabled = p.members.size < 2;
@@ -153,10 +181,10 @@ export function initFriends(c) {
   $('friendSearch').addEventListener('input', () => { clearTimeout(searchT); searchT = setTimeout(search, 300); });
   $('partyCreate').onclick = async () => {
     Sound.unlock();
-    $('partyMsg').className = ''; $('partyMsg').textContent = 'Creating party...';
+    $('partyMsg').className = ''; $('partyMsg').textContent = 'Creating server...';
     const r = await Online.create(ctx.meta());
     $('partyMsg').className = r.ok ? 'ok' : 'err';
-    $('partyMsg').textContent = r.ok ? 'Party created. Invite your friends!' : r.msg;
+    $('partyMsg').textContent = r.ok ? 'Server created. Invite your friends!' : r.msg;
     loadFriends();
   };
   $('partyJoin').onclick = () => joinParty($('partyCode').value);
@@ -166,10 +194,13 @@ export function initFriends(c) {
   $('partyStart').onclick = () => {
     const p = Online.party;
     if (!p || !Online.isHost || p.members.size < 2) return;
+    const cfg = psCfg(p);
     const ids = [...p.members.entries()].sort((a, b) => a[1].t - b[1].t).map(([id]) => id).slice(0, 6);
     const teams = {};
-    ids.forEach((id, i) => (teams[id] = i % 2 ? 'B' : 'A'));
-    const msg = { map: ctx.mapId(), teams, seed: (Math.random() * 1e9) | 0 };
+    ids.forEach((id, i) => (teams[id] = cfg.mode === 'pick' && cfg.teams[id] ? cfg.teams[id] : i % 2 ? 'B' : 'A'));
+    const t = Object.values(teams);
+    if (!t.includes('A') || !t.includes('B')) { $('partyMsg').className = 'err'; $('partyMsg').textContent = 'Both teams need at least one player.'; return; }
+    const msg = { map: cfg.map, win: cfg.win, teams, seed: (Math.random() * 1e9) | 0 };
     Online.send('start', msg);
     ctx.onStart(msg);
   };
@@ -182,12 +213,25 @@ export function initFriends(c) {
   };
   $('partyChatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(e.target); });
   $('partyChatSend').onclick = () => sendChat($('partyChatInput'));
-  Online.on('party', (p) => { renderParty(p); });
+  Online.on('party', (p) => { if (p && Online.isHost) p.cfgSent = false; renderParty(p); });
+  $('psMap').onchange = (e) => { const p = Online.party; if (p) { psCfg(p).map = e.target.value; psSend(); } };
+  $('psWin').onclick = (e) => { const w = +e.target.dataset.w, p = Online.party; if (p && w) { psCfg(p).win = w; psSend(); } };
+  $('psTeams').onclick = (e) => { const t = e.target.dataset.t, p = Online.party; if (p && t) { psCfg(p).mode = t; psSend(); } };
+  $('psOpen').onclick = () => { ctx.showTab('friends'); setTimeout(() => $('psHead').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
   Online.on('invite', (inv) => {
     Sound.play('beep', 0.6);
-    toast(`<b>${esc(inv.name)}</b> invited you to their party`, 'JOIN', () => joinParty(inv.code));
+    toast(`<b>${esc(inv.name)}</b> invited you to their private server`, 'JOIN', () => joinParty(inv.code));
   });
-  Online.on('msg', (m) => { if (m.t === 'chat') addPartyChat(m.n, m.x, false, m.i); });
+  Online.on('msg', (m) => {
+    if (m.t === 'chat') addPartyChat(m.n, m.x, false, m.i);
+    const p = Online.party;
+    // only take settings from the host
+    if (m.t === 'cfg' && p && m.i === p.host && m.c && typeof m.c === 'object' && !Online.isHost) {
+      const c = m.c;
+      p.cfg = { map: String(c.map || ''), win: [3, 5, 7].includes(c.win) ? c.win : 5, mode: c.mode === 'pick' ? 'pick' : 'auto', teams: c.teams && typeof c.teams === 'object' ? c.teams : {} };
+      renderParty(p);
+    }
+  });
   // presence heartbeat + refresh friends
   const beat = () => {
     if (!Net.me) return;
