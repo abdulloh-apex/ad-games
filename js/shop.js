@@ -112,7 +112,7 @@ export function setTab(t) {
   }
 }
 
-// ---------------------------------------------------------------- weapons (like the Rivals arsenal)
+// ---------------------------------------------------------------- weapons 
 // left: your weapons. right: the picked weapon with its skins, wraps, charm, aura and finisher.
 let arsSel = null, arsTab = 'skins', arsFilter = -1, arsQ = '';
 const slotOf = (k) => WEAPON_ITEMS.find((w) => w.id === k).slot;
@@ -276,7 +276,7 @@ function equipItem(it) {
   else if (it.cat && AV_SLOTS.includes(it.cat)) { Equip.avatar[it.cat] = it.id; Equip.outfit = 'o_default'; }
   saveEquip();
 }
-// one rivals-style card: name on top, picture, price pill on the bottom, colour by rarity
+// one shop card: name on top, picture, price pill on the bottom, colour by rarity
 function shopCard(it, sub) {
   const own = Owned.has(it.id), [rname, rcls] = rarity(it.price);
   const c = document.createElement('div');
@@ -307,7 +307,7 @@ function shopCard(it, sub) {
   };
   return c;
 }
-// daily shop: 10 items picked for you each day (resets 00:00 UTC, like Rivals)
+// daily shop: 10 items picked for you each day (resets 00:00 UTC)
 function dailyItems() {
   const day = Math.floor(Date.now() / 86400000), who = (Net.me && Net.me.id) || 1;
   let seed = (day * 7919 + who * 104729) % 2147483647 || 1;
@@ -473,7 +473,7 @@ document.getElementById('chGive').onclick = async () => {
   const msg = $('chMsg');
   const r = await Net.call('rv_charm_grant', { p_name: $('chName').value.trim(), p_emoji: $('chEmoji').value.trim(), p_color: $('chColor').value });
   msg.className = r && r.ok ? 'ok' : 'err';
-  msg.textContent = r && r.ok ? `Gave a charm to ${r.name}!` : r && r.error === 'name' ? 'No Rivals player with that name.' : 'Could not give the charm.';
+  msg.textContent = r && r.ok ? `Gave a charm to ${r.name}!` : r && r.error === 'name' ? `No ${window.BRAND ? window.BRAND.name : 'game'} player with that name.` : 'Could not give the charm.';
   if (r && r.ok) { $('chName').value = ''; loadCharms(); }
 };
 

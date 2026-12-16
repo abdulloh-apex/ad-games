@@ -19,7 +19,7 @@ export async function showQuests() {
   const ri = rankInfo(r.rp || 0, r.rank), pct = ri.next ? Math.round(((r.rp - ri.from) / (ri.next - ri.from)) * 100) : 100;
   $('qRank').innerHTML = `${rankBadge(ri, 58)}<div class="rk-txt"><small>RANKED 1v1</small><b style="color:${ri.color}">${ri.name.toUpperCase()}</b>
     <span class="lvl-bar"><b style="width:${pct}%;background:${ri.color}"></b></span><small>${r.rp} ELO${ri.next ? ` · ${ri.next - r.rp} to ${ri.nextName}` : ''} · ${r.rwins}W ${r.rlosses}L</small></div>
-    <div class="rk-help">Turn on <b>🏆 RANKED 1v1</b> next to FIND MATCH. Beat a player: +25 ELO or more. Lose: −15. Nobody online? You play a bot: win +15, lose −10. Bots get harder when your rank goes up. Leaving counts as a loss. <b>Nemesis</b> starts at 3600 ELO, and the 10 best players are <b>Archnemesis</b>.</div>`;
+    <div class="rk-help">Turn on <b>🏆 RANKED 1v1</b> next to FIND MATCH. Beat a player: +25 ELO or more. Lose: −15. Nobody online? You play a bot: win +15, lose −10. Bots get harder when your rank goes up. Leaving counts as a loss. <b>Riftborn</b> starts at 3600 ELO, and the 10 best players are <b>Rift Legend</b>.</div>`;
   $('qDayEnd').textContent = `· new ones in ${left(r.day_ends)}`;
   $('qWeekEnd').textContent = `· new ones in ${left(r.week_ends)}`;
   const list = (el, arr, period) => {

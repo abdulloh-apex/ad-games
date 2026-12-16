@@ -1,5 +1,5 @@
 import { NEW_MAPS, upgradeMaps } from './maps2.js';
-// Map definitions. Units: the player is 2.1 tall. Layouts are original, styled after the RIVALS map themes.
+// Map definitions. Units: the player is 2.1 tall. Layouts are original, each with its own theme.
 // B: box (x,z centre; w,d size; h height; y bottom). R: ramp rising toward dir. P: solid prism/cylinder. K: decorative prism/cone.
 export const B = (x, z, w, d, h, c, y = 0, o = {}) => ({ x, z, w, d, h, c, y, ...o });
 export const R = (x, z, w, d, h, dir, c, y = 0, o = {}) => ({ x, z, w, d, h, dir, c, y, ...o });
@@ -40,7 +40,7 @@ const ROCK = 0x4a4650;
 
 export const MAPS = {
   arena: {
-    name: 'Arena', W: 56, D: 48, wallH: 12, spawnZ: 20, scale: 1.2, clouds: 0.5,
+    name: 'Neon Coliseum', W: 56, D: 48, wallH: 12, spawnZ: 20, scale: 1.2, clouds: 0.5,
     sky: [0x7fa8e8, 0xe4e8f6], sun: 0xfff6ea, floor: 0xd9dbe6, wall: 0xcfd2df, preview: 'linear-gradient(135deg,#c9ccda,#eef0f6)',
     light: { sun: 2.3, hemi: 1.4, sky: 0xe8eeff, ground: 0x8a8ca0, fog: [0xe4e8f6, 80, 260] },
     floorM: 'grid', wallM: 'grid', propM: 'grid', mat: {},
@@ -57,7 +57,7 @@ export const MAPS = {
   backrooms: (() => {
     const PIL = 0xc9a94a, BASE = 0xe2cf88;
     const def = {
-      name: 'Backrooms', W: 48, D: 44, wallH: 4.2, spawnZ: 19.5, indoor: true, scale: 1.1, clouds: 0, env: 0.4,
+      name: 'Maze Vault', W: 48, D: 44, wallH: 4.2, spawnZ: 19.5, indoor: true, scale: 1.1, clouds: 0, env: 0.4,
       sky: [0x6e5f28, 0x6e5f28], sun: 0xfff1c0, floor: 0x7d6c34, wall: PIL, preview: 'linear-gradient(135deg,#8a6d1c,#3f3410)',
       light: { sun: 0.1, hemi: 1.45, sky: 0xffeab0, ground: 0x5a4a20, fog: [0x4a3e18, 6, 38], shadows: false },
       floorM: 'carpet', wallM: 'wallpaper', propM: 'wallpaper', mat: { [BASE]: 'wood', 0xd8cfa0: 'ceiling' },
@@ -70,7 +70,7 @@ export const MAPS = {
   })(),
 
   crossroads: merge({
-    name: 'Crossroads', W: 64, D: 64, wallH: 10, spawnZ: 28, scale: 1.1, clouds: 0.75,
+    name: 'Rift Junction', W: 64, D: 64, wallH: 10, spawnZ: 28, scale: 1.1, clouds: 0.75,
     sky: [0x5aaef5, 0xe6f3ff], sun: 0xfff3dc, floor: 0x5fbf5a, wall: 0xc9ccd2, preview: 'linear-gradient(135deg,#5fbf5a,#c9ccd2)',
     floorM: 'grass', wallM: 'stone', propM: 'plastic',
     mat: { 0x9a6a3a: 'grass', 0x5fbf5a: 'grass', 0x4fae4c: 'grass', 0xb9bdc4: 'stone', 0xa7abb3: 'stone', 0xc9ccd2: 'stone', 0x8d5f35: 'wood' },
@@ -90,7 +90,7 @@ export const MAPS = {
   }, ...[[10, 26], [-10, 26], [10, -26], [-10, -26], [28, 18], [-28, -18], [28, -16], [-28, 16]].map(([x, z]) => roundTree(x, z))),
 
   graveyard: merge({
-    name: 'Graveyard', W: 60, D: 52, wallH: 8, spawnZ: 23, stars: true, scale: 1.15, clouds: 0.4, cloudColor: 0x33405e, env: 0.22,
+    name: 'Shade Hollow', W: 60, D: 52, wallH: 8, spawnZ: 23, stars: true, scale: 1.15, clouds: 0.4, cloudColor: 0x33405e, env: 0.22,
     sky: [0x070d22, 0x2b3d63], sun: 0xa9bcff, floor: 0x3f5f3a, wall: 0x5b5f66, preview: 'linear-gradient(135deg,#0a1330,#3f5f3a)',
     light: { sun: 1.4, hemi: 1.0, sky: 0x7a90d0, ground: 0x1d2616, fog: [0x1d2a45, 22, 95], shadows: true },
     floorM: 'grass', wallM: 'stone', propM: 'stone',
@@ -114,7 +114,7 @@ export const MAPS = {
     ...[[4, 10], [-4, -10], [-4, 10], [4, -10], [12, 21], [-12, -21], [-12, 21], [12, -21]].map(([x, z]) => lamp(x, z))),
 
   splash: merge({
-    name: 'Splash', W: 60, D: 48, wallH: 5, spawnZ: 20, water: true, ocean: true, floorExt: 320, scale: 1.2, clouds: 0.7,
+    name: 'Tidal Park', W: 60, D: 48, wallH: 5, spawnZ: 20, water: true, ocean: true, floorExt: 320, scale: 1.2, clouds: 0.7,
     sky: [0x3fa7ff, 0xe0f4ff], sun: 0xfff6e6, floor: 0x1f8fd6, wall: IY, preview: 'linear-gradient(135deg,#3c6fe0,#f5c838,#3cc24a)',
     floorM: 'pool', wallM: 'plastic', propM: 'plastic', mat: {},
     boxes: [
@@ -130,7 +130,7 @@ export const MAPS = {
     all([[-26, 30], [-12, 32], [6, 31], [22, 30], [36, 14], [37, -6], [-37, 4], [-36, -16], [-20, -31], [0, -32], [18, -31], [34, -26]], palm)),
 
   playground: merge({
-    name: 'Playground', W: 56, D: 48, wallH: 7, spawnZ: 20, scale: 1.15, clouds: 0.6,
+    name: 'Toybox Yard', W: 56, D: 48, wallH: 7, spawnZ: 20, scale: 1.15, clouds: 0.6,
     sky: [0x4aa0f0, 0xdff0ff], sun: 0xfff1d0, floor: 0x9cbf4c, wall: WOOD, preview: 'linear-gradient(135deg,#9cbf4c,#a8743f)',
     floorM: 'grass', wallM: 'wood', propM: 'wood', mat: {},
     boxes: [
@@ -145,7 +145,7 @@ export const MAPS = {
     all([[-24, 30], [-12, 31], [0, 32], [12, 30], [26, 31], [35, 14], [36, 0], [35, -14], [-35, 12], [-36, -2], [-35, -16], [-22, -31], [-6, -32], [10, -30], [24, -31]], (x, z) => pine(x, z, 1.3))),
 
   docks: merge({
-    name: 'Docks', W: 64, D: 52, wallH: 8, spawnZ: 23, ocean: true, scale: 1.1, clouds: 0.65,
+    name: 'Harbor Nine', W: 64, D: 52, wallH: 8, spawnZ: 23, ocean: true, scale: 1.1, clouds: 0.65,
     sky: [0x4a9ef0, 0xe8f2ff], sun: 0xfff2dc, floor: 0xa9b3bf, wall: 0x7d8794, preview: 'linear-gradient(135deg,#c0392b,#e0b030,#2f5fb0)',
     floorM: 'concrete', wallM: 'metal', propM: 'corrugated', mat: { [CRATE]: 'wood', 0x8f969f: 'metal', 0xe8eaee: 'corrugated' },
     boxes: [
@@ -162,7 +162,7 @@ export const MAPS = {
   }, all([[0, 0], [-1, 1.2], [8, -12], [-8, 12], [16, 9], [-16, -9]], (x, z) => barrel(x, z))),
 
   construction: merge({
-    name: 'Construction', W: 56, D: 48, wallH: 9, spawnZ: 20, scale: 1.15, clouds: 0.6,
+    name: 'Scaffold Zone', W: 56, D: 48, wallH: 9, spawnZ: 20, scale: 1.15, clouds: 0.6,
     sky: [0x6aa8ef, 0xeaf2ff], sun: 0xfff3e0, floor: 0xd2d6db, wall: 0xb8bec7, preview: 'linear-gradient(135deg,#d2d6db,#2a62c9,#c0392b)',
     floorM: 'tile', wallM: 'concrete', propM: 'block', mat: { 0x8a93a6: 'metal', [WOOD]: 'wood', 0xc9ccd2: 'concrete', 0x2a62c9: 'plastic', 0xc0392b: 'corrugated' },
     boxes: [
@@ -181,7 +181,7 @@ export const MAPS = {
   }, all([[4, -1.5], [-4, 1.5], [21, 9], [-21, -9]], (x, z) => barrel(x, z, 0xd23a3a))),
 
   onyx: merge({
-    name: 'Onyx', W: 60, D: 52, wallH: 9, spawnZ: 20, spawnY: 0.4, lava: true, scale: 1.1, clouds: 0.3, cloudColor: 0xffb070, env: 0.3,
+    name: 'Obsidian Peak', W: 60, D: 52, wallH: 9, spawnZ: 20, spawnY: 0.4, lava: true, scale: 1.1, clouds: 0.3, cloudColor: 0xffb070, env: 0.3,
     sky: [0xc8501a, 0xffb048], sun: 0xffd08a, floor: 0xffffff, wall: ROCK, preview: 'linear-gradient(135deg,#ff8a1a,#2c2a2f)',
     light: { sun: 1.8, hemi: 1.1, sky: 0xffb070, ground: 0xff6a00, fog: [0xd8742a, 30, 140] },
     floorM: 'lava', wallM: 'stone', propM: 'stone', mat: {},
