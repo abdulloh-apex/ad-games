@@ -1102,3 +1102,16 @@ html,body{background:var(--rr-bg)}
 .xc-body .lvl-bar b{background:#ff3b3b}
 #gameSeg .xmas-mode{color:#9fe3b6}#gameSeg .xmas-mode.on{background:#1f9d55;color:#fff}
 #gameSeg{display:grid;grid-template-columns:repeat(3,1fr)}#gameSeg button{white-space:nowrap}
+
+/* ---- private server */
+.ps-open{width:100%;margin-top:8px;background:#2b3a55;border-color:#3b4f73}
+.ps-set{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin:10px 0 4px}
+.ps-set label{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#8b93a7}
+.ps-set select{width:100%}
+.ps-seg{display:grid;grid-template-columns:repeat(3,1fr)}
+#psTeams{grid-template-columns:1fr 1.6fr}
+.ps-seg button:disabled,#psMap:disabled{opacity:.75;cursor:default}
+.fr-row .ps-team{margin-left:auto;min-width:64px;font-weight:900;color:#fff}
+.fr-row .ps-team.blue{background:#2f6fe4;border-color:#1f4fae}
+.fr-row .ps-team.red{background:#e2453c;border-color:#a8302a}
+.fr-row .ps-team:disabled{opacity:1;cursor:default}

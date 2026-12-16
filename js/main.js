@@ -84,7 +84,7 @@ function botOutfit() {
 // ---------------------------------------------------------------- state
 const G = {
   gameMode: 'duel', // duel | ffa | gungame
-  state: 'menu', paused: false, mode: 1, mapId: 'arena', diff: 'normal',
+  state: 'menu', paused: false, mode: 1, toWin: 5, mapId: 'arena', diff: 'normal',
   chars: [], player: null, bots: [], nades: [],
   score: { A: 0, B: 0 }, round: 0, phase: 'countdown', phaseT: 0, roundTime: 0, matchOver: false, lastCount: -1,
   frozen: true, world, rockets: [], projs: [], zones: [], fires: [], blind: 0, cheats: {},
@@ -435,7 +435,7 @@ const hud = {
       $('scoreB').textContent = G.score.B;
       $('roundLabel').textContent = ffaRules() ? 'FFA' : G.gameMode === 'gungame' ? 'GUN GAME' : 'ROUND ' + G.round;
       $('roundLabel').classList.toggle('rkd', !!NET.ranked);
-      $('roundFt').textContent = ffaRules() ? `FIRST TO ${FFA_GOAL}` : G.gameMode === 'gungame' ? `${GUN_LADDER.length} WEAPONS` : NET.ranked ? '🏆 RANKED' : 'FIRST TO 5';
+      $('roundFt').textContent = ffaRules() ? `FIRST TO ${FFA_GOAL}` : G.gameMode === 'gungame' ? `${GUN_LADDER.length} WEAPONS` : NET.ranked ? '🏆 RANKED' : `FIRST TO ${G.toWin || 5}`;
     }
   },
   bannerT: 0,
@@ -578,6 +578,7 @@ function startMatch(online, rankedBots) {
   NET.mid = online && online.mid ? String(online.mid) : null; NET.cheat = new Map();
   NET.q = []; NET.sendT = 0; NET.remotes = new Map();
   if (online && MAPS[online.map]) G.mapId = online.map;
+  G.toWin = online && [3, 5, 7].includes(online.win) ? online.win : 5;
   if (!online && G.gameMode === 'xmas' && MAPS.iceberg) G.mapId = 'iceberg'; // Snow Brawl is always on the snowy map
   world.load(range() ? 'range' : G.mapId);
   const roster = pickBots(12);
@@ -716,14 +717,14 @@ function endRound(winner, fromNet) {
     NET.sendT = 0;
   }
   const won = winner === 'A';
-  if (G.botChat && winner && !ffa()) { if (G.score.A >= 5 || G.score.B >= 5) G.botChat.end(won); else { const b = pick(G.chars.filter((c) => c.botP)); if (b) G.botChat.event(b.team === winner ? 'roundWin' : 'roundLose', b, 0.35); } }
+  if (G.botChat && winner && !ffa()) { if (G.score.A >= G.toWin || G.score.B >= G.toWin) G.botChat.end(won); else { const b = pick(G.chars.filter((c) => c.botP)); if (b) G.botChat.event(b.team === winner ? 'roundWin' : 'roundLose', b, 0.35); } }
   for (const c of G.chars) if (!c.isPlayer && !c.remote && c.alive && c.team === winner && Math.random() < 0.6) setTimeout(() => { if (c.alive && G.phase === 'roundEnd') c.emote = { id: pick(EMOTES).id, t: 0 }; }, 400 + Math.random() * 900);
-  if (G.score.A >= 5 || G.score.B >= 5) {
+  if (G.score.A >= G.toWin || G.score.B >= G.toWin) {
     G.matchOver = true;
     G.phaseT = 5.2;
     startMvp(winner);
-    hud.banner(G.score.A >= 5 ? 'VICTORY' : 'DEFEAT', `${G.score.A} - ${G.score.B}`, G.score.A >= 5 ? '#ffd23f' : '#ff5a5a', 3);
-    Sound.play(G.score.A >= 5 ? 'win' : 'lose', 0.9);
+    hud.banner(G.score.A >= G.toWin ? 'VICTORY' : 'DEFEAT', `${G.score.A} - ${G.score.B}`, G.score.A >= G.toWin ? '#ffd23f' : '#ff5a5a', 3);
+    Sound.play(G.score.A >= G.toWin ? 'win' : 'lose', 0.9);
   } else if (!winner) {
     hud.banner('DRAW', 'NOBODY SCORES', '#fff', 2.5);
   } else {
@@ -979,7 +980,7 @@ async function finishMatch() {
   if (range()) { toMenu(); return; }
   G.state = 'results';
   if (document.pointerLockElement) document.exitPointerLock();
-  const p = G.player, won = ffa() ? G.ffaWinner === p : G.score.A >= 5;
+  const p = G.player, won = ffa() ? G.ffaWinner === p : G.score.A >= G.toWin;
   $('resTitle').textContent = won ? 'VICTORY' : 'DEFEAT';
   $('resTitle').className = 'title ' + (won ? 'win' : 'lose');
   $('resScore').innerHTML = `<span class="a">${G.score.A}</span> - <span class="b">${G.score.B}</span>`;
@@ -2445,7 +2446,7 @@ function removeRemote(id, why) {
   if (!NET.remotes.size && G.state === 'match' && !G.matchOver) {
     // the other side left, so you win
     G.matchOver = true;
-    G.score.A = 5;
+    G.score.A = G.toWin;
     G.phase = 'roundEnd';
     G.phaseT = 2.5;
     G.frozen = false;
@@ -2513,7 +2514,7 @@ function admHud() {
 }
 function forceEnd(won) {
   if (G.state !== 'match' || G.matchOver) return;
-  G.score[won ? 'A' : 'B'] = 5;
+  G.score[won ? 'A' : 'B'] = G.toWin;
   G.matchOver = true;
   G.phase = 'roundEnd';
   G.phaseT = 3;
@@ -3206,7 +3207,7 @@ const partyMeta = () => ({ name: (Net.me && Net.me.name) || 'Player', verified: 
     finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm ? Profile.charm.id : null /* the server checks if it is on, so it can be switched during a match */ });
 initFriends({
   meta: partyMeta,
-  onStart: (m) => startMatch(m), mapId: () => G.mapId, inMatch: () => G.state === 'match', tab: currentTab, showTab: setTab,
+  onStart: (m) => startMatch(m), mapId: () => G.mapId, maps: () => Object.entries(MAPS).filter(([k, m]) => k !== 'backrooms' && !m.hidden && k !== 'range').map(([k, m]) => [k, m.name || k]), inMatch: () => G.state === 'match', tab: currentTab, showTab: setTab,
 });
 onFriendsTab(() => friendsTabShown());
 syncSettings();
