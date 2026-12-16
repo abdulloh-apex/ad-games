@@ -72,6 +72,7 @@ export async function refreshProfile() {
     saveEquip();
     setCoins(r.coins);
     checkGifts();
+    window.dispatchEvent(new CustomEvent('rv-profile'));
   } else {
     Profile.online = false;
     setCoins(0);
@@ -98,7 +99,7 @@ export function currentTab() { return tab; }
 export function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  for (const id of ['play', 'loadout', 'avatar', 'shop', 'gift', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  for (const id of ['play', 'loadout', 'avatar', 'shop', 'gift', 'clan', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
   $('menu').classList.toggle('full', t !== 'play'); // every other tab uses the whole screen
   { const bar = $('tabbar'), on = bar.querySelector('.on'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - bar.clientWidth / 2 + on.offsetWidth / 2; } // phones: keep the open tab in view
   if (t === 'admin') showAdmin();
@@ -106,6 +107,7 @@ export function setTab(t) {
   if (t === 'avatar') { avTry = null; renderAvatar(); }
   if (t === 'friends' && onFriends) onFriends();
   if (t === 'gift') renderGift();
+  if (t === 'clan') window.dispatchEvent(new CustomEvent('rv-clan'));
   if (t === 'loadout' || t === 'shop' || t === 'avatar' || (t === 'play' && $('preview0'))) {
     const host = $(t === 'play' ? 'preview0' : t === 'loadout' ? 'preview' : t === 'shop' ? 'preview2' : 'preview3');
     host.appendChild(pv.renderer.domElement);
@@ -748,7 +750,7 @@ function renderAvatar() {
     updateBuyBar();
     return;
   }
-  const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat), now = isA ? Equip.paura : Equip.avatar[avCat];
+  const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat && (i.price < 9999 || i.event || Owned.has(i.id))), now = isA ? Equip.paura : Equip.avatar[avCat];
   $('avCount').textContent = list.length + ' items';
   if (isA || ['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
     const t = document.createElement('button');
@@ -764,6 +766,7 @@ function renderAvatar() {
     t.appendChild(thumbFor(it));
     t.insertAdjacentHTML('beforeend', `<span class="nm">${esc(it.name)}</span>${it.desc ? `<span class="ds">${esc(it.desc)}</span>` : ''}${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${fmtPrice(it.price)}</span>`}`);
     t.onclick = () => clickAvatar(it.id, own, avCat, it.price);
+    if (it.event && !own) { t.querySelector('.pr').innerHTML = '❄ EVENT'; t.onclick = () => { Sound.play('empty', 0.5); $('avMsg').className = 'err'; $('avMsg').textContent = 'Win this in the Snow Brawl holiday event!'; }; }
     grid.appendChild(t);
   }
   updateBuyBar();
@@ -941,7 +944,7 @@ export async function showPlayerCard(id) {
   el.innerHTML = `<div class="pc-box">
     <button class="pc-x" id="pcClose">✖</button>
     <div class="pc-top"><i class="pav big" style="--pc:${avColor(p.id)}">${esc((p.name || '?')[0].toUpperCase())}</i>
-      <div class="pc-who"><b>${nameHTML(p.name)}</b><span class="pc-on ${p.online ? 'on' : ''}"><i class="dot ${p.online ? 'on' : ''}"></i>${p.online ? 'Online' : 'Offline'}</span><small>📅 Joined ${joined}</small></div></div>
+      <div class="pc-who"><b>${nameHTML(p.name)}</b>${p.clan ? `<span class="clan-tag">[${esc(p.clan)}]</span>` : ''}<span class="pc-on ${p.online ? 'on' : ''}"><i class="dot ${p.online ? 'on' : ''}"></i>${p.online ? 'Online' : 'Offline'}</span><small>📅 Joined ${joined}</small></div></div>
     <div class="pc-lv">${lvlStar(p.level, false)}<div><b>LEVEL ${p.level}</b><small>${p.xp.toLocaleString()} XP</small></div><div class="pc-rk">${rankBadge(ri, 40)}<div><b style="color:${ri.color}">${ri.name.toUpperCase()}</b><small>${p.rp} ELO</small></div></div></div>
     <div class="pc-grid">${stat(p.wins, '🏆 Wins')}${stat(p.kills, '💀 Eliminations')}${stat(kd, '🎯 K/D')}${stat(p.matches, '🎮 Matches')}${stat(p.best_streak, '🔥 Best streak')}${stat(p.items, '🎒 Items')}</div>
     <div class="pc-acts">${p.me ? '<span class="muted">This is you!</span>' : p.friend ? '<button class="btn play-btn" id="pcGift">🎁 SEND A GIFT</button>' : '<button class="btn play-btn" id="pcAdd">➕ ADD FRIEND</button>'}</div>

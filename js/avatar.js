@@ -39,6 +39,7 @@ const HATS = [['crown', 'Royal Crown', 2500], ['viking', 'Viking Helmet', 700], 
   ['headphones', 'Headphones', 400], ['halo', 'Halo', 2000], ['horns', 'Devil Horns', 800], ['catears', 'Cat Ears', 350], ['bunny', 'Bunny Ears', 350], ['propeller', 'Propeller Cap', 450],
   ['hardhat', 'Hard Hat', 250], ['pirate', 'Pirate Hat', 600], ['santa', 'Santa Hat', 400], ['cone', 'Traffic Cone', 300], ['grad', 'Graduation Cap', 350], ['antlers', 'Antlers', 500], ['flowers', 'Flower Crown', 450]];
 for (const [k, n, p] of HATS) add({ id: 'h_' + k, cat: 'hat', name: n, price: p, style: k });
+add({ id: 'h_santagold', cat: 'hat', name: 'Golden Santa Hat', price: 99999, style: 'santagold', event: true, desc: 'Snow Brawl event prize' });
 const FACEACC = [['shades', 'Shades', 200], ['aviators', 'Aviators', 350], ['nerd', 'Nerd Glasses', 150], ['3d', '3D Glasses', 200], ['goggles', 'Ski Goggles', 300], ['eyepatch', 'Eye Patch', 150],
   ['bandana', 'Bandit Mask', 250], ['gasmask', 'Gas Mask', 600], ['mustache', 'Mustache', 120], ['clown', 'Clown Nose', 100], ['visor', 'Cyber Visor', 900], ['monocle', 'Monocle', 400]];
 for (const [k, n, p] of FACEACC) add({ id: 'fa_' + k, cat: 'faceAcc', name: n, price: p, style: k });
@@ -328,6 +329,7 @@ function hatParts(s, c = 0xe03a3a) {
     case 'propeller': return [cy(0.29, 0.27, 0.13, 0xe03a3a, 0, 0.3, 0), sp(0.27, 0x2f7fe0, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.22, 0xf2c230, 0, 0.25, -0.35), cy(0.015, 0.015, 0.12, DARK, 0, 0.5, 0), bx(0.5, 0.02, 0.06, 0xf2c230, 0, 0.56, 0)];
     case 'hardhat': return [sp(0.3, 0xf2c230, 0, 0.27, 0, 1, 0.6, 1), cy(0.37, 0.37, 0.03, 0xf2c230, 0, 0.26, 0), bx(0.06, 0.06, 0.5, 0xe0b020, 0, 0.44, 0)];
     case 'pirate': return [cy(0.42, 0.42, 0.12, DARK, 0, 0.33, 0, 0, PI / 6, 0, 3), cy(0.26, 0.24, 0.15, DARK, 0, 0.36, 0), sp(0.05, WHT, 0, 0.39, -0.28)];
+    case 'santagold': return [cy(0.29, 0.29, 0.08, WHT, 0, 0.27, 0), cone(0.27, 0.46, 0xffb21f, 0.04, 0.5, 0.04, 0.2, 0, -0.3), sp(0.07, 0xfff4c0, 0.16, 0.7, 0.1)];
     case 'santa': return [cy(0.29, 0.29, 0.08, WHT, 0, 0.27, 0), cone(0.27, 0.46, 0xd62828, 0.04, 0.5, 0.04, 0.2, 0, -0.3), sp(0.07, WHT, 0.16, 0.7, 0.1)];
     case 'cone': return [bx(0.5, 0.04, 0.5, 0xff6a00, 0, 0.27, 0), cone(0.22, 0.56, 0xff6a00, 0, 0.56, 0), cy(0.14, 0.11, 0.09, WHT, 0, 0.58, 0)];
     case 'grad': return [cy(0.27, 0.27, 0.12, DARK, 0, 0.31, 0), bx(0.56, 0.03, 0.56, DARK, 0, 0.38, 0, 0, PI / 4, 0), cy(0.01, 0.01, 0.24, GOLD, 0.25, 0.27, 0), sp(0.03, GOLD, 0.25, 0.15, 0)];
