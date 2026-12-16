@@ -3,6 +3,7 @@ import { showRankCard, lvlStar } from './rank.js';
 import { Net } from './net.js';
 import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
+import { PlayerAura, setAuraRes } from './auras.js';
 import { WEAPONS, wrapSwatch, makeWeaponMesh, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { Character, Debris } from './character.js';
@@ -12,7 +13,7 @@ import { showBattlePass, initBattlePass } from './battlepass.js';
 import { renderTabIcons, weaponThumb, charmThumb } from './tabicons.js';
 import { myLook } from './catalog.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -20,7 +21,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export const Profile = { coins: 0, admin: false, online: false };
 let tab = 'play', shopTab = 'home';
 let preview = null; // { item } what the preview character shows
-const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
+const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || playerAura(id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
 const EMO_ICON = { em_wave: '👋', em_dance: '🕺', em_flex: '💪', em_laugh: '😂', em_spin: '🌀', em_sit: '🪑', em_salute: '🫡', em_clap: '👏', em_robot: '🤖', em_shuffle: '🦶', em_backflip: '🤸', em_crown: '👑' };
 export function emoVis(o) {
   const d = document.createElement('div'); d.className = 'big-emo emo-v';
@@ -229,7 +230,7 @@ function renderLoadout() {
     }
     if (key === 'finisher') card(`Get more finishers (${FINISHERS.filter((o) => !Owned.has(o.id)).length})`, div('big-emo', '🛒'), 0, false, true, () => goShop('finishers'), 'Shop');
     note = key === 'charm' ? (src.some((o) => Owned.has(o.id)) ? 'Charms are tiny copies of the player. When they change their avatar, the charm changes too.' : 'Eliminate a content creator online to win their charm!')
-      : key === 'aura' ? 'Your aura glows on all your weapons.' : 'Finishers play when you eliminate someone.';
+      : key === 'aura' ? 'This aura glows on all your weapons. For an aura around your body go to AVATAR → 🌌 Auras.' : 'Finishers play when you eliminate someone.';
   }
   $('arsNote').innerHTML = note;
   const all = $('arsAll');
@@ -250,8 +251,8 @@ function setShopTab(s) {
   renderShop();
 }
 const KEY = '<i class="key"></i>';
-const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('au_') ? 'auras' : id.startsWith('ws_') ? 'skins' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : id.startsWith('em_') ? 'emotes' : id.startsWith('fin_') ? 'finishers' : 'avatar');
-const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || AV_BY_ID[id];
+const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('au_') ? 'auras' : id.startsWith('pa_') ? 'pauras' : id.startsWith('ws_') ? 'skins' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : id.startsWith('em_') ? 'emotes' : id.startsWith('fin_') ? 'finishers' : 'avatar');
+const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || playerAura(id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || AV_BY_ID[id];
 function itemVisual(it) {
   const k = ITEM_KIND(it.id);
   if (k === 'weapons' || k === 'skins') { const im = document.createElement('img'); im.className = 'wthumb'; im.src = weaponThumb(k === 'skins' ? it.weapon : it.id, k === 'skins' ? it.theme : null); return im; }
@@ -270,6 +271,7 @@ function equipItem(it) {
   else if (k === 'skins') { Equip.skins[it.weapon] = it.id; }
   else if (k === 'finishers') Equip.finisher = it.id;
   else if (k === 'auras') Equip.aura = it.id;
+  else if (k === 'pauras') Equip.paura = it.id;
   else if (k === 'emotes') {}
   else if (it.cat && AV_SLOTS.includes(it.cat)) { Equip.avatar[it.cat] = it.id; Equip.outfit = 'o_default'; }
   saveEquip();
@@ -366,7 +368,7 @@ function renderShop() {
     const qi = $('shopQ');
     qi.oninput = () => { shopQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { renderShop(); const n = $('shopQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   }
-  else if (shopTab === 'auras') add(AURAS, () => 'Aura');
+  else if (shopTab === 'auras') { section(grid, '🌌 PLAYER AURAS', 'Around your whole body'); add(PLAYER_AURAS, (it) => it.desc); section(grid, '🔫 WEAPON AURAS', 'Around your weapons'); add(AURAS.filter((a) => a.price < 9999), () => 'Weapon aura'); }
   else if (shopTab === 'wrapsx') add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
   else add(SKINS, (it) => WEAPONS[it.weapon].name);
 }
@@ -586,8 +588,10 @@ function rebuildPreview() {
   else if (item && item.startsWith('ws_')) { const sk = itemById(item), it = WEAPON_ITEMS.find((w) => w.id === sk.weapon); loadout[it.slot] = sk.weapon; slot = it.slot; }
   const av = { ...Equip.avatar };
   let bundle = outfit;
-  if (avTry) { const it = AV_BY_ID[avTry]; av[it.cat] = avTry; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') bundle = null; }
-  const c = new Character({ name: 'preview', team: 'A', outfit, avatar: resolveAvatar(av, bundle), wrap, wraps: item && item.startsWith('w_') ? {} : Equip.wraps, skins: item && item.startsWith('ws_') ? { [itemById(item).weapon]: item } : item && item.startsWith('w_') ? {} : Equip.skins, charm: charmById(Equip.charm), aura: auraById(item && item.startsWith('au_') ? item : Equip.aura), loadout });
+  if (avTry && AV_BY_ID[avTry]) { const it = AV_BY_ID[avTry]; av[it.cat] = avTry; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') bundle = null; }
+  const pa = item && item.startsWith('pa_') ? item : avTry && avTry.startsWith('pa_') ? avTry : Equip.paura;
+  pv.disc.material.color.setHex(0x1f2937);
+  const c = new Character({ name: 'preview', team: 'A', outfit, paura: playerAura(pa), avatar: resolveAvatar(av, bundle), wrap, wraps: item && item.startsWith('w_') ? {} : Equip.wraps, skins: item && item.startsWith('ws_') ? { [itemById(item).weapon]: item } : item && item.startsWith('w_') ? {} : Equip.skins, charm: charmById(Equip.charm), aura: auraById(item && item.startsWith('au_') ? item : Equip.aura), loadout });
   c.slot = slot;
   c.showWeapon();
   const em = preview && (preview.emote || (preview.item && preview.item.startsWith('em_') ? preview.item : null));
@@ -643,6 +647,7 @@ export function renderPreview(dt) {
   c.vel.set(0, 0, 0);
   c.onGround = true;
   c.animate(dt);
+  setAuraRes(el.height);
   // finisher preview: break apart, then come back
   if (pv.fin) {
     if (!pv.debris) pv.debris = new Debris(pv.scene);
@@ -683,6 +688,7 @@ function pumpThumbs() {
   for (let n = 0; n < 3 && thumbQ.length; n++) {
     const { it, img } = thumbQ.shift();
     if (thumbs[it.id]) { img.src = thumbs[it.id]; continue; }
+    if (it.cat === 'paura') { img.src = thumbs[it.id] = auraThumb(it.id); continue; }
     const a = buildAccessory(it.id);
     if (!a) continue;
     const head = a.slot === 'head';
@@ -697,17 +703,28 @@ function pumpThumbs() {
     (head ? th.head : th.torso).remove(a.mesh);
   }
 }
+// an aura on a dark figure
+function auraThumb(id) {
+  if (!th.man) { const g = th.man = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x39445c, roughness: 0.6 }); for (const [w, h, d, x, y] of [[0.8, 0.8, 0.4, 0, 1.2], [0.5, 0.5, 0.5, 0, 1.87], [0.36, 0.8, 0.38, 0.6, 1.2], [0.36, 0.8, 0.38, -0.6, 1.2], [0.38, 0.8, 0.38, 0.2, 0.4], [0.38, 0.8, 0.38, -0.2, 0.4]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, 0); g.add(b); } th.scene.add(g); }
+  const a = new PlayerAura(id), o = th.renderer.getSize(new THREE.Vector2());
+  for (let i = 0; i < 12; i++) a.update(0.05);
+  th.head.visible = th.torso.visible = false; th.man.visible = true; th.man.add(a.root);
+  th.renderer.setSize(220, 220, false); setAuraRes(220); th.cam.position.set(0.9, 2.0, -6.9); th.cam.lookAt(0, 1.28, 0);
+  th.renderer.render(th.scene, th.cam); const u = th.renderer.domElement.toDataURL('image/png');
+  th.man.remove(a.root); th.man.visible = false; th.renderer.setSize(o.x, o.y, false);
+  return u;
+}
 function renderAvatar() {
   const cats = $('avCats');
   cats.innerHTML = '';
-  for (const c of [{ key: 'bundle', label: 'Bundles' }, ...AV_CATS]) {
+  for (const c of [{ key: 'bundle', label: 'Bundles' }, { key: 'paura', label: '🌌 Auras' }, ...AV_CATS]) {
     const b = document.createElement('button');
     b.textContent = c.label;
     b.className = c.key === avCat ? 'on' : '';
     b.onclick = () => { avCat = c.key; avTry = null; renderAvatar(); rebuildPreview(); };
     cats.appendChild(b);
   }
-  const label = avCat === 'bundle' ? 'BUNDLES' : AV_CATS.find((c) => c.key === avCat).label.toUpperCase();
+  const label = avCat === 'bundle' ? 'BUNDLES' : avCat === 'paura' ? 'PLAYER AURAS' : AV_CATS.find((c) => c.key === avCat).label.toUpperCase();
   $('avTitle').textContent = label;
   $('avBundle').classList.toggle('hidden', !(Equip.outfit && Equip.outfit !== 'o_default'));
   const grid = $('avGrid');
@@ -728,21 +745,21 @@ function renderAvatar() {
     updateBuyBar();
     return;
   }
-  const list = AV_ITEMS.filter((i) => i.cat === avCat);
+  const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat), now = isA ? Equip.paura : Equip.avatar[avCat];
   $('avCount').textContent = list.length + ' items';
-  if (['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
+  if (isA || ['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
     const t = document.createElement('button');
-    t.className = 'av-tile none' + (Equip.avatar[avCat] === 'none' ? ' on' : '');
+    t.className = 'av-tile none' + (now === 'none' ? ' on' : '');
     t.textContent = 'NONE';
-    t.onclick = () => { Equip.avatar[avCat] = 'none'; avTry = null; saveEquip(); Sound.play('click', 0.6); renderAvatar(); rebuildPreview(); };
+    t.onclick = () => { if (isA) Equip.paura = 'none'; else Equip.avatar[avCat] = 'none'; avTry = null; saveEquip(); Sound.play('click', 0.6); renderAvatar(); rebuildPreview(); };
     grid.appendChild(t);
   }
   for (const it of list) {
     const own = Owned.has(it.id);
     const t = document.createElement('button');
-    t.className = 'av-tile' + (Equip.avatar[avCat] === it.id ? ' on' : '') + (avTry === it.id ? ' try' : '');
+    t.className = 'av-tile' + (isA ? ' aura-t' : '') + (now === it.id ? ' on' : '') + (avTry === it.id ? ' try' : '');
     t.appendChild(thumbFor(it));
-    t.insertAdjacentHTML('beforeend', `<span class="nm">${esc(it.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${it.price}</span>`}`);
+    t.insertAdjacentHTML('beforeend', `<span class="nm">${esc(it.name)}</span>${it.desc ? `<span class="ds">${esc(it.desc)}</span>` : ''}${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${fmtPrice(it.price)}</span>`}`);
     t.onclick = () => clickAvatar(it.id, own, avCat, it.price);
     grid.appendChild(t);
   }
@@ -753,6 +770,7 @@ function clickAvatar(id, own, cat, price) {
   $('avMsg').textContent = '';
   if (own) {
     if (cat === 'bundle') Equip.outfit = id;
+    else if (cat === 'paura') Equip.paura = Equip.paura === id ? 'none' : id;
     else {
       Equip.avatar[cat] = Equip.avatar[cat] === id && ['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(cat) ? 'none' : id;
       if (cat === 'shirt' || cat === 'pants' || cat === 'skin') Equip.outfit = 'o_default';
@@ -771,7 +789,7 @@ function updateBuyBar() {
   const price = priceOf(avTry);
   bar.classList.remove('hidden');
   $('avBuyName').textContent = itemName(avTry);
-  $('avBuyBtn').innerHTML = KEY + price + '  BUY';
+  $('avBuyBtn').innerHTML = KEY + fmtPrice(price) + '  BUY';
   $('avBuyBtn').onclick = async () => {
     const id = avTry, msg = $('avMsg');
     if (!Profile.online) { msg.className = 'err'; msg.textContent = 'Shop is offline right now.'; return; }
@@ -781,7 +799,7 @@ function updateBuyBar() {
     if (r && r.ok) {
       setOwned(r.owned);
       const it = AV_BY_ID[id];
-      if (it) { Equip.avatar[it.cat] = id; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') Equip.outfit = 'o_default'; } else Equip.outfit = id;
+      if (it) { Equip.avatar[it.cat] = id; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') Equip.outfit = 'o_default'; } else if (id.startsWith('pa_')) Equip.paura = id; else Equip.outfit = id;
       saveEquip();
       setCoins(r.coins, true);
       Sound.play('buy', 0.7);
@@ -794,6 +812,8 @@ function updateBuyBar() {
 }
 
 export function initShop() {
+  // the tabs always leave room for the key counter, however rich you are
+  try { new ResizeObserver(() => { const m = $('menu'), c = $('coinBox'); if (m && c && c.offsetWidth) m.style.setProperty('--coinw', Math.ceil(c.offsetWidth) + 'px'); }).observe($('coinBox')); } catch {}
   try {
     const icons = renderTabIcons();
     document.querySelectorAll('#shopTabs button:not(.rv-x)').forEach((b) => { const src = icons[b.dataset.s || 'more']; const sp = b.querySelector('span'); if (src && sp) sp.innerHTML = `<img src="${src}" alt="">`; });

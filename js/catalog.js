@@ -1,3 +1,4 @@
+import { PLAYER_AURAS, playerAura } from './auras.js';
 import { NEW_WRAPS, EMOTES, FINISHERS } from './items2.js';
 import { GEN_EMOTES } from './emotes2.js';
 import { GEN_FINISHERS } from './finishers2.js';
@@ -79,9 +80,11 @@ for (const w of WEAPON_ITEMS) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id,
 export const AURAS = [['fire', 'Fire Aura', 120, 0xff6a1a], ['ice', 'Frost Aura', 120, 0x7fe0ff], ['electric', 'Electric Aura', 150, 0xfff04a], ['shadow', 'Shadow Aura', 150, 0x8a2be2],
   ['galaxy', 'Galaxy Aura', 180, 0xc04cff], ['rainbow', 'Rainbow Aura', 200, 0xff3bd0], ['gold', 'Golden Aura', 250, 0xffd23f]].map(([k, name, price, color]) => ({ id: 'au_' + k, kind: k, name, price, color, keys: true }));
 AURAS.push({ id: 'au_s1_blizzard', kind: 'ice', name: 'Blizzard Aura', price: 99999, color: 0xe8f8ff, keys: true, bp: 1 }, { id: 'au_s1_aurora', kind: 'galaxy', name: 'Northern Lights Aura', price: 99999, color: 0x3cff9e, keys: true, bp: 1 });
+// player auras: around your whole body (AVATAR tab)
+export { PLAYER_AURAS, playerAura };
 export const auraById = (id) => AURAS.find((a) => a.id === id) || null;
 export const skinTheme = (skins, key) => { const id = skins && skins[key]; return id && id.startsWith('ws_') ? id.split('_').pop() : null; };
-export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS, ...AURAS];
+export const ALL_ITEMS = [...WEAPON_ITEMS, ...OUTFITS, ...WRAPS, ...AV_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS, ...AURAS, ...PLAYER_AURAS];
 // charms are given out by the owner; the list comes from the server
 export const CHARMS = {};
 export const charmById = (id) => CHARMS[id] || null;
@@ -102,7 +105,7 @@ export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0
 
 const KEY = 'rv_equip';
 export const Equip = Object.assign(
-  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, aura: 'none', avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
+  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, aura: 'none', paura: 'none', avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
 export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} window.dispatchEvent(new Event('rv-equip')); }
@@ -120,6 +123,7 @@ export function setOwned(list) {
   for (const k in Equip.skins) if (!Owned.has(Equip.skins[k])) delete Equip.skins[k];
   if (Equip.finisher !== 'none' && !Owned.has(Equip.finisher)) Equip.finisher = 'none';
   if (Equip.charm !== 'none' && !Owned.has(Equip.charm)) Equip.charm = 'none';
+  if (!Equip.paura || (Equip.paura !== 'none' && !(playerAura(Equip.paura) && Owned.has(Equip.paura)))) Equip.paura = 'none';
   if (!Equip.aura || (Equip.aura !== 'none' && !Owned.has(Equip.aura))) Equip.aura = 'none';
   Equip.avatar = { ...AV_DEFAULT, ...(Equip.avatar || {}) };
   for (const s of AV_SLOTS) { const id = Equip.avatar[s]; if (id !== 'none' && (!AV_BY_ID[id] || !Owned.has(id))) Equip.avatar[s] = AV_DEFAULT[s]; }

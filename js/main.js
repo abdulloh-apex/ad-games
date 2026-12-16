@@ -10,7 +10,7 @@ import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
 import { WEAPONS, makeWeaponMesh } from './weapons.js';
-import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS } from './catalog.js';
+import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
@@ -28,6 +28,7 @@ import { Net } from './net.js';
 import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
 import { DEFLECT, DASH } from './blade.js';
+import { PlayerAura, setAuraRes } from './auras.js';
 import { pickBots, updateBots, seeded, BotChat } from './bots.js';
 import { Trails, skinFx } from './skinfx.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
@@ -534,6 +535,7 @@ const _v = new THREE.Vector3();
 
 // ---------------------------------------------------------------- match setup
 function clearMatch() {
+  if (G.myAura) { scene.remove(G.myAura.root); G.myAura = null; }
   trails.clear();
   for (const c of G.chars) if (c.adm && c.adm.cage) scene.remove(c.adm.cage);
   for (const c of G.chars) scene.remove(c.root);
@@ -575,7 +577,8 @@ function startMatch(online, rankedBots) {
   const roster = pickBots(12);
   G.botChat = null;
   const me = (Net.me && Net.me.name) || 'You';
-  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), wraps: { ...Equip.wraps }, skins: { ...Equip.skins }, charm: charmById(Equip.charm), aura: auraById(Equip.aura), loadout: [...Equip.loadout], isPlayer: true });
+  const player = new Character({ name: me, team: 'A', outfit: outfitById(Equip.outfit), avatar: resolveAvatar(Equip.avatar, outfitById(Equip.outfit)), wrap: wrapById(Equip.wrap), wraps: { ...Equip.wraps }, skins: { ...Equip.skins }, charm: charmById(Equip.charm), aura: auraById(Equip.aura), paura: playerAura(Equip.paura), loadout: [...Equip.loadout], isPlayer: true });
+  if (player.paura) { G.myAura = new PlayerAura(player.paura.id, true); scene.add(G.myAura.root); }
   player.level = Profile.level || 0;
   player.finisher = Equip.finisher;
   player.owner = Profile.admin;
@@ -594,7 +597,7 @@ function startMatch(online, rankedBots) {
       const team = online.teams[id] === NET.localTeam ? 'A' : 'B';
       const wr = {}; if (m.wraps && typeof m.wraps === 'object') for (const k in m.wraps) if (WEAPONS[k] && typeof m.wraps[k] === 'string') wr[k] = m.wraps[k];
       const sk = {}; if (m.skins && typeof m.skins === 'object') for (const k in m.skins) if (WEAPONS[k] && /^ws_[a-z]+_[a-z]+$/.test(m.skins[k])) sk[k] = m.skins[k];
-      const c = new Character({ name: String(m.name || 'Player').slice(0, 20), team, outfit: outfitById(m.outfit), avatar: resolveAvatar(safeAvatar(m.avatar), outfitById(m.outfit)), wrap: wrapById(m.wrap), wraps: wr, skins: sk, charm: charmById(m.charm), aura: auraById(m.aura), loadout: safeLoadout(m.loadout) });
+      const c = new Character({ name: String(m.name || 'Player').slice(0, 20), team, outfit: outfitById(m.outfit), avatar: resolveAvatar(safeAvatar(m.avatar), outfitById(m.outfit)), wrap: wrapById(m.wrap), wraps: wr, skins: sk, charm: charmById(m.charm), aura: auraById(m.aura), paura: playerAura(m.paura), loadout: safeLoadout(m.loadout) });
       c.level = clamp(+m.level || 0, 0, 999);
       c.finisher = FINISHERS.some((f) => f.id === m.finisher) ? m.finisher : 'none';
       c.myCharm = typeof m.myCharm === 'string' ? m.myCharm : null;
@@ -2959,6 +2962,8 @@ function frame(now) {
   if (G.botChat && G.state === 'match' && !G.paused) G.botChat.update(dt);
   if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf);
   updateAuras(now / 1000, dt);
+  if (G.state === 'match') setAuraRes(renderer.domElement.height);
+  if (G.myAura && G.player) { const p = G.player, r = G.myAura.root; r.visible = G.state === 'match' && p.alive && !p.emote && !G.cheats.invis; if (r.visible) { r.position.copy(p.pos); r.scale.setScalar(p.size); if (!G.paused) G.myAura.update(dt); } }
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
   if (G.state === 'match') { updateLoadoutHint(dt); updateBlobs(); updateDying(dt); }
@@ -3003,7 +3008,7 @@ async function loadBoard(tab) {
   if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
   if (!r.rows.length) list.innerHTML = '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
-    list.innerHTML = r.rows.map((x) => `<div class="lb-row r${x.rank}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${lvlStar(x.level)} ${nameHTML(x.name, x.verified, x.owner)}${x.bot ? '<i class="bot-t" title="Bot player">🤖</i>' : ''}</span><span class="v">${tab === 'rank' ? `<span title="${x.rank_name}">${rankBadge(rankInfo(x.value, x.rank_name), 24)}</span> ` : ''}${x.value}</span></div>`).join('');
+    list.innerHTML = r.rows.map((x) => `<div class="lb-row ${x.rank < 4 ? 'r' + x.rank : ''}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm">${lvlStar(x.level)} ${nameHTML(x.name, x.verified, x.owner)}${x.bot ? '<i class="bot-t" title="Bot player">🤖</i>' : ''}</span><span class="v">${tab === 'rank' ? `<span title="${x.rank_name}">${rankBadge(rankInfo(x.value, x.rank_name), 24)}</span> ` : ''}${x.value}</span></div>`).join('');
   }
   const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak', rank: 'ELO' }[tab];
   $('boardMe').textContent = r.me ? `You: #${r.me.rank} · ${r.me.value} ${label}` : `You are not ranked yet · ${r.total} players`;
@@ -3153,7 +3158,7 @@ function syncSettings() {
 // ---------------------------------------------------------------- boot
 initMenu();
 initShop();
-const partyMeta = () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, aura: Equip.aura, level: Profile.level || 0, loadout: Equip.loadout,
+const partyMeta = () => ({ name: (Net.me && Net.me.name) || 'Player', verified: !!(Profile.verified || Profile.admin), owner: !!Profile.admin, avatar: Equip.avatar, outfit: Equip.outfit, wrap: Equip.wrap, wraps: Equip.wraps, skins: Equip.skins, aura: Equip.aura, paura: Equip.paura, level: Profile.level || 0, loadout: Equip.loadout,
     finisher: Equip.finisher, charm: Equip.charm, myCharm: Profile.charm ? Profile.charm.id : null /* the server checks if it is on, so it can be switched during a match */ });
 initFriends({
   meta: partyMeta,

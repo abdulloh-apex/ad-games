@@ -3,6 +3,7 @@ import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
+import { PlayerAura } from './auras.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -55,7 +56,7 @@ const decalGeo = new THREE.PlaneGeometry(0.76, 0.76);
 const BLOB_GEO = new THREE.CircleGeometry(0.75, 20);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
 export class Character {
-  constructor({ name, team, outfit, avatar, wrap, wraps, skins, charm, aura, isPlayer = false, loadout }) {
+  constructor({ name, team, outfit, avatar, wrap, wraps, skins, charm, aura, paura, isPlayer = false, loadout }) {
     this.name = name;
     this.team = team;
     this.outfit = outfit;
@@ -66,6 +67,7 @@ export class Character {
     this.skins = skins || {};
     this.charm = charm || null;
     this.aura = aura || null;
+    this.paura = paura || null;
     this.emote = null;
     this.isPlayer = isPlayer;
     this.loadout = loadout;
@@ -143,6 +145,7 @@ export class Character {
     this.hand.position.set(0, -0.38, -0.02);
     this.foreR.add(this.hand);
     this.buildGuns();
+    if (this.paura) { this.fxAura = new PlayerAura(this.paura.id); root.add(this.fxAura.root); }
     this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh, ...this.lowers];
     this.showWeapon();
   }
@@ -183,7 +186,7 @@ export class Character {
 
   // real shadows (High) or a soft blob under the feet (Medium/Low)
   setShadow(on) {
-    this.root.traverse((o) => { if (o.isMesh && o !== this.blob) o.castShadow = on; });
+    this.root.traverse((o) => { if (o.isMesh && o !== this.blob && !o.userData.fx) o.castShadow = on; });
     if (!this.blob) { this.blob = new THREE.Mesh(BLOB_GEO, BLOB_MAT.clone()); this.blob.rotation.x = -Math.PI / 2; this.blob.renderOrder = 1; this.root.add(this.blob); }
     this.blob.visible = !on;
   }
@@ -228,6 +231,7 @@ export class Character {
   // procedural animation: walk/strafe/sprint cycles, leaning, landing, recoil, reload, swings
   animate(dt) {
     this.t += dt;
+    if (this.fxAura) { this.fxAura.root.visible = !this.dying; if (this.root.visible) this.fxAura.update(dt); }
     if (this.dying) {
       const d = this.dying, k = Math.min(1, (d.t += dt) / 0.5), e = k * k * (3 - 2 * k);
       this.root.position.copy(this.pos);
