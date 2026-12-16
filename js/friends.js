@@ -4,6 +4,7 @@ import { filterText, isMuted, rememberChat, openReport } from './safety.js';
 import { Online } from './online.js';
 import { Sound } from './audio.js';
 import { nameHTML } from './badge.js';
+import { openGift } from './shop.js';
 import { initDM, openDM, unreadOf, unreadAll } from './dm.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,7 +36,7 @@ async function loadFriends() {
     const row = document.createElement('div');
     row.className = 'fr-row';
     const status = f.state === 'incoming' ? 'wants to be friends' : f.state === 'sent' ? 'request sent' : f.online ? (f.room ? 'in a party' : f.status === 'match' ? 'in a match' : 'online') : 'offline';
-    row.innerHTML = `<i class="dot ${f.online && f.state === 'friends' ? 'on' : ''}"></i><span class="nm">${nameHTML(f.name, f.verified, f.owner)}<small>${status}</small></span><span class="acts"></span>`;
+    row.innerHTML = `<i class="dot ${f.online && f.state === 'friends' ? 'on' : ''}"></i><span class="nm pname" data-pid="${f.id}">${nameHTML(f.name, f.verified, f.owner)}<small>${status}</small></span><span class="acts"></span>`;
     const acts = row.querySelector('.acts');
     const btn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn small ' + cls; b.textContent = label; b.onclick = fn; acts.appendChild(b); };
     if (f.state === 'incoming') {
@@ -44,6 +45,7 @@ async function loadFriends() {
     } else if (f.state === 'friends') {
       const n = unreadOf(f.id);
       btn(n ? `💬 ${n}` : '💬 CHAT', n ? 'has-new' : '', () => { Sound.play('click', 0.6); openDM(f); });
+      btn('🎁 GIFT', '', () => { Sound.play('click', 0.6); openGift(f); });
       if (Online.party && f.online) btn('INVITE', '', async () => { await Online.invite(f.id); $('partyMsg').className = 'ok'; $('partyMsg').textContent = `Invite sent to ${f.name}.`; });
       if (f.room && (!Online.party || Online.party.code !== f.room)) btn('JOIN', '', () => joinParty(f.room));
       btn('✕', 'ghost', async () => { if (confirm(`Remove ${f.name} from friends?`)) { await Net.friendRemove(f.id); loadFriends(); } });
@@ -65,7 +67,7 @@ async function search() {
     const known = friendsCache.find((f) => f.id === p.id);
     const row = document.createElement('div');
     row.className = 'fr-row';
-    row.innerHTML = `<i class="dot ${p.online ? 'on' : ''}"></i><span class="nm">${nameHTML(p.name, p.verified, p.owner)}</span><span class="acts"></span>`;
+    row.innerHTML = `<i class="dot ${p.online ? 'on' : ''}"></i><span class="nm pname" data-pid="${p.id}">${nameHTML(p.name, p.verified, p.owner)}</span><span class="acts"></span>`;
     const b = document.createElement('button');
     b.className = 'btn small';
     b.textContent = known ? (known.state === 'friends' ? 'FRIENDS' : known.state === 'sent' ? 'SENT' : 'ACCEPT') : 'ADD';
