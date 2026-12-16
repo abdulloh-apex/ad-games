@@ -109,13 +109,21 @@ export const Net = {
   gift(to, item) { return this.call('rv_gift', { p_to: to, p_item: item }); },
   giftsNew() { return this.call('rv_gifts_new'); },
   playerCard(id) { return this.call('rv_player_card', { p_other: id }); },
+  daily(claim) { return this.call('rv_daily', { p_claim: !!claim }); },
+  xmas(add) { return this.call('rv_xmas', { p_add: !!add }); },
+  clanInfo() { return this.call('rv_clan_info'); },
+  clanCreate(name, tag) { return this.call('rv_clan_create', { p_name: name, p_tag: tag }); },
+  clanJoin(tag) { return this.call('rv_clan_join', { p_tag: tag }); },
+  clanLeave() { return this.call('rv_clan_leave'); },
+  clanKick(id) { return this.call('rv_clan_kick', { p_target: id }); },
+  async clanTop() { try { return await rpc('rv_clan_top', { p_limit: 20 }); } catch { return null; } },
   buy(item) { return this.call('rv_buy', { p_item: item }); },
   redeem(code) { return this.call('rv_redeem', { p_code: code }); },
   codeCreate(code, coins, item, max) { return this.call('rv_code_create', { p_code: code, p_coins: coins, p_item: item || null, p_max: max }); },
   codeList() { return this.call('rv_code_list'); },
   codeDelete(code) { return this.call('rv_code_delete', { p_code: code }); },
   async board(tab) {
-    try { return await rpc('rv_board', { p_tab: tab, p_limit: 50, p_id: this.me ? this.me.id : null }); }
+    try { return tab === 'week' ? await rpc('rv_board_week', { p_limit: 50, p_id: this.me ? this.me.id : null }) : await rpc('rv_board', { p_tab: tab, p_limit: 50, p_id: this.me ? this.me.id : null }); }
     catch { return null; }
   },
 };

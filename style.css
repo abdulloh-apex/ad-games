@@ -1076,3 +1076,29 @@ html,body{background:var(--rr-bg)}
 .xmas-lights i{width:9px;height:12px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:2px solid #000;margin-top:4px;animation:xl 1.4s var(--d) infinite steps(1)}
 .xmas-lights .c0{background:#ff3b3b}.xmas-lights .c1{background:#2fbf5b}.xmas-lights .c2{background:#ffb21f}.xmas-lights .c3{background:#2f7df6}
 @keyframes xl{50%{filter:brightness(.45)}}
+
+/* ================= daily reward, clans, Snow Brawl card */
+#dailyPop{z-index:58}
+.dl-box{background:#10131c;border:3px solid #000;border-radius:14px;box-shadow:0 6px 0 #000;padding:22px;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:96vw}
+.dl-title{font-size:28px;font-weight:800;color:#ffb21f;text-shadow:0 3px 0 #000;letter-spacing:.04em}
+.dl-sub{color:#aab3c5}
+.dl-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.dl-day{position:relative;width:78px;height:96px;background:#2b3242;border:2px solid #000;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
+.dl-day small{font-size:11px;font-weight:800;color:#cfd6e4}.dl-day b{font-size:26px}.dl-day span{font-weight:800;color:#fff}
+.dl-day.big{background:#7a35d6}
+.dl-day.now{background:#ffb21f;transform:translateY(-4px)}.dl-day.now small,.dl-day.now span{color:#1a1205}
+.dl-day.got{opacity:.55}.dl-day i{position:absolute;top:2px;right:6px;font-style:normal;color:#2fbf5b;font-weight:900}
+#tab-clan .clan-form{display:flex;gap:8px;margin-bottom:6px}
+#tab-clan .clan-form .txt{flex:1;min-width:0}
+#tab-clan .tag-in{max-width:90px;text-transform:uppercase;text-align:center;font-weight:800}
+.clan-tag{color:#ffb21f;font-weight:800}
+.clan-head{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.clan-head b{font-size:22px;display:block}.clan-head small{color:#aab3c5}.clan-head em{font-style:normal;color:#ffb21f;font-weight:800}
+.clan-badge{width:64px;height:64px;border-radius:12px;background:#2f7df6;border:3px solid #000;box-shadow:0 4px 0 #000;display:grid;place-items:center;font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.clan-row .rk{width:36px;font-weight:900;color:#ffb21f}.clan-row .v{margin-left:auto;font-weight:800}
+.xmas-card{background:#123a26;border:2px solid #000;border-radius:10px;box-shadow:0 4px 0 #000;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;color:#fff}
+.xc-top{display:flex;justify-content:space-between;align-items:baseline}.xc-top b{color:#fff;letter-spacing:.06em}.xc-top small{color:#9fe3b6}
+.xc-body{display:flex;gap:10px;align-items:center}.xc-hat{font-size:34px}.xc-body>div{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.xc-body .lvl-bar b{background:#ff3b3b}
+#gameSeg .xmas-mode{color:#9fe3b6}#gameSeg .xmas-mode.on{background:#1f9d55;color:#fff}
+#gameSeg{display:grid;grid-template-columns:repeat(3,1fr)}#gameSeg button{white-space:nowrap}

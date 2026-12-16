@@ -36,6 +36,7 @@ import { weaponThumb } from './tabicons.js';
 import { showRankCard, rankResult, rankInfo, rankBadge, lvlStar } from './rank.js';
 import { skinTheme } from './catalog.js';
 import { clamp, damp, rand, pick, wrapAngle, Settings, saveSettings, isTouch } from './util.js';
+import { xmasAfter } from './extras.js';
 import { Recoil, shakeAmt, shakeAt, flashChar, updateFlashes, casing, medalsFor, medalsReset, showMedals, updateMedals, hideMedals } from './feel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -432,9 +433,9 @@ const hud = {
     if (this.set('score', G.score.A + '-' + G.score.B + '-' + G.round)) {
       $('scoreA').textContent = G.score.A;
       $('scoreB').textContent = G.score.B;
-      $('roundLabel').textContent = G.gameMode === 'ffa' ? 'FFA' : G.gameMode === 'gungame' ? 'GUN GAME' : 'ROUND ' + G.round;
+      $('roundLabel').textContent = ffaRules() ? 'FFA' : G.gameMode === 'gungame' ? 'GUN GAME' : 'ROUND ' + G.round;
       $('roundLabel').classList.toggle('rkd', !!NET.ranked);
-      $('roundFt').textContent = G.gameMode === 'ffa' ? `FIRST TO ${FFA_GOAL}` : G.gameMode === 'gungame' ? `${GUN_LADDER.length} WEAPONS` : NET.ranked ? '🏆 RANKED' : 'FIRST TO 5';
+      $('roundFt').textContent = ffaRules() ? `FIRST TO ${FFA_GOAL}` : G.gameMode === 'gungame' ? `${GUN_LADDER.length} WEAPONS` : NET.ranked ? '🏆 RANKED' : 'FIRST TO 5';
     }
   },
   bannerT: 0,
@@ -577,6 +578,7 @@ function startMatch(online, rankedBots) {
   NET.mid = online && online.mid ? String(online.mid) : null; NET.cheat = new Map();
   NET.q = []; NET.sendT = 0; NET.remotes = new Map();
   if (online && MAPS[online.map]) G.mapId = online.map;
+  if (!online && G.gameMode === 'xmas' && MAPS.iceberg) G.mapId = 'iceberg'; // Snow Brawl is always on the snowy map
   world.load(range() ? 'range' : G.mapId);
   const roster = pickBots(12);
   G.botChat = null;
@@ -623,7 +625,7 @@ function startMatch(online, rankedBots) {
       // (a bit softer while you are new, and in ranked they get harder when your rank goes up)
       const b = roster.pop(), level = b.level, skill = Math.max(Math.min(level * 2.2, (Profile.level || 0) + 18), NET.ranked ? Math.min(150, ((Profile.rp || 0) / 3600) * 110) : 0);
       const c = seeded(b.name, () => {
-        const look = resolveAvatar(randomAvatar(), Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap = Math.random() < 0.3 ? pick(WRAPS.filter((w) => w.price < 9999)) : WRAPS[0], lo = botLoadout(Math.max(level, skill)), sk = {};
+        const look = resolveAvatar(G.gameMode === 'xmas' ? { ...randomAvatar(), hat: 'h_santa' } : randomAvatar(), G.gameMode !== 'xmas' && Math.random() < 0.12 ? pick(OUTFITS.slice(1)) : null), wrap = Math.random() < 0.3 ? pick(WRAPS.filter((w) => w.price < 9999)) : WRAPS[0], lo = botLoadout(Math.max(level, skill)), sk = {};
         for (const k of lo) if (Math.random() < 0.2) { const l = GUN_SKINS.filter((s) => s.weapon === k && s.price < 5000); if (l.length) sk[k] = pick(l).id; }
         const ch = new Character({ name: b.name, team, avatar: look, wrap, skins: sk, loadout: lo });
         ch.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
@@ -641,6 +643,7 @@ function startMatch(online, rankedBots) {
       for (let i = 0; i < G.mode; i++) addBot('B');
     }
     if (G.gameMode === 'gungame') for (const c of G.chars) { c.gg = 0; c.setLoadout(ggLoadout(0)); }
+    if (G.gameMode === 'sniper') for (const c of G.chars) c.setLoadout(SNIPER_LO);
   }
   for (const c of G.chars) scene.add(c.root);
   if (!online && !range()) { const bc = G.botChat = new BotChat((n, t) => addPartyChat(n, t, false, 0, 'gameChatLog'), (x) => G.botChat === x && (G.state === 'match' || G.state === 'results'), () => G.chars); setTimeout(() => { if (G.botChat === bc) { bc.event('start', null, 0.85); setTimeout(() => { if (G.botChat === bc) { bc.last = -1e9; bc.event('start', null, 0.5); } }, 2500); } }, 900); }
@@ -874,7 +877,9 @@ function updateTutorial(dt) {
   else if (need === 'slide' && p.slideT > 0) tutEvent('slide');
   else if (need === 'nade' && G.nades.some((n) => n.owner === p)) tutEvent('nade');
 }
-function ffa() { return G.gameMode === 'ffa' || G.gameMode === 'gungame'; }
+function ffa() { return ffaRules() || G.gameMode === 'gungame'; }
+function ffaRules() { return G.gameMode === 'ffa' || G.gameMode === 'xmas'; }
+const SNIPER_LO = ['sniper', 'fists', 'knife', 'smoke'];
 const ggLoadout = (i) => { const w = GUN_LADDER[Math.min(i, GUN_LADDER.length - 1)]; return [w, 'fists', w === 'knife' ? 'katana' : 'knife', 'smoke']; };
 const ffaScore = (c) => (G.gameMode === 'gungame' ? c.gg || 0 : c.stats.kills);
 // spawn far away from everyone else
@@ -917,7 +922,7 @@ function ffaKill(t, a, wkey) {
   }
   G.score.A = ffaScore(G.player);
   G.score.B = Math.max(0, ...G.chars.filter((c) => c !== G.player).map(ffaScore));
-  if (G.gameMode === 'ffa' && a && a !== t && a.stats.kills >= FFA_GOAL) ffaWin(a);
+  if (ffaRules() && a && a !== t && a.stats.kills >= FFA_GOAL) ffaWin(a);
 }
 function ffaWin(w) {
   if (G.matchOver) return;
@@ -941,7 +946,7 @@ function checkRoundEnd() {
 
 const matchReport = (win, closing) => {
   const s = G.player.stats;
-  return { mode: G.gameMode === 'ffa' ? 'ffa' : G.gameMode === 'gungame' ? 'gg' : `${G.mode}v${G.mode}`, win, kills: s.kills, deaths: s.deaths, heads: s.heads, wk: s.wk, dur: Math.round((performance.now() - (G.matchStart || 0)) / 1000), mid: NET.was ? NET.mid : null, ranked: NET.ranked, closing };
+  return { mode: ffaRules() ? 'ffa' : G.gameMode === 'gungame' ? 'gg' : `${G.mode}v${G.mode}`, win, kills: s.kills, deaths: s.deaths, heads: s.heads, wk: s.wk, dur: Math.round((performance.now() - (G.matchStart || 0)) / 1000), mid: NET.was ? NET.mid : null, ranked: NET.ranked, closing };
 };
 // leaving a ranked match counts as a loss
 function quitRanked(closing) {
@@ -981,7 +986,7 @@ async function finishMatch() {
   const acc = p.stats.shots ? Math.round((p.stats.hits / p.stats.shots) * 100) : 0;
   $('resStats').innerHTML = [
     ['Eliminations', p.stats.kills], ['Deaths', p.stats.deaths], ['Damage', Math.round(p.stats.dmg)],
-    ['Accuracy', acc + '%'], ['Headshots', p.stats.heads], ['Mode', G.gameMode === 'ffa' ? 'Free For All' : G.gameMode === 'gungame' ? 'Gun Game' : `${G.mode}v${G.mode}`],
+    ['Accuracy', acc + '%'], ['Headshots', p.stats.heads], ['Mode', G.gameMode === 'xmas' ? 'Snow Brawl' : ffaRules() ? 'Free For All' : G.gameMode === 'gungame' ? 'Gun Game' : G.gameMode === 'sniper' ? `Sniper ${G.mode}v${G.mode}` : `${G.mode}v${G.mode}`],
   ].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
   if (G.apOpen) { G.apOpen = false; $('apPanel').classList.add('hidden'); }
   $('hud').classList.add('hidden');
@@ -1006,6 +1011,7 @@ async function finishMatch() {
     for (const m of r.mastery || []) ex.push(`<div class="rx m">⭐ ${esc((WEAPONS[m.w] || { name: m.w }).name)} mastery <b>level ${m.lvl}</b>${m.lvl >= 10 ? ' — you unlocked its Mastered wrap!' : ''}</div>`);
     if (r.mastery_keys) ex.push(`<div class="rx m">+${r.mastery_keys} 🔑 for weapon mastery</div>`);
     $('resExtra').innerHTML = ex.join('');
+    if (G.gameMode === 'xmas' && !NET.was) xmasAfter().then((h) => { if (h) $('resExtra').insertAdjacentHTML('beforeend', h); });
     if (r.wkills) Profile.wkills = r.wkills;
     setCoins(r.coins, true); Sound.play('buy', 0.6);
     if (r.level != null) { const up = r.level > (Profile.level || 0); Profile.level = r.level; Profile.xp = r.xp; setLevelUI(); if (up) { hud.banner('LEVEL UP!', '★ LEVEL ' + r.level, '#5fb2ff', 2.5); Sound.play('win', 0.7); } }
@@ -2648,7 +2654,7 @@ function wheelEmotes() {
 function emoteMenuOpen() { return !$('emoteMenu').classList.contains('hidden'); }
 // ---------------------------------------------------------------- change weapons between rounds (M)
 // you can open it any time in a match; it stays open as long as you want (but enemies can still hit you)
-const canPickLoadout = () => G.state === 'match' && !G.matchOver && G.gameMode !== 'gungame';
+const canPickLoadout = () => G.state === 'match' && !G.matchOver && G.gameMode !== 'gungame' && G.gameMode !== 'sniper';
 function range() { return G.gameMode === 'range'; }
 const betweenRounds = () => G.phase === 'roundEnd' || G.phase === 'countdown';
 function toggleLoadoutMenu(force) {
@@ -3044,11 +3050,11 @@ async function loadBoard(tab) {
   const r = await Net.board(tab);
   if (boardTab !== tab) return;
   if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
-  if (!r.rows.length) list.innerHTML = '<div class="muted">No one here yet. Win a match to be first!</div>';
+  if (!r.rows.length) list.innerHTML = tab === 'week' ? '<div class="muted">New week! Win a match to be first on this week\'s board.</div>' : '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
     list.innerHTML = r.rows.map((x) => `<div class="lb-row ${x.rank < 4 ? 'r' + x.rank : ''}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm${x.bot ? '' : ' pname'}"${x.bot ? '' : ` data-pid="${x.id}"`}>${lvlStar(x.level)} ${nameHTML(x.name, x.verified, x.owner)}${x.bot ? '<i class="bot-t" title="Bot player">🤖</i>' : ''}</span><span class="v">${tab === 'rank' ? `<span title="${x.rank_name}">${rankBadge(rankInfo(x.value, x.rank_name), 24)}</span> ` : ''}${x.value}</span></div>`).join('');
   }
-  const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak', rank: 'ELO' }[tab];
+  const label = { wins: 'wins', kills: 'eliminations', streak: 'best streak', rank: 'ELO', week: 'wins this week' }[tab];
   $('boardMe').textContent = r.me ? `You: #${r.me.rank} · ${r.me.value} ${label}` : `You are not ranked yet · ${r.total} players`;
 }
 
@@ -3078,13 +3084,13 @@ function initMenu() {
     });
   };
   seg('modeSeg', (v) => (G.mode = +v));
-  const MODE_NOTE = { duel: '🌐 Finds real players. Nobody in 10 seconds? You play bots (they are around level 20).', ffa: '⚔ Everyone vs everyone with 5 bots. Respawn after you die. First to 15 eliminations wins!', gungame: '🔫 Every elimination gives you the next weapon. Win with the knife! Knife someone to send them back a weapon.' };
+  const MODE_NOTE = { sniper: '🎯 Teams with snipers only. Every shot counts, so aim for the head!', xmas: '❄ Holiday event! Free for all on the snowy map. Play 3 Snow Brawls to win the Golden Santa Hat.', duel: '🌐 Finds real players. Nobody in 10 seconds? You play bots (they are around level 20).', ffa: '⚔ Everyone vs everyone with 5 bots. Respawn after you die. First to 15 eliminations wins!', gungame: '🔫 Every elimination gives you the next weapon. Win with the knife! Knife someone to send them back a weapon.' };
   seg('gameSeg', (v) => {
     G.gameMode = v;
-    const duel = v === 'duel';
-    $('modeSeg').classList.toggle('hidden', !duel); $('modeH').classList.toggle('hidden', !duel);
+    const duel = v === 'duel', teams = duel || v === 'sniper';
+    $('modeSeg').classList.toggle('hidden', !teams); $('modeH').classList.toggle('hidden', !teams);
     $('findBtn').classList.toggle('hidden', !duel); $('rankedChk').parentElement.classList.toggle('hidden', !duel);
-    $('playBtn').textContent = duel ? 'PLAY VS BOTS' : 'PLAY'; $('playBtn').classList.toggle('play-btn', !duel); $('playBtn').classList.toggle('small', duel); $('playBtn').classList.toggle('ghost', duel);
+    $('playBtn').textContent = duel ? 'PLAY VS BOTS' : v === 'xmas' ? '❄ PLAY SNOW BRAWL' : 'PLAY'; $('playBtn').classList.toggle('play-btn', !duel); $('playBtn').classList.toggle('small', duel); $('playBtn').classList.toggle('ghost', duel);
     document.querySelector('.botnote').textContent = MODE_NOTE[v];
     if (duel) $('rankedChk').onchange();
   });
