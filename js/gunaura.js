@@ -21,6 +21,7 @@ const LOOK = {
   ocean: { up: 0.014, w: 0.017, solid: 0.7, back: 'float n=sin(q.x*30.-t*4.+fb(q*8.)*6.)*.5+.5; a=.55+.4*n; col=mix(vec3(0.,.25,.85),vec3(.6,.95,1.),n*n);', face: 'vec2 w=q*13.+vec2(t*.6,0.); float c=ss(.12,.0,abs(fb(w+fb(w+t*.3)*1.4)-.5)); a=.3+c*.6+fr*.3; col=mix(vec3(0.,.35,.9),vec3(.8,1.,1.),c);' },
   sakura: { up: 0.02, w: 0.014, solid: 0.6, back: 'float n=fb(q*8.-vec2(0.,t*.6)); a=.45+.45*n; col=mix(vec3(1.,.35,.65),vec3(1.,.82,.92),n);', face: 'vec2 g=q*13.+vec2(t*.25,0.),i=floor(g),f=fract(g)-.5; float an=atan(f.y,f.x+1e-5)+h1(i)*6.; float r=.2+.12*abs(cos(an*2.5)); float b=ss(r,r-.06,length(f))*step(.5,h1(i+4.)); a=b*.8+fr*.3; col=mix(vec3(1.,.5,.75),vec3(1.,.9,.95),ss(.2,.0,length(f)));' },
   void: { up: 0.07, w: 0.022, solid: 1, back: 'float n=fb(q*vec2(11.,7.)-vec2(t*.3,t*1.6)); a=ss(.18,.42,n); float r=ss(.09,.0,abs(n-.34)); col=mix(vec3(0.),vec3(1.,.12,.3),r);', face: 'float n=fb(q*8.+vec2(-t*.5,t*.2)); float r=ss(.035,.0,abs(fract(n*4.+t*.25)-.5)); a=.82; col=mix(vec3(.01,0.,.015),vec3(1.,.15,.35),r);' },
+  abyss: { up: 0.08, w: 0.026, solid: 1, back: 'float n=fb(q*vec2(9.,6.)+vec2(t*.5,-t*1.4)); float m=fb(q*vec2(14.,10.)-vec2(t*.9,t*.6)); a=ss(.16,.46,n)*.97; float f=ss(.06,.0,abs(m-.5))*(.55+.45*sin(t*11.+q.x*40.)); col=mix(vec3(.005,0.,.012),vec3(.62,.25,1.),f);', face: 'float n=fb(q*7.+vec2(-t*.35,t*.25)); float v=ss(.04,.0,abs(fract(n*3.+t*.2)-.5)); float fl=step(.93,h1(vec2(floor(t*9.),floor(q.x*20.)))); a=.55+v*.45+fl*.3; col=mix(vec3(.01,0.,.02),vec3(.7,.35,1.),v+fl*.6);' },
   plasma: { up: 0.02, w: 0.017, solid: 0.5, back: 'float n=sin(q.x*14.-t*5.)*.5+.5; a=.75+.2*sin(t*9.); col=mix(vec3(0.,.9,1.),vec3(1.,.1,.85),n);', face: 'float n=sin(q.x*18.+sin(q.y*22.+t*3.)*1.5-t*4.); float l=ss(.22,.0,abs(n)); a=l*.7+fr*.35; col=mix(vec3(1.,.15,.85),vec3(.4,1.,1.),sin(q.x*8.-t*2.)*.5+.5);' },
 };
 const shells = {};
@@ -51,7 +52,7 @@ const DUST = {
   fire: ['rise', 'flame', 0xffc23a, 0xff3a00, 0.05, 0.4, 0], ice: ['fall', 'flake', 0xffffff, 0x8fdcff, 0.05, 0.9, 1], electric: ['orbit', 'star', 0xffffff, 0xffe14a, 0.05, 0.4, 0], shadow: ['rise', 'flame', 0x0a0412, 0x6a20d8, 0.055, 0.95, 0],
   galaxy: ['orbit', 'star', 0xffffff, 0xff8cf0, 0.048, 0.4, 0], rainbow: ['stream', 'dot', 0xff3bd0, 0x3bd0ff, 0.035, 0.6, 0], gold: ['orbit', 'star', 0xfff6c8, 0xffb420, 0.06, 0.4, 0], blizzard: ['fall', 'flake', 0xffffff, 0xbfeaff, 0.06, 0.95, 1.4],
   aurora: ['rise', 'dot', 0x5affb0, 0xa070ff, 0.028, 0.5, 0], toxic: ['drip', 'dot', 0xb8ff3a, 0x3fae08, 0.034, 0.95, 0], lava: ['rise', 'bit', 0xffb030, 0xff3a00, 0.018, 0.7, 2], ocean: ['stream', 'dot', 0xd8fbff, 0x2f9dff, 0.03, 0.7, 0],
-  sakura: ['fall', 'petal', 0xffd0e4, 0xff6fae, 0.055, 1, 2], void: ['suck', 'dot', 0xff2a50, 0x14000a, 0.03, 0.95, 0], plasma: ['stream', 'star', 0x7ffcff, 0xff5ae0, 0.045, 0.45, 0],
+  sakura: ['fall', 'petal', 0xffd0e4, 0xff6fae, 0.055, 1, 2], void: ['suck', 'dot', 0xff2a50, 0x14000a, 0.03, 0.95, 0], abyss: ['suck', 'flame', 0xb878ff, 0x050008, 0.05, 0.95, 0], plasma: ['stream', 'star', 0x7ffcff, 0xff5ae0, 0.045, 0.45, 0],
 };
 const seed = {};
 function seeds(n) { if (seed[n]) return seed[n]; const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); return (seed[n] = new THREE.BufferAttribute(a, 4)); }

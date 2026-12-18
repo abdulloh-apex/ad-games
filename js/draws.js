@@ -88,6 +88,7 @@ const A = {
   warpstone: [1.0, (p, D) => { const u = 1 - sm(0, 0.5, p), o = 1 - sm(0.8, 1, p); D.y -= u * 0.24; D.g.y += 0.05 * hit(0.1, 0.4, 0.8, 1, p) + Math.sin(p * 12) * 0.008 * o; D.g.ry += (hit(0.3, 0.38, 0.48, 0.55, p) * 0.85 - hit(0.52, 0.6, 0.7, 0.78, p) * 0.85); D.g.rx += hit(0.3, 0.4, 0.7, 0.8, p) * -0.12; }], // floats, looks left, looks right, then at you
   warhorn: [0.8, (p, D) => { const u = 1 - sm(0, 0.36, p), k = hit(0.34, 0.5, 0.62, 0.86, p); D.y -= u * 0.28; D.rz += u * 0.9; D.z += k * 0.1; D.x -= k * 0.1; D.y += k * 0.06; D.rx += k * 0.3; }], // up to your mouth for a moment
 };
+A.voidedge = A.katana;
 // ---- special skins
 import { isKeySkin, isIceSkin } from './skinfx.js';
 const RING = [0.002, 0.101]; // y, z of the finger ring of the claw knives

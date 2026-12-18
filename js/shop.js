@@ -351,6 +351,8 @@ function renderShop() {
     }
     section(grid, '📅 DAILY PICKS', `<span>refreshes in </span><b id="dailyTimer">${dailyLeft()}</b> ⏱`);
     add(dailyItems().slice(0, 5));
+    section(grid, '👑 LEGENDARY', 'The rarest things in Rift Rush');
+    add(WEAPON_ITEMS.filter((w) => w.top));
     section(grid, '⭐ FEATURED', '');
     add([...WEAPON_ITEMS, ...WRAPS, ...FINISHERS].filter((x) => x.price >= 40 && x.price < 9999).sort((a, b) => b.price - a.price).slice(0, 5));
   } else if (shopTab === 'daily') {

@@ -155,7 +155,8 @@ export class Character {
     for (const k of this.loadout) {
       const g = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true, light: this.name !== 'preview' });
       if (this.charm && /gun|rocket|melee/.test(WEAPONS[k].type)) attachCharm(g, this.charm);
-      if (this.aura) attachAura(g, this.aura, this.name !== 'preview');
+      const au = WEAPONS[k].aura || this.aura; // a weapon with its own aura always wears it
+      if (au) attachAura(g, au, this.name !== 'preview');
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
       g.visible = false;
@@ -165,7 +166,7 @@ export class Character {
         // daggers / fists: the left hand holds one too
         if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.38, -0.02); this.foreL.add(this.handL); }
         const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true, light: this.name !== 'preview' });
-        if (this.aura) attachAura(g2, this.aura, this.name !== 'preview');
+        if (WEAPONS[k].aura || this.aura) attachAura(g2, WEAPONS[k].aura || this.aura, this.name !== 'preview');
         g2.rotation.x = -Math.PI / 2; g2.scale.setScalar(1.25); g2.visible = false;
         this.handL.add(g2); this.guns2[k] = g2;
       }

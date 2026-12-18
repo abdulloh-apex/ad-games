@@ -24,6 +24,7 @@ export const WEAPON_ITEMS = [
   // owner weapons: crazy strong, crazy expensive
   ...[['doom', 0], ['thunder', 1], ['crownblade', 2]].map(([id, slot]) => ({ id, slot, price: 10000000, keys: true, owner: true })),
   // gift-only: only the owner can give these from the admin panel
+  { id: 'voidedge', slot: 2, price: 1000000000, keys: true, top: true },
   ...[['bugnet', 2], ['chasear', 0], ['aurum', 0]].map(([id, slot]) => ({ id, slot, price: 99999999, keys: true, gift: true })),
 ];
 export const OUTFITS = [
@@ -73,11 +74,11 @@ WRAPS.push(...BP_WRAPS);
 // weapon mastery level 10 unlocks a golden "Mastered" wrap for that weapon (given by the server, never sold)
 export const MASTERY = [10, 25, 50, 100, 175, 275, 400, 550, 750, 1000];
 export const masteryOf = (kills) => { let l = 0; for (const t of MASTERY) if (kills >= t) l++; return l; };
-for (const w of WEAPON_ITEMS) if (!w.gift) WRAPS.push({ id: 'mw_' + w.id, name: 'Mastered ' + WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase(), price: 99999, keys: true, color: 0xffd23f, metal: true, glow: 0x3a2400, mastery: w.id });
+for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) WRAPS.push({ id: 'mw_' + w.id, name: 'Mastered ' + WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase(), price: 99999, keys: true, color: 0xffd23f, metal: true, glow: 0x3a2400, mastery: w.id });
 export { EMOTES, FINISHERS };
 // weapon skins: special object skins (Chancla knife, Snowflake daggers, Keytana...) + a Pixel version of every weapon
 export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `ws_${weapon}_${theme}`, weapon, theme, name, price, keys: true }));
-for (const w of WEAPON_ITEMS) if (!w.gift) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id, theme: 'pixel', name: `Pixel ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: 75, keys: true });
+for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id, theme: 'pixel', name: `Pixel ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: 75, keys: true });
 // auras: glowing effects around your weapons
 export const AURAS = [['fire', 'Fire Aura', 120, 0xff6a1a], ['ice', 'Frost Aura', 120, 0x7fe0ff], ['electric', 'Electric Aura', 150, 0xfff04a], ['shadow', 'Shadow Aura', 150, 0x8a2be2],
   ['galaxy', 'Galaxy Aura', 180, 0xc04cff], ['rainbow', 'Rainbow Aura', 200, 0xff3bd0], ['gold', 'Golden Aura', 250, 0xffd23f], ['toxic', 'Toxic Aura', 200, 0x8dff2a], ['lava', 'Lava Aura', 240, 0xff4a10], ['ocean', 'Ocean Aura', 240, 0x2f9dff], ['sakura', 'Blossom Aura', 260, 0xff8fc4], ['plasma', 'Plasma Aura', 280, 0xff4ae0], ['void', 'Void Aura', 400, 0xff2a50]].map(([k, name, price, color]) => ({ id: 'au_' + k, kind: k, name, price, color, keys: true }));
