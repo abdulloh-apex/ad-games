@@ -1,6 +1,7 @@
 // Weapons that use a finished 3D model with pictures on it (loaded from assets/w/<key>/), not one built from shapes
 import * as THREE from 'three';
-export const TEXW = { voidedge: 1, shadowreaper: 1 };
+export const TEXW = { voidedge: 1, shadowreaper: 1, umbrasniper: 1 };
+const SKIN_OF = { umbrasniper: 'sniper' }; // skin models: also tell whoever shows that weapon
 const BASE = './assets/w/', V = '?v=1';
 const geo = {}, mats = {}, wait = {};
 export const texReady = (k) => !!geo[k];
@@ -22,7 +23,7 @@ export function loadTex(k) {
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('tuv', new THREE.BufferAttribute(U, 2));
     g.setIndex(new THREE.BufferAttribute(F, 1));
     geo[k] = g;
-    if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent('texmodel', { detail: k }));
+    if (typeof window !== 'undefined' && window.dispatchEvent) { window.dispatchEvent(new CustomEvent('texmodel', { detail: k })); if (SKIN_OF[k]) window.dispatchEvent(new CustomEvent('texmodel', { detail: SKIN_OF[k] })); }
   }).catch(() => { wait[k] = null; });
   return wait[k];
 }

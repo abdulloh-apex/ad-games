@@ -1021,10 +1021,11 @@ function endMvp() { if (!G.mvp) return; G.mvp.c.emote = null; G.mvp = null; $('m
 function mvpCam(dt) {
   const m = G.mvp, c = m.c, k = Math.min(1, (m.t += dt) / 3.8), e = 1 - Math.pow(1 - k, 2), a = m.yaw + Math.PI + 0.9 - e * 1.5, r = 5.2 - e * 1.7;
   c.yaw = m.yaw; c.root.visible = true; c.emote = m.e; if (!c.alive) { c.vel.set(0, 0, 0); c.animate(dt); }
-  _o.set(c.pos.x, c.pos.y + 1.5, c.pos.z); _e.set(c.pos.x + Math.sin(a) * r, c.pos.y + 0.9 + e * 0.9, c.pos.z + Math.cos(a) * r); _d.subVectors(_e, _o); const len = _d.length(); _d.divideScalar(len);
-  const hit = world.raycast(_o, _d, len); if (hit) _e.copy(_o).addScaledVector(_d, Math.max(1.3, hit.t - 0.25));
+  const vs = c.vis || 1, rr = r * vs;
+  _o.set(c.pos.x, c.pos.y + 1.5 * vs, c.pos.z); _e.set(c.pos.x + Math.sin(a) * rr, c.pos.y + (0.9 + e * 0.9) * vs, c.pos.z + Math.cos(a) * rr); _d.subVectors(_e, _o); const len = _d.length(); _d.divideScalar(len);
+  const hit = world.raycast(_o, _d, len); if (hit) _e.copy(_o).addScaledVector(_d, Math.max(2.2, hit.t - 0.25));
   if (!m.on) { m.on = true; camera.position.copy(_e); } else camera.position.lerp(_e, 1 - Math.exp(-9 * dt));
-  camera.up.set(0, 1, 0); camera.lookAt(c.pos.x, c.pos.y + 1.25, c.pos.z);
+  camera.up.set(0, 1, 0); camera.lookAt(c.pos.x, c.pos.y + 1.25 * vs, c.pos.z);
   if (Math.abs(camera.fov - 55) > 0.01) { camera.fov = G.fovBase = 55; camera.updateProjectionMatrix(); }
 }
 
