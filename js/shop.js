@@ -383,7 +383,7 @@ function renderShop() {
   }
   else if (shopTab === 'auras') { section(grid, '🌌 PLAYER AURAS', 'Around your whole body'); add(PLAYER_AURAS, (it) => it.desc); section(grid, '🔫 WEAPON AURAS', 'Around your weapons'); add(AURAS.filter((a) => a.price < 9999), () => 'Weapon aura'); }
   else if (shopTab === 'wrapsx') add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
-  else add(SKINS, (it) => WEAPONS[it.weapon].name);
+  else add(SKINS.filter((o) => !o.gift), (it) => WEAPONS[it.weapon].name);
 }
 // case opening: a spinning reel that slows down on what you won
 async function openCase(cs) {

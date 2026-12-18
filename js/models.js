@@ -567,6 +567,19 @@ W.aurum = () => {
   return b;
 };
 for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh']) W[k] = () => W.aurum();
+// Shadow Sniper skin: black like Void Edge and Shadow Reaper, with glowing violet lines
+W.umbrasniper = () => {
+  const BK = { c: 0x0b0b10, m: [0.85, 0.3, 0] }, BK2 = { c: 0x15111d, m: [0.45, 0.42, 0] }, V = { c: 0xb35cff, g: 1 }, P = { c: 0xff5ce1, g: 1 };
+  const b = withMats({ gun: BK, blk: { c: 0x07070a, m: [0.8, 0.35, 0] }, olive: BK2, poly: BK2, rub: { c: 0x0d0c12, m: [0, 0.8, 0] }, steel: { c: 0x2b2238, m: [1, 0.25, 0] }, dst: BK, org: V, brass: V }, W.sniper);
+  b.parts.push(
+    ...both((s) => rb(0.003, 0.005, 0.5, V, s * 0.0275, 0.012, 0.12, 0.001)), ...both((s) => rb(0.003, 0.004, 0.2, P, s * 0.0275, -0.02, 0.27, 0.001)),
+    ...both((s) => rb(0.003, 0.004, 0.32, V, s * 0.0225, 0.05, -0.06, 0.001)), ...both((s) => rb(0.003, 0.012, 0.08, V, s * 0.0275, -0.04, 0.33, 0.001)),
+    ...[-0.42, -0.52, -0.62, -0.72].map((z, i) => to(0.0145 - i * 0.0006, 0.002, i % 2 ? P : V, 0, 0.042, z)), to(0.0235, 0.0024, V, 0, 0.042, -0.86),
+    ...[-0.25, 0.12].map((z) => to(0.031, 0.0022, V, 0, 0.122, z)),
+  );
+  b.muzzle = [0, 0.042, -0.94];
+  return b;
+};
 W.bugnet = () => {
   // a real insect net: aluminium pole, foam grip, metal ferrule, thin steel hoop and a deep mesh bag that sags with gravity
   const zc = -0.87, R = 0.17, D = 0.36, net = { c: 0xf1eee2, m: [0, 0.85, 0] }, al = { c: 0x9aa3ad, m: [0.85, 0.3, 0] }, hoop = { c: 0xc9ced4, m: [0.9, 0.25, 0] };
@@ -777,7 +790,7 @@ const IK = {
     return { parts: [sw([[0, -0.012, 0.3], [0, 0.004, 0.16], [0, 0.0, 0.0], [0, -0.012, -0.3], [0, 0.0, -0.7], [0, 0.03, -1.0]], [0.0165, 0.0178, 0.0158, 0.0165, 0.0185, 0.0225], { c: 0x1b4f86, m: [0.3, 0.2, 0] }, { n: 22, seg: 7, s: 0.2 }), ...rng(-0.86, 0.24, 22).flatMap((z, i) => shard(z, 0, (i % 2 ? 1 : -1) * (0.25 + rag(i) * 0.4), 0.05 + rag(i + 3) * 0.045, 0.0075 + rag(i + 6) * 0.003, i % 3 ? I1 : I2, (i % 4 < 2 ? 1 : -1) * 0.011, (i % 4 < 2 ? -1 : 1) * 0.16)).filter((_, i) => Math.floor(i / 2) < 13 || Math.floor(i / 2) > 18), ...rng(-0.06, 0.14, 11).map((z, i) => to(0.0168, 0.0027, I3, 0, 0.001, z, 0.3 + rag(i) * 0.2)), bl([...out, ...inn.reverse()], 0.027, I1, 0.018, { r: 0.0004 }), sw(A.slice(0, 13).map((t) => { const [z, y] = C(t); return [0, y, z]; }), [0.0105, 0.0075, 0.002], I3, { fx: 1.5, n: 26, seg: 6, s: 0.2 }),
       ...rng(0.02, 0.86, 12).flatMap((t, i) => { const [z, y] = C(t); return shard(z - 0.03 * (1 - t), y + 0.01, 0.55 - t * 1.0 + rag(i) * 0.3, (0.15 - t * 0.095) * (0.75 + rag(i + 2) * 0.5), 0.0195 * (1 - t * 0.6), i % 3 === 1 ? I3 : i % 2 ? I1 : I2, (rag(i + 7) - 0.5) * 0.018); }), ...petal(7, (a, i) => shard(-0.97, 0.05, 1.3 + Math.sin(a) * 0.6, 0.09 + rag(i) * 0.055, 0.0145, i % 2 ? I1 : I3, Math.cos(a) * 0.012, -Math.cos(a) * 0.5)), ...petal(6, (a, i) => shard(0.29, -0.01, Math.PI + Math.sin(a) * 0.45, 0.07 + rag(i) * 0.03, 0.0115, i % 2 ? I1 : I3, 0, Math.cos(a) * 0.45))].flat() }; },
 };
-const BUGNET = { scythe: () => W.bugnet() };
-const setOf = (t, k) => (t === 'bugnet' ? BUGNET[k] : t === 'royal' || t === 'keytana' || t === 'keythe' ? RK[k] : t === 'ice' || t === 'crystal' || t === 'diamond' ? IK[k] : K[t]);
+const BUGNET = { scythe: () => W.bugnet() }, UMBRA = { sniper: () => W.umbrasniper() };
+const setOf = (t, k) => (t === 'bugnet' ? BUGNET[k] : t === 'umbra' ? UMBRA[k] : t === 'royal' || t === 'keytana' || t === 'keythe' ? RK[k] : t === 'ice' || t === 'crystal' || t === 'diamond' ? IK[k] : K[t]);
 export const hasSkinModel = (t, k) => !!setOf(t, k);
 export function buildSkin(t, light, k) { LO = !!light; try { const b = setOf(t, k)(); b.parts = b.parts.flat(3); for (const n in b.sub || {}) b.sub[n].parts = b.sub[n].parts.flat(3); return b; } finally { LO = false; } }

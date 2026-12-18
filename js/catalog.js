@@ -80,6 +80,8 @@ export { EMOTES, FINISHERS };
 // weapon skins: special object skins (Chancla knife, Snowflake daggers, Keytana...) + a Pixel version of every weapon
 export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `ws_${weapon}_${theme}`, weapon, theme, name, price, keys: true }));
 // the Bug Net is a gift-only skin for the Reaper (scythe): it works the same, it only looks different
+// Shadow Sniper: gift-only (only the owner can give it), worth 10 million coins
+SKINS.push({ id: 'ws_sniper_umbra', weapon: 'sniper', theme: 'umbra', name: 'Shadow Sniper', price: 10000000, gift: true });
 SKINS.push({ id: 'ws_scythe_bugnet', weapon: 'scythe', theme: 'bugnet', name: 'Bug Net', price: 99999, keys: true, gift: true });
 for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id, theme: 'pixel', name: `Pixel ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: 75, keys: true });
 // auras: glowing effects around your weapons

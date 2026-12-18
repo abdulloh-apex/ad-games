@@ -190,6 +190,7 @@ const GIVE_MSG = {
   ws_scythe_bugnet: 'Thank you for helping me find bugs in Rift Rush! Here is the Bug Net skin for the Reaper. 🐞',
   chasear: 'Hey Chase, here is your own assault rifle. Have fun! 🔫',
   aurum: 'Here is your own weapon, August: every gun in one. Press E to switch modes. ✨',
+  ws_sniper_umbra: 'Here is the Shadow Sniper, a 10 million coin skin. Only a few players have it! 🌑',
 };
 function initGiveBox() {
   const item = $('giveItem'), m = $('giveMsg'), out = (t, ok) => { $('giveOut').className = ok ? 'ok' : 'err'; $('giveOut').innerHTML = t; };
@@ -201,6 +202,7 @@ function initGiveBox() {
     $('giveBtn').disabled = true;
     // a skin needs its weapon too: give the Reaper first (quietly) when giving the Bug Net skin
     if (item.value === 'ws_scythe_bugnet') await Net.adminGive(name, 'scythe', '');
+    if (item.value === 'ws_sniper_umbra') await Net.adminGive(name, 'sniper', '');
     const x = await Net.adminGive(name, item.value, m.value.trim());
     $('giveBtn').disabled = false;
     if (!x || !x.ok) return out({ player: 'No player has that name.', admin: 'Only the owner can do this.', item: 'That item does not exist.' }[x && x.error] || 'That did not work. Try again.');
