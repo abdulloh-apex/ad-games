@@ -382,7 +382,7 @@ h1{font-size:28px;font-weight:800} h2{font-size:22px;font-weight:800} h3{font-si
 
 /* coins & shop */
 .coinmini{margin-left:auto;background:rgba(245,197,66,.15);color:var(--gold);border-radius:99px;padding:1px 8px;font:800 12px/18px var(--font)}
-.coinmini::before{content:"🪙 "}
+.coinmini::before{content:"🔑 "}
 .coinpill{display:none;align-items:center;gap:4px;background:rgba(245,197,66,.15);color:var(--gold);border-radius:99px;padding:5px 10px;font-weight:800;font-size:13.5px;margin-left:auto;margin-right:8px}
 .stats a{background:var(--card);border-radius:10px;padding:10px 16px;min-width:100px;text-align:center;color:var(--gold)}
 .stats a b{display:block;font:800 22px/1.1 var(--head)}
