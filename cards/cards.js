@@ -73,7 +73,7 @@ function makeEl(c) {
   const el = document.createElement('div');
   el.className = 'card';
   const u = c.v === '6' || c.v === '9' ? ' style="text-decoration:underline;text-underline-offset:5px"' : '';
-  el.innerHTML = `<div class="in"><div class="face front c-${c.c}"><div class="body"><span class="ix tl">${small(c.v)}</span><div class="gem"></div><div class="big"${u}>${label(c.v)}</div><span class="ix br">${small(c.v)}</span></div></div><div class="face back"></div></div>`;
+  el.innerHTML = `<div class="in"><div class="face front c-${c.c}"><div class="body"><span class="ix tl">${small(c.v)}</span><div class="gem"></div><div class="big"${u}>${label(c.v)}</div><span class="ix br">${small(c.v)}</span></div></div><div class="face bk"></div></div>`;
   c.p = { ...DECK }; el.style.transform = T(c.p);
   el.addEventListener('click', () => clickCard(c));
   table.appendChild(el); c.el = el;
@@ -96,7 +96,7 @@ let opts = { n: 4, diff: 'normal' };
 function handPos(seat, i, n) {
   if (seat === 0) {
     const sp = Math.min(64, 720 / Math.max(n, 1)), off = (i - (n - 1) / 2) * sp;
-    return { x: off, y: 236 + (off * off) / 5000 + i * 1.2, z: 72 + i * 0.4, rz: off * 0.018, rx: -40, ry: 0 };
+    return { x: off, y: 232 + (off * off) / 5000 + i * 3, z: 72 + i * 2, rz: off * 0.018, rx: -40, ry: 0 };
   }
   const sp = Math.min(20, 250 / Math.max(n, 1)), off = (i - (n - 1) / 2) * sp, z = 1 + i * 0.35;
   if (seat === 1) return { x: -405, y: off, z, rz: 90, rx: 0, ry: 180 };
@@ -234,6 +234,7 @@ function refreshHand() {
   }
   $('deck').classList.toggle('go', mine && !S.drawn && !S.hands[0].some(canPlay));
   $('crownBtn').disabled = !(mine && S.hands[0].length === 2 && S.hands[0].some(canPlay)) || S.called;
+  $('crownBtn').classList.toggle('hidden', S.hands[0].length !== 2 && !S.called);
 }
 function playerTurn() {
   return new Promise((res) => {

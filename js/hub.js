@@ -11,11 +11,13 @@ const hub = $('hub');
 export const GAMES = [
   { id: 'rift', name: 'RIFT RUSH', tag: 'ARENA SHOOTER', desc: 'Duels, team fights, ranked and bots', art: 'rift', go: () => enter('play') },
   { id: 'chess', name: 'CROWN CHESS', tag: 'STRATEGY', desc: 'Bots, puzzles and online games', art: 'chess', url: 'chess/' },
+  { id: 'cards', name: 'CROWN CARDS', tag: 'CARD GAME', desc: 'Match colors and numbers on a real table', art: 'cards', url: 'cards/' },
   { id: 'dash', name: 'CROWN DASH', tag: 'RHYTHM PLATFORMER', desc: 'Jump to the beat, build your own levels', art: 'dash', url: 'dash/' },
 ];
 const ART = {
   rift: '<path d="M10 38 30 18M30 18l6-8 2 2-8 6M14 30l4 4M38 38 18 18M18 18l-6-8-2 2 8 6M34 30l-4 4"/>',
   chess: '<path d="M16 40h16M18 36h12l-2-14h-8zM17 22h14M20 22l-4-8 5 3 3-6 3 6 5-3-4 8"/>',
+  cards: '<path d="M12 14h16v22H12zM20 10h16v22"/>',
   dash: '<path d="M24 8l16 16-16 16L8 24z M24 16l8 8-8 8-8-8z"/>',
 };
 const card = (g) => `<${g.url ? `a href="${g.url}"` : 'button'} class="hb-game${g.soon ? ' soon' : ''}" data-g="${g.id}">
