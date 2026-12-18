@@ -287,7 +287,7 @@ function shopCard(it, sub) {
   const own = Owned.has(it.id), [rname, rcls] = rarity(it.price);
   const c = document.createElement('div');
   c.className = `rv-card ${rcls}`;
-  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + fmtPrice(it.price)}</button>${WEAPONS[it.id] && WEAPONS[it.id].credit ? `<div class="rv-credit">${esc(WEAPONS[it.id].credit)}</div>` : ''}`;
+  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + fmtPrice(it.price)}</button>${(WEAPONS[it.id] && WEAPONS[it.id].credit) || it.credit ? `<div class="rv-credit">${esc((WEAPONS[it.id] && WEAPONS[it.id].credit) || it.credit)}</div>` : ''}`;
   c.querySelector('.rv-vis').appendChild(itemVisual(it));
   c.onclick = () => { if (ITEM_KIND(it.id) !== 'avatar') { preview = { item: it.id }; rebuildPreview(); } };
   c.querySelector('.rv-price').onclick = async (e) => {
@@ -296,7 +296,7 @@ function shopCard(it, sub) {
     if (own) return;
     const msg = $('shopMsg');
     if (!Profile.online) { msg.className = 'err'; msg.textContent = 'Shop is offline right now.'; return; }
-    if (!Profile.admin && Profile.coins < it.price) { msg.className = 'err'; msg.textContent = `You need ${it.price - Profile.coins} more keys 🔑`; Sound.play('empty', 0.6); return; }
+    if (!Profile.admin && Profile.coins < it.price) { msg.className = 'err'; msg.textContent = `You need ${fmtPrice(it.price - Profile.coins)} more keys 🔑`; Sound.play('empty', 0.6); return; }
     msg.className = ''; msg.textContent = 'Buying...';
     const r = await Net.buy(it.id);
     if (r && r.ok) {
@@ -354,6 +354,7 @@ function renderShop() {
     add(dailyItems().slice(0, 5));
     section(grid, '👑 LEGENDARY', 'The rarest things in Rift Rush');
     add(WEAPON_ITEMS.filter((w) => w.top));
+    add(OUTFITS.filter((o) => o.top), () => 'Full-body avatar');
     section(grid, '⭐ FEATURED', '');
     add([...WEAPON_ITEMS, ...WRAPS, ...FINISHERS].filter((x) => x.price >= 40 && x.price < 9999).sort((a, b) => b.price - a.price).slice(0, 5));
   } else if (shopTab === 'daily') {
@@ -744,7 +745,7 @@ function renderAvatar() {
       const t = document.createElement('button');
       const own = Owned.has(o.id);
       t.className = 'av-tile' + (Equip.outfit === o.id ? ' on' : '') + (avTry === o.id ? ' try' : '');
-      t.innerHTML = `<canvas></canvas><span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${o.price}</span>`}`;
+      t.innerHTML = `<canvas></canvas><span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${fmtPrice(o.price)}</span>`}`;
       const g = t.querySelector('canvas').getContext('2d'); t.querySelector('canvas').width = t.querySelector('canvas').height = 96;
       [[o.skin, 14, 10, 68, 24], [o.shirt, 14, 34, 68, 30], [o.pants, 14, 64, 68, 24]].forEach(([c, x, y, w, h]) => { g.fillStyle = hex(c); g.fillRect(x, y, w, h); });
       t.onclick = () => clickAvatar(o.id, own, 'bundle', o.price);

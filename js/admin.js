@@ -59,6 +59,34 @@ function renderReports() {
     box.appendChild(row);
   }
 }
+// live matches: who is playing with whom, and a button to watch each player invisibly
+const canWatch = (p) => p.online && p.status === 'match' && p.room && !(Net.me && p.id === Net.me.id);
+function watch(p) { window.dispatchEvent(new CustomEvent('rv-spectate', { detail: { room: p.room, id: p.id, name: p.name } })); }
+window.addEventListener('rv-spec-msg', (e) => { const m = $('admSpecMsg'); if (m) m.textContent = e.detail; });
+function liveBox() {
+  const rooms = new Map();
+  for (const p of players) if (canWatch(p)) { if (!rooms.has(p.room)) rooms.set(p.room, []); rooms.get(p.room).push(p); }
+  const on = players.filter((p) => p.online);
+  const box = document.createElement('div');
+  box.className = 'adm-live';
+  box.innerHTML = `<h4>🟢 ONLINE NOW: ${on.length} · ⚔ LIVE MATCHES: ${rooms.size}</h4>` +
+    (rooms.size ? '' : '<div class="none">Nobody is in an online match right now. Players fighting bots don\'t show here.</div>') + '<div id="admSpecMsg"></div>';
+  for (const [room, ps] of rooms) {
+    const lm = document.createElement('div');
+    lm.className = 'lm';
+    ps.forEach((p, i) => {
+      if (i) lm.insertAdjacentHTML('beforeend', ps.length === 2 ? '<span class="vs">VS</span>' : '<span class="vs">·</span>');
+      const b = document.createElement('button');
+      b.className = 'btn small';
+      b.textContent = '👁 ' + p.name;
+      b.title = 'Watch ' + p.name + ' (nobody can see you)';
+      b.onclick = () => watch(p);
+      lm.appendChild(b);
+    });
+    box.insertBefore(lm, box.querySelector('#admSpecMsg'));
+  }
+  $('admList').prepend(box);
+}
 async function load() {
   loadReports();
   if (view === 'reports') return;
@@ -80,6 +108,7 @@ function render() {
   const list = players.filter((p) => (filter === 'online' ? p.online : filter === 'banned' ? !!p.banned_until : filter === 'flagged' ? p.flags > 0 : true) && (!q || String(p.name).toLowerCase().includes(q) || String(p.id).includes(q)));
   if (view !== 'players') return;
   $('admList').innerHTML = list.length ? '' : '<div class="adm-empty">No players here.</div>';
+  liveBox();
   for (const p of list) {
     const [cc, cn] = (p.country || '|Unknown').split('|');
     const kd = p.deaths ? (p.kills / p.deaths).toFixed(2) : p.kills;
@@ -100,7 +129,7 @@ function render() {
         <span>📅 ${new Date(p.joined).toLocaleDateString()}<small>joined</small></span>
         <span class="adm-rk">${rankBadge(rankInfo(p.rp, p.rank), 26)}<span>${esc(p.rank || 'Bronze I')}<small>${p.rp || 0} ELO</small></span></span>
       </div>
-      <button class="btn small adm-edit">✏ CHANGE STATS</button>
+      <button class="btn small adm-edit">✏ CHANGE STATS</button>${canWatch(p) ? ' <button class="btn small adm-watch">👁 SPECTATE</button>' : ''}
       ${p.reports ? `<div class="adm-flag-w">🚩 ${p.reports} player report${p.reports > 1 ? 's' : ''} (last 14 days) — see Reports</div>` : ''}
       ${p.flags ? `<div class="adm-flag-w">⚠ ${p.flags} cheat report${p.flags > 1 ? 's' : ''} (last 14 days)${p.flag_reason ? ' · ' + esc(p.flag_reason) : ''}</div>` : ''}
       ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? ' · ' + esc(p.ban_reason) : ''}</div>` : ''}
@@ -113,6 +142,8 @@ function render() {
       const r = await Net.call('rv_admin_ban', { p_target: p.id, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
       if (r && r.ok) { p.banned_until = r.banned_until; p.ban_reason = row.querySelector('.adm-rs').value; render(); } else b.disabled = false;
     }));
+    const wb = row.querySelector('.adm-watch');
+    if (wb) wb.onclick = () => watch(p);
     row.querySelector('.adm-edit').onclick = () => { fill(p); $('setMsg').textContent = ''; $('setBox').scrollIntoView({ block: 'nearest' }); $('setWins').focus(); };
     const ub = row.querySelector('button[data-a="unban"]');
     if (ub) ub.onclick = async () => { ub.disabled = true; const r = await Net.call('rv_admin_unban', { p_target: p.id }); if (r && r.ok) { p.banned_until = null; p.ban_reason = null; render(); } };

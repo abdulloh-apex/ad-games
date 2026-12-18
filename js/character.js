@@ -4,6 +4,7 @@ import { FIN_DEF } from './finishers2.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { PlayerAura } from './auras.js';
+import { AVM, wearAvModel } from './avmodels.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -145,8 +146,10 @@ export class Character {
     this.hand.position.set(0, -0.38, -0.02);
     this.foreR.add(this.hand);
     this.buildGuns();
+    if (!this.paura && av.model && AVM[av.model]) this.paura = { id: AVM[av.model].aura };
     if (this.paura) { this.fxAura = new PlayerAura(this.paura.id); root.add(this.fxAura.root); }
     this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh, ...this.lowers];
+    if (av.model) wearAvModel(this, av.model);
     this.showWeapon();
   }
 
@@ -164,7 +167,7 @@ export class Character {
       this.guns[k] = g;
       if (WEAPONS[k].dual) {
         // daggers / fists: the left hand holds one too
-        if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(0, -0.38, -0.02); this.foreL.add(this.handL); }
+        if (!this.handL) { this.handL = new THREE.Group(); this.handL.position.set(...(this.handLPos || [0, -0.38, -0.02])); this.foreL.add(this.handL); }
         const g2 = makeWeaponMesh(k, { material: wrapMaterial(wrapFor(k, this.wraps, this.wrap)), skin: skinTheme(this.skins, k), shadow: true, light: this.name !== 'preview' });
         if (WEAPONS[k].aura || this.aura) attachAura(g2, WEAPONS[k].aura || this.aura, this.name !== 'preview');
         g2.rotation.x = -Math.PI / 2; g2.scale.setScalar(1.25); g2.visible = false;

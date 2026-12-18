@@ -29,6 +29,7 @@ export const WEAPON_ITEMS = [
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
+  { id: 'o_nemesis', name: 'Hell Nemesis', price: 100000000000, keys: true, top: true, model: 'nemesis', skin: 0x1a0a2e, shirt: 0x0e0716, pants: 0x0a0510, credit: 'Model by Atahan.Danaci on Sketchfab, CC BY 4.0. Thank you!', desc: 'Full-body void warrior with a black void aura. Moves like every avatar.' },
   { id: 'o_noob', name: 'Classic Noob', price: 150, skin: 0xf5cd30, shirt: 0x0d69ac, pants: 0x4b974b },
   { id: 'o_shadow', name: 'Shadow', price: 300, skin: 0x3a3a3a, shirt: 0x141414, pants: 0x1e1e1e },
   { id: 'o_lava', name: 'Lava', price: 400, skin: 0xff7a1a, shirt: 0x9b1c1c, pants: 0x2a0d0d },
@@ -95,7 +96,7 @@ export const charmById = (id) => CHARMS[id] || null;
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && !it.keys) { it.price = Math.max(1, Math.floor((it.price + 5) / 10)); it.keys = true; }
 // shop prices went up 5x (weapons stay the same); must match rv_items
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id]) it.price *= 5;
-export const fmtPrice = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
+export const fmtPrice = (n) => (n >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
 export const CASES = [
   { id: 'skin', name: 'Skin Case', price: 125, desc: 'Random skin (no key skins)', color: '#7b3fe4', pool: (it) => it.id.startsWith('w_') && it.id !== 'w_none' },
   { id: 'avatar', name: 'Avatar Case', price: 40, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
