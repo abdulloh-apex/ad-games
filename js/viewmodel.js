@@ -538,7 +538,7 @@ export class ViewModel {
   skinTrail(dt, u, s) {
     const f = skinFx(u.theme);
     if (!f) { if (this.ribbon) this.ribbon.update(dt, null, null, 0, [0, 0, 0]); return; }
-    this.ribbon ||= new Ribbon(this.scene, 0.34);
+    (this.ribbon ||= new Ribbon(this.scene, 0.34)).live(f.pal);
     this.root.updateMatrixWorld(true);
     u.gun.getWorldPosition(_pv); _pv2.copy(u.gun.userData.muzzle).applyMatrix4(u.gun.matrixWorld);
     const v = this.lastTip ? _pv2.distanceTo(this.lastTip) / Math.max(dt, 0.004) : 0; (this.lastTip ||= new THREE.Vector3()).copy(_pv2);
@@ -547,7 +547,7 @@ export class ViewModel {
     // running: the band streams off the end of the weapon and past you, like a scarf in the wind
     const tail = !still && run > 0.2 && k < 0.05;
     if (tail) { _pv3.copy(_pv2); const w = Math.sin(performance.now() / 90) * 0.006, h = melee ? 0.046 : 0.038; _pv3.y += h + w; _pv4.copy(_pv2); _pv4.y += w - h; this.ribbon.update(dt, _pv4, _pv3, Math.min(1, run), f.ribbon, [0, 1, 0], _flow.set(0.5 - s.strafe * 0.25, 0.2, 0.7 * run)); }
-    else this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.6), _pv2, s.emote ? 0 : k, f.ribbon, [0, 0.4, 1]);
+    else this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.06), _pv2, s.emote ? 0 : k, f.ribbon, [0.4, 0.8, 1]);
     this.trailT = (this.trailT || 0) + dt * run * 60;
     while (this.trailT > 1 && !s.emote && !s.ads) {
       this.trailT--;
@@ -556,21 +556,26 @@ export class ViewModel {
       this.parts.push({ p, v: new THREE.Vector3(rand(0.1, 0.4) - s.strafe * 0.3, rand(-0.05, 0.16), rand(0.5, 1.0) * run), c: new THREE.Color(f.sparks[(Math.random() * f.sparks.length) | 0]), life: rand(0.35, 0.75), max: 0.8 });
     }
   }
-  // signature weapons: a coloured band follows the blade on every swing and power
+  // signature weapons: a living band of shifting colour follows the WHOLE weapon, grip to tip, on every swing and power.
+  // the friends' rifles stream it off the whole gun while you run
   sigTrail(dt, u, s) {
-    const f = this.sig && this.sig.fx && this.sig.fx.ribbon;
+    const fx = this.sig && this.sig.fx, f = fx && fx.ribbon;
     if (!f || skinFx(u.theme)) { if (this.sigRibbon) this.sigRibbon.update(dt, null, null, 0, [0, 0, 0]); return; }
-    this.sigRibbon ||= new Ribbon(this.scene, 0.22);
+    (this.sigRibbon ||= new Ribbon(this.scene, 0.2)).live(fx.pal);
     this.root.updateMatrixWorld(true);
     u.gun.getWorldPosition(_pv); _pv2.copy(u.gun.userData.muzzle).applyMatrix4(u.gun.matrixWorld);
     const v = this.sigTip ? _pv2.distanceTo(this.sigTip) / Math.max(dt, 0.004) : 0; (this.sigTip ||= new THREE.Vector3()).copy(_pv2);
-    const act = this.sigSw > 0 || this.sigP ? 1 : this.inspT > 0 ? 0.25 : 0;
-    const k = s.emote ? 0 : act * clamp((v - 1.5) / 6, 0, 0.45);
-    this.sigRibbon.update(dt, _pv3.lerpVectors(_pv, _pv2, this.sig.fx.base || 0.55), _pv2, k, f, [0, 0.55, 1]);
-    if (k > 0.3 && Math.random() < dt * 90) {
+    const act = this.sigSw > 0 || this.sigP ? 1 : this.inspT > 0 ? 0.3 : 0, run = s.moveAmt * (s.sprint ? 1 : 0.5);
+    let k = s.emote ? 0 : act * clamp((v - 1.5) / 6, 0, 0.6);
+    _pv3.lerpVectors(_pv, _pv2, fx.base ?? 0.04);
+    if (fx.gun && k < 0.05 && !s.emote && !s.ads && this.drawT <= 0.2 && run > 0.2) { // running with a friend's rifle: the whole gun leaves a glowing sheet behind it
+      k = Math.min(0.5, run * 0.5);
+      this.sigRibbon.update(dt * 0.6, _pv3, _pv2, k, f, [0.35, 0.8, 1], _flow.set(0.2 - s.strafe * 0.25, 0.75, 0.35 * run)); // slower ageing: the sheet rises off the gun like heat
+    } else this.sigRibbon.update(dt, _pv3, _pv2, k, f, [0.15, 0.6, 1]);
+    if (k > 0.2 && Math.random() < dt * (fx.gun ? 40 : 110)) {
       if (this.parts.length >= MAXP) this.parts.shift();
-      const cs = this.sig.fx.sparks;
-      this.parts.push({ p: _pv2.clone(), v: new THREE.Vector3(rand(-0.3, 0.3), rand(-0.2, 0.3), rand(-0.3, 0.3)), c: new THREE.Color(cs[(Math.random() * cs.length) | 0]), life: rand(0.2, 0.45), max: 0.5 });
+      const cs = fx.sparks, p = new THREE.Vector3().lerpVectors(_pv3, _pv2, Math.random());
+      this.parts.push({ p, v: new THREE.Vector3(rand(-0.3, 0.3), rand(-0.1, 0.35), rand(-0.3, 0.3)), c: new THREE.Color(cs[(Math.random() * cs.length) | 0]), life: rand(0.25, 0.55), max: 0.6 });
     }
   }
   // sparkle burst along the weapon (rarity colours)

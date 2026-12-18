@@ -1,8 +1,9 @@
 // Special skins leave a trail when you run or swing: a ribbon of light and small sparks
 import * as THREE from 'three';
+import { sigFor } from './sigs.js';
 
-const GOLD = { ribbon: [1, 0.6, 0.05], sparks: [0xffc21a, 0xffe27a, 0xff9d00], size: 0.065, grav: 1.2, tracer: 0xffd23f }, ICE = { ribbon: [0.16, 0.66, 1], sparks: [0xbfefff, 0xffffff, 0x6fd0ff], size: 0.07, grav: -0.25, tracer: 0x9fe8ff };
-const FX = { royal: GOLD, keytana: GOLD, keythe: GOLD, ice: ICE, crystal: ICE, diamond: ICE, saber: { ribbon: [0, 0.9, 1], sparks: [0x7ffcff], size: 0.04, grav: 0 } };
+const GOLD = { pal: [[1, 0.72, 0.12], [1, 0.9, 0.45], [1, 0.5, 0.3], [1, 0.97, 0.8], [1, 0.6, 0.05]], ribbon: [1, 0.6, 0.05], sparks: [0xffc21a, 0xffe27a, 0xff9d00], size: 0.065, grav: 1.2, tracer: 0xffd23f }, ICE = { pal: [[0.3, 0.75, 1], [0.75, 0.95, 1], [0.55, 0.55, 1], [0.35, 1, 0.95], [0.9, 0.98, 1]], ribbon: [0.16, 0.66, 1], sparks: [0xbfefff, 0xffffff, 0x6fd0ff], size: 0.07, grav: -0.25, tracer: 0x9fe8ff };
+const FX = { royal: GOLD, keytana: GOLD, keythe: GOLD, ice: ICE, crystal: ICE, diamond: ICE, saber: { pal: [[0, 0.9, 1], [0.6, 1, 1], [0.2, 0.5, 1], [0.9, 1, 1]], ribbon: [0, 0.9, 1], sparks: [0x7ffcff], size: 0.04, grav: 0 } };
 export const skinFx = (theme) => (theme && FX[theme]) || null;
 export const isKeySkin = (t) => t === 'royal' || t === 'keytana' || t === 'keythe';
 export const isIceSkin = (t) => t === 'ice' || t === 'crystal' || t === 'diamond';
@@ -18,6 +19,8 @@ export class Ribbon {
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 15; this.mesh.visible = false; scene.add(this.mesh);
   }
+  // living mode: the band shifts through a palette, bright and glowing, and shimmers along its length
+  live(pal) { if (!pal || this.pal === pal) return this; this.pal = pal; this.lin = pal.map((c) => c.map((x) => Math.pow(x, 2.2))); const m = this.mesh.material; m.blending = THREE.AdditiveBlending; m.needsUpdate = true; return this; }
   clear() { this.s.length = 0; this.mesh.visible = false; }
   dispose() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
   // a, b = the two edges right now, k = how solid (0..1), c = colour, flow = wind that carries the band away (first person)
@@ -33,11 +36,19 @@ export class Ribbon {
     }
     this.mesh.visible = S.length > 1 && S.some((q) => q.k > 0.02);
     if (!this.mesh.visible) return;
+    const L = this.lin, T = (this.clock = (this.clock || 0) + dt), n = L ? L.length : 0;
     for (let i = 0; i < N; i++) {
-      const q = S[Math.min(i, S.length - 1)], age = q.t / this.life, f = i < S.length ? q.k * Math.pow(Math.max(0, 1 - age), 0.75) : 0;
+      const q = S[Math.min(i, S.length - 1)], age = q.t / this.life, f = i < S.length ? q.k * Math.pow(Math.max(0, 1 - age), L ? 1.5 : 0.75) : 0;
       for (let j = 0; j < 3; j++) {
         const o = i * 9 + j * 3, u = j / 2, v = i * 12 + j * 4, w = (1 - age) * 0.35 * prof[j];
         this.pos[o] = q.ax + (q.bx - q.ax) * u; this.pos[o + 1] = q.ay + (q.by - q.ay) * u; this.pos[o + 2] = q.az + (q.bz - q.az) * u;
+        if (L) {
+          const h = T * 1.4 + i * 0.075 + u * 1.3 + Math.sin(T * 2.3 + i * 0.21) * 0.35, x = ((h % n) + n) % n, i0 = x | 0, t = x - i0, e = t * t * (3 - 2 * t), A = L[i0], B = L[(i0 + 1) % n];
+          const hot = (1 - age) * (1 - age) * 0.3 * u * u;
+          for (let q = 0; q < 3; q++) { const cc = A[q] + (B[q] - A[q]) * e; this.col[v + q] = cc + (1 - cc) * hot; }
+          this.col[v + 3] = f * prof[j] * (0.78 + 0.22 * Math.sin(T * 13 + i * 0.8 + j * 2.1));
+          continue;
+        }
         for (let n = 0; n < 3; n++) this.col[v + n] = c[n] + (1 - c[n]) * w * 0.6;
         this.col[v + 3] = f * prof[j];
       }
@@ -47,23 +58,25 @@ export class Ribbon {
 }
 const A = new THREE.Vector3(), B = new THREE.Vector3(), P = new THREE.Vector3();
 // trails of all players you can see. theme(c) = the skin of the weapon in their hand
+// signature weapons (Void Edge, Shadow Reaper, Bug Net, the friends' rifles) get a living trail too
+const sigLive = (c, theme) => { const s = c.weaponKey && sigFor(c.weaponKey, theme), f = s && s.fx; return f && f.pal ? f : null; };
 export class Trails {
   constructor(scene, fx) { this.scene = scene; this.fx = fx; this.m = new Map(); }
   clear() { for (const r of this.m.values()) r.dispose(); this.m.clear(); }
   update(dt, chars, cam, theme) {
     for (const c of this.m.keys()) if (!chars.includes(c)) { this.m.get(c).dispose(); this.m.delete(c); }
     for (const c of chars) {
-      const f = skinFx(theme(c)), g = c.guns && c.guns[c.weaponKey], show = f && g && c.alive && c.root.visible && !(c.isPlayer && !c.emote) && cam.distanceToSquared(c.pos) < 3600;
+      const f = skinFx(theme(c)) || sigLive(c, theme(c)), g = c.guns && c.guns[c.weaponKey], show = f && g && c.alive && c.root.visible && !(c.isPlayer && !c.emote) && cam.distanceToSquared(c.pos) < 3600;
       let r = this.m.get(c);
       if (!show) { if (r) r.update(dt, null, null, 0, [0, 0, 0]); continue; }
-      if (!r) this.m.set(c, (r = new Ribbon(this.scene, 0.9)));
+      if (!r) this.m.set(c, (r = new Ribbon(this.scene, 0.9))); r.live(f.pal);
       g.updateWorldMatrix(true, false);
       A.setFromMatrixPosition(g.matrixWorld); B.copy(g.userData.muzzle).applyMatrix4(g.matrixWorld);
       const speed = Math.hypot(c.vel.x, c.vel.y * 0.6, c.vel.z), swing = c.attackT > 0 || c.deflectT > 0;
       const band = c.weapon.type !== 'melee' || !swing; // running: an upright band behind you. Swinging: a band behind the blade
-      if (!band) A.lerp(B, 0.5); else { P.copy(A).lerp(B, 0.35); A.copy(P); B.copy(P); A.y -= 0.17; B.y += 0.17; }
-      const k = Math.min(1, Math.max(0, speed - 2) / 4) * 0.85 + (swing ? 0.2 : 0);
-      r.update(dt, A, B, Math.min(0.9, k), f.ribbon, band ? [0, 1, 0] : [0, 0.5, 1]);
+      if (!band) A.lerp(B, 0.06); else { P.copy(A).lerp(B, 0.35); A.copy(P); B.copy(P); A.y -= 0.17; B.y += 0.17; }
+      const k = band && f.noTail ? 0 : Math.min(1, Math.max(0, speed - 2) / 4) * 0.85 + (swing ? 0.2 : 0);
+      r.update(dt, A, B, Math.min(0.9, k), f.ribbon, band ? [0, 1, 0] : [0.45, 0.85, 1]);
       if (Math.random() < dt * (k > 0.1 ? 75 * k : 3)) { P.copy(A).lerp(B, Math.random()); this.fx.emit(P, 1, { color: f.sparks, speed: 0.5, up: 0.2, life: 0.75, size: f.size, grav: f.grav }); }
     }
   }
