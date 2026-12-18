@@ -1169,3 +1169,18 @@ body.spec #crosshair,body.spec #health,body.spec #slots,body.spec #ammo,body.spe
 
 #menu.full .preview-wrap.lobby{width:100%}
 @media (min-width:821px){#menu.full .preview-wrap.lobby{width:auto}}
+
+/* ---- lobby layout: GAME | event card + avatar under it | LEADERBOARD. The avatar always has room, at any width. */
+#menu:not(.full){overflow-x:hidden}
+#menu:not(.full) .tabbar{flex-wrap:wrap}
+#tab-play .preview-wrap.lobby{display:flex;flex-direction:column;align-items:stretch;position:relative;top:auto;max-width:none}
+#tab-play .preview-wrap.lobby>.xmas-card{flex:none;width:100%;margin:0 0 8px}
+#tab-play .preview-wrap.lobby>#preview0{display:block!important;flex:none;position:relative;width:100%;min-width:240px;height:clamp(320px,60vh,620px);min-height:320px;overflow:hidden}
+#tab-play .preview-wrap.lobby>#preview0 canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+@media (min-width:821px){
+  #tab-play:not(.hidden){display:grid;grid-template-columns:minmax(230px,380px) minmax(260px,1fr) minmax(230px,380px);gap:16px;align-items:start}
+  #tab-play>.panel.play,#tab-play>.panel.board{width:auto;min-width:0;margin-left:0}
+  #tab-play>.preview-wrap.lobby{width:auto;min-width:0}
+}
+@media (max-width:820px){#tab-play .preview-wrap.lobby{width:100%;flex:none}#tab-play .preview-wrap.lobby>#preview0{height:42vh;min-height:260px}}
+@media (max-height:520px){#tab-play .preview-wrap.lobby>#preview0{height:calc(100vh - 150px);min-height:180px}}
