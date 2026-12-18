@@ -61,6 +61,13 @@ export const Net = {
   dmSend(to, text) { return this.call('rv_dm_send', { p_to: to, p_text: text }); },
   dmList(id, after) { return this.call('rv_dm_list', { p_with: id, p_after: after || 0 }); },
   dmInbox() { return this.call('rv_dm_inbox'); },
+  // group chats (friends only, checked on the server)
+  grpCreate(name, ids) { return this.call('rv_grp_create', { p_name: name, p_members: ids }); },
+  grpList() { return this.call('rv_grp_list'); },
+  grpMsgs(g, after) { return this.call('rv_grp_msgs', { p_group: g, p_after: after || 0 }); },
+  grpSend(g, text) { return this.call('rv_grp_send', { p_group: g, p_text: text }); },
+  grpAdd(g, id) { return this.call('rv_grp_add', { p_group: g, p_friend: id }); },
+  grpLeave(g) { return this.call('rv_grp_leave', { p_group: g }); },
   rankedStart(mid) { return this.call('rv_ranked_start', { p_match: mid }); },
   rankedMe(mid) { return this.call('rv_ranked_me', { p_match: mid || null }); },
   adminSet(name, level, rp, arch) { return this.call('rv_admin_set', { p_name: name, p_level: level, p_rp: rp, p_arch: !!arch }); },

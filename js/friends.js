@@ -5,7 +5,7 @@ import { Online } from './online.js';
 import { Sound } from './audio.js';
 import { nameHTML } from './badge.js';
 import { openGift } from './shop.js';
-import { initDM, openDM, unreadOf, unreadAll } from './dm.js';
+import { initDM, openDM, openGroup, unreadOf, unreadAll, myGroups, grpUnreadOf } from './dm.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,31 @@ function toast(html, btnLabel, cb) {
   t._h = setTimeout(() => t.classList.add('hidden'), 12000);
 }
 
+// group chats: friends only (the server checks), up to 12 people
+function renderGroups() {
+  const box = $('grpList'), gs = myGroups();
+  if (!gs.length) { box.innerHTML = '<div class="muted">No group chats yet. Make one with your friends!</div>'; return; }
+  box.innerHTML = '';
+  for (const g of gs) {
+    const row = document.createElement('div'), n = grpUnreadOf(g.id);
+    row.className = 'fr-row';
+    row.innerHTML = `<i class="dot on"></i><span class="nm"></span><span class="acts"></span>`;
+    row.querySelector('.nm').innerHTML = `${esc(g.name)}<small>${(g.members || []).length} people: ${esc((g.members || []).map((m) => m.name).slice(0, 4).join(', '))}${(g.members || []).length > 4 ? '...' : ''}</small>`;
+    const acts = row.querySelector('.acts');
+    const b1 = document.createElement('button'); b1.className = 'btn small ' + (n ? 'has-new' : ''); b1.textContent = n ? `💬 ${n}` : '💬 CHAT'; b1.onclick = () => { Sound.play('click', 0.6); openGroup(g); };
+    const b2 = document.createElement('button'); b2.className = 'btn small ghost'; b2.textContent = 'LEAVE'; b2.onclick = async () => { if (confirm(`Leave ${g.name}?`)) { await Net.grpLeave(g.id); await window.rvGroupsRefresh?.(); renderGroups(); } };
+    acts.append(b1, b2); box.appendChild(row);
+  }
+}
+function groupMaker() {
+  const fr = myFriends(), pick = $('grpPick');
+  $('grpErr').textContent = '';
+  if (!fr.length) { pick.innerHTML = '<div class="muted">Add friends first. Group chats are only for friends.</div>'; }
+  else { pick.innerHTML = ''; for (const f of fr) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" value="${f.id}"> `; l.append(f.name); pick.appendChild(l); } }
+  $('grpMake').classList.remove('hidden');
+}
 async function loadFriends() {
+  window.rvGroupsRefresh?.().then(renderGroups);
   const r = await Net.friends();
   const box = $('friendList');
   if (!r || !r.ok) { box.innerHTML = '<div class="muted">Friends are offline right now.</div>'; return; }
@@ -213,6 +237,19 @@ export function initFriends(c) {
   ctx = c;
   initDM({ inMatch: ctx.inMatch, gameLine: gameDmLine, toast: (n, t, cb) => toast(`<b>${esc(n)}:</b> ${esc(t)}`, 'REPLY', cb), changed: () => { dot(); if (ctx.tab() === 'friends') loadFriends(); } });
   $('friendSearch').addEventListener('input', () => { clearTimeout(searchT); searchT = setTimeout(search, 300); });
+  $('grpNew').onclick = groupMaker;
+  $('grpCancel').onclick = () => $('grpMake').classList.add('hidden');
+  $('grpCreate').onclick = async () => {
+    const ids = [...$('grpPick').querySelectorAll('input:checked')].map((x) => +x.value);
+    if (!ids.length) { $('grpErr').textContent = 'Pick at least one friend.'; return; }
+    $('grpCreate').disabled = true;
+    const r = await Net.grpCreate(filterText($('grpName').value.trim()).slice(0, 24), ids.slice(0, 11));
+    $('grpCreate').disabled = false;
+    if (!r || !r.ok) { $('grpErr').textContent = { many: 'You are in too many groups.', fast: 'You made a lot of groups today. Try tomorrow.', friends: 'Pick friends only.', banned: 'You cannot make groups right now.' }[r && r.error] || 'Could not make the group. Check your internet.'; return; }
+    $('grpMake').classList.add('hidden'); $('grpName').value = '';
+    await window.rvGroupsRefresh?.(); renderGroups();
+    const g = myGroups().find((x) => x.id === r.id); if (g) openGroup(g);
+  };
   $('partyCreate').onclick = async () => {
     Sound.unlock();
     $('partyMsg').className = ''; $('partyMsg').textContent = 'Creating server...';
