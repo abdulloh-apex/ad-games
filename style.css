@@ -1220,3 +1220,10 @@ body.touch #pwrBox{bottom:64px;padding:5px 10px 5px 7px}body.touch #pwrBox .pt s
 .fr-row .ps-team.purple{background:#8b3fe0;border-color:#5e27a3}
 .fr-row.bot-row .nm{opacity:.85}
 .fr-row span.ps-team{display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
+
+.bot-diff{display:grid;grid-template-columns:repeat(4,1fr)}
+.bot-diff button[data-d="extreme"].on{background:#e2453c;color:#fff}
+.bot-diff button[data-d="impossible"].on{background:#8b3fe0;color:#fff}
+.bot-diff-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.bot-diff-row label{font-weight:900;font-size:12px;opacity:.8;white-space:nowrap}
+.bot-diff-row .bot-diff{flex:1}

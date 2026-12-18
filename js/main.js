@@ -8,7 +8,7 @@ import { World, MAPS, moveBody, GRAVITY } from './world.js';
 import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
-import { Bot, botLoadout, skillFromLevel } from './bot.js';
+import { Bot, botLoadout, skillFromLevel, botDiff, setBotDiff, BOT_DIFFS } from './bot.js';
 import { WEAPONS, makeWeaponMesh, AURUM_MODES, baseKey } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
@@ -859,7 +859,7 @@ function startMatch(online, rankedBots) {
       if (bi) { // party bots: the host runs them, everyone else sees them like players
         const lo = safeLoadout(Array.isArray(bi.lo) ? bi.lo : []), c = botChar(String(bi.n || 'Bot').slice(0, 20), team, lo);
         c.level = clamp(+bi.l || 0, 0, 999); c.spawnTeam = online.teams[id]; c.isBot = true;
-        if (Online.isHost && !online.spec) { c.nb = id; NET.bots.set(id, c); G.bots.push(new Bot(c, skillFromLevel(c.level * 2.2))); }
+        if (Online.isHost && !online.spec) { c.nb = id; NET.bots.set(id, c); G.bots.push(new Bot(c, skillFromLevel(c.level * 2.2, botDiff()))); }
         else { c.remote = id; NET.remotes.set(id, c); }
         G.chars.push(c); makeTag(c, team === 'A');
         continue;
@@ -892,7 +892,7 @@ function startMatch(online, rankedBots) {
       const c = botChar(b.name, team, () => botLoadout(Math.max(level, skill)));
       c.level = level; c.botP = b;
       G.chars.push(c);
-      G.bots.push(new Bot(c, skillFromLevel(skill)));
+      G.bots.push(new Bot(c, skillFromLevel(skill, NET.ranked ? 'normal' : botDiff())));
       makeTag(c, team === 'A');
     };
     if (range()) addDummies();
@@ -3583,3 +3583,11 @@ async function checkVersion(first) {
 }
 checkVersion(true);
 setInterval(checkVersion, 120000);
+
+// bot difficulty pickers (play menu + private server), both show the same choice
+function botDiffUI() {
+  const d = botDiff();
+  for (const el of document.querySelectorAll('.bot-diff button')) el.classList.toggle('on', el.dataset.d === d);
+}
+for (const box of document.querySelectorAll('.bot-diff')) box.addEventListener('click', (e) => { const d = e.target.dataset && e.target.dataset.d; if (BOT_DIFFS.includes(d)) { setBotDiff(d); botDiffUI(); } });
+botDiffUI();
