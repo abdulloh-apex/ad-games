@@ -424,8 +424,8 @@ const hud = {
       });
     }
     const cdw = WEAPONS[p.loadout[2]], left = cdw && cdw.abl && p.ablCd > 0 ? p.ablCd : 0;
-    { const P = POWERS[p.weaponKey], b = $('pwrBox'); if (b) { const mi = P ? p[P.m] || 0 : -1, cd = P && p.ablCd > 0 ? Math.ceil(p.ablCd) : 0;
-      if (this.set('pwr', mi + '|' + cd + '|' + p.weaponKey)) { b.classList.toggle('hidden', !P); if (P) b.innerHTML = `<span class="pi">${P.icons[mi]}</span><span class="pt"><b>${P.list[mi][0]}</b><small>${cd ? 'ready in ' + cd + 's' : 'READY'} · <kbd>${bindLabel(keyFor('mode'))}</kbd> switch · <kbd>RIGHT CLICK</kbd>/<kbd>${bindLabel(keyFor('melee'))}</kbd> use</small></span><span class="pd">${P.list.map((_, i) => `<i class="${i === mi ? 'on' : ''}"></i>`).join('')}</span>`; b.classList.toggle('cd', !!cd); } } }
+    { const P = pwrSpec(p), b = $('pwrBox'); if (b) { const mi = P ? p[P.m] || 0 : -1, cdv = P ? p[P.cd || 'ablCd'] || 0 : 0, cd = cdv > 0 ? Math.ceil(cdv) : 0;
+      if (this.set('pwr', mi + '|' + cd + '|' + p.weaponKey)) { b.classList.toggle('hidden', !P); if (P) b.innerHTML = `<span class="pi">${P.icons[mi]}</span><span class="pt"><b>${P.list[mi][0]}</b><small>${cd ? 'ready in ' + cd + 's' : 'READY'} · ${P.au ? `<kbd>${bindLabel(keyFor('apmode'))}</kbd> switch · <kbd>${bindLabel(keyFor('apower'))}</kbd> use` : `<kbd>${bindLabel(keyFor('mode'))}</kbd> switch · <kbd>RIGHT CLICK</kbd>/<kbd>${bindLabel(keyFor('melee'))}</kbd> use`}</small></span><span class="pd">${P.list.map((_, i) => `<i class="${i === mi ? 'on' : ''}"></i>`).join('')}</span>`; b.classList.toggle('cd', !!cd); b.classList.toggle('au', !!(P && P.au)); } } }
     if (this.set('cd', Math.ceil(left * 20)) && this.slots[2]) { const i = this.slots[2].querySelector('.cd'); i.style.setProperty('--p', (left / 4) * 100 + '%'); i.textContent = left > 0 ? Math.ceil(left) : ''; i.classList.toggle('go', left > 0); }
     for (const c of G.chars) {
       if (!c.card) continue;
@@ -684,6 +684,27 @@ const REAP = [['SHADOW STEP', 'teleport behind the enemy you look at'], ['BLINK 
 // Void Edge: three powers too. Both 1B weapons kill in one hit.
 const VOIDM = [['VOID SLASH', 'a violet wave that cuts through everyone ahead'], ['RIFT DASH', 'dash forward and strike'], ['VOID BURST', 'a blast that hits everyone around you']];
 const POWERS = { shadowreaper: { list: REAP, m: 'reapMode', icons: ['👤', '💨', '👻'] }, voidedge: { list: VOIDM, m: 'voidMode', icons: ['🌙', '⚡', '💥'] } };
+// August's weapon: three small powers on top of its gun modes. X uses, Z switches. Each has a real cooldown.
+const AUP = [['GOLD CLOAK', 'invisible for 2.5 seconds (shooting shows you)', 14], ['GOLD DASH', 'a quick dash where you look', 7], ['GOLD SHIELD', 'take 35% less damage for 3 seconds', 16]];
+const AUPOW = { list: AUP, m: 'auMode', cd: 'aurCd', icons: ['👻', '💨', '🛡'], au: true };
+const pwrSpec = (c) => c && (POWERS[c.weaponKey] || (baseKey(c.weaponKey) === 'aurum' ? AUPOW : null));
+function auPowerMode(c) {
+  if (!c || !c.alive || baseKey(c.weaponKey) !== 'aurum') return;
+  c.auMode = ((c.auMode || 0) + 1) % AUP.length;
+  if (c.isPlayer) { Sound.play('equip', 0.6); hud.banner(AUPOW.icons[c.auMode] + ' ' + AUP[c.auMode][0], AUP[c.auMode][1], '#ffd23f', 1.2); }
+}
+function auPower(c) {
+  if (!c || !c.alive || baseKey(c.weaponKey) !== 'aurum' || G.phase !== 'fight') return;
+  if (c.aurCd > 0) { if (c.isPlayer) Sound.play('empty', 0.4); return; }
+  const m = c.auMode || 0;
+  _tp.set(c.pos.x, c.pos.y + 1, c.pos.z); fx.emit(_tp, 26, { color: [0xffd23f, 0xfff3c0, 0xb8860b], speed: 2.6, up: 1, life: 0.6, size: 0.11, grav: -0.4 });
+  if (m === 0) c.vanishT = 2.5;
+  else if (m === 1) { aimBasis(c); c.dashDir = _f.clone(); c.dashDir.y = Math.min(c.dashDir.y, 0.2); c.dashT = DASH.time; c.slideT = 0; dashFx(c); }
+  else c.shieldT = 3;
+  c.aurCd = AUP[m][2];
+  if (c.isPlayer) { Sound.play('dash', 0.7); vm.fire('dash'); hud.banner(AUPOW.icons[m] + ' ' + AUP[m][0], '', '#ffd23f', 0.6); }
+  netEv('dh');
+}
 function powerMode(c) {
   const P = c && POWERS[c.weaponKey];
   if (!P || !c.alive) return;
@@ -693,7 +714,7 @@ function powerMode(c) {
 const reaperMode = powerMode;
 // the violet wave, dash and blast of Void Edge
 // tap the power box on a phone to switch
-addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('#pwrBox') && G.state === 'match' && G.player) { e.preventDefault(); powerMode(G.player); } }, true);
+addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('#pwrBox') && G.state === 'match' && G.player) { e.preventDefault(); if (POWERS[G.player.weaponKey]) powerMode(G.player); else if (e.target.closest('.pi,.pd')) auPowerMode(G.player); else auPower(G.player); } }, true);
 function voidLine(o, d, len) { for (let i = 0.6; i < len; i += 0.55) { _tp.copy(o).addScaledVector(d, i); fx.emit(_tp, 3, { color: [0xd09aff, 0x8a3cff, 0xffffff], speed: 0.9, up: 0.2, life: 0.45, size: 0.11, grav: 0 }); } }
 function voidRing(at, r) { for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; _tp.set(at.x + Math.cos(a) * r, at.y + 0.9, at.z + Math.sin(a) * r); fx.emit(_tp, 3, { color: [0xd09aff, 0x8a3cff, 0x1a0030], speed: 1.6, up: 0.8, life: 0.55, size: 0.12, grav: 0 }); } }
 function voidFx(c, m) {
@@ -1580,6 +1601,7 @@ function applyDamage(t, amount, attacker, wkey, head, dir, at) {
   if (back && !t.remote) { sendBack(t, attacker, amount, head, wkey); return; }
   if (range() && attacker && attacker.isPlayer && t !== attacker) rangeHit(t, amount, head, wkey);
   if (attacker && attacker.buffT > 0) amount *= 1.2;
+  if (t.shieldT > 0 && !t.remote) amount *= 0.65;
   if (t.remote) {
     if (!attacker || !attacker.isPlayer) return;
     if (G.cheats.insta) amount = 999;
@@ -1817,7 +1839,7 @@ function selectSlot(c, i) {
   c.prevSlot = c.slot;
   c.slot = i;
   c.reloadT = 0; c.cool = 0; c.attackT = 0; c.meleeT = -1; c.pendingReload = 0;
-  c.burstLeft = 0; c.healT = 0; c.spin = 0; c.pumpT = 0; c.boltT = 0; c.deflectT = 0; c.qmT = 0;
+  c.burstLeft = 0; c.healT = 0; c.spin = 0; c.pumpT = 0; c.boltT = 0; c.deflectT = 0; c.qmT = 0; c.aurCd = 0; c.shieldT = 0;
   c.switchT = c.weapon.draw;
   c.showWeapon();
   if (c.isPlayer) { vm.setWeapon(c.weaponKey); Sound.play('equip', 0.5); }
@@ -2179,6 +2201,8 @@ function controlCharacter(c, inp, dt) {
   if (c.switchT > 0) c.switchT = Math.max(0, c.switchT - dt);
   if (c.ablCd > 0) c.ablCd -= dt;
   if (c.vanishT > 0) c.vanishT -= dt;
+  if (c.aurCd > 0) c.aurCd -= dt;
+  if (c.shieldT > 0) { c.shieldT -= dt; if (c.isPlayer && Math.random() < dt * 14) { _tq.set(c.pos.x + (Math.random() - 0.5) * 1.2, c.pos.y + 0.4 + Math.random() * 1.6, c.pos.z + (Math.random() - 0.5) * 1.2); fx.emit(_tq, 1, { color: [0xffd23f, 0xfff3c0], speed: 0.3, up: 0.3, life: 0.4, size: 0.08, grav: 0 }); } }
   if (c.heavyT > 0) c.heavyT -= dt;
   if (c.stabT > 0) stabTrick(c, dt);
   if (c.deflectT > 0) c.deflectT = Math.max(0, c.deflectT - dt);
@@ -2409,6 +2433,8 @@ function playerInput() {
   if (pr.has('KeyN') && Profile.admin) { G.cheats.noclip = !G.cheats.noclip; syncCheats(); hud.banner(G.cheats.noclip ? 'NOCLIP ON' : 'NOCLIP OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyV') && Profile.admin) { G.cheats.fly = !G.cheats.fly; syncCheats(); hud.banner(G.cheats.fly ? 'FLY ON' : 'FLY OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyT') && p.alive) vm.inspect();
+  if (pr.has('KeyX')) auPower(p);
+  if (pr.has('KeyZ')) auPowerMode(p);
   if (p.emote && (Math.abs(f) > 0.2 || Math.abs(s) > 0.2 || input.fire || input.ads || k.Space || touch.jump)) stopEmote();
   if (pr.has('KeyG') && p.slot !== 3 && p.weapon && WEAPONS[p.loadout[3]].kind === 'satchel' && hasSatchel(p)) { detonate(p); pr.delete('KeyG'); }
   const quickNade = (pr.has('KeyG') || touch.nade) && p.util > 0 && p.slot !== 3;

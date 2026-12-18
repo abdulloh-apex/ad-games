@@ -1210,3 +1210,6 @@ body.touch #pwrBox{bottom:64px;padding:5px 10px 5px 7px}body.touch #pwrBox .pt s
 .adm-act textarea.adm-rs{flex:1 1 100%;width:100%;min-height:70px;height:auto;resize:vertical;padding:8px 10px;font:inherit;font-size:13px;line-height:1.4}
 .adm-ban .adm-why{margin-top:6px;font-weight:400;white-space:pre-wrap;opacity:.9;max-height:140px;overflow:auto}
 #banReason{white-space:pre-wrap;max-height:40vh;overflow:auto;text-align:left}
+#pwrBox.au{border-color:#ffd23f;background:linear-gradient(135deg,rgba(70,52,8,.92),rgba(24,18,4,.9));box-shadow:0 0 18px rgba(255,210,63,.5),0 3px 0 #000}
+#pwrBox.au .pi{filter:drop-shadow(0 0 6px #ffd23f)}#pwrBox.au .pt b{color:#fff1b8;text-shadow:0 0 8px #ffb300}#pwrBox.au kbd{background:#4a3606;border-color:#ffd23f}
+#pwrBox.au.cd{border-color:#7a6420;box-shadow:0 3px 0 #000}#pwrBox.au.cd .pt b{color:#bfae7a;text-shadow:none}
