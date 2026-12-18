@@ -84,6 +84,8 @@ export class ViewModel {
 
   // (re)build the four weapon models for this loadout, wrap and outfit
   setup(loadout, outfit, wrap) {
+    this.args = [loadout, outfit, wrap];
+    if (!this.texHook) { this.texHook = true; addEventListener('texmodel', (e) => { const a = this.args; if (a && a[0].includes(e.detail)) { const k = this.key; this.setup(...a); if (k && k !== a[0][0]) this.setWeapon(k); } }); } // the real model arrived after the match started
     for (const k in this.models) this.root.remove(this.models[k]);
     this.models = {};
     const av = outfit.av || null;
@@ -118,7 +120,7 @@ export class ViewModel {
         const c = attachCharm(gun, src.charm);
         if (c) { c.traverse((o) => { o.renderOrder = 50; }); const h = c.userData.hook; h.renderOrder = 49; h.onBeforeRender = (r) => r.clearDepth(); }
       }
-      if (w.aura || src.aura) attachAura(gun, w.aura || src.aura);
+      if (w.aura || src.aura) attachAura(gun, w.aura || src.aura, false, true);
       const hold = new THREE.Group(), hp = HOLD[k]; inner.add(hold); hold.add(gun);
       if (hp) { hold.position.set(hp[0], hp[1], hp[2]); hold.rotation.set(hp[3], hp[4], hp[5]); }
       else if (w.hands === 'util') hold.position.set(0, 0.045 - Math.min(0, gbb.min.y), -0.015); // on top of the open hand
@@ -140,7 +142,7 @@ export class ViewModel {
         rg = new THREE.Group(); rg.add(h1, R); inner.add(rg);
         const glove = w.key === 'fists'; if (glove) { h1.scale.setScalar(1.28); R.children[0].visible = false; }
         gun2 = makeWeaponMesh(k, { material: wm, dot: true, skin: skinTheme(src.skins, k) });
-        if (src.aura) attachAura(gun2, src.aura);
+        if (src.aura) attachAura(gun2, src.aura, false, true);
         const h2 = new THREE.Group(); h2.rotation.x = tilt; h2.rotation.z = tilt ? -1.57 : 0; h2.scale.setScalar(big); h2.position.y = h1.position.y; h2.add(gun2);
         const LA = arm(0, 0, 0.06, 0.45, -0.25); if (glove) { h2.scale.set(-1.28, 1.28, 1.28); LA.children[0].visible = false; }
         lg = new THREE.Group(); lg.add(h2, LA); lg.position.set(-0.56, 0, 0); lg.rotation.y = 0.12;

@@ -24,7 +24,7 @@ export const WEAPON_ITEMS = [
   // owner weapons: crazy strong, crazy expensive
   ...[['doom', 0], ['thunder', 1], ['crownblade', 2]].map(([id, slot]) => ({ id, slot, price: 10000000, keys: true, owner: true })),
   // gift-only: only the owner can give these from the admin panel
-  { id: 'voidedge', slot: 2, price: 1000000000, keys: true, top: true }, { id: 'shadowreaper', slot: 2, price: 1000000000, keys: true, top: true },
+  { id: 'voidedge', slot: 0, price: 1000000000, keys: true, top: true }, { id: 'shadowreaper', slot: 2, price: 1000000000, keys: true, top: true },
   ...[['bugnet', 2], ['chasear', 0], ['aurum', 0]].map(([id, slot]) => ({ id, slot, price: 99999999, keys: true, gift: true })),
 ];
 export const OUTFITS = [
