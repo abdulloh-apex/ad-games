@@ -6,7 +6,14 @@ import { filterText, isMuted, rememberChat, openReport } from './safety.js';
 
 const $ = (id) => document.getElementById(id);
 let ctx = null; // { inMatch(), toast(name, text, cb), gameLine(f, text, mine), changed() }
-let cur = null; // the open chat: { id, name, last }
+let cur = null; // the open chat: { id, name, last } or a group: { gid, name, last, members }
+// stickers: a message that is just ":s:" and one of these shows big
+export const STICKERS = ['😂', '🔥', '👍', '😎', '💀', '🎉', '😭', '❤️', '🤝', '👑', '🎯', '🏆', '😡', '🤣', '👀', 'GG'];
+const stickerOf = (t) => (t.startsWith(':s:') && STICKERS.includes(t.slice(3)) ? t.slice(3) : null);
+const grpUnread = new Map(), grpTold = new Map();
+let groups = [];
+export const myGroups = () => groups;
+export const grpUnreadOf = (g) => grpUnread.get(g) || 0;
 const unread = new Map(), told = new Map();
 let last = null, busy = false, again = false;
 export const unreadOf = (id) => unread.get(id) || 0;
@@ -15,20 +22,31 @@ export const lastDm = () => last;
 
 function line(m) {
   const el = document.createElement('div'), t = new Date(m.at || Date.now());
-  el.className = 'dm-m' + (m.mine ? ' me' : '');
+  const st = stickerOf(m.txt);
+  el.className = 'dm-m' + (m.mine ? ' me' : '') + (st ? ' sticker' : '');
   const s = document.createElement('span'), w = document.createElement('small');
-  s.textContent = filterText(m.txt); w.textContent = t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  s.textContent = st || filterText(m.txt); w.textContent = t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (cur && cur.gid && !m.mine) { const n = document.createElement('b'); n.className = 'dm-who'; n.textContent = m.name || 'Player'; el.append(n); }
   el.append(s, w);
   return el;
 }
 function add(rows) {
   const log = $('dmLog');
   if (rows.length && log.querySelector('.muted')) log.innerHTML = '';
-  for (const m of rows) { if (m.id <= cur.last) continue; cur.last = m.id; log.appendChild(line(m)); if (!m.mine) rememberChat(cur.id, cur.name, m.txt); }
+  for (const m of rows) { if (m.id <= cur.last) continue; if (cur.gid && !m.mine && isMuted(m.sender)) continue; cur.last = m.id; log.appendChild(line(m)); if (!m.mine) rememberChat(cur.gid ? m.sender : cur.id, cur.gid ? m.name : cur.name, m.txt); }
   log.scrollTop = log.scrollHeight;
 }
 async function pull() {
   if (!cur) return;
+  if (cur.gid) {
+    const g = cur.gid, r = await Net.grpMsgs(g, cur.last);
+    if (!cur || cur.gid !== g) return;
+    if (!r || !r.ok) { if (!cur.last) $('dmLog').innerHTML = `<div class="muted">${r && r.error === 'member' ? 'You are not in this group anymore.' : 'You are offline right now.'}</div>`; return; }
+    if (!cur.last && !r.rows.length) $('dmLog').innerHTML = '<div class="muted">Say hi to the group! 👋</div>';
+    add(r.rows); $('dmInput').disabled = false; $('dmInput').placeholder = 'Write to the group...';
+    if (grpUnread.delete(g)) ctx.changed();
+    return;
+  }
   const id = cur.id, r = await Net.dmList(id, cur.last);
   if (!cur || cur.id !== id) return;
   if (!r || !r.ok) { if (!cur.last) $('dmLog').innerHTML = '<div class="muted">You are offline right now.</div>'; return; }
@@ -37,9 +55,18 @@ async function pull() {
   $('dmInput').disabled = !r.friends; $('dmInput').placeholder = r.friends ? 'Write a message...' : 'You are not friends anymore';
   if (unread.delete(id)) ctx.changed();
 }
+export function openGroup(g) {
+  cur = { gid: g.id, name: g.name, last: 0, members: g.members || [] };
+  $('dmName').textContent = `👥 ${g.name}`;
+  $('dmName').title = cur.members.map((m) => m.name).join(', ');
+  openBox();
+}
 export function openDM(f) {
   cur = { id: f.id, name: f.name, last: 0 };
-  $('dmName').textContent = f.name;
+  $('dmName').textContent = f.name; $('dmName').title = '';
+  openBox();
+}
+function openBox() {
   $('dmLog').innerHTML = '<div class="muted">Loading...</div>';
   $('dmMsg').textContent = '';
   $('dmBox').classList.remove('hidden');
@@ -48,20 +75,27 @@ export function openDM(f) {
 }
 export function closeDM() { cur = null; $('dmBox').classList.add('hidden'); }
 const ERR = { friends: 'You can only write to friends.', fast: 'Slow down a little!', banned: 'You cannot send messages right now.' };
+const GERR = { member: 'You are not in this group anymore.', fast: 'Slow down a little!', banned: 'You cannot send messages right now.' };
+async function sendGroup(g, text) {
+  const r = await Net.grpSend(g.gid, filterText(text.slice(0, 200)));
+  if (r && r.ok) { for (const m of g.members) if (m.id !== (Net.me && Net.me.id)) Online.nudge(m.id); return { ok: true }; }
+  return { ok: false, msg: GERR[r && r.error] || 'Could not send. Check your internet.' };
+}
 export async function sendDM(f, text) {
   text = filterText(text.slice(0, 200));
   const r = await Net.dmSend(f.id, text);
   if (r && r.ok) { Online.nudge(f.id); last = f; return { ok: true, id: r.id, txt: r.txt, at: r.at }; }
   return { ok: false, msg: ERR[r && r.error] || 'Could not send. Check your internet.' };
 }
-async function sendFromBox() {
-  const v = $('dmInput').value.trim();
+async function sendFromBox(sticker) {
+  const v = typeof sticker === 'string' ? ':s:' + sticker : $('dmInput').value.trim();
   if (!v || !cur) return;
   const f = cur;
-  $('dmInput').value = ''; $('dmMsg').textContent = '';
-  const r = await sendDM(f, v);
+  if (typeof sticker !== 'string') $('dmInput').value = '';
+  $('dmMsg').textContent = ''; $('dmStickers').classList.add('hidden');
+  const r = f.gid ? await sendGroup(f, v) : await sendDM(f, v);
   if (cur !== f) return;
-  if (r.ok) { await pull(); } else { $('dmMsg').textContent = r.msg; $('dmInput').value = v; }
+  if (r.ok) { await pull(); } else { $('dmMsg').textContent = r.msg; if (typeof sticker !== 'string') $('dmInput').value = v; }
 }
 // look for new messages (when a friend's game pings us, and every 15 seconds)
 export async function checkInbox() {
@@ -88,15 +122,40 @@ export async function checkInbox() {
     for (const [k, v] of now) unread.set(k, v);
     ctx.changed();
   }
+  await checkGroups();
   busy = false;
   if (again) { again = false; checkInbox(); }
+}
+// group chats: unread counts, and a small note when one has new messages
+async function checkGroups() {
+  const r = await Net.grpList();
+  if (!r || !r.ok) return;
+  groups = r.rows || [];
+  let changed = false;
+  for (const g of groups) {
+    const was = grpTold.get(g.id);
+    grpTold.set(g.id, g.last_id || 0);
+    if (cur && cur.gid === g.id && !ctx.inMatch()) { if (g.n) pull(); continue; }
+    if ((grpUnread.get(g.id) || 0) !== +g.n) { changed = true; if (+g.n) grpUnread.set(g.id, +g.n); else grpUnread.delete(g.id); }
+    if (was !== undefined && g.last_id > was && +g.n && !ctx.inMatch()) { ctx.toast(`👥 ${g.name}`, 'New message', () => openGroup(g)); Sound.play('beep', 0.4); }
+  }
+  if (changed) ctx.changed();
+}
+function reportInGroup() {
+  const box = $('dmMsg'), me = Net.me && Net.me.id;
+  box.innerHTML = '<span>Report who?</span> ';
+  for (const m of cur.members) if (m.id !== me) { const b = document.createElement('button'); b.className = 'btn small ghost'; b.textContent = m.name; b.onclick = () => { box.textContent = ''; openReport(m.id, m.name); }; box.appendChild(b); }
 }
 export function initDM(c) {
   ctx = c;
   $('dmClose').onclick = closeDM;
-  $('dmReport').onclick = () => { if (cur) openReport(cur.id, cur.name); };
-  $('dmSend').onclick = sendFromBox;
+  $('dmReport').onclick = () => { if (cur && cur.gid) reportInGroup(); else if (cur) openReport(cur.id, cur.name); };
+  const sb = $('dmStickers');
+  for (const e of STICKERS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => sendFromBox(e); sb.appendChild(b); }
+  $('dmStk').onclick = () => sb.classList.toggle('hidden');
+  $('dmSend').onclick = () => sendFromBox();
   $('dmInput').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') sendFromBox(); else if (e.key === 'Escape') closeDM(); });
+  window.rvGroupsRefresh = checkGroups;
   Online.on('dm', checkInbox);
   setTimeout(checkInbox, 2500);
   setInterval(checkInbox, 15000);
