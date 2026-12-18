@@ -1199,3 +1199,10 @@ body.spec #crosshair,body.spec #health,body.spec #slots,body.spec #ammo,body.spe
 @keyframes pwrpop{0%{transform:translateX(-50%) scale(1.35)}100%{transform:translateX(-50%) scale(1)}}
 body.touch #pwrBox{bottom:64px;padding:5px 10px 5px 7px}body.touch #pwrBox .pt small{display:none}
 #hud.dead #pwrBox,body.spec #pwrBox{display:none}
+/* admin tab: the whole panel scrolls, so every player and both boxes can be reached at any screen size */
+#tab-admin:not(.hidden){min-height:0;overflow:hidden}
+#menu #tab-admin>.adm-panel{display:block!important;flex:1 1 auto;min-height:0;height:auto;max-height:calc(100vh - 150px);overflow-y:auto!important;overscroll-behavior:contain}
+#menu.full #tab-admin>.adm-panel{max-height:none;height:100%}
+#tab-admin .adm-list{overflow:visible!important;max-height:none!important;display:flex}
+#tab-admin .adm-head{position:sticky;top:-18px;z-index:4;background:rgba(13,17,23,.97);padding:8px 0}
+#tab-admin .set-box{flex:none}
