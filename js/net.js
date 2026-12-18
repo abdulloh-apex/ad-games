@@ -65,6 +65,7 @@ export const Net = {
   rankedMe(mid) { return this.call('rv_ranked_me', { p_match: mid || null }); },
   adminSet(name, level, rp, arch) { return this.call('rv_admin_set', { p_name: name, p_level: level, p_rp: rp, p_arch: !!arch }); },
   adminSet2(name, o) { return this.call('rv_admin_set2', { p_name: name, ...o }); },
+  adminGive(name, item, msg) { return this.call('rv_admin_give', { p_name: name, p_item: item, p_msg: msg }); },
   async bots() { try { return await rpc('rv_bots_list', {}); } catch { return null; } },
   async submit2(o) {
     if (!this.me) return { ok: false, error: 'offline' };

@@ -150,7 +150,7 @@ function renderLoadout() {
     b.onclick = () => { Sound.play('click', 0.5); arsPick(it.id); };
     list.appendChild(b);
   }
-  const locked = WEAPON_ITEMS.filter((w) => !Owned.has(w.id) && (arsFilter < 0 || w.slot === arsFilter)).length;
+  const locked = WEAPON_ITEMS.filter((w) => !Owned.has(w.id) && !w.gift && (arsFilter < 0 || w.slot === arsFilter)).length;
   if (locked) { const b = document.createElement('button'); b.className = 'ars-row more'; b.innerHTML = `<span class="nm">🔒 ${locked} more weapons<small>Get them in the shop</small></span>`; b.onclick = () => { setTab('shop'); setShopTab('weapons'); }; list.appendChild(b); }
   // the picked weapon
   $('arsImg').src = thumb(K);
@@ -363,7 +363,7 @@ function renderShop() {
       <div class="kr"><b>🏆 Win a match</b><span>${KEY}3</span></div><div class="kr"><b>🎮 Play a match</b><span>${KEY}1</span></div>
       <div class="kr"><b>💀 Every 3 eliminations</b><span>${KEY}1</span></div><div class="kr"><b>🎟 Redeem codes</b><span>CODES tab</span></div>`;
     grid.appendChild(d);
-  } else if (shopTab === 'weapons') add(WEAPON_ITEMS.filter((w) => w.price > 0), (it) => SLOTS[it.slot]);
+  } else if (shopTab === 'weapons') add(WEAPON_ITEMS.filter((w) => w.price > 0 && !w.gift), (it) => SLOTS[it.slot]);
   else if (shopTab === 'outfits') add(OUTFITS.filter((o) => o.price > 0), () => 'Bundle');
   else if (shopTab === 'emotes' || shopTab === 'finishers') {
     const em = shopTab === 'emotes', all = em ? EMOTES.filter((o) => o.price > 0) : FINISHERS;
@@ -668,7 +668,7 @@ export function renderPreview(dt) {
 const thumbs = {}, thumbQ = [];
 const th = {};
 function thumbFor(it) {
-  if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'shirt' || it.cat === 'pants') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
+  if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'eyes' || it.cat === 'eyeGlow' || it.cat === 'shirt' || it.cat === 'pants') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
   const img = document.createElement('img');
   if (thumbs[it.id]) img.src = thumbs[it.id];
   else { img.dataset.pending = it.id; thumbQ.push({ it, img }); }
@@ -752,7 +752,8 @@ function renderAvatar() {
   }
   const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat && (i.price < 9999 || i.event || Owned.has(i.id))), now = isA ? Equip.paura : Equip.avatar[avCat];
   $('avCount').textContent = list.length + ' items';
-  if (isA || ['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
+  if (isA && AURAS.some((a) => Owned.has(a.id))) { const n = document.createElement('div'); n.className = 'av-bundle'; n.innerHTML = 'Your gun auras are in WEAPONS → AURA. <button class="btn small">OPEN</button>'; n.querySelector('button').onclick = () => { arsTab = 'aura'; setTab('loadout'); }; n.style.gridColumn = '1 / -1'; grid.appendChild(n); }
+  if (isA || ['eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
     const t = document.createElement('button');
     t.className = 'av-tile none' + (now === 'none' ? ' on' : '');
     t.textContent = 'NONE';
@@ -778,7 +779,7 @@ function clickAvatar(id, own, cat, price) {
     if (cat === 'bundle') Equip.outfit = id;
     else if (cat === 'paura') Equip.paura = Equip.paura === id ? 'none' : id;
     else {
-      Equip.avatar[cat] = Equip.avatar[cat] === id && ['hair', 'hat', 'faceAcc', 'neck', 'back'].includes(cat) ? 'none' : id;
+      Equip.avatar[cat] = Equip.avatar[cat] === id && ['eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back'].includes(cat) ? 'none' : id;
       if (cat === 'shirt' || cat === 'pants' || cat === 'skin') Equip.outfit = 'o_default';
     }
     avTry = null;
@@ -844,7 +845,7 @@ export { priceOf };
 
 // ---------------------------------------------------------------- gifting: spend your own keys on an item for a friend
 let giftTo = null, giftOwned = null, giftCat = 'weapons', giftArm = null;
-const GIFT_CATS = [['weapons', 'Weapons'], ['skins', 'Skins'], ['wraps', 'Wraps'], ['outfits', 'Bundles'], ['avatar', 'Avatar'], ['emotes', 'Emotes'], ['finishers', 'Finishers'], ['auras', 'Auras']];
+const GIFT_CATS = [['weapons', 'Weapons'], ['skins', 'Skins'], ['wraps', 'Wraps'], ['outfits', 'Bundles'], ['avatar', 'Avatar'], ['emotes', 'Emotes'], ['finishers', 'Finishers'], ['auras', 'Gun Auras']];
 function giftPool(cat) {
   const src = { weapons: WEAPON_ITEMS, skins: SKINS, wraps: WRAPS, outfits: OUTFITS, avatar: AV_ITEMS, emotes: EMOTES, finishers: FINISHERS, auras: [...PLAYER_AURAS, ...AURAS] }[cat] || [];
   const seen = new Set();
@@ -916,16 +917,27 @@ async function checkGifts() {
   if (p && p.ok) { setOwned(p.owned); renderAll(); }
   showGiftToast();
 }
+// where a gifted item lives, so the player can find it
+function giftWhere(id) {
+  if (id.startsWith('au_')) return ['WEAPONS → AURA (glows on your guns)', () => { arsTab = 'aura'; setTab('loadout'); }];
+  if (id.startsWith('pa_')) return ['AVATAR → 🌌 Auras', () => { avCat = 'paura'; setTab('avatar'); }];
+  if (id.startsWith('fin_')) return ['WEAPONS → FINISHER', () => { arsTab = 'finisher'; setTab('loadout'); }];
+  if (id.startsWith('ws_') || id.startsWith('w_')) return ['WEAPONS → pick the gun → SKINS', () => setTab('loadout')];
+  if (id.startsWith('em_')) return ['WEAPONS → EMOTES', () => setTab('loadout')];
+  if (WEAPON_ITEMS.some((w) => w.id === id)) return ['WEAPONS (your loadout)', () => setTab('loadout')];
+  return ['AVATAR', () => setTab('avatar')];
+}
 function showGiftToast() {
   let el = $('giftToast');
   if (!el) { el = document.createElement('div'); el.id = 'giftToast'; el.className = 'overlay hidden'; document.body.appendChild(el); }
   if (!giftQueue.length) { el.classList.add('hidden'); return; }
   const g = giftQueue.shift(), it = itemById(g.item) || { id: g.item, price: 1 };
-  el.innerHTML = `<div class="gift-pop"><div class="gift-box">🎁</div><small>YOU GOT A GIFT!</small><b>${esc(g.from)}</b><span>sent you</span><div class="gift-item ${rarity(it.price)[1]}"></div><em>${esc(itemName(it.id))}</em><button class="btn play-btn" id="giftOk">THANKS!</button></div>`;
+  el.innerHTML = `<div class="gift-pop"><div class="gift-box">🎁</div><small>YOU GOT A GIFT!</small><b>${esc(g.from)}</b><span>sent you</span><div class="gift-item ${rarity(it.price)[1]}"></div><em>${esc(itemName(it.id))}</em>${g.msg ? `<p class="gift-note">“${esc(g.msg)}”<br><small>from ${esc(g.from)}</small></p>` : ''}<div class="gift-where">Find it in <b>${esc(giftWhere(it.id)[0])}</b></div><div class="row gap2"><button class="btn" id="giftGo">SHOW ME</button><button class="btn play-btn" id="giftOk">THANKS!</button></div></div>`;
   el.querySelector('.gift-item').appendChild(itemVisual(it));
   el.classList.remove('hidden');
   Sound.play('buy', 0.8);
   $('giftOk').onclick = () => { Sound.play('click', 0.6); showGiftToast(); };
+  $('giftGo').onclick = () => { Sound.play('click', 0.6); giftQueue.length = 0; el.classList.add('hidden'); giftWhere(it.id)[1](); };
 }
 
 // ---------------------------------------------------------------- player profile card: click any name

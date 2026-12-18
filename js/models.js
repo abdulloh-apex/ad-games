@@ -518,6 +518,33 @@ const W = {
   }),
 };
 export function setModelTools(t) { part = t.part; bxr = t.box; }
+// gift-only weapons: same rifle body in new materials, plus a bug net
+function withMats(over, fn) { const old = {}; for (const k in over) { old[k] = M[k]; M[k] = over[k]; } try { return fn(); } finally { Object.assign(M, old); } }
+W.chasear = () => {
+  const b = withMats({ gun: { c: 0xa88a5c, m: [0.35, 0.5, 0] }, org: { c: 0xd8282e, m: [0.05, 0.3, 0] }, dst: { c: 0x2a2c30, m: [0.9, 0.3, 0] } }, W.rifle);
+  b.parts.push(...scope(-0.2, 0.02, 0.118, 0.0145, 0.021), ...both((s) => rb(0.003, 0.012, 0.16, M.red, s * 0.026, 0.02, -0.12, 0.001)));
+  b.dot = [0, 0.118, -0.09];
+  return b;
+};
+W.aurum = () => {
+  const G1 = { c: 0xf2bf3c, m: [1, 0.2, 0] }, B = { c: 0x111113, m: [0.9, 0.28, 0] };
+  const b = withMats({ gun: B, blk: { c: 0x0b0b0d, m: [0.8, 0.35, 0] }, poly: { c: 0x151518, m: [0.3, 0.45, 0] }, dst: G1, steel: G1, org: { c: 0xffc83a, g: 1 } }, W.rifle);
+  b.parts.push(...both((s) => rb(0.003, 0.006, 0.3, G1, s * 0.0262, 0.06, -0.12, 0.001)), ...both((s) => rb(0.003, 0.006, 0.22, G1, s * 0.0262, -0.012, -0.12, 0.001)),
+    to(0.0175, 0.0026, G1, 0, 0.042, -0.585), to(0.0175, 0.0026, G1, 0, 0.042, -0.665), sp(0.009, { c: 0xffd23f, g: 1 }, 0, 0.1, 0.2));
+  return b;
+};
+for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_gh']) W[k] = () => W.aurum();
+W.bugnet = () => {
+  const zc = -0.87, R = 0.17, net = { c: 0xf4f1e6, m: [0, 0.8, 0] }, rim = ring(12, (a) => [0, Math.sin(a) * R, zc + Math.cos(a) * R]);
+  return {
+    parts: [sw([[0, 0, 0.2], [0, 0, zc + R]], 0.0115, M.dst, { n: 8 }), sw([[0, 0, 0.2], [0, 0, 0.02]], 0.0155, { c: 0x2f9e44, m: [0, 0.8, 0] }, { n: 8 }), sp(0.017, M.yel, 0, 0, 0.205),
+      to(R, 0.008, M.yel, 0, 0, zc, 0, Math.PI / 2, 0),
+      ...rng(-0.12, 0.12, 5).map((y) => { const h = Math.sqrt(R * R - y * y); return sw([[0, y, zc - h], [0, y, zc + h]], 0.0018, net); }),
+      ...rng(-0.12, 0.12, 5).map((z) => { const h = Math.sqrt(R * R - z * z); return sw([[0, -h, zc + z], [0, h, zc + z]], 0.0018, net); }),
+      ...rim.map(([x, y, z]) => sw([[x, y, z], [0.2, y * 0.25, zc + (z - zc) * 0.25]], 0.0016, net)), sp(0.012, M.red, 0.07, 0.04, zc - 0.02)],
+    muzzle: [0, 0, -1.05],
+  };
+};
 export const hasModel = (k) => !!W[k];
 export function buildModel(k, light) { LO = !!light; try { return W[k](); } finally { LO = false; } }
 

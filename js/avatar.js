@@ -17,9 +17,9 @@ const HAIRC = { Black: 0x1f1b18, Brown: 0x6b3f22, Blonde: 0xe8c46a, Ginger: 0xc8
 const SKINC = [0xf5cd30, 0xffe0bd, 0xffdbac, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xd9d9d9, 0x9be38a, 0x9fd4ff, 0xff9eb5];
 const SKINN = ['Classic', 'Porcelain', 'Light', 'Warm', 'Tan', 'Caramel', 'Brown', 'Deep', 'Robot Grey', 'Alien Green', 'Ice Blue', 'Bubblegum'];
 
-export const AV_SLOTS = ['skin', 'face', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants'];
+export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants'];
 export const AV_CATS = [
-  { key: 'skin', label: 'Skin' }, { key: 'face', label: 'Faces' }, { key: 'hair', label: 'Hair' }, { key: 'hat', label: 'Hats' },
+  { key: 'skin', label: 'Skin' }, { key: 'face', label: 'Faces' }, { key: 'eyes', label: '👁 Eye Color' }, { key: 'eyeGlow', label: '✨ Eye Aura' }, { key: 'hair', label: 'Hair' }, { key: 'hat', label: 'Hats' },
   { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' },
 ];
 export const AV_ITEMS = [];
@@ -65,8 +65,15 @@ const PANTS = [['plain', 'Pants', 0], ['cargo', 'Cargo Pants', 150], ['stripe', 
 for (const [k, n, p] of PANTS) for (const c of C30) add({ id: `p_${k}_${c.toLowerCase()}`, cat: 'pants', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
 for (const [c, n] of [[0x3b5f9a, 'Blue Jeans'], [0x22252c, 'Black Jeans'], [0x8fb0d8, 'Light Jeans']]) add({ id: 'p_jeans_' + n.split(' ')[0].toLowerCase(), cat: 'pants', name: n, price: 120, style: 'jeans', color: c });
 
+// eye colours, and eye auras: glowing eyes with a soft light around them
+const EYEC = [['Blue', 0x2f7bff, 100], ['Green', 0x2fae4a, 100], ['Brown', 0x7a4a22, 80], ['Hazel', 0xa07a3a, 100], ['Gray', 0x8a93a0, 80], ['Red', 0xe02b2b, 200],
+  ['Purple', 0x8a3cff, 200], ['Pink', 0xff5fb0, 200], ['Gold', 0xffc21f, 300], ['Ice', 0x7fdcff, 250], ['White', 0xf2f2f2, 250], ['Orange', 0xff8a1f, 150]];
+for (const [n, c, p] of EYEC) add({ id: 'ey_' + n.toLowerCase(), cat: 'eyes', name: n + ' Eyes', price: p, color: c });
+const EYEG = [['Blue Flame', 0x2be0ff, 800], ['Red Rage', 0xff2b2b, 900], ['Toxic Green', 0x3dff7a, 800], ['Purple Void', 0xb44cff, 1000], ['Golden', 0xffd23f, 1500],
+  ['Pure Light', 0xffffff, 1200], ['Pink Neon', 0xff4fd8, 900], ['Fire', 0xff7a1a, 1000]];
+for (const [n, c, p] of EYEG) add({ id: 'eg_' + n.toLowerCase().replace(/ /g, '_'), cat: 'eyeGlow', name: n + ' Eye Aura', price: p, color: c, glow: true, desc: 'Glowing eyes' });
 export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
-export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black' };
+export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none' };
 
 // =====================================================================================
 // textures
@@ -149,11 +156,20 @@ function decal(style, color) {
   } else return null;
   return t;
 }
-function faceTexture(style) {
+function faceTexture(style, eye, glow) {
   const c = cv(), g = c.getContext('2d');
   const ink = '#111';
   g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = 7; g.lineCap = 'round';
-  const eyes = (rx = 7, ry = 12, y = 50) => { g.beginPath(); g.ellipse(46, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(82, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  const eyes = (rx = 7, ry = 12, y = 50) => {
+    const one = (x) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+    if (eye == null) { one(46); one(82); return; }
+    g.save(); g.fillStyle = hex(eye); if (glow) { g.shadowColor = hex(eye); g.shadowBlur = 14; }
+    one(46); one(82);
+    g.shadowBlur = 0; g.fillStyle = glow ? '#ffffff' : ink;
+    for (const x of [46, 82]) { g.beginPath(); g.ellipse(x, y + 1, rx * 0.45, ry * 0.45, 0, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#fff'; for (const x of [46, 82]) { g.beginPath(); g.arc(x - rx * 0.35, y - ry * 0.4, Math.max(1.5, rx * 0.28), 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  };
   const arc = (r, a0, a1, y = 64) => { g.beginPath(); g.arc(64, y, r, a0 * Math.PI, a1 * Math.PI); g.stroke(); };
   switch (style) {
     case 'grin': eyes(); g.beginPath(); g.moveTo(34, 70); g.quadraticCurveTo(64, 110, 94, 70); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(44, 72, 40, 8); break;
@@ -381,6 +397,19 @@ const accMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0
 const hairMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
 const accCache = {};
 // returns { mesh, slot: 'head'|'torso', glow? }
+const glowTex = {};
+function eyeGlowMesh(color) {
+  const t = (glowTex[color] ||= (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    const k = new THREE.Color(color); const rgb = `${(k.r * 255) | 0},${(k.g * 255) | 0},${(k.b * 255) | 0}`;
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, `rgba(${rgb},0.95)`); r.addColorStop(0.5, `rgba(${rgb},0.35)`); r.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+  })());
+  const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), geo = new THREE.PlaneGeometry(0.16, 0.16), g = new THREE.Group();
+  for (const x of [-0.062, 0.062]) { const m = new THREE.Mesh(geo, mat); m.position.set(x, 0.048, -0.262); m.userData.fx = true; g.add(m); }
+  g.userData.eyeGlow = true;
+  return g;
+}
 export function buildAccessory(id) {
   const it = AV_BY_ID[id];
   if (!it) return null;
@@ -389,6 +418,7 @@ export function buildAccessory(id) {
   else if (it.cat === 'hat') parts = hatParts(it.style, it.color);
   else if (it.cat === 'faceAcc') parts = faceAccParts(it.style);
   else if (it.cat === 'neck' || it.cat === 'back') { parts = torsoParts(it.style, it.color); slot = 'torso'; }
+  if (it.cat === 'eyeGlow') return { mesh: eyeGlowMesh(it.color), slot: 'head', glow: true };
   if (!parts.length && it.style !== 'halo') return null;
   const g = new THREE.Group();
   if (parts.length) {
@@ -432,9 +462,12 @@ export function resolveAvatar(av, bundle) {
     const dt = M('d:' + sh.id, () => { const t = decal(sh.style, sh.color); return t ? new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) : 'none'; });
     out.decalMat = dt === 'none' ? null : dt;
   }
-  const fc = AV_BY_ID[a.face] || AV_BY_ID.f_smile;
-  out.faceMat = M('f:' + fc.id, () => new THREE.MeshStandardMaterial({ map: faceTexture(fc.style), transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  for (const s of ['hair', 'hat', 'faceAcc', 'neck', 'back']) if (a[s] && a[s] !== 'none') out.acc.push(a[s]);
+  const fc = AV_BY_ID[a.face] || AV_BY_ID.f_smile, ey = AV_BY_ID[a.eyes], eg = AV_BY_ID[a.eyeGlow], col = eg ? eg.color : ey ? ey.color : null;
+  out.faceMat = M('f:' + fc.id + ':' + (ey ? ey.id : '') + ':' + (eg ? eg.id : ''), () => {
+    const t = faceTexture(fc.style, col, !!eg);
+    return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, ...(eg ? { emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.6 } : {}) });
+  });
+  for (const s of ['hair', 'hat', 'faceAcc', 'neck', 'back', 'eyeGlow']) if (a[s] && a[s] !== 'none') out.acc.push(a[s]);
   // the knight helmet replaces hair
   if (a.hat === 'h_knight') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   return out;
@@ -456,6 +489,9 @@ export function drawFlatThumb(canvas, it) {
   canvas.width = canvas.height = 96;
   g.clearRect(0, 0, 96, 96);
   if (it.cat === 'skin') { g.fillStyle = hex(it.color); g.beginPath(); g.roundRect(18, 18, 60, 60, 14); g.fill(); return; }
+  if (it.cat === 'eyes' || it.cat === 'eyeGlow') { g.fillStyle = '#f5cd30'; g.beginPath(); g.roundRect(10, 10, 76, 76, 16); g.fill(); g.drawImage(faceTexture('smile', it.color, it.cat === 'eyeGlow').image, 10, 10, 76, 76);
+    if (it.cat === 'eyeGlow') { g.globalCompositeOperation = 'lighter'; for (const x of [37, 59]) { const r = g.createRadialGradient(x, 40, 1, x, 40, 16); r.addColorStop(0, hex(it.color)); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(x - 16, 24, 32, 32); } g.globalCompositeOperation = 'source-over'; }
+    return; }
   if (it.cat === 'face') { g.fillStyle = '#f5cd30'; g.beginPath(); g.roundRect(10, 10, 76, 76, 16); g.fill(); g.drawImage(faceTexture(it.style).image, 10, 10, 76, 76); return; }
   const tex = pattern(it.cat === 'pants' && it.style === 'camo' ? 'camoP' : it.style, it.color).image;
   g.save();

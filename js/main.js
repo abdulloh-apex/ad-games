@@ -9,7 +9,7 @@ import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel } from './bot.js';
-import { WEAPONS, makeWeaponMesh } from './weapons.js';
+import { WEAPONS, makeWeaponMesh, AURUM_MODES, baseKey } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { EMOTE_DEF } from './emotes2.js';
@@ -120,6 +120,7 @@ function keyDown(code, e) {
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
   if (G.state === 'match' && code === 'KeyM' && (!G.paused || G.loPick)) { e.preventDefault(); toggleLoadoutMenu(); return; }
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
+  if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { aurumMode(G.player); return; }
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
   if (!input.keys[code]) input.pressed.add(code);
   input.keys[code] = true;
@@ -556,8 +557,22 @@ const NET = { on: false, was: false, q: [], sendT: 0, remotes: new Map(), localT
 initCheats({ G, NET });
 const netEv = (...a) => { if (NET.on) NET.q.push(a); };
 const r2 = (v) => Math.round(v * 100) / 100;
+// Aurum: one gun, five modes. E switches; everyone sees the new mode through the loadout event.
+function aurumMode(c) {
+  if (!c || !c.alive || baseKey(c.weaponKey) !== 'aurum' || c.reloadT > 0) return;
+  const nk = AURUM_MODES[(AURUM_MODES.indexOf(c.weaponKey) + 1) % AURUM_MODES.length], slot = c.slot, mags = { ...c.mags }, util = c.util, l = [...c.loadout];
+  l[slot] = nk;
+  c.setLoadout(l);
+  for (const k in mags) if (k in c.mags) c.mags[k] = mags[k];
+  c.util = util; c.slot = slot; c.switchT = 0.25; c.showWeapon();
+  if (c.isPlayer) { vm.setup(c.loadout, c, c.wrap); vm.setWeapon(nk); hud.build(); Sound.play('equip', 0.7); hud.banner(WEAPONS[nk].name.split(': ')[1], 'AURUM MODE · press E to switch', '#ffd23f', 0.9); }
+  if (NET.on) { netEv('lo', ...l); NET.sendT = 0; }
+}
+// Ghost mode hides you while you hold it, except for 1 second after each shot
+const ghostOn = (c) => !!(c && c.weapon && c.weapon.ghost && performance.now() - (c.shotAt || 0) > 1000);
+const invisMe = () => G.cheats.invis || ghostOn(G.player);
 function safeLoadout(l) {
-  return [0, 1, 2, 3].map((s) => { const id = l && l[s]; return WEAPON_ITEMS.some((w) => w.id === id && w.slot === s) ? id : WEAPON_ITEMS.find((w) => w.slot === s && w.price === 0).id; });
+  return [0, 1, 2, 3].map((s) => { const id = l && l[s]; return WEAPON_ITEMS.some((w) => w.id === baseKey(id) && w.slot === s) ? id : WEAPON_ITEMS.find((w) => w.slot === s && w.price === 0).id; });
 }
 function safeAvatar(av) {
   const o = {};
@@ -1236,6 +1251,7 @@ function alertBots(c, loud = 1) { for (const b of G.bots) if (b.c.team !== c.tea
 function fireShot(c) {
   alertBots(c, c.weapon.key === 'bow' || c.weapon.key === 'crossbow' ? 0.35 : 1);
   const w = c.weapon, key = w.key;
+  c.shotAt = performance.now();
   if (!(c.isPlayer && G.cheats.ammo)) c.mags[key]--;
   c.kick = w.hands === 'one' ? 0.25 : 0.1 + w.recoil * 4;
   c.stats.shots++;
@@ -1722,6 +1738,13 @@ function updateProjs(dt) {
   for (let i = G.projs.length - 1; i >= 0; i--) {
     const p = G.projs[i], P = p.w.proj;
     p.life -= dt;
+    if (P.guided && p.owner.alive) { // steer toward where the shooter is looking
+      aimBasis(p.owner);
+      _o.set(p.owner.pos.x, p.owner.pos.y + p.owner.eyeY, p.owner.pos.z);
+      const h = world.raycast(_o, _f, 220);
+      _e.copy(_o).addScaledVector(_f, h ? h.t : 220).sub(p.pos);
+      if (_e.lengthSq() > 4) { const sp = p.vel.length(); _pd.copy(p.vel).divideScalar(sp || 1).lerp(_e.normalize(), Math.min(1, dt * 4)).normalize(); p.vel.copy(_pd).multiplyScalar(sp); }
+    }
     if (P.kind === 'missile' || P.kind === 'nade' || P.kind === 'spark') {
       p.trail = (p.trail || 0) - dt;
       if (p.trail <= 0) {
@@ -1748,6 +1771,7 @@ function updateProjs(dt) {
     p.mesh.lookAt(_e.copy(p.pos).add(_pd));
     p.mesh.rotateY(Math.PI);
     if (P.kind === 'flare') fx.emit(p.pos, 1, { color: [0xffb32b, 0xff5a1a], speed: 0.4, up: 0.3, life: 0.3, size: 0.1, grav: 0 });
+    if (!hit && outOfMap(p.pos)) { freeMesh(p.mesh); G.projs.splice(i, 1); continue; }
     if (hit || wall || p.life <= 0) {
       if (P.explode) explodeAt(p.pos, p.owner, p.w.key, P.radius, p.w.dmg, 0.3, 10);
       else if (hit && !p.owner.remote) {
@@ -1832,6 +1856,12 @@ function spawnRocket(c, pos, dir, w) {
   scene.add(mesh);
   G.rockets.push({ owner: c, w, pos: pos.clone(), vel: dir.clone().multiplyScalar(w.projSpeed), mesh, life: 4 });
 }
+// rockets and shots that fly out of the map (into the sky or over the walls) just fizzle: they can't blow up on
+// something invisible up there and hurt anyone
+function outOfMap(p) {
+  const top = ((world.def && world.def.wallH) || 10) + 12, mx = (world.W || 60) / 2 + 4, mz = (world.D || 60) / 2 + 4;
+  return p.y > top || Math.abs(p.x) > mx || Math.abs(p.z) > mz;
+}
 function updateRockets(dt) {
   for (let i = G.rockets.length - 1; i >= 0; i--) {
     const r = G.rockets[i];
@@ -1856,6 +1886,7 @@ function updateRockets(dt) {
     r.mesh.rotateY(Math.PI);
     fx.emit(_e.copy(r.pos).addScaledVector(_d, -0.35), 1, { color: [0xbbbbbb, 0x999999], speed: 0.6, up: 0.6, life: 0.7, size: 0.18, grav: -0.1 });
     fx.emit(_e, 1, { color: [0xffb040, 0xff7020], speed: 0.5, up: 0, life: 0.12, size: 0.12, grav: 0 });
+    if (!who && outOfMap(r.pos)) { freeMesh(r.mesh); G.rockets.splice(i, 1); continue; }
     if (hit || r.life <= 0) {
       _e.copy(r.pos).addScaledVector(_d, -0.15);
       explodeAt(_e, r.owner, 'rpg', r.w.radius, r.w.dmg, 0.25, 15);
@@ -1865,6 +1896,7 @@ function updateRockets(dt) {
   }
 }
 function explodeAt(pos, owner, wkey, R, maxDmg, selfMul, knock) {
+  if (outOfMap(pos)) return;
   fx.explosion(pos, R);
   soundAt('explode', pos, 1.6);
   const cd = camera.position.distanceTo(pos);
@@ -1919,7 +1951,7 @@ function flashAt(pos, R) {
 G.nearestEnemy = (c, current) => {
   let best = null, bd = Infinity;
   for (const t of G.chars) {
-    if (!t.alive || t.team === c.team || (t.isPlayer && G.cheats.invis)) continue;
+    if (!t.alive || t.team === c.team || (t.isPlayer && invisMe())) continue;
     let d = t.pos.distanceTo(c.pos);
     if (t === current) d *= 0.75;
     if (d < bd) { bd = d; best = t; }
@@ -1927,7 +1959,7 @@ G.nearestEnemy = (c, current) => {
   return best;
 };
 G.canSee = (c, t) => {
-  if (t.isPlayer && G.cheats.invis) return false;
+  if (t.isPlayer && invisMe()) return false;
   if (G.zones.length && smokeBlocks(new THREE.Vector3(c.pos.x, c.pos.y + c.eyeY, c.pos.z), new THREE.Vector3(t.pos.x, t.pos.y + 1.4, t.pos.z))) return false;
   _o.set(c.pos.x, c.pos.y + c.eyeY, c.pos.z);
   _e.set(t.pos.x, t.pos.y + 1.8 - t.crouch * 0.5, t.pos.z);
@@ -2287,8 +2319,8 @@ function netTick(dt, force) {
   const st = {
     p: [r2(p.pos.x), r2(p.pos.y), r2(p.pos.z)], v: [r2(p.vel.x), r2(p.vel.y), r2(p.vel.z)], y: r2(p.yaw), a: r2(p.pitch),
     sl: p.slot, c: r2(p.crouch), sd: p.slideT > 0 ? 1 : 0, g: p.onGround ? 1 : 0, h: Math.max(0, Math.round(p.health)), al: p.alive ? 1 : 0,
-    sp: p.sprinting ? 1 : 0, ad: p.ads ? 1 : 0, rl: p.reloadT > 0 ? 1 : 0, iv: G.cheats.invis ? 1 : 0, r: G.round,
-    em: p.emote ? p.emote.id : 0, fz: p.adm && p.adm.freeze ? 1 : 0, jl: p.adm && p.adm.jail ? [r2(p.adm.jail.x), r2(p.adm.jail.y), r2(p.adm.jail.z)] : 0, sz: p.size,
+    sp: p.sprinting ? 1 : 0, ad: p.ads ? 1 : 0, rl: p.reloadT > 0 ? 1 : 0, iv: invisMe() ? 1 : 0, r: G.round,
+    em: p.emote ? p.emote.id : 0, t: Math.round(performance.now()), fz: p.adm && p.adm.freeze ? 1 : 0, jl: p.adm && p.adm.jail ? [r2(p.adm.jail.x), r2(p.adm.jail.y), r2(p.adm.jail.z)] : 0, sz: p.size,
   };
   Online.send('u', { s: st, e: NET.q });
   NET.q = [];
@@ -2299,7 +2331,7 @@ function updateRemote(c, dt) {
   if (!n || !c.alive) return;
   // smooth movement: show other players a tiny bit in the past and blend between the updates we got
   // (no more jumping around). Your hits count where they are on YOUR screen.
-  const S = c.snaps, now = performance.now(), delay = NET.remotes.size <= 1 ? 115 : 160;
+  const S = c.snaps, now = performance.now(), delay = clamp((NET.remotes.size <= 1 ? 100 : 140) + (c.jit || 0) * 2, 90, 320);
   let yaw = n.y, pitch = n.a;
   if (S && S.length) {
     const rt = now - delay, last = S[S.length - 1];
@@ -2311,7 +2343,7 @@ function updateRemote(c, dt) {
       else _e.set(a.p[0] + (b.p[0] - a.p[0]) * u, a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2] + (b.p[2] - a.p[2]) * u);
       yaw = a.y + wrapAngle(b.y - a.y) * u; pitch = a.a + (b.a - a.a) * u;
     } else if (rt > last.t) {
-      const ex = Math.min(0.15, (rt - last.t) / 1000);
+      const ex = Math.min(0.25, (rt - last.t) / 1000);
       _e.set(last.p[0] + last.v[0] * ex, last.p[1] + (last.g ? 0 : last.v[1] * ex), last.p[2] + last.v[2] * ex);
       yaw = last.y; pitch = last.a;
     } else { _e.set(S[0].p[0], S[0].p[1], S[0].p[2]); yaw = S[0].y; pitch = S[0].a; }
@@ -2331,14 +2363,25 @@ function netState(c, st) {
   if (!st || !Array.isArray(st.p) || !Array.isArray(st.v) || st.r !== G.round) return;
   const first = !c.net;
   if (!first && c.net && Array.isArray(c.net.p) && !isOwnerId(c.remote) && G.phase === 'fight') {
-    const dt = (performance.now() - c.netAt) / 1000, dd = Math.hypot(st.p[0] - c.net.p[0], st.p[2] - c.net.p[2]);
+    const dt = (typeof st.t === 'number' && typeof c.net.t === 'number' ? st.t - c.net.t : performance.now() - c.netAt) / 1000, dd = Math.hypot(st.p[0] - c.net.p[0], st.p[2] - c.net.p[2]);
     const canWarp = c.loadout.includes('warpstone') || c.loadout.includes('jumppad');
     if (dt > 0.05 && dd / dt > (canWarp ? 140 : 70) && dd > 6) cheatStrike(c, `Moving too fast (${Math.round(dd / dt)} m/s)`);
   }
+  const now = performance.now();
+  if (first) { c.snaps = []; c.clockOff = null; c.jit = 0; }
+  // place each update on the sender's own clock: packets that arrive in a bunch (or late) still play back evenly
+  let at = now;
+  if (typeof st.t === 'number' && Number.isFinite(st.t)) {
+    const off = now - st.t;
+    c.clockOff = c.clockOff == null ? off : Math.min(off, c.clockOff + 1.5); // lowest delay seen, slowly allowed to grow
+    c.jit = (c.jit || 0) * 0.9 + Math.min(400, off - c.clockOff) * 0.1;
+    at = st.t + c.clockOff;
+    const S0 = c.snaps || [];
+    if (S0.length && at <= S0[S0.length - 1].t) return; // old or repeated update
+  }
   c.net = st;
-  c.netAt = performance.now();
-  if (first) c.snaps = [];
-  (c.snaps ||= []).push({ t: c.netAt, p: st.p.map(Number), v: st.v.map(Number), y: +st.y || 0, a: +st.a || 0, g: !!st.g });
+  c.netAt = now;
+  (c.snaps ||= []).push({ t: at, p: st.p.map(Number), v: st.v.map(Number), y: +st.y || 0, a: +st.a || 0, g: !!st.g });
   if (c.snaps.length > 16) c.snaps.shift();
   if (first && st.r === G.round) c.pos.set(st.p[0], st.p[1], st.p[2]);
   if (c.alive && st.r === G.round) { c.health = clamp(+st.h || 0, 1, 100); if (c.tag) drawTag(c); }
@@ -2680,7 +2723,7 @@ function renderLoadoutMenu() {
     const col = document.createElement('div');
     col.className = 'lo-c';
     col.innerHTML = `<h4>${label}</h4>`;
-    for (const it of WEAPON_ITEMS.filter((w) => w.slot === s && (Owned.has(w.id) || (range() && !w.owner)))) {
+    for (const it of WEAPON_ITEMS.filter((w) => w.slot === s && (Owned.has(w.id) || (range() && !w.owner && !w.gift)))) {
       const b = document.createElement('button');
       b.className = 'lo-w' + (p.loadout[s] === it.id ? ' on' : '') + (it.owner ? ' ownerw' : '');
       b.innerHTML = `<img src="${weaponThumb(it.id, skinTheme(Equip.skins, it.id))}"><span>${WEAPONS[it.id].name}</span>`;
@@ -3008,7 +3051,7 @@ function frame(now) {
   if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf);
   updateAuras(now / 1000, dt);
   if (G.state === 'match') setAuraRes(renderer.domElement.height);
-  if (G.myAura && G.player) { const p = G.player, r = G.myAura.root; r.visible = G.state === 'match' && p.alive && !p.emote && !G.cheats.invis; if (r.visible) { r.position.copy(p.pos); r.scale.setScalar(p.size); if (!G.paused) G.myAura.update(dt); } }
+  if (G.myAura && G.player) { const p = G.player, r = G.myAura.root; r.visible = G.state === 'match' && p.alive && !p.emote && !invisMe(); if (r.visible) { r.position.copy(p.pos); r.scale.setScalar(p.size); if (!G.paused) G.myAura.update(dt); } }
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
   if (G.state === 'match') { updateLoadoutHint(dt); updateBlobs(); updateDying(dt); }

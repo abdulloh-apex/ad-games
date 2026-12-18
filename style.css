@@ -1115,3 +1115,12 @@ html,body{background:var(--rr-bg)}
 .fr-row .ps-team.blue{background:#2f6fe4;border-color:#1f4fae}
 .fr-row .ps-team.red{background:#e2453c;border-color:#a8302a}
 .fr-row .ps-team:disabled{opacity:1;cursor:default}
+
+/* where to find a gift */
+.gift-where{font-size:13px;color:#c8cfdd;margin:2px 0 10px}
+.gift-where b{color:#ffb21f}
+.give-box{margin-top:12px}
+.give-box .give-msg{flex:2 1 260px}
+#giveOut{margin-top:6px;font-size:13px}#giveOut.ok{color:#5be08a}#giveOut.err{color:#ff6b6b}
+.gift-note{margin:6px auto 4px;max-width:320px;padding:8px 12px;border-radius:10px;background:rgba(255,178,31,.12);color:#fff;font-size:14px;line-height:1.35}
+.gift-note small{color:#c8cfdd}
