@@ -154,11 +154,11 @@ function initSetBox() {
     load();
   };
 }
-// gift-only items: the Bug Net, Chase's AR and the Aurum gun (the server checks you are the owner)
+// gift-only items: the Bug Net, Chase's AR and August's weapon (the server checks you are the owner)
 const GIVE_MSG = {
   bugnet: 'Thank you for helping me find bugs in Rift Rush! Here is the Bug Net. 🐞',
   chasear: 'Hey Chase, here is your own assault rifle. Have fun! 🔫',
-  aurum: 'Here is the Aurum: every gun in one. Press E to switch modes. ✨',
+  aurum: 'Here is your own weapon, August: every gun in one. Press E to switch modes. ✨',
 };
 function initGiveBox() {
   const item = $('giveItem'), m = $('giveMsg'), out = (t, ok) => { $('giveOut').className = ok ? 'ok' : 'err'; $('giveOut').innerHTML = t; };

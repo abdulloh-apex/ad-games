@@ -565,7 +565,7 @@ function aurumMode(c) {
   c.setLoadout(l);
   for (const k in mags) if (k in c.mags) c.mags[k] = mags[k];
   c.util = util; c.slot = slot; c.switchT = 0.25; c.showWeapon();
-  if (c.isPlayer) { vm.setup(c.loadout, c, c.wrap); vm.setWeapon(nk); hud.build(); Sound.play('equip', 0.7); hud.banner(WEAPONS[nk].name.split(': ')[1], 'AURUM MODE · press E to switch', '#ffd23f', 0.9); }
+  if (c.isPlayer) { vm.setup(c.loadout, c, c.wrap); vm.setWeapon(nk); hud.build(); Sound.play('equip', 0.7); hud.banner(WEAPONS[nk].name.split(': ')[1], "AUGUST'S WEAPON · press E to switch", '#ffd23f', 0.9); }
   if (NET.on) { netEv('lo', ...l); NET.sendT = 0; }
 }
 // Ghost mode hides you while you hold it, except for 1 second after each shot

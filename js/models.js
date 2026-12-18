@@ -520,9 +520,22 @@ const W = {
 export function setModelTools(t) { part = t.part; bxr = t.box; }
 // gift-only weapons: same rifle body in new materials, plus a bug net
 function withMats(over, fn) { const old = {}; for (const k in over) { old[k] = M[k]; M[k] = over[k]; } try { return fn(); } finally { Object.assign(M, old); } }
+// extra real-world parts for the gift rifles: foregrip, light, laser, sling mounts, charging handle, forward assist
+const rifleKit = (m = {}) => {
+  const poly = m.poly || M.poly, metal = m.metal || M.blk, acc = m.acc || M.dst;
+  return [
+    rb(0.022, 0.012, 0.05, metal, 0, 0.0, -0.42, 0.003), br(0, 0.082, 0.0135, poly, { y: -0.004, z: -0.42, rx: H }), ...rng(-0.02, -0.07, 4).map((y) => to(0.0138, 0.0014, poly, 0, y, -0.42, H)), br(0, 0.008, 0.0148, acc, { y: -0.083, z: -0.42, rx: H }),
+    rb(0.014, 0.012, 0.045, metal, 0.036, 0.052, -0.5, 0.003), br(-0.565, -0.445, 0.0125, metal, { x: 0.05, y: 0.052 }), ...rng(-0.53, -0.46, 5).map((z) => to(0.0128, 0.0012, acc, 0.05, 0.052, z)), br(-0.568, -0.563, 0.0108, { c: 0xeaf6ff, g: 1 }, { x: 0.05, y: 0.052 }), rb(0.006, 0.008, 0.02, acc, 0.05, 0.066, -0.44, 0.002),
+    rb(0.014, 0.012, 0.045, metal, -0.036, 0.052, -0.5, 0.003), rb(0.018, 0.022, 0.055, metal, -0.048, 0.052, -0.5, 0.004), br(-0.53, -0.526, 0.004, { c: 0xff2020, g: 1 }, { x: -0.052, y: 0.046 }), rb(0.004, 0.006, 0.012, acc, -0.058, 0.06, -0.49, 0.001),
+    to(0.009, 0.0018, acc, 0, -0.07, 0.33, 0, H), to(0.008, 0.0018, acc, 0.03, 0.03, -0.27, H),
+    rb(0.05, 0.01, 0.02, metal, 0, 0.074, 0.115, 0.003), rb(0.07, 0.008, 0.01, acc, 0, 0.074, 0.127, 0.002),
+    br(0, 0.016, 0.0065, acc, { x: 0.026, y: 0.06, z: 0.02, ry: H }), rb(0.004, 0.022, 0.06, acc, 0.0262, 0.044, -0.13, 0.002),
+  ];
+};
 W.chasear = () => {
   const b = withMats({ gun: { c: 0xa88a5c, m: [0.35, 0.5, 0] }, org: { c: 0xd8282e, m: [0.05, 0.3, 0] }, dst: { c: 0x2a2c30, m: [0.9, 0.3, 0] } }, W.rifle);
-  b.parts.push(...scope(-0.2, 0.02, 0.118, 0.0145, 0.021), ...both((s) => rb(0.003, 0.012, 0.16, M.red, s * 0.026, 0.02, -0.12, 0.001)));
+  b.parts.push(...scope(-0.2, 0.02, 0.118, 0.0145, 0.021), ...both((s) => rb(0.003, 0.012, 0.16, M.red, s * 0.026, 0.02, -0.12, 0.001)), ...rifleKit({ poly: { c: 0x8f7650, m: [0.05, 0.6, 0] } }));
+  if (b.sub && b.sub.mag) b.sub.mag.parts.push(to(0.012, 0.0025, M.rub, 0, -0.238, -0.165, H));
   b.dot = [0, 0.118, -0.09];
   return b;
 };
@@ -531,20 +544,33 @@ W.aurum = () => {
   const b = withMats({ gun: B, blk: { c: 0x0b0b0d, m: [0.8, 0.35, 0] }, poly: { c: 0x151518, m: [0.3, 0.45, 0] }, dst: G1, steel: G1, org: { c: 0xffc83a, g: 1 } }, W.rifle);
   b.parts.push(...both((s) => rb(0.003, 0.006, 0.3, G1, s * 0.0262, 0.06, -0.12, 0.001)), ...both((s) => rb(0.003, 0.006, 0.22, G1, s * 0.0262, -0.012, -0.12, 0.001)),
     to(0.0175, 0.0026, G1, 0, 0.042, -0.585), to(0.0175, 0.0026, G1, 0, 0.042, -0.665), ...both((s) => rb(0.003, 0.05, 0.006, G1, s * 0.0242, 0.045, 0.24, 0.001)),
-    ...both((s) => rb(0.002, 0.004, 0.16, { c: 0xffc83a, g: 1 }, s * 0.0264, 0.03, -0.4, 0.001)));
+    ...both((s) => rb(0.002, 0.004, 0.16, { c: 0xffc83a, g: 1 }, s * 0.0264, 0.03, -0.4, 0.001)),
+    // gold-ringed suppressor
+    br(-0.9, -0.7, 0.0205, { c: 0x2c2c31, m: [0.85, 0.32, 0] }, { y: 0.042, c: 0.004 }), ...[-0.715, -0.77, -0.825, -0.885].map((z) => to(0.0206, 0.0022, G1, 0, 0.042, z)), br(-0.904, -0.899, 0.007, M.pit, { y: 0.042 }),
+    ...rifleKit({ poly: { c: 0x151518, m: [0.3, 0.45, 0] }, metal: B, acc: G1 }));
   if (b.sub && b.sub.mag) b.sub.mag.parts.push(rb(0.031, 0.012, 0.08, G1, 0, -0.226, -0.16, 0.003, 0.3));
+  b.muzzle = [0, 0.042, -0.91];
   return b;
 };
 for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_gh']) W[k] = () => W.aurum();
 W.bugnet = () => {
-  const zc = -0.87, R = 0.17, net = { c: 0xf4f1e6, m: [0, 0.8, 0] }, rim = ring(12, (a) => [0, Math.sin(a) * R, zc + Math.cos(a) * R]);
+  // a real insect net: aluminium pole, foam grip, metal ferrule, thin steel hoop and a deep mesh bag that sags with gravity
+  const zc = -0.87, R = 0.17, D = 0.36, net = { c: 0xf1eee2, m: [0, 0.85, 0] }, al = { c: 0x9aa3ad, m: [0.85, 0.3, 0] }, hoop = { c: 0xc9ced4, m: [0.9, 0.25, 0] };
+  const N = LO ? 12 : 24, rim = ring(N, (a) => [0, Math.sin(a) * R, zc + Math.cos(a) * R]);
+  // point on the bag: t = 0 at the hoop, 1 at the bottom of the bag
+  const bag = ([, y, z], t) => { const f = 1 - 0.82 * Math.pow(t, 1.3); return [D * t, y * f - 0.13 * t * t, zc + (z - zc) * f + 0.03 * t]; };
+  const T = rng(0, 1, 7);
   return {
-    parts: [sw([[0, 0, 0.2], [0, 0, zc + R]], 0.0115, M.dst, { n: 8 }), sw([[0, 0, 0.2], [0, 0, 0.02]], 0.0155, { c: 0x2f9e44, m: [0, 0.8, 0] }, { n: 8 }), sp(0.017, M.yel, 0, 0, 0.205),
-      to(R, 0.008, M.yel, 0, 0, zc, 0, Math.PI / 2, 0),
-      // the net bag hangs behind the hoop: strings from the rim to the bottom of the bag, with rings across them
-      ...rim.map(([x, y, z]) => sw([[x, y, z], [0.12, y * 0.6 - 0.05, zc + (z - zc) * 0.6], [0.24, -0.08, zc + 0.02]], 0.0016, net)),
-      ...[0.3, 0.55, 0.78].map((t) => sw(rim.map(([, y, z]) => { const a = t; const qx = a < 0.5 ? 0.12 * (a / 0.5) : 0.12 + 0.12 * ((a - 0.5) / 0.5); const f = a < 0.5 ? 1 - 0.4 * (a / 0.5) : 0.6 * (1 - (a - 0.5) / 0.5); return [qx, y * f - 0.08 * a, zc + (z - zc) * f + 0.02 * a]; }), 0.0016, net, { closed: true, n: 48 })),
-      sp(0.012, M.red, 0.16, -0.06, zc + 0.01)],
+    parts: [
+      sw([[0, 0, 0.16], [0, 0, zc + R + 0.06]], 0.0105, al, { n: 10 }), ...rng(-0.5, 0.1, 4).map((z) => to(0.0108, 0.0012, M.dst, 0, 0, z)),
+      sw([[0, 0, 0.215], [0, 0, 0.02]], 0.0165, { c: 0x237a3a, m: [0, 0.95, 0] }, { n: 10 }), ...rng(0.04, 0.2, 7).map((z) => to(0.0166, 0.0016, { c: 0x1a5c2c, m: [0, 0.95, 0] }, 0, 0, z)),
+      br(0.215, 0.235, 0.0172, M.rub), sp(0.0172, M.rub, 0, 0, 0.235, 1, 1, 0.5), br(0.01, 0.024, 0.0175, al),
+      br(zc + R + 0.06, zc + R - 0.005, 0.0135, hoop, { c: 0.003 }), ...both((s) => sw([[0, 0, zc + R + 0.01], [0, s * 0.03, zc + R - 0.01], [0, s * 0.06, zc + R * 0.82]], 0.0045, hoop, { n: 8 })),
+      to(R, 0.0055, hoop, 0, 0, zc, 0, Math.PI / 2, 0), to(R + 0.004, 0.0035, { c: 0xe8e2cc, m: [0, 0.9, 0] }, 0.004, 0, zc, 0, Math.PI / 2, 0),
+      ...rim.map((p) => sw(T.map((t) => bag(p, t)), 0.0011, net, { n: 14, seg: 4 })),
+      ...rng(0.12, 0.88, 6).map((t) => sw(rim.map((p) => bag(p, t)), 0.0011, net, { closed: true, n: 48, seg: 4 })),
+      sp(0.03, net, D, -0.13, zc + 0.03, 0.6, 0.4, 0.6),
+      sp(0.011, M.red, D * 0.55, -0.09, zc + 0.02, 1, 0.7, 1.2), sp(0.006, M.blk, D * 0.55, -0.088, zc + 0.008), ...both((s) => sp(0.0028, M.blk, D * 0.55 + s * 0.005, -0.083, zc + 0.024))],
     muzzle: [0, 0, -1.05],
   };
 };

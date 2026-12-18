@@ -750,7 +750,7 @@ function renderAvatar() {
     updateBuyBar();
     return;
   }
-  const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat && (i.price < 9999 || i.event || Owned.has(i.id))), now = isA ? Equip.paura : Equip.avatar[avCat];
+  const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat && (i.price < 9999 || i.event || i.top || Owned.has(i.id))), now = isA ? Equip.paura : Equip.avatar[avCat];
   $('avCount').textContent = list.length + ' items';
   if (isA && AURAS.some((a) => Owned.has(a.id))) { const n = document.createElement('div'); n.className = 'av-bundle'; n.innerHTML = 'Your gun auras are in WEAPONS → AURA. <button class="btn small">OPEN</button>'; n.querySelector('button').onclick = () => { arsTab = 'aura'; setTab('loadout'); }; n.style.gridColumn = '1 / -1'; grid.appendChild(n); }
   if (isA || ['eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
