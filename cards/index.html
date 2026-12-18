@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crown Cards · AD GAMES</title>
+<link rel="icon" href="../assets/logo-xmas.png">
+<link rel="stylesheet" href="cards.css?v=1">
+</head>
+<body>
+<div id="room">
+  <div class="lamp"></div>
+  <div id="stage"><div id="fit"><div id="table">
+    <div class="rim"></div><div class="felt"><div class="crest">♛<b>CROWN CARDS</b></div></div>
+    <div id="ring"><svg viewBox="0 0 200 200"><path d="M100 18a82 82 0 0 1 74 47" /><path d="m168 50 8 17-18-3" /><path d="M100 182a82 82 0 0 1-74-47"/><path d="m32 150-8-17 18 3"/></svg></div>
+    <div id="deck"><div class="stack"></div></div>
+    <div id="plates"></div>
+  </div></div></div>
+</div>
+
+<header id="bar">
+  <a class="back" href="../">◆ GAMES</a>
+  <div class="logo">♛ CROWN <i>CARDS</i></div>
+  <div class="keys" title="Keys are shared by all AD GAMES">🔑 <b id="keys">—</b></div>
+  <button id="menuBtn" class="ic" title="Menu">☰</button>
+</header>
+
+<div id="hud">
+  <div id="msg"></div>
+  <div class="btns">
+    <button id="passBtn" class="hb hidden">KEEP CARD</button>
+    <button id="crownBtn" class="hb gold" disabled>♛ CROWN!</button>
+    <button id="catchBtn" class="hb red hidden">CATCH!</button>
+  </div>
+</div>
+
+<div id="pick" class="ov hidden"><div class="box"><h3>PICK A COLOR</h3>
+  <div class="cols"><button data-c="r"></button><button data-c="y"></button><button data-c="g"></button><button data-c="b"></button></div></div></div>
+
+<div id="menu" class="ov"><div class="box menu">
+  <div class="big-logo"><span>♛</span>CROWN <i>CARDS</i></div>
+  <p class="sub">Match the color or the number. Empty your hand first.</p>
+  <label>PLAYERS</label>
+  <div class="seg" id="segP"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4" class="on">4</button></div>
+  <label>BOTS</label>
+  <div class="seg" id="segD"><button data-v="easy">EASY</button><button data-v="normal" class="on">NORMAL</button><button data-v="hard">HARD</button></div>
+  <button id="playBtn" class="play">DEAL</button>
+  <details><summary>HOW TO PLAY</summary>
+    <ul><li>Play a card with the same color, number or symbol as the top card.</li>
+    <li>No match? Tap the deck to draw one.</li>
+    <li><b>Skip</b> jumps the next player. <b>Turn</b> flips the direction. <b>+2</b> and <b>+4</b> make the next player draw and lose their turn.</li>
+    <li><b>Wild</b> cards let you pick the color.</li>
+    <li>When you have 2 cards, press <b>♛ CROWN!</b> before playing your next card, or you draw 2.</li>
+    <li>A bot that forgets to call can be caught with <b>CATCH!</b></li>
+    <li>Wins earn keys: Easy 8, Normal 12, Hard 20.</li></ul>
+  </details>
+</div></div>
+
+<div id="end" class="ov hidden"><div class="box"><h2 id="endT"></h2><p id="endS"></p><button id="againBtn" class="play">PLAY AGAIN</button><a class="link" href="../">BACK TO GAMES</a></div></div>
+
+<script type="module" src="cards.js?v=1"></script>
+</body>
+</html>
