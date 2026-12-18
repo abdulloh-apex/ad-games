@@ -87,6 +87,8 @@ export async function refreshProfile() {
   if (Profile.admin) { loadCodes(); loadCharms(); }
 }
 
+// when a finished 3D weapon model arrives, redraw the cards so they show it and not the placeholder
+addEventListener('texmodel', () => setTimeout(() => { try { if (tab === 'shop') renderShop(); else if (tab === 'loadout') renderLoadout(); } catch {} }, 50));
 function renderAll() {
   renderLoadout();
   renderShop();
