@@ -950,6 +950,10 @@ function showGiftToast() {
 
 // ---------------------------------------------------------------- player profile card: click any name
 const avColor = (id) => ['#e8483f', '#2f7df6', '#2fbf5b', '#ffb21f', '#a35cff', '#ff7ab6', '#18c3c9', '#ff8a2a'][Math.abs(id) % 8];
+// keep my look on the server, so others see my avatar on my profile
+let lookT = 0;
+function lookSync() { clearTimeout(lookT); lookT = setTimeout(() => { if (Net.me) Net.lookSet({ av: Equip.avatar, outfit: Equip.outfit }); }, 1500); }
+addEventListener('rv-equip', lookSync); addEventListener('rv-profile', lookSync);
 export async function showPlayerCard(id) {
   let el = $('pcard');
   if (!el) { el = document.createElement('div'); el.id = 'pcard'; el.className = 'overlay hidden'; document.body.appendChild(el); el.onclick = (e) => { if (e.target === el) el.classList.add('hidden'); }; }
@@ -970,6 +974,9 @@ export async function showPlayerCard(id) {
     <div class="pc-acts">${p.me ? '<span class="muted">This is you!</span>' : p.friend ? '<button class="btn play-btn" id="pcGift">🎁 SEND A GIFT</button>' : '<button class="btn play-btn" id="pcAdd">➕ ADD FRIEND</button>'}</div>
   </div>`;
   $('pcClose').onclick = () => el.classList.add('hidden');
+  // their avatar, as they look in the game
+  const showLook = (look) => { const u = look && charmThumb(look), pav = el.querySelector('.pav.big'); if (u && pav) { const im = document.createElement('img'); im.className = 'pc-avimg'; im.src = u; im.alt = ''; pav.replaceWith(im); } };
+  if (p.me) showLook({ av: Equip.avatar, outfit: Equip.outfit }); else Net.card(p.id).then((c) => { if (c && c.ok && c.look && $('pcard') && !$('pcard').classList.contains('hidden')) showLook(c.look); });
   if ($('pcGift')) $('pcGift').onclick = () => { el.classList.add('hidden'); openGift({ id: p.id, name: p.name }); };
   if ($('pcAdd')) $('pcAdd').onclick = async () => { const b = $('pcAdd'); b.disabled = true; const x = await Net.friendAdd(p.id); b.textContent = x && x.ok ? (x.state === 'friends' ? '✓ FRIENDS' : '✓ REQUEST SENT') : 'ERROR'; Sound.play('click', 0.6); };
 }
