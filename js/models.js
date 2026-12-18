@@ -530,7 +530,9 @@ W.aurum = () => {
   const G1 = { c: 0xf2bf3c, m: [1, 0.2, 0] }, B = { c: 0x111113, m: [0.9, 0.28, 0] };
   const b = withMats({ gun: B, blk: { c: 0x0b0b0d, m: [0.8, 0.35, 0] }, poly: { c: 0x151518, m: [0.3, 0.45, 0] }, dst: G1, steel: G1, org: { c: 0xffc83a, g: 1 } }, W.rifle);
   b.parts.push(...both((s) => rb(0.003, 0.006, 0.3, G1, s * 0.0262, 0.06, -0.12, 0.001)), ...both((s) => rb(0.003, 0.006, 0.22, G1, s * 0.0262, -0.012, -0.12, 0.001)),
-    to(0.0175, 0.0026, G1, 0, 0.042, -0.585), to(0.0175, 0.0026, G1, 0, 0.042, -0.665), sp(0.009, { c: 0xffd23f, g: 1 }, 0, 0.1, 0.2));
+    to(0.0175, 0.0026, G1, 0, 0.042, -0.585), to(0.0175, 0.0026, G1, 0, 0.042, -0.665), ...both((s) => rb(0.003, 0.05, 0.006, G1, s * 0.0242, 0.045, 0.24, 0.001)),
+    ...both((s) => rb(0.002, 0.004, 0.16, { c: 0xffc83a, g: 1 }, s * 0.0264, 0.03, -0.4, 0.001)));
+  if (b.sub && b.sub.mag) b.sub.mag.parts.push(rb(0.031, 0.012, 0.08, G1, 0, -0.226, -0.16, 0.003, 0.3));
   return b;
 };
 for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_gh']) W[k] = () => W.aurum();
@@ -539,9 +541,10 @@ W.bugnet = () => {
   return {
     parts: [sw([[0, 0, 0.2], [0, 0, zc + R]], 0.0115, M.dst, { n: 8 }), sw([[0, 0, 0.2], [0, 0, 0.02]], 0.0155, { c: 0x2f9e44, m: [0, 0.8, 0] }, { n: 8 }), sp(0.017, M.yel, 0, 0, 0.205),
       to(R, 0.008, M.yel, 0, 0, zc, 0, Math.PI / 2, 0),
-      ...rng(-0.12, 0.12, 5).map((y) => { const h = Math.sqrt(R * R - y * y); return sw([[0, y, zc - h], [0, y, zc + h]], 0.0018, net); }),
-      ...rng(-0.12, 0.12, 5).map((z) => { const h = Math.sqrt(R * R - z * z); return sw([[0, -h, zc + z], [0, h, zc + z]], 0.0018, net); }),
-      ...rim.map(([x, y, z]) => sw([[x, y, z], [0.2, y * 0.25, zc + (z - zc) * 0.25]], 0.0016, net)), sp(0.012, M.red, 0.07, 0.04, zc - 0.02)],
+      // the net bag hangs behind the hoop: strings from the rim to the bottom of the bag, with rings across them
+      ...rim.map(([x, y, z]) => sw([[x, y, z], [0.12, y * 0.6 - 0.05, zc + (z - zc) * 0.6], [0.24, -0.08, zc + 0.02]], 0.0016, net)),
+      ...[0.3, 0.55, 0.78].map((t) => sw(rim.map(([, y, z]) => { const a = t; const qx = a < 0.5 ? 0.12 * (a / 0.5) : 0.12 + 0.12 * ((a - 0.5) / 0.5); const f = a < 0.5 ? 1 - 0.4 * (a / 0.5) : 0.6 * (1 - (a - 0.5) / 0.5); return [qx, y * f - 0.08 * a, zc + (z - zc) * f + 0.02 * a]; }), 0.0016, net, { closed: true, n: 48 })),
+      sp(0.012, M.red, 0.16, -0.06, zc + 0.01)],
     muzzle: [0, 0, -1.05],
   };
 };
