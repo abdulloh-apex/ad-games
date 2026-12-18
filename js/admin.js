@@ -187,7 +187,7 @@ function initSetBox() {
 }
 // gift-only items: the Bug Net, Chase's AR and August's weapon (the server checks you are the owner)
 const GIVE_MSG = {
-  bugnet: 'Thank you for helping me find bugs in Rift Rush! Here is the Bug Net. 🐞',
+  ws_scythe_bugnet: 'Thank you for helping me find bugs in Rift Rush! Here is the Bug Net skin for the Reaper. 🐞',
   chasear: 'Hey Chase, here is your own assault rifle. Have fun! 🔫',
   aurum: 'Here is your own weapon, August: every gun in one. Press E to switch modes. ✨',
 };
@@ -199,6 +199,8 @@ function initGiveBox() {
     const name = $('giveName').value.trim();
     if (!name) return out('Write a player name first.');
     $('giveBtn').disabled = true;
+    // a skin needs its weapon too: give the Reaper first (quietly) when giving the Bug Net skin
+    if (item.value === 'ws_scythe_bugnet') await Net.adminGive(name, 'scythe', '');
     const x = await Net.adminGive(name, item.value, m.value.trim());
     $('giveBtn').disabled = false;
     if (!x || !x.ok) return out({ player: 'No player has that name.', admin: 'Only the owner can do this.', item: 'That item does not exist.' }[x && x.error] || 'That did not work. Try again.');
