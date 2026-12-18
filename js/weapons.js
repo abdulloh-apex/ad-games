@@ -65,7 +65,8 @@ export const WEAPONS = {
   aurum_ms: { name: "AUGUST'S WEAPON: GUIDED MISSILE", short: 'AU', type: 'gun', base: 'aurum', proj: { speed: 42, grav: 0, kind: 'missile', radius: 7, explode: true, guided: true }, dmg: 95, head: 1, rate: 0.9, mag: 3, reload: 2.2, spread: 0.002, adsSpread: 0.001, moveSpread: 0.008, recoil: 0.06, range: 300, falloff: [300, 300, 1], adsFov: 0.8, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rpg', rel: 'mag', desc: 'Missile mode: it flies where you look.' },
   aurum_gh: { name: "AUGUST'S WEAPON: GHOST", short: 'AU', type: 'gun', base: 'aurum', auto: true, tracer: 0xfff3c0, dmg: 22, head: 1.5, rate: 0.1, mag: 30, reload: 1.6, spread: 0.018, adsSpread: 0.003, moveSpread: 0.024, recoil: 0.009, range: 140, falloff: [35, 70, 0.75], adsFov: 0.7, speed: 1.08, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rifle', rel: 'mag', ghost: true, desc: 'Ghost mode: invisible while you hold it. Shooting shows you for 1 second.' },
 };
-export const AURUM_MODES = ['aurum', 'aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_gh'];
+WEAPONS.aurum_rl = { name: "AUGUST'S WEAPON: ROCKET LAUNCHER", short: 'AU', type: 'rocket', base: 'aurum', gold: true, dmg: 100, radius: 5.5, rate: 0.75, mag: 2, reload: 2.4, spread: 0.004, adsSpread: 0.001, moveSpread: 0.01, recoil: 0.06, projSpeed: 46, adsFov: 0.8, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rpg', rel: 'mag', desc: 'Rocket mode: big golden rockets that explode. Rocket jump works too.' };
+export const AURUM_MODES = ['aurum', 'aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh'];
 export const baseKey = (k) => (WEAPONS[k] && WEAPONS[k].base) || k;
 for (const k in WEAPONS) WEAPONS[k].key = k;
 

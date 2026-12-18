@@ -61,6 +61,7 @@ const MODE_END = { // what each mode does after the spin
   aurum_sg: [K(0.64, { grz: 6.28 }, 'in2'), K(0.74, { grz: 6.28, Lz: 0.16, rx: 0.1 }, 'snap'), K(0.84, { grz: 6.28, rx: 0.04 }, 'io'), K(1, { grz: 6.28 })],
   aurum_sn: [K(0.64, { grz: 6.28 }, 'io'), K(0.76, { grz: 6.28, rz: 0.35, Ly: 0.08, Lz: 0.12 }, 'out'), K(0.88, { grz: 6.28, rz: 0.1 }, 'io'), K(1, { grz: 6.28 })],
   aurum_ms: [K(0.64, { grz: 6.28 }, 'io'), K(0.76, { grz: 6.28, y: -0.06, rx: -0.2 }, 'out'), K(0.88, { grz: 6.28, y: 0.02, rx: 0.06 }, 'io'), K(1, { grz: 6.28 })],
+  aurum_rl: [K(0.64, { grz: 6.28 }, 'io'), K(0.76, { grz: 6.28, y: -0.07, rx: -0.24, Lz: 0.1 }, 'out'), K(0.88, { grz: 6.28, y: 0.02, rx: 0.08 }, 'io'), K(1, { grz: 6.28 })],
   aurum_gh: [K(0.64, { grz: 6.28, s: 1 }, 'io'), K(0.76, { grz: 6.28, s: 0.92, x: 0.01 }, 'io'), K(0.88, { grz: 6.28, s: 1.04, x: -0.01 }, 'io'), K(1, { grz: 6.28 })],
 };
 const auDraw = (m) => (MODE_END[m] ? [D_AURUM[0] + 0.1, [...D_AURUM[1].filter((k) => k[0] < 0.64), ...MODE_END[m]]] : D_AURUM);
@@ -101,5 +102,5 @@ const SIG = {
   chasear: { draw: D_RIFLE, inspect: I_RIFLE, reload: R_RIFLE, fx: fxC },
   aurum: { draw: D_AURUM, inspect: I_RIFLE, reload: R_RIFLE, fx: fxG, cloak: P.cloak, shield: P.shield, dash: P.dash_gun },
 };
-for (const m of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_gh']) SIG[m] = { ...SIG.aurum, draw: auDraw(m), reload: m === 'aurum_sn' || m === 'aurum_ms' ? null : R_RIFLE };
+for (const m of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh']) SIG[m] = { ...SIG.aurum, draw: auDraw(m), reload: m === 'aurum_sn' || m === 'aurum_ms' || m === 'aurum_rl' ? null : R_RIFLE };
 export const sigFor = (k, theme) => (theme && SIG[k + ':' + theme]) || (theme ? null : SIG[k]) || null;
