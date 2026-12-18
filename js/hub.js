@@ -11,7 +11,7 @@ const hub = $('hub');
 export const GAMES = [
   { id: 'rift', name: 'RIFT RUSH', tag: 'ARENA SHOOTER', desc: 'Duels, team fights, ranked and bots', art: 'rift', go: () => enter('play') },
   { id: 'chess', name: 'CROWN CHESS', tag: 'STRATEGY', desc: 'Bots, puzzles and online games', art: 'chess', url: 'https://abdulloh-apex.github.io/chess/' },
-  { id: 'dash', name: 'CROWN DASH', tag: 'RHYTHM PLATFORMER', desc: 'Jump to the beat, build your own levels', art: 'dash', soon: true },
+  { id: 'dash', name: 'CROWN DASH', tag: 'RHYTHM PLATFORMER', desc: 'Jump to the beat, build your own levels', art: 'dash', url: 'dash/' },
 ];
 const ART = {
   rift: '<path d="M10 38 30 18M30 18l6-8 2 2-8 6M14 30l4 4M38 38 18 18M18 18l-6-8-2 2 8 6M34 30l-4 4"/>',
