@@ -458,12 +458,12 @@ function voxelize(parts) {
 }
 export function getWeaponData(key, theme, light) {
   const ck = (theme ? key + '|' + theme : key) + (light ? '|lo' : '');
-  if (!cache[ck] || (cache[ck].temp && texReady(key))) {
+  if (!cache[ck] || (cache[ck].temp && texReady(cache[ck].temp))) {
     if (TEXW[key]) theme = null;
     const smoothOne = hasModel(key) && !(theme && SKIN_BUILD[theme]), b = smoothOne ? buildModel(key, light || theme === 'pixel') : BUILD[key]();
     if (!smoothOne && (!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
     if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
-    else if (theme && hasSkinModel(theme, key)) { const o = buildModel(key, true), sk = buildSkin(theme, light, key); b.parts = sk.parts; b.sub = sk.sub || {}; b.muzzle = sk.muzzle || o.muzzle; b.dot = null; }
+    else if (theme && hasSkinModel(theme, key)) { const o = buildModel(key, true), sk = buildSkin(theme, light, key); b.parts = sk.parts; b.sub = sk.sub || {}; b.muzzle = sk.muzzle || o.muzzle; b.dot = null; b.tex = sk.tex || null; b.wait = sk.wait || null; }
     else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); if (MORE_SKIN[theme]) b.parts.push(...MORE_SKIN[theme]({ bx, cyl, cube, HALF })); b.sub = {}; }
     const sub = {};
     const subParts = [];
@@ -476,7 +476,7 @@ export function getWeaponData(key, theme, light) {
     }
     const all = mergeGeometries([...b.parts.map((p) => p.clone()), ...subParts]);
     const geo = mergeGeometries(b.parts);
-    cache[ck] = { geo, sub, all, muzzle: new THREE.Vector3(...b.muzzle), dot: b.dot ? new THREE.Vector3(...b.dot) : null, tex: b.tex || null, temp: !!(TEXW[key] && !b.tex) };
+    cache[ck] = { geo, sub, all, muzzle: new THREE.Vector3(...b.muzzle), dot: b.dot ? new THREE.Vector3(...b.dot) : null, tex: b.tex || null, temp: TEXW[key] && !b.tex ? key : b.wait || false };
   }
   return cache[ck];
 }
