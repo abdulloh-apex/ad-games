@@ -44,12 +44,12 @@ function renderReports() {
       ${r.details ? `<div class="rep-d">"${esc(r.details)}"</div>` : ''}
       ${r.chat ? `<pre class="rep-chat">${esc(r.chat)}</pre>` : ''}
       ${r.target_banned ? `<div class="adm-ban">⛔ Already banned · ${banLeft(r.target_banned)}</div>` : ''}
-      <div class="adm-act">${r.target_banned ? '<button class="btn small green" data-a="unban">UNBAN</button>' : `<input class="txt adm-rs" maxlength="120" placeholder="Reason" value="${esc(r.reason)}">
+      <div class="adm-act">${r.target_banned ? '<button class="btn small green" data-a="unban">UNBAN</button>' : `<textarea class="txt adm-rs" maxlength="2000" rows="3" placeholder="Why are you banning them? Write as much as you want (players see this).">${esc(r.reason)}</textarea>
         <button class="btn small" data-m="60">SUSPEND 1H</button><button class="btn small" data-m="1440">1 DAY</button><button class="btn small" data-m="10080">7 DAYS</button><button class="btn small red" data-m="0">BAN FOREVER</button>`}
         ${r.handled ? '' : '<button class="btn small ghost" data-a="done">✓ DONE (do nothing)</button>'}</div>`;
     row.querySelectorAll('button[data-m]').forEach((b) => (b.onclick = async () => {
       b.disabled = true;
-      const x = await Net.call('rv_admin_ban', { p_target: r.target, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
+      const x = await Net.call('rv_admin_ban_v2', { p_target: r.target, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
       if (x && x.ok) { await Net.call('rv_admin_report_done', { p_rid: r.id }); loadReports(); } else b.disabled = false;
     }));
     const ub = row.querySelector('button[data-a="unban"]');
@@ -132,14 +132,14 @@ function render() {
       <button class="btn small adm-edit">✏ CHANGE STATS</button>${canWatch(p) ? ' <button class="btn small adm-watch">👁 SPECTATE</button>' : ''}
       ${p.reports ? `<div class="adm-flag-w">🚩 ${p.reports} player report${p.reports > 1 ? 's' : ''} (last 14 days) — see Reports</div>` : ''}
       ${p.flags ? `<div class="adm-flag-w">⚠ ${p.flags} cheat report${p.flags > 1 ? 's' : ''} (last 14 days)${p.flag_reason ? ' · ' + esc(p.flag_reason) : ''}</div>` : ''}
-      ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? ' · ' + esc(p.ban_reason) : ''}</div>` : ''}
+      ${p.banned_until ? `<div class="adm-ban">⛔ BANNED · ${banLeft(p.banned_until)}${p.ban_reason ? `<div class="adm-why">${esc(p.ban_reason)}</div>` : ''}</div>` : ''}
       ${p.is_admin ? '' : `<div class="adm-act">${p.banned_until ? '<button class="btn small green" data-a="unban">UNBAN</button>' : `
-        <input class="txt adm-rs" maxlength="120" placeholder="Reason (optional)">
+        <textarea class="txt adm-rs" maxlength="2000" rows="3" placeholder="Why are you banning them? Write as much as you want (players see this)."></textarea>
         <button class="btn small" data-m="60">SUSPEND 1H</button><button class="btn small" data-m="1440">1 DAY</button><button class="btn small" data-m="10080">7 DAYS</button>
         <button class="btn small red" data-m="0">BAN FOREVER</button>`}</div>`}`;
     row.querySelectorAll('button[data-m]').forEach((b) => (b.onclick = async () => {
       b.disabled = true;
-      const r = await Net.call('rv_admin_ban', { p_target: p.id, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
+      const r = await Net.call('rv_admin_ban_v2', { p_target: p.id, p_minutes: +b.dataset.m, p_reason: row.querySelector('.adm-rs').value });
       if (r && r.ok) { p.banned_until = r.banned_until; p.ban_reason = row.querySelector('.adm-rs').value; render(); } else b.disabled = false;
     }));
     const wb = row.querySelector('.adm-watch');
