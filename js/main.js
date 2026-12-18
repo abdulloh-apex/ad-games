@@ -2109,8 +2109,10 @@ const rocketGeo = (() => {
 const rocketMat = new THREE.MeshStandardMaterial({ color: 0x56663f, roughness: 0.5 });
 const rocketTip = new THREE.ConeGeometry(0.075, 0.22, 8).rotateX(-Math.PI / 2).translate(0, 0, -0.33);
 const rocketTipMat = new THREE.MeshStandardMaterial({ color: 0xd63a3a, roughness: 0.4 });
+const rocketGoldMat = new THREE.MeshStandardMaterial({ color: 0xe8b445, metalness: 1, roughness: 0.2, emissive: 0x5a3a00 }), rocketGoldTip = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, metalness: 0.9, roughness: 0.3 });
 function spawnRocket(c, pos, dir, w) {
-  const mesh = takeMesh('rocket', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(rocketGeo, rocketMat), new THREE.Mesh(rocketTip, rocketTipMat)); g.children.forEach((m) => (m.castShadow = true)); return g; });
+  const au = !!w.gold;
+  const mesh = takeMesh(au ? 'rocketau' : 'rocket', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(rocketGeo, au ? rocketGoldMat : rocketMat), new THREE.Mesh(rocketTip, au ? rocketGoldTip : rocketTipMat)); g.children.forEach((m) => (m.castShadow = true)); return g; });
   mesh.position.copy(pos);
   scene.add(mesh);
   G.rockets.push({ owner: c, w, pos: pos.clone(), vel: dir.clone().multiplyScalar(w.projSpeed), mesh, life: 4 });

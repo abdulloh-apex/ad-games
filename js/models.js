@@ -566,7 +566,7 @@ W.aurum = () => {
   b.muzzle = [0, 0.042, -0.91];
   return b;
 };
-for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_gh']) W[k] = () => W.aurum();
+for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh']) W[k] = () => W.aurum();
 W.bugnet = () => {
   // a real insect net: aluminium pole, foam grip, metal ferrule, thin steel hoop and a deep mesh bag that sags with gravity
   const zc = -0.87, R = 0.17, D = 0.36, net = { c: 0xf1eee2, m: [0, 0.85, 0] }, al = { c: 0x9aa3ad, m: [0.85, 0.3, 0] }, hoop = { c: 0xc9ced4, m: [0.9, 0.25, 0] };
