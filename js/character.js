@@ -148,6 +148,9 @@ export class Character {
     this.buildGuns();
     if (!this.paura && av.model && AVM[av.model]) this.paura = { id: AVM[av.model].aura };
     if (this.paura) { this.fxAura = new PlayerAura(this.paura.id); root.add(this.fxAura.root); }
+    // some avatars stand taller than everyone; the hit boxes follow the body you see
+    this.vis = (av.model && AVM[av.model] && AVM[av.model].scale) || 1;
+    if (this.vis !== 1) { body.scale.setScalar(this.vis); if (this.fxAura) this.fxAura.root.scale.setScalar(this.vis); }
     this.parts = [this.torso, this.head, this.armRMesh, this.armLMesh, this.legRMesh, this.legLMesh, ...this.lowers];
     if (av.model) wearAvModel(this, av.model);
     this.showWeapon();
@@ -246,11 +249,11 @@ export class Character {
   }
 
   headBox() {
-    const k = this.size, y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5) * k, h = 0.3 * k;
+    const k = this.size, y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5) * k * (this.vis || 1), h = 0.3 * k;
     return { minX: this.pos.x - h, maxX: this.pos.x + h, minY: y - h, maxY: y + h, minZ: this.pos.z - h, maxZ: this.pos.z + h };
   }
   bodyBox() {
-    const k = this.size, top = (this.slideT > 0 ? 0.9 : 1.6 - this.crouch * 0.5) * k, w = 0.46 * k;
+    const k = this.size, top = (this.slideT > 0 ? 0.9 : 1.6 - this.crouch * 0.5) * k * (this.vis || 1), w = 0.46 * k;
     return { minX: this.pos.x - w, maxX: this.pos.x + w, minY: this.pos.y, maxY: this.pos.y + top, minZ: this.pos.z - w, maxZ: this.pos.z + w };
   }
 

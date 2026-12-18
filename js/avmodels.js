@@ -7,6 +7,8 @@ export const AVM = {
     // joints in body space (feet on the ground, facing -z)
     J: { hip: [0, 0.974, 0], neck: [0, 1.702, 0], shR: [0.224, 1.568, 0], elR: [0.314, 1.254, -0.045], fiR: [0.291, 0.985, -0.19], shL: [-0.235, 1.579, 0], elL: [-0.314, 1.276, -0.034], fiL: [-0.314, 1.03, -0.09], hpR: [0.123, 0.974, 0], knR: [0.179, 0.492, -0.034], hpL: [-0.123, 0.974, 0], knL: [-0.19, 0.492, 0.146] },
     aura: 'pa_nemesis',
+    scale: 1.18, // a bit taller and bigger than everyone else
+    coat: [1.0, 0.16, 0.92], // the coat burns magenta at the bottom and the edges
   },
 };
 // part i of the file belongs to this pivot of the character, which sits on this joint
@@ -50,17 +52,27 @@ export function loadAvModel(k) {
 }
 const T = { value: 0 };
 export const tickAvModels = (dt) => { T.value = (T.value + dt) % 600; };
-function avMaterial(k) {
-  if (mats[k]) return mats[k];
+function avMaterial(k, coat) {
+  const key = k + (coat ? ':coat' : '');
+  if (mats[key]) return mats[key];
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide });
+  const cc = coat && AVM[k].coat;
   m.onBeforeCompile = (s) => {
     s.uniforms.gt = T;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; uniform float gt;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vGlow * (2.0 + 0.8 * sin(gt * 2.6));');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vP = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; varying vec3 vP; uniform float gt;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vGlow * (2.0 + 0.8 * sin(gt * 2.6));' + (cc ? `
+      { // the coat: magenta fire rising from the hem, and its edges glow
+        float w = sin(vP.x * 23. + gt * 3.1) * .5 + sin(vP.z * 17. - gt * 4.3) * .35 + sin((vP.x + vP.z) * 41. + gt * 6.) * .15;
+        float hem = smoothstep(.62, .04, vP.y + w * .09);
+        float edge = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.2) * smoothstep(1.15, .3, vP.y);
+        float fl = .82 + .18 * sin(gt * 9. + vP.y * 14.);
+        totalEmissiveRadiance += vec3(${cc.map((x) => x.toFixed(2)).join(',')}) * (hem * hem * 2.4 + edge * 1.3) * fl;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.35, .05, .5), hem * .6);
+      }` : ''));
   };
-  m.customProgramCacheKey = () => 'avm';
-  return (mats[k] = m);
+  m.customProgramCacheKey = () => 'avm' + (cc ? 'c' : '');
+  return (mats[key] = m);
 }
 // put the model on a character (ch = Character). Waits for the file if it is still loading.
 export function wearAvModel(ch, k) {
@@ -84,9 +96,9 @@ export function wearAvModel(ch, k) {
   ch.shinR.position.set(...v(J.knR, J.hpR)); ch.shinL.position.set(...v(J.knL, J.hpL));
   // hide the blocky body (hands and shoes go with their parts)
   for (const p of ch.parts) p.visible = false;
-  const mat = avMaterial(k);
+  const mat = avMaterial(k), coat = AVM[k].coat ? avMaterial(k, true) : mat;
   ch.avParts = geos[k].map((g, i) => {
-    const m = new THREE.Mesh(g, mat); m.castShadow = true; m.userData.avm = true;
+    const m = new THREE.Mesh(g, PARTS[i][0] === 'body' ? coat : mat); m.castShadow = true; m.userData.avm = true;
     ch[PARTS[i][0]].add(m); return m;
   });
   const by = (n) => ch.avParts[PARTS.findIndex((x) => x[0] === n)];
