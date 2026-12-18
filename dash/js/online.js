@@ -3,8 +3,10 @@ export const LB = { url: 'https://qcwrkqcoehmpftdwwkwj.supabase.co', key: 'sb_pu
 
 // Powder Rush keeps your player in 'pr2_me' on this same website, so all games share one name
 const shared = {
-  get(k, d) { try { const v = localStorage.getItem('pr2_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('pr2_' + k, JSON.stringify(v)); } catch (e) {} },
+  // inside AD GAMES: your player is the same one as in Rift Rush ('rv_identity'), so names and keys are shared
+  key: (k) => (k === 'me' ? 'rv_identity' : 'pr2_' + k),
+  get(k, d) { try { let v = localStorage.getItem(this.key(k)); if (v === null && k === 'me') v = localStorage.getItem('pr2_me'); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(this.key(k), JSON.stringify(v)); } catch (e) {} },
 };
 
 export const net = { me: null, listeners: new Set(), onChange(f) { this.listeners.add(f); }, emit() { for (const f of this.listeners) f(this.me); } };
