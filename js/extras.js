@@ -19,13 +19,15 @@ async function daily() {
   dailyShown = true;
   const el = overlay('dailyPop');
   const tiles = r.rewards.map((k, i) => `<div class="dl-day${i + 1 < r.day ? ' got' : i + 1 === r.day ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>DAY ${i + 1}</small><b>${i === 6 ? '🎁' : '🔑'}</b><span>${KEY}${k}</span>${i + 1 < r.day ? '<i>✓</i>' : ''}</div>`).join('');
-  el.innerHTML = `<div class="dl-box"><div class="dl-title">DAILY REWARD</div><div class="dl-sub">Come back every day. Day 7 is the biggest!</div><div class="dl-row">${tiles}</div><button class="btn play-btn" id="dlClaim">CLAIM ${KEY}${r.rewards[r.day - 1]}</button></div>`;
+  el.innerHTML = `<div class="dl-box"><div class="dl-title">DAILY REWARD</div><div class="dl-sub">Come back every day. Day 7 is the biggest!</div><div class="dl-row">${tiles}</div><button class="btn play-btn" id="dlClaim">CLAIM ${KEY}${r.rewards[r.day - 1]}</button><div class="dl-err" id="dlErr"></div></div>`;
   el.classList.remove('hidden');
   $('dlClaim').onclick = async () => {
     $('dlClaim').disabled = true;
     const x = await Net.daily(true);
-    if (x && x.ok && x.got) { setCoins(x.coins, true); Sound.play('buy', 0.8); }
-    el.classList.add('hidden');
+    if (x && x.ok && x.claimed) { if (x.got) { setCoins(x.coins, true); Sound.play('buy', 0.8); } el.classList.add('hidden'); return; }
+    // the claim did not go through: say so, and let them close it
+    $('dlClaim').disabled = false; $('dlErr').textContent = 'Could not claim right now. Try again in a moment.';
+    $('dlClaim').insertAdjacentHTML('afterend', '<button class="btn ghost small" id="dlLater">LATER</button>'); $('dlLater').onclick = () => el.classList.add('hidden');
   };
 }
 
@@ -40,14 +42,24 @@ async function renderClan() {
   tl.innerHTML = Array.isArray(top) && top.length ? top.map((c) => `<div class="fr-row clan-row"><span class="rk">#${c.rank}</span><span class="nm"><b class="clan-tag">[${esc(c.tag)}]</b> ${esc(c.name)}<small>${c.members} member${c.members === 1 ? '' : 's'}</small></span><span class="v">🏆 ${c.wins}</span></div>`).join('') : '<div class="muted">No clans yet. Make the first one!</div>';
   if (!r || !r.ok) { mine.innerHTML = '<div class="muted">Clans are offline right now.</div>'; return; }
   if (!r.clan) {
-    mine.innerHTML = `<h3>MAKE A CLAN</h3><div class="clan-form"><input id="clanName" class="txt" maxlength="20" placeholder="Clan name"><input id="clanTag" class="txt tag-in" maxlength="4" placeholder="TAG"><button class="btn play-btn" id="clanMake">CREATE ${KEY}25</button></div>
-      <h3>JOIN A CLAN</h3><div class="clan-form"><input id="clanJoinTag" class="txt tag-in" maxlength="4" placeholder="TAG"><button class="btn" id="clanJoin">JOIN</button></div>
+    mine.innerHTML = `<h3>MAKE A CLAN</h3><div class="clan-make">
+        <label class="clan-field"><span>CLAN NAME <small>3 to 20 letters or numbers</small></span><input id="clanName" class="txt" maxlength="20" placeholder="Example: Snow Kings"></label>
+        <label class="clan-field tag"><span>TAG <small>2 to 4</small></span><input id="clanTag" class="txt tag-in" maxlength="4" placeholder="SK1"></label>
+        <button class="btn play-btn" id="clanMake">CREATE CLAN ${KEY}25</button><div id="clanMakeMsg" class="clan-msg"></div></div>
+      <h3>JOIN A CLAN</h3><div class="clan-form"><label class="clan-field tag"><span>TAG</span><input id="clanJoinTag" class="txt tag-in" maxlength="4" placeholder="SK1"></label><button class="btn" id="clanJoin">JOIN</button></div>
       <div class="muted">Clans show their tag next to your name and climb the clan board with every win.</div>`;
     $('clanTag').oninput = () => ($('clanTag').value = $('clanTag').value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
     $('clanJoinTag').oninput = () => ($('clanJoinTag').value = $('clanJoinTag').value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+    const makeMsg = (t, ok) => { const m = $('clanMakeMsg'); m.className = 'clan-msg ' + (ok ? 'ok' : 'err'); m.textContent = t; };
     $('clanMake').onclick = async () => {
-      const x = await Net.clanCreate($('clanName').value.trim(), $('clanTag').value.trim());
-      if (x && x.ok) { setCoins(x.coins, true); Sound.play('buy', 0.7); clanMsg('Clan created!', true); renderClan(); } else { Sound.play('empty', 0.5); clanMsg(CLAN_ERR[x && x.error] || 'Could not make the clan.'); }
+      const nm = $('clanName').value.trim().replace(/\s+/g, ' '), tg = $('clanTag').value.trim();
+      // check here first so the player sees what to fix right under the button
+      if (!/^[A-Za-z0-9 ]{3,20}$/.test(nm)) { Sound.play('empty', 0.5); makeMsg(CLAN_ERR.name); $('clanName').focus(); return; }
+      if (!/^[A-Z0-9]{2,4}$/.test(tg)) { Sound.play('empty', 0.5); makeMsg(CLAN_ERR.tag); $('clanTag').focus(); return; }
+      $('clanMake').disabled = true; makeMsg('Making your clan...', true);
+      const x = await Net.clanCreate(nm, tg);
+      $('clanMake').disabled = false;
+      if (x && x.ok) { setCoins(x.coins, true); Sound.play('buy', 0.7); clanMsg('Clan created!', true); renderClan(); } else { Sound.play('empty', 0.5); makeMsg(CLAN_ERR[x && x.error] || 'Could not make the clan. Try again.'); }
     };
     $('clanJoin').onclick = async () => {
       const x = await Net.clanJoin($('clanJoinTag').value.trim());
@@ -80,13 +92,14 @@ async function xmasCard() {
   if (!xmasOn()) { if (old) old.remove(); document.querySelectorAll('.xmas-mode').forEach((b) => b.remove()); return; }
   const r = await Net.xmas(false);
   if (!r || !r.ok || !r.live) { document.querySelectorAll('.xmas-mode').forEach((b) => b.remove()); if (old) old.remove(); return; }
-  const list = $('boardList'), panel = list && list.closest('.panel');
-  if (!panel) return;
+  // the card sits on top of the avatar in the middle column, so the avatar always stays below it and in full view
+  const wrap = document.querySelector('#tab-play .preview-wrap.lobby');
+  if (!wrap) return;
   const el = old || document.createElement('div');
   el.id = 'xmasCard'; el.className = 'xmas-card';
   const n = Math.min(r.n, r.goal);
   el.innerHTML = `<div class="xc-top"><b>❄ SNOW BRAWL EVENT</b><small>until Jan 6</small></div><div class="xc-body"><span class="xc-hat">🎅</span><div><span>${r.has ? 'You won the <b>Golden Santa Hat</b>! Wear it in AVATAR.' : `Play <b>${r.goal} Snow Brawls</b> to win the <b>Golden Santa Hat</b>`}</span><div class="lvl-bar"><b style="width:${(n / r.goal) * 100}%"></b></div><small>${n} / ${r.goal}</small></div></div>${r.has ? '' : '<button class="btn small" id="xcPlay">PLAY SNOW BRAWL</button>'}`;
-  if (!old) panel.parentNode.insertBefore(el, panel);
+  if (el.parentNode !== wrap) { wrap.insertBefore(el, wrap.firstChild); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
   if ($('xcPlay')) $('xcPlay').onclick = () => { const b = document.querySelector('#gameSeg [data-v="xmas"]'); if (b) b.click(); setTab('play'); };
 }
 // after a Snow Brawl: count it and say how far you are
