@@ -129,8 +129,31 @@ export function addPartyChat(name, text, sys = false, from = 0, only = null) {
 
 // private server settings: the host keeps them and sends them to everyone in the server
 function psCfg(p) {
-  if (!p.cfg) p.cfg = { map: ctx.mapId(), win: 5, mode: 'auto', teams: {} };
+  if (!p.cfg) p.cfg = { map: ctx.mapId(), win: 5, mode: 'auto', teams: {}, fmt: 'free', bots: 0 };
   return p.cfg;
+}
+// party modes: 1v1 ... 3v3v3. 'free' = any size, two teams
+const FMTS = ['free', '1v1', '2v2', '3v3', '1v1v1', '2v2v2', '3v3v3'];
+const fmtSlots = (f) => (f && f !== 'free' ? f.split('v').map(Number) : null);
+const TCOL = { A: ['blue', 'BLUE'], B: ['red', 'RED'], C: ['purple', 'PURPLE'] };
+// who goes on which team: players first (host picks or round robin), then bots fill the gaps
+function psAssign(p, cfg) {
+  const slots = fmtSlots(cfg.fmt), T = slots && slots.length === 3 ? ['A', 'B', 'C'] : ['A', 'B'];
+  const cap = (t) => (slots ? slots[T.indexOf(t)] : 99);
+  const ids = [...p.members.entries()].sort((a, b) => a[1].t - b[1].t).map(([id]) => id).slice(0, 9);
+  const cnt = { A: 0, B: 0, C: 0 }, teams = {};
+  const smallest = () => T.filter((t) => cnt[t] < cap(t)).sort((a, b) => cnt[a] - cnt[b] || T.indexOf(a) - T.indexOf(b))[0];
+  if (slots && ids.length > slots.reduce((a, b) => a + b, 0)) return { err: `Too many players for ${cfg.fmt}.`, teams, bots: [], T };
+  for (const id of ids) {
+    const want = cfg.mode === 'pick' ? cfg.teams[id] : null;
+    const t = want && T.includes(want) && cnt[want] < cap(want) ? want : smallest();
+    teams[id] = t; cnt[t]++;
+  }
+  const free = slots ? slots.reduce((a, b) => a + b, 0) - ids.length : 9 - ids.length;
+  const bots = [];
+  for (let i = 0; i < Math.min(cfg.bots | 0, free); i++) { const t = smallest(); if (!t) break; bots.push(t); cnt[t]++; }
+  const err = T.some((t) => !cnt[t]) ? 'Every team needs at least one player or bot.' : slots && T.some((t) => cnt[t] < cap(t)) ? `Need ${slots.reduce((a, b) => a + b, 0) - ids.length - bots.length} more for ${cfg.fmt}. Press FILL.` : '';
+  return { err, teams, bots, T };
 }
 function psSend() {
   const p = Online.party;
@@ -150,29 +173,40 @@ function renderParty(p) {
   sel.value = cfg.map; sel.disabled = !host;
   for (const b of $('psWin').children) { b.classList.toggle('on', +b.dataset.w === cfg.win); b.disabled = !host; }
   for (const b of $('psTeams').children) { b.classList.toggle('on', b.dataset.t === cfg.mode); b.disabled = !host; }
+  for (const b of $('psFmt').children) { b.classList.toggle('on', b.dataset.f === cfg.fmt); b.disabled = !host; }
+  for (const b of $('psBots').querySelectorAll('button')) b.disabled = !host;
+  const as = psAssign(p, cfg);
+  $('psBotN').textContent = as.bots.length;
   $('psNote').textContent = host ? 'You are the host. Invite friends from the list.' : 'The host picks the map and teams.';
   const list = $('partyMembers');
   list.innerHTML = '';
   let i = 0;
   for (const [id, m] of [...p.members.entries()].sort((a, b) => a[1].t - b[1].t)) {
-    const tm = cfg.mode === 'pick' ? (cfg.teams[id] || (i % 2 ? 'B' : 'A')) : null; i++;
+    const tm = as.teams[id]; i++;
     const row = document.createElement('div');
     row.className = 'fr-row';
     row.innerHTML = `<i class="dot on"></i><span class="nm">${nameHTML(m.name, m.verified, m.owner)}${id === p.host ? ' <small class="host">HOST</small>' : ''}${id === Online.myId ? ' <small>(you)</small>' : ''}</span>`;
     if (tm) {
       const b = document.createElement('button');
-      b.className = 'btn small ps-team ' + (tm === 'A' ? 'blue' : 'red');
-      b.textContent = tm === 'A' ? 'BLUE' : 'RED';
+      b.className = 'btn small ps-team ' + TCOL[tm][0];
+      b.textContent = TCOL[tm][1];
       b.disabled = !host;
-      b.onclick = () => { cfg.teams[id] = tm === 'A' ? 'B' : 'A'; psSend(); };
+      b.onclick = () => { cfg.mode = 'pick'; cfg.teams[id] = as.T[(as.T.indexOf(tm) + 1) % as.T.length]; psSend(); };
       row.appendChild(b);
     }
     list.appendChild(row);
   }
+  as.bots.forEach((tm, k) => {
+    const row = document.createElement('div');
+    row.className = 'fr-row bot-row';
+    row.innerHTML = `<i class="dot"></i><span class="nm">🤖 Bot ${k + 1}</span><span class="btn small ps-team ${TCOL[tm][0]}">${TCOL[tm][1]}</span>`;
+    list.appendChild(row);
+  });
+  const total = p.members.size + as.bots.length;
   $('partyStart').classList.toggle('hidden', !host);
   $('partyWait').classList.toggle('hidden', host);
-  $('partyStart').disabled = p.members.size < 2;
-  $('partyStart').textContent = p.members.size < 2 ? 'WAITING FOR FRIENDS...' : `START MATCH (${p.members.size} PLAYERS)`;
+  $('partyStart').disabled = total < 2 || !!as.err;
+  $('partyStart').textContent = total < 2 ? 'ADD A BOT OR INVITE A FRIEND' : as.err ? as.err.toUpperCase() : `START ${cfg.fmt === 'free' ? 'MATCH' : cfg.fmt.toUpperCase()} (${p.members.size} PLAYERS${as.bots.length ? ` + ${as.bots.length} BOTS` : ''})`;
 }
 
 export function initFriends(c) {
@@ -193,14 +227,12 @@ export function initFriends(c) {
   $('partyCopy').onclick = () => { try { navigator.clipboard.writeText(Online.party.code); $('partyMsg').className = 'ok'; $('partyMsg').textContent = 'Code copied!'; } catch {} };
   $('partyStart').onclick = () => {
     const p = Online.party;
-    if (!p || !Online.isHost || p.members.size < 2) return;
-    const cfg = psCfg(p);
-    const ids = [...p.members.entries()].sort((a, b) => a[1].t - b[1].t).map(([id]) => id).slice(0, 6);
-    const teams = {};
-    ids.forEach((id, i) => (teams[id] = cfg.mode === 'pick' && cfg.teams[id] ? cfg.teams[id] : i % 2 ? 'B' : 'A'));
-    const t = Object.values(teams);
-    if (!t.includes('A') || !t.includes('B')) { $('partyMsg').className = 'err'; $('partyMsg').textContent = 'Both teams need at least one player.'; return; }
-    const msg = { map: cfg.map, win: cfg.win, teams, seed: (Math.random() * 1e9) | 0 };
+    if (!p || !Online.isHost) return;
+    const cfg = psCfg(p), as = psAssign(p, cfg);
+    if (as.err || p.members.size + as.bots.length < 2) { $('partyMsg').className = 'err'; $('partyMsg').textContent = as.err || 'Add a bot or invite a friend.'; return; }
+    const teams = { ...as.teams }, bots = {};
+    ctx.partyBots(as.bots.length).forEach((b, k) => { teams[-(k + 1)] = as.bots[k]; bots[-(k + 1)] = b; });
+    const msg = { map: cfg.map, win: cfg.win, teams, bots, fmt: cfg.fmt, seed: (Math.random() * 1e9) | 0 };
     Online.send('start', msg);
     ctx.onStart(msg);
   };
@@ -217,6 +249,11 @@ export function initFriends(c) {
   $('psMap').onchange = (e) => { const p = Online.party; if (p) { psCfg(p).map = e.target.value; psSend(); } };
   $('psWin').onclick = (e) => { const w = +e.target.dataset.w, p = Online.party; if (p && w) { psCfg(p).win = w; psSend(); } };
   $('psTeams').onclick = (e) => { const t = e.target.dataset.t, p = Online.party; if (p && t) { psCfg(p).mode = t; psSend(); } };
+  $('psFmt').onclick = (e) => { const f = e.target.dataset.f, p = Online.party; if (p && FMTS.includes(f)) { psCfg(p).fmt = f; psSend(); } };
+  const botSet = (fn) => { const p = Online.party; if (!p) return; const c = psCfg(p); c.bots = Math.max(0, Math.min(8, fn(c, p))); psSend(); };
+  $('psBotAdd').onclick = () => botSet((c) => psAssign(Online.party, c).bots.length + 1);
+  $('psBotSub').onclick = () => botSet((c) => psAssign(Online.party, c).bots.length - 1);
+  $('psBotFill').onclick = () => botSet((c, p) => { const s = fmtSlots(c.fmt); return s ? s.reduce((a, b) => a + b, 0) - p.members.size : Math.max(1, 2 - p.members.size); });
   $('psOpen').onclick = () => { ctx.showTab('friends'); setTimeout(() => $('psHead').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
   Online.on('invite', (inv) => {
     Sound.play('beep', 0.6);
@@ -228,7 +265,7 @@ export function initFriends(c) {
     // only take settings from the host
     if (m.t === 'cfg' && p && m.i === p.host && m.c && typeof m.c === 'object' && !Online.isHost) {
       const c = m.c;
-      p.cfg = { map: String(c.map || ''), win: [3, 5, 7].includes(c.win) ? c.win : 5, mode: c.mode === 'pick' ? 'pick' : 'auto', teams: c.teams && typeof c.teams === 'object' ? c.teams : {} };
+      p.cfg = { map: String(c.map || ''), win: [3, 5, 7].includes(c.win) ? c.win : 5, mode: c.mode === 'pick' ? 'pick' : 'auto', teams: c.teams && typeof c.teams === 'object' ? c.teams : {}, fmt: FMTS.includes(c.fmt) ? c.fmt : 'free', bots: Math.max(0, Math.min(8, c.bots | 0)) };
       renderParty(p);
     }
   });

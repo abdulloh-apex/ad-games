@@ -1213,3 +1213,10 @@ body.touch #pwrBox{bottom:64px;padding:5px 10px 5px 7px}body.touch #pwrBox .pt s
 #pwrBox.au{border-color:#ffd23f;background:linear-gradient(135deg,rgba(70,52,8,.92),rgba(24,18,4,.9));box-shadow:0 0 18px rgba(255,210,63,.5),0 3px 0 #000}
 #pwrBox.au .pi{filter:drop-shadow(0 0 6px #ffd23f)}#pwrBox.au .pt b{color:#fff1b8;text-shadow:0 0 8px #ffb300}#pwrBox.au kbd{background:#4a3606;border-color:#ffd23f}
 #pwrBox.au.cd{border-color:#7a6420;box-shadow:0 3px 0 #000}#pwrBox.au.cd .pt b{color:#bfae7a;text-shadow:none}
+
+.ps-seg.ps-fmt{grid-template-columns:repeat(4,1fr)}
+.ps-bots{display:flex;align-items:center;gap:8px}
+.ps-bots b{min-width:22px;text-align:center;font-size:18px}
+.fr-row .ps-team.purple{background:#8b3fe0;border-color:#5e27a3}
+.fr-row.bot-row .nm{opacity:.85}
+.fr-row span.ps-team{display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
