@@ -1250,3 +1250,4 @@ body.touch #pwrBox{bottom:64px;padding:5px 10px 5px 7px}body.touch #pwrBox .pt s
 .dm-stk button{background:#232c3d;border-radius:8px;font-size:20px;padding:4px 0;cursor:pointer;color:#fff;font-weight:900}
 .dm-m.sticker{background:none!important;font-size:42px;padding:0 4px}.dm-m.sticker span{line-height:1.1}
 .dm-who{display:block;font-size:11px;color:#9fc3ff;margin-bottom:1px}
+.hub-card.soon{cursor:default;opacity:.8}.hub-card.soon:hover{transform:none;border-color:rgba(255,255,255,.14)}.hub-card.soon em{background:rgba(255,255,255,.25);color:#fff}
