@@ -2,17 +2,18 @@ import { clamp, damp, rand, wrapAngle } from './util.js';
 import { WEAPONS } from './weapons.js';
 
 const DIFF = {
-  easy: { react: 0.65, err: 0.09, turn: 5, burst: [3, 6], pause: [0.4, 0.8], jump: 0.08, head: 0.05, strafe: 0.55, nade: 0.12, knife: 0.1 },
-  normal: { react: 0.38, err: 0.05, turn: 8, burst: [4, 9], pause: [0.2, 0.45], jump: 0.2, head: 0.18, strafe: 0.85, nade: 0.25, knife: 0.25 },
-  hard: { react: 0.22, err: 0.027, turn: 12, burst: [6, 13], pause: [0.1, 0.28], jump: 0.32, head: 0.32, strafe: 1, nade: 0.4, knife: 0.35 },
+  easy: { react: 0.5, err: 0.07, turn: 6, burst: [3, 7], pause: [0.3, 0.65], jump: 0.14, head: 0.1, strafe: 0.7, nade: 0.18, knife: 0.15 },
+  normal: { react: 0.28, err: 0.036, turn: 10, burst: [5, 11], pause: [0.14, 0.34], jump: 0.3, head: 0.26, strafe: 0.95, nade: 0.32, knife: 0.3 },
+  hard: { react: 0.16, err: 0.02, turn: 15, burst: [7, 15], pause: [0.07, 0.2], jump: 0.42, head: 0.4, strafe: 1, nade: 0.48, knife: 0.4 },
 };
 const GRAV = 18, THROW = 18;
 const PREF = { rifle: [9, 16], burst: [10, 18], shotgun: [3.5, 6], sniper: [20, 28], minigun: [9, 14], rpg: [10, 18] };
 
 // level 0 = beginner, level 150+ = sweaty pro. Low levels miss a lot more.
 export function skillFromLevel(lvl) {
-  const t = Math.max(0, Math.min(1, lvl / 150)), L = (a, b) => a + (b - a) * t;
-  return { react: L(0.85, 0.17), err: L(0.13, 0.022), turn: L(4, 13), burst: [L(2, 7), L(5, 14)], pause: [L(0.5, 0.08), L(0.95, 0.24)], jump: L(0.12, 0.42), head: L(0.03, 0.36), strafe: L(0.6, 1), nade: L(0.1, 0.45), knife: L(0.08, 0.35), miss: L(0.4, 0.05), hear: L(18, 34) };
+  // harder bots (Dec 18): even low levels aim, react and dodge much better; still not perfect
+  const t = Math.max(0, Math.min(1, 0.18 + lvl / 120)), L = (a, b) => a + (b - a) * t;
+  return { react: L(0.6, 0.13), err: L(0.09, 0.016), turn: L(6, 16), burst: [L(3, 8), L(6, 15)], pause: [L(0.35, 0.06), L(0.7, 0.18)], jump: L(0.2, 0.5), head: L(0.08, 0.42), strafe: L(0.8, 1), nade: L(0.18, 0.5), knife: L(0.12, 0.4), miss: L(0.25, 0.03), hear: L(22, 38) };
 }
 export function botLoadout(level) {
   const pick = (a) => a[(Math.random() * a.length) | 0];
