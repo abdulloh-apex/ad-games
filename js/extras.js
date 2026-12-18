@@ -32,7 +32,7 @@ async function daily() {
 }
 
 // ---------------------------------------------------------------- clans
-const CLAN_ERR = { name: 'Clan name: 3 to 20 letters or numbers.', tag: 'Tag: 2 to 4 letters or numbers.', bad: 'That name is not allowed.', taken: 'That name or tag is taken.', coins: 'You need 25 keys to make a clan.', inclan: 'Leave your clan first.', none: 'No clan has that tag.', full: 'That clan is full (20 players).', banned: 'You are banned right now.' };
+const CLAN_ERR = { name: 'Clan name: 3 to 20 letters or numbers.', tag: 'Tag: 2 to 4 letters or numbers.', bad: 'That name is not allowed.', taken: 'That name or tag is taken.', coins: 'You need 25 keys to make a clan.', inclan: 'Leave your clan first.', none: 'No clan has that tag.', full: 'That clan is full (20 players).', banned: 'You are banned right now.', leader: 'Only the clan leader can invite.', many: 'Too many invites waiting. Try later.' };
 function clanMsg(t, ok) { const m = $('clanMsg'); m.className = ok ? 'ok' : 'err'; m.textContent = t; }
 async function renderClan() {
   const mine = $('clanMine');
@@ -42,7 +42,7 @@ async function renderClan() {
   tl.innerHTML = Array.isArray(top) && top.length ? top.map((c) => `<div class="fr-row clan-row"><span class="rk">#${c.rank}</span><span class="nm"><b class="clan-tag">[${esc(c.tag)}]</b> ${esc(c.name)}<small>${c.members} member${c.members === 1 ? '' : 's'}</small></span><span class="v">🏆 ${c.wins}</span></div>`).join('') : '<div class="muted">No clans yet. Make the first one!</div>';
   if (!r || !r.ok) { mine.innerHTML = '<div class="muted">Clans are offline right now.</div>'; return; }
   if (!r.clan) {
-    mine.innerHTML = `<h3>MAKE A CLAN</h3><div class="clan-make">
+    mine.innerHTML = `<div id="clanInv"></div><h3>MAKE A CLAN</h3><div class="clan-make">
         <label class="clan-field"><span>CLAN NAME <small>3 to 20 letters or numbers</small></span><input id="clanName" class="txt" maxlength="20" placeholder="Example: Snow Kings"></label>
         <label class="clan-field tag"><span>TAG <small>2 to 4</small></span><input id="clanTag" class="txt tag-in" maxlength="4" placeholder="SK1"></label>
         <button class="btn play-btn" id="clanMake">CREATE CLAN ${KEY}25</button><div id="clanMakeMsg" class="clan-msg"></div></div>
@@ -61,6 +61,7 @@ async function renderClan() {
       $('clanMake').disabled = false;
       if (x && x.ok) { setCoins(x.coins, true); Sound.play('buy', 0.7); clanMsg('Clan created!', true); renderClan(); } else { Sound.play('empty', 0.5); makeMsg(CLAN_ERR[x && x.error] || 'Could not make the clan. Try again.'); }
     };
+    showInvites();
     $('clanJoin').onclick = async () => {
       const x = await Net.clanJoin($('clanJoinTag').value.trim());
       if (x && x.ok) { Sound.play('buy', 0.6); clanMsg('You joined the clan!', true); renderClan(); } else { Sound.play('empty', 0.5); clanMsg(CLAN_ERR[x && x.error] || 'Could not join.'); }
@@ -69,7 +70,8 @@ async function renderClan() {
   }
   const c = r.clan, lead = r.role === 'leader';
   mine.innerHTML = `<div class="clan-head"><div class="clan-badge">${esc(c.tag)}</div><div><b>${esc(c.name)}</b><small>Clan rank <em>#${c.rank}</em> of ${c.total} · 🏆 ${c.wins} wins · ${c.members}/20 members</small></div></div>
-    <h3>MEMBERS</h3><div class="fr-list" id="clanMembers"></div><button class="btn ghost small" id="clanLeave">LEAVE CLAN</button>`;
+    <h3>MEMBERS</h3><div class="fr-list" id="clanMembers"></div>${lead || Profile.admin ? `<h3>INVITE PLAYERS</h3><div class="clan-form"><input id="clanInvQ" class="txt" maxlength="20" placeholder="Search any player..."></div><div class="fr-list clan-inv-list" id="clanInvList"></div>` : ''}<button class="btn ghost small" id="clanLeave">LEAVE CLAN</button>`;
+  if (lead || Profile.admin) inviteBox(r.rows);
   const box = $('clanMembers');
   for (const m of r.rows) {
     const row = document.createElement('div');
@@ -83,6 +85,56 @@ async function renderClan() {
     box.appendChild(row);
   }
   $('clanLeave').onclick = async () => { if (confirm(lead ? 'Leave your clan? The next member becomes leader.' : 'Leave your clan?')) { await Net.clanLeave(); clanMsg('You left the clan.', true); renderClan(); } };
+}
+
+// clan invites: leaders invite friends or any player; the player accepts or declines
+async function showInvites() {
+  const box = $('clanInv'); if (!box) return;
+  const r = await Net.clanInvites();
+  if (!r || !r.ok || !r.rows.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<h3>CLAN INVITES</h3><div class="fr-list"></div>';
+  const list = box.querySelector('.fr-list');
+  for (const v of r.rows) {
+    const row = document.createElement('div'); row.className = 'fr-row clan-invite';
+    row.innerHTML = `<span class="nm"><b class="clan-tag">[${esc(v.tag)}]</b> ${esc(v.name)}<small>Invited by ${esc(v.by)} · ${v.members}/20 members</small></span><span class="acts"><button class="btn small play-btn">ACCEPT</button><button class="btn small ghost">DECLINE</button></span>`;
+    const [yes, no] = row.querySelectorAll('button');
+    const answer = async (ok) => {
+      yes.disabled = no.disabled = true;
+      const x = await Net.clanInviteAnswer(v.id, ok);
+      if (x && x.ok) { Sound.play(ok ? 'buy' : 'empty', 0.6); clanMsg(ok ? `You joined ${v.name}!` : 'Invite declined.', true); renderClan(); }
+      else { yes.disabled = no.disabled = false; Sound.play('empty', 0.5); clanMsg(CLAN_ERR[x && x.error] || 'Could not answer the invite.'); }
+    };
+    yes.onclick = () => answer(true); no.onclick = () => answer(false);
+    list.appendChild(row);
+  }
+}
+function inviteBox(members) {
+  const list = $('clanInvList'), q = $('clanInvQ'), inClan = new Set(members.map((m) => m.id)), sent = new Set();
+  const draw = (rows, empty) => {
+    list.innerHTML = '';
+    rows = rows.filter((p) => !inClan.has(p.id));
+    if (!rows.length) { list.innerHTML = `<div class="muted">${empty}</div>`; return; }
+    for (const p of rows.slice(0, 30)) {
+      const row = document.createElement('div'); row.className = 'fr-row';
+      row.innerHTML = `<i class="dot ${p.online ? 'on' : ''}"></i><span class="nm pname" data-pid="${p.id}">${nameHTML(p.name, p.verified, p.owner)}</span><span class="acts"></span>`;
+      const b = document.createElement('button'); b.className = 'btn small';
+      b.textContent = sent.has(p.id) ? 'INVITED' : 'INVITE'; b.disabled = sent.has(p.id);
+      b.onclick = async () => {
+        b.disabled = true;
+        const x = await Net.clanInvite(p.id);
+        if (x && x.ok) { sent.add(p.id); b.textContent = 'INVITED'; Sound.play('buy', 0.5); clanMsg(`Invite sent to ${p.name}.`, true); }
+        else { b.disabled = false; Sound.play('empty', 0.5); clanMsg(x && x.error === 'inclan' ? `${p.name} is already in a clan.` : CLAN_ERR[x && x.error] || 'Could not send the invite.'); }
+      };
+      row.querySelector('.acts').appendChild(b); list.appendChild(row);
+    }
+  };
+  const friends = async () => { const r = await Net.friends(); draw(r && r.ok ? r.rows.filter((f) => f.state === 'friends') : [], 'Add friends, or search for any player above.'); };
+  let t = 0;
+  q.oninput = () => { clearTimeout(t); t = setTimeout(async () => {
+    const s = q.value.trim(); if (s.length < 2) return friends();
+    const r = await Net.search(s); draw(r && r.ok ? r.rows : [], 'No players found.');
+  }, 300); };
+  friends();
 }
 
 // ---------------------------------------------------------------- Christmas event: Snow Brawl
