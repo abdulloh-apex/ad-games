@@ -129,7 +129,7 @@ function aoRing(ao, b, y, w, a) {
 let logoMat = null;
 function logoMaterial() {
   if (!logoMat) {
-    const t = new THREE.TextureLoader().load('assets/logo.jpg');
+    const t = new THREE.TextureLoader().load('assets/logo-xmas.jpg');
     t.colorSpace = THREE.SRGBColorSpace;
     logoMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
   }

@@ -127,7 +127,7 @@ function pattern(style, color) {
 }
 let logoImg = null;
 function getLogo(cb) {
-  if (!logoImg) { logoImg = new Image(); logoImg.src = 'assets/logo.jpg'; }
+  if (!logoImg) { logoImg = new Image(); logoImg.src = 'assets/logo-xmas.jpg'; }
   if (logoImg.complete && logoImg.naturalWidth) cb(logoImg); else logoImg.addEventListener('load', () => cb(logoImg), { once: true });
 }
 // front-of-torso decals for some shirts
@@ -487,6 +487,7 @@ export function resolveAvatar(av, bundle) {
     out.pantsMat = solid(bundle.pants, o);
     out.armMat = solid(bundle.skin, o);
     out.decalMat = null;
+    out.model = bundle.model || null;
   } else {
     out.skinColor = skinIt.color;
     out.skinOpt = {};

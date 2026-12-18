@@ -674,7 +674,7 @@ function wrapTexture(wrap) {
         }
         if (wrapTex[wrap.id]) wrapTex[wrap.id].needsUpdate = true;
       };
-      img.src = 'assets/logo.jpg';
+      img.src = 'assets/logo-xmas.jpg';
       break;
     }
     case 'rainbow': {

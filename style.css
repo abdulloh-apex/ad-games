@@ -1150,3 +1150,18 @@ html,body{background:var(--rr-bg)}
 #settings .credits { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: #6b6f7b; margin: 8px 0 4px; text-align: left; }
 #settings .credits b { font-size: 10px; color: #858a96; letter-spacing: 1px; }
 #settings .credits a { color: #858a96; }
+
+/* owner spectator */
+#specBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:rgba(14,10,26,.88);border:1px solid #6d4bd8;border-radius:12px;padding:8px 12px;color:#fff;font:700 14px Rubik,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#specBar.hidden{display:none}
+#specBar .sb-l{color:#b38bff;font-weight:900;letter-spacing:.04em}
+#specName{min-width:180px;color:#e9e2ff}
+body.spec #crosshair,body.spec #health,body.spec #slots,body.spec #ammo,body.spec #vignette,body.spec #dmgdir,body.spec #hitmarker,body.spec #scope,body.spec #touch,body.spec #pauseBtn{display:none!important}
+.adm-live{background:rgba(109,75,216,.12);border:1px solid rgba(109,75,216,.5);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.adm-live h4{margin:0 0 6px;color:#b38bff;font:900 14px Rubik,sans-serif;letter-spacing:.05em}
+.adm-live .lm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}
+.adm-live .lm:first-of-type{border-top:0}
+.adm-live .vs{opacity:.6;font-weight:800}
+.adm-live .none{opacity:.6;font-size:13px}
+#admSpecMsg{font-size:13px;color:#b38bff;margin-top:4px}
+.brand{border-radius:16px}
