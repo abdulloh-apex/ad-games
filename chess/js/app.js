@@ -1373,7 +1373,7 @@ const PZ = {
     save();
     if (On.net.me) {
       On.puzzleResult(p.id, p.rating, solved).then(r => {
-        if (r && r.ok) { stats.puzzle_rating = r.rating; S.plocal = r.rating; save(); if (solved) { W.coins++; showCoins(); toast('+1 🪙', 900); } updateMe(); if (G === this) { this.players[this.my].rating = r.rating; renderBars(); this.render(); } }
+        if (r && r.ok) { stats.puzzle_rating = r.rating; S.plocal = r.rating; save(); if (solved) {  } updateMe(); if (G === this) { this.players[this.my].rating = r.rating; renderBars(); this.render(); } }
       }).catch(() => {});
     }
     updateMe();
@@ -1491,7 +1491,7 @@ async function loadBoard() {
   if (req !== lbReq) return;
   if (!r || !r.rows) { L.innerHTML = `<li class="msg">${On.NAME_MSG.net}</li>`; return; }
   const me = On.net.me;
-  L.innerHTML = r.rows.length ? r.rows.map(x => `<li class="${me && x.id === me.id ? 'me' : ''}" data-pid="${x.id}"><span class="rk">${x.rank}</span>${avHTML(x.name, x.style)}<span class="nm">${nameHTML(x.name, x.style)}${x.verified ? VB : ''}${titleHTML(x.style)}</span><span class="vl">${lbTab === 'coins' ? '🪙 ' : ''}${Number(x.value).toLocaleString()}</span></li>`).join('')
+  L.innerHTML = r.rows.length ? r.rows.map(x => `<li class="${me && x.id === me.id ? 'me' : ''}" data-pid="${x.id}"><span class="rk">${x.rank}</span>${avHTML(x.name, x.style)}<span class="nm">${nameHTML(x.name, x.style)}${x.verified ? VB : ''}${titleHTML(x.style)}</span><span class="vl">${lbTab === 'coins' ? '🔑 ' : ''}${Number(x.value).toLocaleString()}</span></li>`).join('')
     : `<li class="msg">Nobody is here yet. ${tab === 'puzzles' ? 'Solve a puzzle' : tab === 'wins' ? 'Win an online game' : 'Play an online game'} to be the first!</li>`;
   if (me && r.me && r.me.rank) M.textContent = `You are #${r.me.rank} out of ${Number(r.total).toLocaleString()}`;
   const mine = L.querySelector('.me'); if (mine) mine.scrollIntoView({ block: 'nearest' });
@@ -1764,7 +1764,7 @@ function renderShop() {
     else if (it.slot === 'pieces') prev = `<span class="pcimg ${it.pc}" style="background-image:url(${pieceSrc('w', 'n')})"></span>`;
     else if (it.slot === 'effect') prev = `<span class="emo">${it.e}</span>`;
     else if (it.slot === 'chat') prev = `<span class="chatp">${it.msgs.map(esc).join('<br>')}</span>`;
-    const btn = !own ? `<button type="button" class="btn green sm" data-buy="${it.id}">🪙 ${price.toLocaleString()}</button>`
+    const btn = !own ? `<button type="button" class="btn green sm" data-buy="${it.id}">🔑 ${price.toLocaleString()}</button>`
       : it.slot === 'chat' ? '<button type="button" class="btn sm owned" disabled>Owned ✓</button>'
       : on ? `<button type="button" class="btn sm gold on" data-off="${it.id}">Using ✓</button>`
       : `<button type="button" class="btn sm" data-use="${it.id}">Use</button>`;
@@ -1851,7 +1851,7 @@ $('redeemBtn').onclick = () => {
     if (r && r.ok) {
       setWallet(r.wallet);
       const it = r.item && SHOP.find(i => i.id === r.item);
-      const parts = [r.coins_added ? `${r.coins_added.toLocaleString()} 🪙` : '', it ? it.name : ''].filter(Boolean);
+      const parts = [r.coins_added ? `${r.coins_added.toLocaleString()} 🔑` : '', it ? it.name : ''].filter(Boolean);
       msg.style.color = '#9be15d'; msg.textContent = `🎉 You got ${parts.join(' and ') || 'it'}!`; SFX.win(); playEffect('confetti');
       if ($('v-shop').classList.contains('on')) renderShop();
     } else {
@@ -1877,7 +1877,7 @@ $('makeCodeBtn').onclick = async () => {
     let r = null; try { r = await On.codeList(); } catch (e) {}
     const L = $('mkList'); if (!L) return;
     if (!r || !r.ok) { L.innerHTML = '<li><span>Could not load codes.</span></li>'; return; }
-    L.innerHTML = r.codes.length ? r.codes.map(c => `<li class="${c.active ? '' : 'off'}"><b>${esc(c.code)}</b><span>${c.coins ? c.coins.toLocaleString() + ' 🪙 ' : ''}${c.item ? esc((SHOP.find(i => i.id === c.item) || {}).name || c.item) : ''} · ${c.uses}/${c.max_uses} used</span>${c.active ? `<button type="button" class="ib sm" data-off="${esc(c.code)}" aria-label="Turn off"><svg><use href="#i-x"/></svg></button>` : ''}</li>`).join('')
+    L.innerHTML = r.codes.length ? r.codes.map(c => `<li class="${c.active ? '' : 'off'}"><b>${esc(c.code)}</b><span>${c.coins ? c.coins.toLocaleString() + ' 🔑 ' : ''}${c.item ? esc((SHOP.find(i => i.id === c.item) || {}).name || c.item) : ''} · ${c.uses}/${c.max_uses} used</span>${c.active ? `<button type="button" class="ib sm" data-off="${esc(c.code)}" aria-label="Turn off"><svg><use href="#i-x"/></svg></button>` : ''}</li>`).join('')
       : '<li><span>No codes yet.</span></li>';
     L.querySelectorAll('[data-off]').forEach(b => b.onclick = async () => { await On.codeOff(b.dataset.off).catch(() => {}); list(); });
   };
@@ -1933,7 +1933,7 @@ async function loadOwner() {
     const st = { a: p.avatar, c: p.name_color, t: p.title };
     return `<tr class="${p.ban ? 'ban' : ''}" data-op="${p.id}"><td><span class="pl">${avHTML(p.name, st)}${p.online ? '<i class="odot2"></i>' : ''}${nameHTML(p.name, st)}</span>${p.ban ? `<div class="bannote">⛔ ${esc(banText(p.ban))}</div>` : ''}</td>
       <td>${flag(p.country)}</td><td>${p.rating}</td><td>${p.wins} / ${p.losses} / ${p.draws}</td><td>${p.puzzles_solved}/${p.puzzles} · ${p.puzzle_rating}</td>
-      <td>🪙 ${Number(p.coins).toLocaleString()}</td><td>${p.online ? 'Online' : ago(p.seen_at)}</td><td>${p.ban ? `<button type="button" class="btn sm green" data-unban="${p.id}">Unban</button> ` : ''}<button type="button" class="btn sm" data-op="${p.id}">Open</button></td></tr>`;
+      <td>🔑 ${Number(p.coins).toLocaleString()}</td><td>${p.online ? 'Online' : ago(p.seen_at)}</td><td>${p.ban ? `<button type="button" class="btn sm green" data-unban="${p.id}">Unban</button> ` : ''}<button type="button" class="btn sm" data-op="${p.id}">Open</button></td></tr>`;
   }).join('') || '<tr><td colspan="8">No players found.</td></tr>';
 }
 $('oSearch').addEventListener('input', () => { clearTimeout(oT); oT = setTimeout(loadOwner, 300); });
@@ -1949,7 +1949,7 @@ function openOwnerPlayer(id) {
   const p = oRows.find(x => x.id === id); if (!p) return;
   const st = { a: p.avatar, c: p.name_color, t: p.title };
   const info = [['Player ID', p.id], ['Country', flag(p.country)], ['Rating', p.rating], ['Games', p.games], ['Wins', p.wins], ['Losses', p.losses], ['Draws', p.draws],
-    ['Puzzles solved', `${p.puzzles_solved} of ${p.puzzles}`], ['Puzzle rating', p.puzzle_rating], ['Coins', '🪙 ' + Number(p.coins).toLocaleString()], ['Friends', p.friends],
+    ['Puzzles solved', `${p.puzzles_solved} of ${p.puzzles}`], ['Puzzle rating', p.puzzle_rating], ['Coins', '🔑 ' + Number(p.coins).toLocaleString()], ['Friends', p.friends],
     ['Joined', new Date(parseTs(p.created_at)).toLocaleDateString()], ['Last seen', p.online ? 'Online now' : ago(p.seen_at)]];
   openModal(`<div class="prof">${avHTML(p.name, st)}<h2>${nameHTML(p.name, st)}${titleHTML(st)}</h2>${p.ban ? `<span class="bannote">⛔ ${esc(banText(p.ban))}${p.ban.reason ? ' · ' + esc(p.ban.reason) : ''}</span>` : ''}</div>
     <div class="pinfo">${info.map(([k, v]) => `<div><small>${k}</small>${esc(v)}</div>`).join('')}</div>
