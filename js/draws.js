@@ -90,6 +90,12 @@ const A = {
 };
 A.voidedge = A.katana;
 A.shadowreaper = A.scythe;
+A.bugnet = A.scythe;
+// Chase's AR: tossed up from the hip and caught, then the handle is pulled
+A.chasear = [0.85, (p, D) => { const u = 1 - back(0, 0.4, p, 1.3), c = hit(0.46, 0.58, 0.62, 0.7, p); D.y -= u * 0.32; D.rz -= u * 1.4; D.rx -= u * 0.5; D.x += u * 0.1; D.L.z += c * 0.3; D.L.y += c * 0.08; D.rx += wob(0.66, p, 34, 11) * 0.08; }];
+// August's weapon: it spins once in gold and turns into the new gun (also when E switches modes)
+A.aurum = [0.6, (p, D) => { const t = sm(0, 0.62, p), k = Math.sin(t * Math.PI); D.rz += (1 - t) * Math.PI * 2; D.z -= k * 0.08; D.y += k * 0.05; D.s = 0.6 + 0.4 * back(0, 0.6, p, 2); D.rx += wob(0.6, p, 30, 10) * 0.08; }];
+for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_gh']) A[k] = A.aurum;
 // ---- special skins
 import { isKeySkin, isIceSkin } from './skinfx.js';
 const RING = [0.002, 0.101]; // y, z of the finger ring of the claw knives
