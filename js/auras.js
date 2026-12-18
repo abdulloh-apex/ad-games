@@ -26,7 +26,7 @@ function flames(T, o) {
       void main(){ float y=clamp(p.y,.25,1.75); float d=length(vec2(p.x*(1.-.12*p.y),p.y-y)); // how far from the body
         float up=max(p.y,0.); float n=fb(vec2(p.x*${o.f.toFixed(2)}+sin(p.y*2.+t)*.15,p.y*${(o.f * 0.62).toFixed(2)}-t*${o.sp.toFixed(2)}));
         float r=${o.r.toFixed(2)}+(n-.42)*(.5+up*${o.lick.toFixed(2)}); r=max(r,.06); float e=1.-ss(r*.45,r,d);
-        float a=e*ss(-.18,.12,p.y)*(1.-ss(${(o.h - 0.75).toFixed(2)},${o.h.toFixed(2)},p.y));
+        float a=e*ss(-.18,.12,p.y)*(1.-ss(${(o.h - 0.75).toFixed(2)},${o.h.toFixed(2)},p.y)); ${o.ring ? 'a*=ss(.0,.4,1.-e)*1.8;' : ''}
         float k=ss(.15,.95,e); vec3 col=mix(c3,mix(c2,c1,ss(.45,1.,k)),ss(.0,.5,k)); ${o.rim ? 'col+=c3*pw(1.-abs(k-.28)*2.,6.)*step(abs(k-.28),.5)*1.5;' : ''} a=pw(a,${(o.pow || 0.8).toFixed(2)})*${o.a.toFixed(2)}; ${OUT(o.solid)} }`,
   });
   const q = new THREE.Mesh(quad, m); q.renderOrder = 3; return q;
@@ -152,6 +152,8 @@ export const playerAura = (id) => PLAYER_AURAS.find((a) => a.id === id) || null;
 const F = (o) => ({ h: 3.0, r: 0.82, f: 2.4, sp: 2.0, lick: 0.42, a: 0.9, solid: 0.6, ...o });
 const BUILD = {
   pa_void: (T, H) => [flames(T, F({ c1: 0x020104, c2: 0x05020a, c3: 0x6a1ee0, h: 3.2, r: 0.95, lick: 0.55, sp: 1.5, a: 0.97, solid: 1, rim: 1, pow: 0.6 })), dust(T, H, { move: 'comet', n2: 3, n: 84, spr: 'dot', c1: 0x05030a, c2: 0x2a0d55, size: 0.3, solid: 1 }), dust(T, H, { move: 'rise', n: 34, spr: 'flame', c1: 0x08040f, c2: 0x7a2cff, size: 0.2, solid: 0.9, y: 2.9 }), floor(T, { type: 'swirl', c1: 0x020104, c2: 0x5a1cc8, r: 1.45, solid: 1 })],
+  // Hell Nemesis: a thin light violet outline with a few faint wisps, so the avatar itself stays in full view
+  pa_nemesis: (T, H) => [flames(T, F({ c1: 0xe6d0ff, c2: 0xb07cff, c3: 0x8a3bff, h: 2.9, r: 0.58, f: 1.8, lick: 0.28, sp: 1.2, a: 0.6, solid: 0.2, rim: 1, pow: 1.1, ring: 1 })), dust(T, H, { move: 'rise', n: 12, spr: 'dot', c1: 0xeedcff, c2: 0xa66bff, size: 0.07, solid: 0.3, y: 2.6 }), floor(T, { type: 'swirl', c1: 0x1c0d38, c2: 0x9b5cff, r: 1.05, solid: 0.25 })],
   pa_abyss: (T, H) => [flames(T, F({ c1: 0x0a1f9c, c2: 0x030c5c, c3: 0x1a5cff, h: 3.1, r: 0.92, f: 2.0, sp: 1.7, a: 0.96, solid: 0.98, rim: 1, pow: 0.62 })), dust(T, H, { move: 'comet', n2: 2, n: 96, spr: 'dot', c1: 0x39b8ff, c2: 0x1440ff, size: 0.26, solid: 0.75 }), dust(T, H, { move: 'rise', n: 30, spr: 'dot', c1: 0x9fe2ff, c2: 0x2f6bff, size: 0.09, solid: 0.6, y: 2.7 }), floor(T, { type: 'ripple', c1: 0x02106b, c2: 0x2f8bff, r: 1.5, solid: 0.85 })],
   pa_storm: (T, H) => [flames(T, F({ c1: 0x2c3858, c2: 0x161d36, c3: 0x3f6db0, h: 2.9, r: 1.0, f: 1.9, sp: 0.9, a: 0.92, solid: 1, rim: 1, pow: 0.7 })), lightning(8, 0x3fa8ff), dust(T, H, { move: 'orbit', n: 34, spr: 'star', c1: 0xd8f1ff, c2: 0x5fb6ff, size: 0.15, solid: 0.5 }), floor(T, { type: 'cloud', c1: 0x1a2236, c2: 0x7f95c0, r: 1.5, solid: 1 })],
   pa_inferno: (T, H) => [flames(T, F({ c1: 0xff9a14, c2: 0xff4a00, c3: 0xb01200, h: 3.3, r: 0.92, lick: 0.6, f: 2.8, sp: 2.9, a: 0.95, solid: 0.92, pow: 0.75 })), dust(T, H, { move: 'rise', n: 60, spr: 'flame', c1: 0xffd34a, c2: 0xff4a08, size: 0.16, solid: 0.5, y: 3.1 }), dust(T, H, { move: 'burst', n: 26, spr: 'bit', c1: 0xffc23a, c2: 0xff5a10, size: 0.05, solid: 0.7, y: 3.2 }), floor(T, { type: 'burn', c1: 0xff3a00, c2: 0xffc840, r: 1.45, solid: 0.7 })],

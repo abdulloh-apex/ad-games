@@ -6,7 +6,7 @@ export const AVM = {
   nemesis: {
     // joints in body space (feet on the ground, facing -z)
     J: { hip: [0, 0.974, 0], neck: [0, 1.702, 0], shR: [0.224, 1.568, 0], elR: [0.314, 1.254, -0.045], fiR: [0.291, 0.985, -0.19], shL: [-0.235, 1.579, 0], elL: [-0.314, 1.276, -0.034], fiL: [-0.314, 1.03, -0.09], hpR: [0.123, 0.974, 0], knR: [0.179, 0.492, -0.034], hpL: [-0.123, 0.974, 0], knL: [-0.19, 0.492, 0.146] },
-    aura: 'pa_void',
+    aura: 'pa_nemesis',
   },
 };
 // part i of the file belongs to this pivot of the character, which sits on this joint
