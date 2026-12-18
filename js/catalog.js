@@ -25,7 +25,7 @@ export const WEAPON_ITEMS = [
   ...[['doom', 0], ['thunder', 1], ['crownblade', 2]].map(([id, slot]) => ({ id, slot, price: 10000000, keys: true, owner: true })),
   // gift-only: only the owner can give these from the admin panel
   { id: 'voidedge', slot: 0, price: 1000000000, keys: true, top: true }, { id: 'shadowreaper', slot: 2, price: 1000000000, keys: true, top: true },
-  ...[['bugnet', 2], ['chasear', 0], ['aurum', 0]].map(([id, slot]) => ({ id, slot, price: 99999999, keys: true, gift: true })),
+  ...[['chasear', 0], ['aurum', 0]].map(([id, slot]) => ({ id, slot, price: 99999999, keys: true, gift: true })),
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
@@ -79,6 +79,8 @@ for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) WRAPS.push({ id: 'mw_' + w.
 export { EMOTES, FINISHERS };
 // weapon skins: special object skins (Chancla knife, Snowflake daggers, Keytana...) + a Pixel version of every weapon
 export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `ws_${weapon}_${theme}`, weapon, theme, name, price, keys: true }));
+// the Bug Net is a gift-only skin for the Reaper (scythe): it works the same, it only looks different
+SKINS.push({ id: 'ws_scythe_bugnet', weapon: 'scythe', theme: 'bugnet', name: 'Bug Net', price: 99999, keys: true, gift: true });
 for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id, theme: 'pixel', name: `Pixel ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: 75, keys: true });
 // auras: glowing effects around your weapons
 export const AURAS = [['fire', 'Fire Aura', 120, 0xff6a1a], ['ice', 'Frost Aura', 120, 0x7fe0ff], ['electric', 'Electric Aura', 150, 0xfff04a], ['shadow', 'Shadow Aura', 150, 0x8a2be2],
@@ -117,6 +119,9 @@ export const myLook = () => ({ av: { ...Equip.avatar }, outfit: Equip.outfit });
 export const Owned = new Set(ALL_ITEMS.filter((i) => i.price === 0).map((i) => i.id));
 export function setOwned(list) {
   for (const id of list || []) Owned.add(id);
+  // the Bug Net used to be its own weapon: now it is a skin for the Reaper (scythe)
+  if (Owned.has('bugnet')) { Owned.add('scythe'); Owned.add('ws_scythe_bugnet'); }
+  if (Equip.loadout.includes('bugnet')) { Equip.loadout = Equip.loadout.map((id) => (id === 'bugnet' ? 'scythe' : id)); Equip.skins = { ...(Equip.skins || {}), scythe: 'ws_scythe_bugnet' }; }
   // drop anything equipped that is not owned (e.g. a different device)
   Equip.loadout = Equip.loadout.map((id, s) => (Owned.has(id) ? id : WEAPON_ITEMS.find((w) => w.slot === s && w.price === 0).id));
   if (!Owned.has(Equip.outfit)) Equip.outfit = 'o_default';
