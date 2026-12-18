@@ -218,6 +218,8 @@ function renderLoadout() {
     note = `Click emotes to put them on your emote wheel (up to 8). In a match press <b>B</b> and a number. Wheel: ${wheel.length}/8`;
   } else if (arsTab === 'wraps') {
     const cur = Equip.wraps[K] || '';
+    // None: no wrap on this weapon, so the weapon (or its skin) shows its own colors
+    card('None', div('big-emo', '✖'), 0, cur === 'w_none', true, () => { Equip.wraps[K] = 'w_none'; preview = { item: K }; done(); }, 'Own colors');
     card('Same as all weapons', div('sw-wrap', '', `background:${wrapSwatch(wrapById(Equip.wrap))}`), 0, !cur, true, () => { delete Equip.wraps[K]; preview = { item: K }; done(); }, wrapById(Equip.wrap).name);
     for (const o of WRAPS) {
       if (!Owned.has(o.id) || o.id === 'w_none' || (o.mastery && o.mastery !== K)) continue;
