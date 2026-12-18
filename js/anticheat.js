@@ -21,13 +21,13 @@ export function cheatStrike(c, why) {
   NET.cheat.set(c.remote, n);
   if (n === 4) Net.flag(c.remote, why);
 }
-export function hitLooksReal(c, wkey, dmg) {
+export function hitLooksReal(c, wkey, dmg, tg = G.player) {
   if (ADMIN_IDS.has(c.remote)) return true;
   const w = WEAPONS[wkey];
   const sentBack = c.deflAt && performance.now() - c.deflAt < 6000 && w && w.proj && G.player.loadout.includes(wkey);
   if (!w || (!sentBack && wkey !== 'flamethrower' && !c.loadout.includes(wkey) && !['molotov', 'grenade', 'satchel', 'tripmine'].includes(wkey))) { cheatStrike(c, 'Hit with a weapon they do not have'); return false; }
   if (dmg > maxHit(w)) { cheatStrike(c, `Too much damage (${Math.round(dmg)}) with ${w.name}`); return false; }
-  const d = Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z);
+  const d = Math.hypot(c.pos.x - tg.pos.x, c.pos.z - tg.pos.z);
   if (w.type === 'melee' && d > (w.reach || w.range || 3) * 1.6 + 3) { cheatStrike(c, `Melee hit from ${Math.round(d)}m away`); return false; }
   // hit rate: no more hits per second than the weapon can make (plus room for lag)
   const now = performance.now(), log = (c.hitLog ||= []);
