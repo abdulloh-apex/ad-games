@@ -1,6 +1,7 @@
 // All weapon models, built from smooth shapes: cut-out side profiles with rounded edges, turned barrels, bent tubes and ground blades.
 // Directions: the barrel points to -z, up is +y, the right hand holds the grip near (0, -0.1, 0.05).
 import * as THREE from 'three';
+import { texGeo, loadTex } from './texmodels.js';
 
 const H = Math.PI / 2;
 // materials: c = colour, m = [metal, roughness, wood], g = glows
@@ -582,7 +583,7 @@ const gem = (a, b, r, m, f = 0.6, k = 5, spin = 0) => {
   const parts = [new THREE.ConeGeometry(r, L * 0.18, k, 1).rotateX(Math.PI).translate(0, L * 0.09 - L * 0.04, 0), new THREE.CylinderGeometry(r, r * 0.86, L * 0.3, k, 1).translate(0, L * 0.2, 0), new THREE.ConeGeometry(r, L * 0.65, k, 1).translate(0, L * 0.675, 0)];
   return parts.map((g) => { g.rotateY(spin + a[2] * 37); g.scale(f, 1, 1); g.applyQuaternion(q); g.translate(a[0], a[1], a[2]); return done(smooth(g.toNonIndexed(), 0.12), m); });
 };
-W.voidedge = () => {
+const handVoid = () => {
   const core = { c: 0x0b0910, m: [0.6, 0.28, 0] }, plate = { c: 0x1c1628, m: [0.75, 0.24, 0] }, rim = { c: 0x2a2140, m: [0.85, 0.2, 0] };
   const cry = { c: 0x7c2cff, m: [0.2, 0.08, 0] }, cryL = { c: 0xa86bff, m: [0.15, 0.06, 0] }, vein = { c: 0xd09aff, g: 1 }, wrapC = { c: 0x141119, m: [0, 0.9, 0] }, wrapL = { c: 0x2b2238, m: [0, 0.8, 0] };
   const top = [[-0.11, 0.034], [-0.2, 0.04], [-0.23, 0.052], [-0.26, 0.042], [-0.36, 0.046], [-0.39, 0.06], [-0.42, 0.048], [-0.53, 0.05], [-0.56, 0.062], [-0.6, 0.048], [-0.72, 0.044], [-0.76, 0.052], [-0.8, 0.038], [-0.92, 0.026]];
@@ -626,6 +627,10 @@ W.voidedge = () => {
     muzzle: [0, 0, -1.1],
   };
 };
+// finished models with pictures on them; the hand-built Void Edge stands in until the file has loaded
+const texW = (k, muzzle) => () => { const g = texGeo(k); if (!g) { loadTex(k); return handVoid(); } return { parts: [done(g.clone(), { c: 0xffffff, m: [0.45, 0.36, 0] })], muzzle, tex: k }; };
+W.voidedge = texW('voidedge', [0, 0, -1.15]);
+W.shadowreaper = texW('shadowreaper', [0, 0.1, -1.0]);
 export const hasModel = (k) => !!W[k];
 export function buildModel(k, light) { LO = !!light; try { return W[k](); } finally { LO = false; } }
 
