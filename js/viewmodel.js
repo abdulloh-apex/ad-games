@@ -6,6 +6,17 @@ import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { wrapFor, skinTheme, priceOf, rarity } from './catalog.js';
 import { damp, clamp, rand } from './util.js';
+import { sample, sigFor } from './sigs.js';
+// keyframes from sigs.js -> the pose format that pose() takes
+const _S = {}, _Z = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 });
+const _SD = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, sx: 1, g: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sy: 1 }, L: _Z(), R2: _Z(), L2: _Z(), RB: _Z(), LB: _Z() };
+function sigD(keys, p) {
+  const k = sample(keys, p, _S), d = _SD;
+  d.x = k.x; d.y = k.y; d.z = k.z; d.rx = k.rx; d.ry = k.ry; d.rz = k.rz; d.s = k.s;
+  d.g.x = k.gx; d.g.y = k.gy; d.g.z = k.gz; d.g.rx = k.grx; d.g.ry = k.gry; d.g.rz = k.grz;
+  d.L.x = k.Lx; d.L.y = k.Ly; d.L.z = k.Lz;
+  return d;
+}
 
 // First-person arms + weapon in their own render pass. Motion uses damped springs for a weighty feel.
 class Spring {
@@ -198,6 +209,9 @@ export class ViewModel {
     this.inspT = 0;
     const w = this.models[k].userData.w;
     this.drawDur = drawTime(k, this.models[k].userData.theme); this.unlocked = false;
+    this.sig = sigFor(k, this.models[k].userData.theme); this.sigSw = 0; this.sigP = null; this.combo = 0;
+    if (this.sig && this.sig.draw) this.drawDur = this.sig.draw[0];
+    if (this.sigRibbon) this.sigRibbon.clear();
     if (this.ribbon) this.ribbon.clear();
     this.drawT = this.drawDur;
     this.heavyT = 0; this.dthrowT = 0;
@@ -209,6 +223,9 @@ export class ViewModel {
     this.inspT = 0;
     if (kind === 'detonate') { this.detT = 1; return; }
     if (kind === 'clash') { this.clashT = 1; this.swirl.userData.flash = 1; this.rc.z.v += 2.2; this.rc.r.v += rand(-4, 4); return; }
+    const sp = this.sig && this.sig[kind === 'heavy' ? '_' : kind];
+    if (sp && (kind === 'cast' || kind === 'slam' || kind === 'dash' || kind === 'cloak' || kind === 'shield')) { this.sigP = { c: sp, t: 0, hit: false }; this.sigSw = 0; this.castB = 1; return; }
+    if (kind === 'shield') kind = 'cast';
     if (kind === 'dash') { this.dashT = 1; return; }
     if (kind === 'cast') { this.castT = 1; this.castB = 1; return; }
     if (kind === 'slam') { this.slamT = 1; this.castB = 1; return; }
@@ -226,6 +243,13 @@ export class ViewModel {
       m.userData.flash.rotation.z = Math.random() * Math.PI;
       m.userData.flash.scale.setScalar(rand(0.8, 1.25) * (w && w.hands === 'one' ? 0.75 : w && w.key === 'shotgun' ? 1.5 : 1));
       if (w && w.rel === 'cyl') this.cylRot += Math.PI / 3;
+      if (this.sig) { this.rc.x.v += 1.8; this.rc.z.v += 0.5; this.rc.r.v += rand(-1.5, 1.5); this.rc.y.v += rand(-0.6, 0.6); }
+    } else if (kind === 'melee' && this.sig && this.sig.swings) {
+      // combo: each swing that comes soon after the last one is the next cut of the set
+      const gap = this.t - (this.lastSw ?? -9), win = Math.max(w ? w.rate || 0 : 0, w ? w.swing || 0.4 : 0.4) + 0.5;
+      this.combo = gap < win ? (this.combo + 1) % this.sig.swings.length : 0;
+      this.lastSw = this.t; this.sigSw = 1; this.sigHit = false; this.sigP = null; this.slash = 0;
+      this.sigDur = (w && w.swing || 0.45) * (this.combo === 2 ? 1.3 : 1.08);
     } else if (kind === 'melee') { this.slash = 1; this.slashDir = -this.slashDir; }
     else if (kind === 'throw') this.throwT = 1;
   }
@@ -236,6 +260,7 @@ export class ViewModel {
     const w = m.userData.w;
     this.inspDur = w.type === 'melee' ? (w.long ? 2.2 : 1.9) : w.type === 'gun' || w.type === 'rocket' ? 2.8 : 1.6;
     this.inspDur = showTime(this.key, m.userData.theme) || this.inspDur;
+    if (this.sig && this.sig.inspect) this.inspDur = this.sig.inspect[0];
     this.inspT = this.inspDur;
   }
   get inspecting() { return this.inspT > 0; }
@@ -283,7 +308,14 @@ export class ViewModel {
     if (subs.rocket) subs.rocket.visible = !s.empty || (rp >= 0.6);
     if (rp >= 0) {
       const env = Math.sin(clamp(rp, 0, 1) * Math.PI);
-      if (w.rel === 'mag') {
+      if (w.rel === 'mag' && this.sig && this.sig.reload) {
+        const k = sample(this.sig.reload, rp, _S);
+        r.position.x += k.x; r.position.y += k.y; r.position.z += k.z; rx += k.rx; ry += k.ry; rzz += k.rz;
+        if (u.L) { u.L.position.x += k.Lx; u.L.position.y += k.Ly; u.L.position.z += k.Lz; }
+        if (subs.mag) { subs.mag.position.y -= k.mag; subs.mag.visible = k.mag < 0.3; }
+        if (rp > 0.6 && rp < 0.64 && !this.slapped) { this.slapped = true; this.rc.y.v += 1.2; this.rc.r.v += 2; }
+        if (rp < 0.5) this.slapped = false;
+      } else if (w.rel === 'mag') {
         rzz += env * 0.55; rx -= env * 0.3;
         r.position.y -= env * 0.06;
         if (subs.mag) {
@@ -359,7 +391,12 @@ export class ViewModel {
       if (s.ads || s.reloadP >= 0 || s.sprint) this.inspT = 0;
       this.inspT = Math.max(0, this.inspT - dt);
       const p = 1 - this.inspT / this.inspDur, special = showTime(this.key, u.theme) > 0;
-      if (special) { [rx, ry, rzz] = this.pose(showPose(this.key, p, u.theme), 1, u, m, gunM, r, rx, ry, rzz); if (Math.random() < dt * 40) this.burst(u, 1, 0.5); }
+      if (this.sig && this.sig.inspect) {
+        [rx, ry, rzz] = this.pose(sigD(this.sig.inspect[1], p), 1, u, m, gunM, r, rx, ry, rzz);
+        if (subs.mag) { subs.mag.position.y -= _S.mag; if (u.L) u.L.position.y -= _S.mag * 0.8; }
+        if (Math.random() < dt * 30) this.burst(u, 1, 0.5);
+      }
+      else if (special) { [rx, ry, rzz] = this.pose(showPose(this.key, p, u.theme), 1, u, m, gunM, r, rx, ry, rzz); if (Math.random() < dt * 40) this.burst(u, 1, 0.5); }
       else if (w.type === 'gun' || w.type === 'rocket') {
         const a = sm(0, 0.2, p) - sm(0.42, 0.56, p), b = sm(0.42, 0.56, p) - sm(0.82, 1, p);
         ry += a * 0.95 - b * 0.55; rzz += a * 0.85 - b * 0.35; rx += b * 0.55 - a * 0.12;
@@ -393,13 +430,22 @@ export class ViewModel {
         rx += up * 0.2;
       }
     }
+    // ---- signature combo swings (sigs.js)
+    if (this.sigSw > 0) {
+      this.sigSw = Math.max(0, this.sigSw - dt / this.sigDur);
+      const p = 1 - this.sigSw;
+      [rx, ry, rzz] = this.pose(sigD(this.sig.swings[this.combo] || this.sig.swings[0], p), 1, u, m, gunM, r, rx, ry, rzz);
+      if (!this.sigHit && p > 0.4) { this.sigHit = true; if (this.onShake) this.onShake(this.sig.shake ? this.sig.shake[this.combo] : 0.006); this.rc.r.v += (this.combo === 1 ? -1 : 1) * 3; }
+    }
+    if (this.sig && !s.ads) { const b = 1 - Math.min(1, this.sprintAmt); rx += Math.sin(this.t * 1.6) * 0.012 * b; rzz += Math.sin(this.t * 1.1 + 1) * 0.014 * b; r.position.y += Math.sin(this.t * 1.6 + 0.5) * 0.004 * b; }
     // ---- draw animation: every weapon comes out its own way (see draws.js)
     m.scale.setScalar(1); gunM.scale.setScalar(1);
     if (subs.slide) { this.slideK = Math.max(0, (this.slideK || 0) - dt * 11); subs.slide.position.z = subs.slide.userData.base.z + Math.sin(Math.min(1, this.slideK) * Math.PI) * 0.045; }
     if (this.drawT > 0) {
       this.drawT = Math.max(0, this.drawT - dt);
       const q = 1 - this.drawT / this.drawDur;
-      [rx, ry, rzz] = this.pose(drawPose(this.key, q, subs, dt, this, u.theme), 1 - ads * 0.9, u, m, gunM, r, rx, ry, rzz);
+      if (this.sig && this.sig.draw) { [rx, ry, rzz] = this.pose(sigD(this.sig.draw[1], q), 1 - ads * 0.9, u, m, gunM, r, rx, ry, rzz); if (subs.mag) subs.mag.position.y -= _S.mag; if (q > 0.45 && q < 0.5 && !this.drawPop) { this.drawPop = true; this.burst(u, 26, 1.8); } if (q < 0.4) this.drawPop = false; }
+      else [rx, ry, rzz] = this.pose(drawPose(this.key, q, subs, dt, this, u.theme), 1 - ads * 0.9, u, m, gunM, r, rx, ry, rzz);
       if (!this.unlocked && q > 0.76 && isKeySkin(u.theme)) { this.unlocked = true; this.burst(u, 46, 2.2); if (this.onUnlock) this.onUnlock(); }
     }
     if (u.gun2) u.gun2.rotation.z = 0;
@@ -443,6 +489,15 @@ export class ViewModel {
     if (this.castT > 0) { this.castT = Math.max(0, this.castT - dt / 0.5); const p = 1 - this.castT, w1 = sm(0, 0.25, p) - sm(0.25, 0.4, p), th = sm(0.25, 0.4, p) - sm(0.6, 1, p); r.position.z += w1 * 0.1 - th * 0.3; r.position.y += w1 * 0.08; rx += w1 * 0.6 - th * 0.3; rzz += th * 0.25; }
     if (this.slamT > 0) { this.slamT = Math.max(0, this.slamT - dt / 0.6); const p = 1 - this.slamT, up = sm(0, 0.3, p) - sm(0.3, 0.42, p), dn = sm(0.3, 0.42, p) - sm(0.6, 1, p); r.position.y += up * 0.22 - dn * 0.16; rx += up * 1.2 - dn * 0.7; r.position.z -= dn * 0.1; if (p > 0.38 && p < 0.5 && Math.random() < 0.6) this.burst(u, 4, 2.5); }
     if (this.cloakT > 0) { this.cloakT = Math.max(0, this.cloakT - dt / 0.7); const p = 1 - this.cloakT, k = Math.sin(p * Math.PI); r.position.y -= k * 0.2; r.position.z += k * 0.08; rzz -= k * 0.6; rx += k * 0.3; }
+    if (this.sigP) {
+      const P = this.sigP; P.t += dt / P.c[0];
+      if (P.t >= 1) this.sigP = null;
+      else {
+        [rx, ry, rzz] = this.pose(sigD(P.c[1], P.t), 1, u, m, gunM, r, rx, ry, rzz);
+        if (!P.hit && P.t > 0.45) { P.hit = true; this.burst(u, 24, 2.6); if (this.onShake) this.onShake(0.012); }
+        if (Math.random() < dt * 50) this.burst(u, 1, 1.2);
+      }
+    }
     r.rotation.set(rx, ry, rzz);
     // katana deflect: the blade becomes a spinning shield in front of you
     const df = w.abl === 'deflect' ? deflectAmt(s.deflect || 0) : 0, spin = deflectSpin(s.deflect || 0);
@@ -465,6 +520,7 @@ export class ViewModel {
     } else { gunM.visible = true; u.R.visible = true; }
     if (hideR) gunM.visible = false;
     this.skinTrail(dt, u, s);
+    this.sigTrail(dt, u, s);
     if (u.gun2) u.gun2.visible = !hideL;
     this.updateParts(dt);
   }
@@ -500,9 +556,26 @@ export class ViewModel {
       this.parts.push({ p, v: new THREE.Vector3(rand(0.1, 0.4) - s.strafe * 0.3, rand(-0.05, 0.16), rand(0.5, 1.0) * run), c: new THREE.Color(f.sparks[(Math.random() * f.sparks.length) | 0]), life: rand(0.35, 0.75), max: 0.8 });
     }
   }
+  // signature weapons: a coloured band follows the blade on every swing and power
+  sigTrail(dt, u, s) {
+    const f = this.sig && this.sig.fx && this.sig.fx.ribbon;
+    if (!f || skinFx(u.theme)) { if (this.sigRibbon) this.sigRibbon.update(dt, null, null, 0, [0, 0, 0]); return; }
+    this.sigRibbon ||= new Ribbon(this.scene, 0.22);
+    this.root.updateMatrixWorld(true);
+    u.gun.getWorldPosition(_pv); _pv2.copy(u.gun.userData.muzzle).applyMatrix4(u.gun.matrixWorld);
+    const v = this.sigTip ? _pv2.distanceTo(this.sigTip) / Math.max(dt, 0.004) : 0; (this.sigTip ||= new THREE.Vector3()).copy(_pv2);
+    const act = this.sigSw > 0 || this.sigP ? 1 : this.inspT > 0 ? 0.25 : 0;
+    const k = s.emote ? 0 : act * clamp((v - 1.5) / 6, 0, 0.45);
+    this.sigRibbon.update(dt, _pv3.lerpVectors(_pv, _pv2, this.sig.fx.base || 0.55), _pv2, k, f, [0, 0.55, 1]);
+    if (k > 0.3 && Math.random() < dt * 90) {
+      if (this.parts.length >= MAXP) this.parts.shift();
+      const cs = this.sig.fx.sparks;
+      this.parts.push({ p: _pv2.clone(), v: new THREE.Vector3(rand(-0.3, 0.3), rand(-0.2, 0.3), rand(-0.3, 0.3)), c: new THREE.Color(cs[(Math.random() * cs.length) | 0]), life: rand(0.2, 0.45), max: 0.5 });
+    }
+  }
   // sparkle burst along the weapon (rarity colours)
   burst(u, n, speed) {
-    const cols = (skinFx(u.theme) || {}).sparks || TIER_COL[Math.min(6, u.tier)] || TIER_COL[3];
+    const cols = (skinFx(u.theme) || {}).sparks || (this.sig && this.sig.fx && this.sig.fx.sparks) || TIER_COL[Math.min(6, u.tier)] || TIER_COL[3];
     u.gun.getWorldPosition(_pv); u.flash.getWorldPosition(_pv2);
     for (let i = 0; i < n; i++) {
       if (this.parts.length >= MAXP) this.parts.shift();
