@@ -11,7 +11,7 @@ export const AVM = {
 };
 // part i of the file belongs to this pivot of the character, which sits on this joint
 const PARTS = [['upper', 'hip'], ['headPivot', 'neck'], ['armR', 'shR'], ['foreR', 'elR'], ['armL', 'shL'], ['foreL', 'elL'], ['legR', 'hpR'], ['shinR', 'knR'], ['legL', 'hpL'], ['shinL', 'knL'], ['body', null]];
-const BASE = './assets/a/', V = '?v=1';
+const BASE = './assets/a/', V = '?v=2';
 const geos = {}, wait = {}, mats = {};
 export const avReady = (k) => !!geos[k];
 const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
@@ -25,7 +25,7 @@ export function loadAvModel(k) {
     const pq = new Uint16Array(buf, o, n * 3); o += n * 6;
     const nq = new Int8Array(buf, o, n * 3); o = pad(o + n * 3);
     const cq = new Uint8Array(buf, o, n * 4); o += n * 4;
-    const F = new Uint16Array(buf.slice(o, o + nf * 6)); o = pad(o + nf * 6);
+    const wide = n > 65535, F = wide ? new Uint32Array(buf.slice(o, o + nf * 12)) : new Uint16Array(buf.slice(o, o + nf * 6)); o = pad(o + nf * (wide ? 12 : 6));
     const part = new Uint8Array(buf, o, nf);
     const J = AVM[k].J, out = [];
     for (let p = 0; p < PARTS.length; p++) {
@@ -67,6 +67,8 @@ export function wearAvModel(ch, k) {
   if (!AVM[k]) return;
   if (!geos[k]) {
     loadAvModel(k);
+    // hide the blocky body while the real model loads, so it never shows the wrong look
+    if (ch.parts) for (const p of ch.parts) p.visible = false;
     const on = (e) => { if (e.detail !== k) return; window.removeEventListener('avmodel', on); if (ch.root && ch.av && ch.av.model === k) wearAvModel(ch, k); };
     window.addEventListener('avmodel', on);
     return;
