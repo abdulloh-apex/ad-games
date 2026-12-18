@@ -89,6 +89,7 @@ const A = {
   warhorn: [0.8, (p, D) => { const u = 1 - sm(0, 0.36, p), k = hit(0.34, 0.5, 0.62, 0.86, p); D.y -= u * 0.28; D.rz += u * 0.9; D.z += k * 0.1; D.x -= k * 0.1; D.y += k * 0.06; D.rx += k * 0.3; }], // up to your mouth for a moment
 };
 A.voidedge = A.katana;
+A.shadowreaper = A.scythe;
 // ---- special skins
 import { isKeySkin, isIceSkin } from './skinfx.js';
 const RING = [0.002, 0.101]; // y, z of the finger ring of the claw knives

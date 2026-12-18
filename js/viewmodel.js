@@ -19,7 +19,7 @@ class Spring {
 const HIP = { two: [0.16, -0.165, -0.42], heavy: [0.19, -0.21, -0.46], shoulder: [0.17, -0.14, -0.38], one: [0.15, -0.15, -0.42], melee: [0.17, -0.18, -0.4], long: [0.2, -0.2, -0.36], util: [0.17, -0.17, -0.4] };
 const _dfp = new THREE.Vector3(), _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dx = new THREE.Vector3(1, 0, 0), _dz = new THREE.Vector3(0, 0, 1);
 // how blades are held, so you can see them: [x, y, z, turn x, turn y, turn z]
-const HOLD = { knife: [0, 0.015, 0, 0.6, 0.42, -1.14], katana: [0, 0.01, 0, 0.62, 0.42, -1.14], voidedge: [0, 0.01, 0, 0.62, 0.42, -1.14], scythe: [0, 0.02, 0, 0.92, 0.12, -1.25], axe: [0, 0.01, 0, 0.82, 0.2, 1.75], crownblade: [0, 0.01, 0, 0.6, 0.34, -1.14], chainsaw: [0, 0.02, 0, 0.16, 0.16, 0.12], warhorn: [0.01, 0.1, -0.02, 0.1, 0.9, 0] };
+const HOLD = { knife: [0, 0.015, 0, 0.6, 0.42, -1.14], katana: [0, 0.01, 0, 0.62, 0.42, -1.14], voidedge: [0, 0.01, 0, 0.62, 0.42, -1.14], shadowreaper: [0, 0.02, 0, 0.92, 0.12, -1.25], scythe: [0, 0.02, 0, 0.92, 0.12, -1.25], axe: [0, 0.01, 0, 0.82, 0.2, 1.75], crownblade: [0, 0.01, 0, 0.6, 0.34, -1.14], chainsaw: [0, 0.02, 0, 0.16, 0.16, 0.12], warhorn: [0.01, 0.1, -0.02, 0.1, 0.9, 0] };
 const S = 0.6; // weapon scale in first person
 // rarer skins get fancier animations: 3 Epic, 4 Legendary, 5 Mythic, 6 Godly
 const TIER_COL = { 3: [0xb04cff, 0xe2b8ff], 4: [0xff4d4d, 0xffb0b0], 5: [0xffd23f, 0xfff0a0], 6: [0xfff27a, 0x7ffcff, 0xff7af0, 0xffffff] };

@@ -120,7 +120,7 @@ function keyDown(code, e) {
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
   if (G.state === 'match' && code === 'KeyM' && (!G.paused || G.loPick)) { e.preventDefault(); toggleLoadoutMenu(); return; }
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
-  if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { aurumMode(G.player); return; }
+  if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { if (G.player && G.player.weaponKey === 'shadowreaper') reaperMode(G.player); else aurumMode(G.player); return; }
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
   if (!input.keys[code]) input.pressed.add(code);
   input.keys[code] = true;
@@ -570,7 +570,49 @@ function aurumMode(c) {
 }
 // Ghost mode hides you while you hold it, except for 1 second after each shot
 const ghostOn = (c) => !!(c && c.weapon && c.weapon.ghost && performance.now() - (c.shotAt || 0) > 1000);
-const invisMe = () => G.cheats.invis || ghostOn(G.player);
+const invisMe = () => G.cheats.invis || ghostOn(G.player) || (G.player && G.player.vanishT > 0);
+// Shadow Reaper: three powers on right click (or F). E switches between them.
+const REAP = [['SHADOW STEP', 'teleport behind the enemy you look at'], ['BLINK AWAY', 'teleport far away from the closest enemy'], ['VANISH', 'turn invisible for 4 seconds']];
+function reaperMode(c) {
+  if (!c || !c.alive) return;
+  c.reapMode = ((c.reapMode || 0) + 1) % REAP.length;
+  if (c.isPlayer) { Sound.play('equip', 0.7); hud.banner(REAP[c.reapMode][0], 'Right click (or F): ' + REAP[c.reapMode][1] + ' · E to switch', '#b46bff', 1.1); }
+}
+const _tp = new THREE.Vector3(), _tq = new THREE.Vector3();
+function reapFx(at) { _tp.set(at.x, at.y + 1, at.z); fx.emit(_tp, 34, { color: [0x0a0012, 0x8a3cff, 0xd09aff, 0x000000], speed: 3.2, up: 1.4, life: 0.7, size: 0.13, grav: -0.6 }); }
+function reapFoe(c, ahead) {
+  aimBasis(c); let best = null, bs = 1e9; const fl = Math.hypot(_f.x, _f.z) || 1;
+  for (const t of G.chars) {
+    if (!t.alive || t === c || t.team === c.team) continue;
+    const dx = t.pos.x - c.pos.x, dz = t.pos.z - c.pos.z, d = Math.hypot(dx, dz); if (d > 40 || d < 0.6) continue;
+    let sc = d; if (ahead) { const dot = (dx * _f.x + dz * _f.z) / (d * fl); if (dot < 0.55) continue; sc = d * (1.7 - dot); }
+    _tp.set(c.pos.x, c.pos.y + 1.4, c.pos.z); _tq.set(t.pos.x, t.pos.y + 1.4, t.pos.z); if (ahead && !world.clear(_tp, _tq)) continue;
+    if (sc < bs) { bs = sc; best = t; }
+  }
+  return best;
+}
+function reapPower(c) {
+  const m = c.reapMode || 0;
+  if (m === 2) { c.vanishT = 4; reapFx(c.pos); if (c.isPlayer) { Sound.play('dash', 0.7); hud.banner('VANISHED', 'Enemies cannot see you until you attack', '#b46bff', 1); } }
+  else {
+    const t = reapFoe(c, m === 0);
+    if (!t) { if (c.isPlayer) { Sound.play('empty', 0.5); hud.banner(m === 0 ? 'NO TARGET' : 'NO ENEMY NEAR', '', '#b46bff', 0.6); } return false; }
+    const dx = t.pos.x - c.pos.x, dz = t.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+    reapFx(c.pos);
+    if (m === 0) { // behind them, or in front if a wall is behind them
+      _tq.set(t.pos.x, t.pos.y + 1.2, t.pos.z); _tp.set(t.pos.x + ux * 1.4, t.pos.y + 1.2, t.pos.z + uz * 1.4);
+      const k = world.clear(_tq, _tp) ? 1.4 : -1.4; c.pos.set(t.pos.x + ux * k, t.pos.y + 0.05, t.pos.z + uz * k);
+      c.yaw = Math.atan2(-(t.pos.x - c.pos.x), -(t.pos.z - c.pos.z));
+    } else { // straight away from them, stopping before walls
+      _tp.set(c.pos.x, c.pos.y + 1.2, c.pos.z); _tq.set(-ux, 0, -uz); const hit = world.raycast(_tp, _tq, 12), len = hit ? Math.max(0, hit.t - 0.8) : 12;
+      c.pos.x -= ux * len; c.pos.z -= uz * len;
+    }
+    c.vel.set(0, 0, 0); c.dashT = 0; reapFx(c.pos);
+    if (c.isPlayer) { Sound.play('dash', 0.8); G.shake = Math.max(G.shake, 0.012); vm.fire('dash'); hud.banner(REAP[m][0], '', '#b46bff', 0.5); }
+  }
+  c.ablCd = 4; netEv('dh');
+  return true;
+}
 function safeLoadout(l) {
   return [0, 1, 2, 3].map((s) => { const id = l && l[s]; return WEAPON_ITEMS.some((w) => w.id === baseKey(id) && w.slot === s) ? id : WEAPON_ITEMS.find((w) => w.slot === s && w.price === 0).id; });
 }
@@ -1171,7 +1213,8 @@ const deflecting = (t, from) => { // the blade only covers the front
 function meleeMove(c) {
   const w = c.weapon;
   if (!w.abl || c.ablCd > 0 || c.switchT > 0 || G.phase !== 'fight') return false;
-  if (w.abl === 'deflect') {
+  if (w.abl === 'shadow') { if (!reapPower(c)) return false; if ((c.reapMode || 0) === 0) tryFire(c, true); }
+  else if (w.abl === 'deflect') {
     c.deflectT = DEFLECT.time; c.ablCd = DEFLECT.cd; c.cool = Math.max(c.cool, DEFLECT.time); c.attackT = 0; c.meleeT = -1;
     if (c.isPlayer) { Sound.play('blade', 0.7); netEv('ds'); } else soundAt('blade', c.pos, 0.8);
   } else {
@@ -1251,7 +1294,7 @@ function alertBots(c, loud = 1) { for (const b of G.bots) if (b.c.team !== c.tea
 function fireShot(c) {
   alertBots(c, c.weapon.key === 'bow' || c.weapon.key === 'crossbow' ? 0.35 : 1);
   const w = c.weapon, key = w.key;
-  c.shotAt = performance.now();
+  c.shotAt = performance.now(); c.vanishT = 0;
   if (!(c.isPlayer && G.cheats.ammo)) c.mags[key]--;
   c.kick = w.hands === 'one' ? 0.25 : 0.1 + w.recoil * 4;
   c.stats.shots++;
@@ -1975,6 +2018,7 @@ function controlCharacter(c, inp, dt) {
   if (!inp.fire) c.fired = false;
   if (c.switchT > 0) c.switchT = Math.max(0, c.switchT - dt);
   if (c.ablCd > 0) c.ablCd -= dt;
+  if (c.vanishT > 0) c.vanishT -= dt;
   if (c.heavyT > 0) c.heavyT -= dt;
   if (c.stabT > 0) stabTrick(c, dt);
   if (c.deflectT > 0) c.deflectT = Math.max(0, c.deflectT - dt);

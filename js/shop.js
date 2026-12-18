@@ -157,6 +157,7 @@ function renderLoadout() {
   $('arsSlot').textContent = SLOTS[s];
   $('arsName').textContent = W.name;
   $('arsDesc').textContent = W.desc || '';
+  if (W.credit) { const cr = document.createElement('small'); cr.className = 'rv-credit'; cr.textContent = W.credit; $('arsDesc').append(document.createElement('br'), cr); }
   const eq = $('arsEquip'), isOn = Equip.loadout[s] === K;
   eq.textContent = isOn ? '✓ EQUIPPED' : 'EQUIP';
   eq.className = 'btn ' + (isOn ? 'ars-on' : 'ars-go');
@@ -286,7 +287,7 @@ function shopCard(it, sub) {
   const own = Owned.has(it.id), [rname, rcls] = rarity(it.price);
   const c = document.createElement('div');
   c.className = `rv-card ${rcls}`;
-  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + fmtPrice(it.price)}</button>`;
+  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + fmtPrice(it.price)}</button>${WEAPONS[it.id] && WEAPONS[it.id].credit ? `<div class="rv-credit">${esc(WEAPONS[it.id].credit)}</div>` : ''}`;
   c.querySelector('.rv-vis').appendChild(itemVisual(it));
   c.onclick = () => { if (ITEM_KIND(it.id) !== 'avatar') { preview = { item: it.id }; rebuildPreview(); } };
   c.querySelector('.rv-price').onclick = async (e) => {
