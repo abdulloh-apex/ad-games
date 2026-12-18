@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { makeWeaponMesh, wrapMaterial } from './weapons.js';
 import { wrapById } from './catalog.js';
+import { TEXW, texReady } from './texmodels.js';
 import { miniFigure, lookOf } from './character.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.1, ...o });
@@ -129,5 +130,9 @@ export function weaponThumb(key, skin) {
   tr.cam.lookAt(c);
   tr.r.render(tr.scene, tr.cam);
   tr.scene.remove(obj);
-  return (thumbCache[ck] = tr.r.domElement.toDataURL());
+  const url = tr.r.domElement.toDataURL();
+  if (TEXW[key] && !texReady(key)) return url; // the real model isn't here yet: draw it again once it is
+  return (thumbCache[ck] = url);
 }
+// a finished 3D model arrived: forget its old placeholder picture
+if (typeof addEventListener === 'function') addEventListener('texmodel', (e) => { for (const k in thumbCache) if (k.startsWith(e.detail + '|')) delete thumbCache[k]; });
