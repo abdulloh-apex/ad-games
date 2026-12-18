@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { xmasDecor, xmasTick } from './xmasmap.js';
 import { surfaceMaterial, waterMaterial } from './textures.js';
 import { DETAIL } from './detail.js';
 
@@ -373,10 +374,12 @@ export class World {
       B: [0, 3, -3].map((x) => ({ x, y: py, z: -sz, yaw: Math.PI })),
     };
     this.buildNav();
+    xmasDecor(this);
     this.renderer.shadowMap.needsUpdate = true;
   }
   update(dt) {
     this.sky.material.uniforms.time.value += dt;
+    xmasTick(this, dt);
     if (this.def && this.def.lava) { const lm = surfaceMaterial('lava', this.renderer); lm.map.offset.x += dt * 0.015; lm.map.offset.y += dt * 0.01; }
     if (this.water) { const nm = this.water.material.normalMap; nm.offset.x += dt * 0.02; nm.offset.y += dt * 0.012; }
   }
