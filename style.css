@@ -1186,3 +1186,16 @@ body.spec #crosshair,body.spec #health,body.spec #slots,body.spec #ammo,body.spe
 @media (max-height:520px){#tab-play .preview-wrap.lobby>#preview0{height:calc(100vh - 150px);min-height:180px}}
 /* model credit on a shop card: small, at the bottom above the price, never on top of the name */
 .rv-card .rv-credit{position:absolute!important;top:auto!important;left:6px;right:6px;bottom:15px;z-index:2;margin:0;padding:0;font-size:8px;line-height:1.15;color:rgba(0,0,0,.6);text-align:center;pointer-events:none}
+/* power box of Void Edge and Shadow Reaper: which power is on, its cooldown, and the keys */
+#pwrBox{position:absolute;left:50%;bottom:122px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;padding:7px 14px 7px 9px;border-radius:12px;background:linear-gradient(135deg,rgba(40,14,72,.92),rgba(14,8,26,.9));border:2px solid #9b4dff;box-shadow:0 0 18px rgba(155,77,255,.55),0 3px 0 #000;color:#fff;pointer-events:auto;cursor:pointer;white-space:nowrap}
+#pwrBox .pi{font-size:26px;line-height:1;filter:drop-shadow(0 0 6px #b46bff)}
+#pwrBox .pt{display:flex;flex-direction:column;gap:2px}
+#pwrBox .pt b{font:900 16px 'Chakra Petch','Exo 2',sans-serif;letter-spacing:1px;color:#e6d0ff;text-shadow:0 0 8px #9b4dff}
+#pwrBox .pt small{font-size:10px;font-weight:700;color:#cbb8ea}
+#pwrBox kbd{font:800 9px 'Exo 2',sans-serif;background:#2a1650;border:1px solid #9b4dff;border-radius:3px;padding:0 3px;color:#fff}
+#pwrBox .pd{display:flex;gap:4px}#pwrBox .pd i{width:8px;height:8px;border-radius:50%;background:#3a2560;border:1px solid #9b4dff}#pwrBox .pd i.on{background:#e6d0ff;box-shadow:0 0 6px #b46bff}
+#pwrBox.cd{border-color:#5a3a8a;box-shadow:0 3px 0 #000}#pwrBox.cd .pt b{color:#9d8cbd;text-shadow:none}
+#pwrBox.pop{animation:pwrpop .45s cubic-bezier(.2,1.7,.4,1)}
+@keyframes pwrpop{0%{transform:translateX(-50%) scale(1.35)}100%{transform:translateX(-50%) scale(1)}}
+body.touch #pwrBox{bottom:64px;padding:5px 10px 5px 7px}body.touch #pwrBox .pt small{display:none}
+#hud.dead #pwrBox,body.spec #pwrBox{display:none}

@@ -122,7 +122,7 @@ function keyDown(code, e) {
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
   if (G.state === 'match' && code === 'KeyM' && (!G.paused || G.loPick)) { e.preventDefault(); toggleLoadoutMenu(); return; }
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
-  if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { if (G.player && G.player.weaponKey === 'shadowreaper') reaperMode(G.player); else aurumMode(G.player); return; }
+  if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { if (G.player && POWERS[G.player.weaponKey]) powerMode(G.player); else aurumMode(G.player); return; }
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
   if (!input.keys[code]) input.pressed.add(code);
   input.keys[code] = true;
@@ -424,6 +424,8 @@ const hud = {
       });
     }
     const cdw = WEAPONS[p.loadout[2]], left = cdw && cdw.abl && p.ablCd > 0 ? p.ablCd : 0;
+    { const P = POWERS[p.weaponKey], b = $('pwrBox'); if (b) { const mi = P ? p[P.m] || 0 : -1, cd = P && p.ablCd > 0 ? Math.ceil(p.ablCd) : 0;
+      if (this.set('pwr', mi + '|' + cd + '|' + p.weaponKey)) { b.classList.toggle('hidden', !P); if (P) b.innerHTML = `<span class="pi">${P.icons[mi]}</span><span class="pt"><b>${P.list[mi][0]}</b><small>${cd ? 'ready in ' + cd + 's' : 'READY'} · <kbd>${bindLabel(keyFor('mode'))}</kbd> switch · <kbd>RIGHT CLICK</kbd>/<kbd>${bindLabel(keyFor('melee'))}</kbd> use</small></span><span class="pd">${P.list.map((_, i) => `<i class="${i === mi ? 'on' : ''}"></i>`).join('')}</span>`; b.classList.toggle('cd', !!cd); } } }
     if (this.set('cd', Math.ceil(left * 20)) && this.slots[2]) { const i = this.slots[2].querySelector('.cd'); i.style.setProperty('--p', (left / 4) * 100 + '%'); i.textContent = left > 0 ? Math.ceil(left) : ''; i.classList.toggle('go', left > 0); }
     for (const c of G.chars) {
       if (!c.card) continue;
@@ -679,10 +681,56 @@ const ghostOn = (c) => !!(c && c.weapon && c.weapon.ghost && performance.now() -
 const invisMe = () => G.cheats.invis || ghostOn(G.player) || (G.player && G.player.vanishT > 0);
 // Shadow Reaper: three powers on right click (or F). E switches between them.
 const REAP = [['SHADOW STEP', 'teleport behind the enemy you look at'], ['BLINK AWAY', 'teleport far away from the closest enemy'], ['VANISH', 'turn invisible for 4 seconds']];
-function reaperMode(c) {
-  if (!c || !c.alive) return;
-  c.reapMode = ((c.reapMode || 0) + 1) % REAP.length;
-  if (c.isPlayer) { Sound.play('equip', 0.7); hud.banner(REAP[c.reapMode][0], 'Right click (or F): ' + REAP[c.reapMode][1] + ' · E to switch', '#b46bff', 1.1); }
+// Void Edge: three powers too. Both 1B weapons kill in one hit.
+const VOIDM = [['VOID SLASH', 'a violet wave that cuts through everyone ahead'], ['RIFT DASH', 'dash forward and strike'], ['VOID BURST', 'a blast that hits everyone around you']];
+const POWERS = { shadowreaper: { list: REAP, m: 'reapMode', icons: ['👤', '💨', '👻'] }, voidedge: { list: VOIDM, m: 'voidMode', icons: ['🌙', '⚡', '💥'] } };
+function powerMode(c) {
+  const P = c && POWERS[c.weaponKey];
+  if (!P || !c.alive) return;
+  c[P.m] = ((c[P.m] || 0) + 1) % P.list.length;
+  if (c.isPlayer) { Sound.play('equip', 0.7); Sound.play('warble', 0.35); hud.banner(P.icons[c[P.m]] + ' ' + P.list[c[P.m]][0], P.list[c[P.m]][1], '#b46bff', 1.4); const b = $('pwrBox'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+}
+const reaperMode = powerMode;
+// the violet wave, dash and blast of Void Edge
+// tap the power box on a phone to switch
+addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('#pwrBox') && G.state === 'match' && G.player) { e.preventDefault(); powerMode(G.player); } }, true);
+function voidLine(o, d, len) { for (let i = 0.6; i < len; i += 0.55) { _tp.copy(o).addScaledVector(d, i); fx.emit(_tp, 3, { color: [0xd09aff, 0x8a3cff, 0xffffff], speed: 0.9, up: 0.2, life: 0.45, size: 0.11, grav: 0 }); } }
+function voidRing(at, r) { for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; _tp.set(at.x + Math.cos(a) * r, at.y + 0.9, at.z + Math.sin(a) * r); fx.emit(_tp, 3, { color: [0xd09aff, 0x8a3cff, 0x1a0030], speed: 1.6, up: 0.8, life: 0.55, size: 0.12, grav: 0 }); } }
+function voidFx(c, m) {
+  if (m === 0) { aimBasis(c); _tq.set(c.pos.x, c.pos.y + 1.3, c.pos.z); const d = _f.clone().normalize(), hit = world.raycast(_tq, d, 18); voidLine(_tq.clone(), d, hit ? hit.t : 18); soundAt('zap', c.pos, 0.9); }
+  else if (m === 2) { voidRing(c.pos, 2.5); voidRing(c.pos, 5); soundAt('thunder', c.pos, 0.8); }
+}
+function voidPower(c) {
+  const m = c.voidMode || 0, w = c.weapon;
+  if (m === 1) { // Rift Dash: the normal dash, then a strike
+    aimBasis(c); c.dashDir = _f.clone(); c.dashT = DASH.time; c.slideT = 0; if (c.dashDir.y > 0.05) c.onGround = false;
+    dashFx(c); reapFx(c.pos); c.ablCd = 3;
+    if (c.isPlayer) { vm.fire('dash'); Sound.play('dash', 0.8); G.shake = Math.max(G.shake, 0.01); netEv('dh'); } else soundAt('dash', c.pos, 0.8);
+    tryFire(c, true);
+    return true;
+  }
+  aimBasis(c);
+  const o = new THREE.Vector3(c.pos.x, c.pos.y + 1.3, c.pos.z), d = _f.clone().normalize(), fl = Math.hypot(d.x, d.z) || 1;
+  let n = 0;
+  for (const t of G.chars) {
+    if (!t.alive || t === c || t.team === c.team) continue;
+    const dx = t.pos.x - c.pos.x, dz = t.pos.z - c.pos.z, dist = Math.hypot(dx, dz);
+    if (m === 0) { if (dist > 18) continue; const along = (dx * d.x + dz * d.z) / fl, side = Math.abs(dx * d.z - dz * d.x) / fl; if (along < 0 || side > 1.4) continue; }
+    else if (dist > 5.5 || Math.abs(t.pos.y - c.pos.y) > 2.5) continue;
+    _tq.set(t.pos.x, t.pos.y + 1.2, t.pos.z); if (!world.clear(o, _tq)) continue;
+    const dir = new THREE.Vector3(dx, 0, dz).normalize(), at = new THREE.Vector3(t.pos.x, t.pos.y + 1.3, t.pos.z);
+    fx.hitPuff(at, false); c.stats.hits++; applyDamage(t, w.dmg, c, w.key, false, dir, at); n++;
+  }
+  voidFx(c, m); c.ablCd = m === 0 ? 3 : 5; c.cool = Math.max(c.cool, 0.35); c.attackT = 0.3;
+  if (c.isPlayer) { vm.fire(m === 0 ? 'heavy' : 'dash', w); Sound.play(m === 0 ? 'zap' : 'thunder', 0.8); G.shake = Math.max(G.shake, m === 2 ? 0.02 : 0.01); hud.banner(VOIDM[m][0], n ? '' : 'missed', '#b46bff', 0.5); }
+  netEv('vx', m);
+  return true;
+}
+// kills with the two 1B weapons: the body bursts into violet void sparks
+function voidKillFx(t) {
+  const at = new THREE.Vector3(t.pos.x, t.pos.y + 1.1, t.pos.z);
+  fx.emit(at, 70, { color: [0x8a3cff, 0xd09aff, 0x14001f, 0xffffff], speed: 5, up: 2.2, life: 0.9, size: 0.15, grav: -0.4 });
+  voidRing(t.pos, 1.2); soundAt('doom', at, 0.7);
 }
 const _tp = new THREE.Vector3(), _tq = new THREE.Vector3();
 function reapFx(at) { _tp.set(at.x, at.y + 1, at.z); fx.emit(_tp, 34, { color: [0x0a0012, 0x8a3cff, 0xd09aff, 0x000000], speed: 3.2, up: 1.4, life: 0.7, size: 0.13, grav: -0.6 }); }
@@ -1323,6 +1371,7 @@ function meleeMove(c) {
   const w = c.weapon;
   if (!w.abl || c.ablCd > 0 || c.switchT > 0 || G.phase !== 'fight') return false;
   if (w.abl === 'shadow') { if (!reapPower(c)) return false; if ((c.reapMode || 0) === 0) tryFire(c, true); }
+  else if (w.abl === 'void') { if (!voidPower(c)) return false; }
   else if (w.abl === 'deflect') {
     c.deflectT = DEFLECT.time; c.ablCd = DEFLECT.cd; c.cool = Math.max(c.cool, DEFLECT.time); c.attackT = 0; c.meleeT = -1;
     if (c.isPlayer) { Sound.play('blade', 0.7); netEv('ds'); } else soundAt('blade', c.pos, 0.8);
@@ -1338,6 +1387,7 @@ function meleeMove(c) {
 function dashFx(c) { _e.set(c.pos.x, c.pos.y + 0.9, c.pos.z); fx.emit(_e, 22, { color: [0xc9a6ff, 0xffffff, 0x8a5cff], speed: 2.4, up: 0.6, life: 0.5, size: 0.09, grav: 0 }); fx.dust(c.pos, 0xcbbfa6, 5, 0.5); }
 // F: use your melee weapon once, then your gun comes back by itself
 function quickMelee(c) {
+  if (c.weapon && c.weapon.abl === 'void') { if (c.cool <= 0 && !meleeMove(c) && c.isPlayer && c.ablCd > 0) Sound.play('empty', 0.4); return; }
   if (!c.alive || c.healT > 0 || c.qmT > 0 || (c.slot === 2 && (c.cool > 0 || c.switchT > 0))) return;
   const back = c.slot, prev = c.prevSlot;
   if (c.slot !== 2) { selectSlot(c, 2); c.switchT = 0; c.prevSlot = prev; if (c.isPlayer) { vm.drawT = 0; vm.equip.x = 0.2; } }
@@ -1574,6 +1624,7 @@ function applyDamage(t, amount, attacker, wkey, head, dir, at) {
 
 function kill(t, attacker, wkey, head, dir) {
   t.alive = false;
+  if (wkey === 'voidedge' || wkey === 'shadowreaper') voidKillFx(t);
   t.health = 0;
   t.stats.deaths++;
   if (attacker && attacker !== t) { attacker.stats.kills++; if (attacker.isPlayer && wkey) attacker.stats.wk[wkey] = (attacker.stats.wk[wkey] || 0) + 1; }
@@ -2580,6 +2631,7 @@ function netEvent(c, e) {
       break;
     }
     case 'ds': if (c.alive && c.loadout.includes('katana')) { c.deflectT = DEFLECT.time; c.deflAt = performance.now(); soundAt('blade', c.pos, 0.8); } break;
+    case 'vx': if (c.alive) voidFx(c, +e[1] || 0); break;
     case 'dh': if (c.alive) { c.dashT = DASH.time; dashFx(c); soundAt('dash', c.pos, 0.8); } break;
     case 'df': { // they sent a bullet back
       const mine = e[1] === Online.myId, from = mine ? G.player : NET.remotes.get(e[1]);
