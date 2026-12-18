@@ -37,6 +37,21 @@ export const OUTFITS = [
   { id: 'o_royal', name: 'Royal', price: 600, skin: 0xffd9b8, shirt: 0x6a1b9a, pants: 0xe8b830 },
   { id: 'o_gold', name: 'Golden', price: 1000, skin: 0xffc83d, shirt: 0xe0a419, pants: 0xb8860b, metal: true },
   { id: 'o_galaxy', name: 'Galaxy', price: 1500, skin: 0x9d8cff, shirt: 0x24186b, pants: 0x0d0b2e, glow: 0x3b2aa8 },
+  // full-look bundles (Dec 18): hair, hat, clothes and more in one, bought with keys
+  ...[
+    ['o_strawberry', 'Strawberry Milk', 60, { skin: 'sk_1', face: 'f_kawaii', hair: 'hr_long_blonde', hat: 'h_headband_pink', shirt: 's_tank_pink', pants: 'p_jeans_light' }],
+    ['o_cloud', 'Cloud Cutie', 60, { skin: 'sk_2', face: 'f_happy', hair: 'hr_bun_platinum', neck: 'n_bowtie_pink', shirt: 's_hoodie_white', pants: 'p_plain_white' }],
+    ['o_beach', 'Beach Day', 50, { skin: 'sk_4', face: 'f_grin', hair: 'hr_ponytail_brown', hat: 'h_bucket_white', faceAcc: 'fa_shades', shirt: 's_tank_yellow', pants: 'p_jeans_blue' }],
+    ['o_pastel', 'Pastel Dream', 70, { skin: 'sk_1', face: 'f_kawaii', hair: 'hr_curly_lilac', hat: 'h_catears', shirt: 's_twotone_pink', pants: 'p_plain_white' }],
+    ['o_sunny', 'Sunny Days', 50, { skin: 'sk_3', face: 'f_smile', hair: 'hr_bob_ginger', hat: 'h_cap_white', shirt: 's_stripes_blue', pants: 'p_jeans_light' }],
+    ['o_emo', 'Midnight Emo', 80, { skin: 'sk_1', face: 'f_smug', eyes: 'ey_red', hair: 'hr_swoop_black', neck: 'n_chain', shirt: 's_hoodie_black', pants: 'p_jeans_black' }],
+    ['o_skullcap', 'Skull Cap', 70, { skin: 'sk_2', face: 'f_cool', hair: 'hr_long_black', hat: 'h_beanie_black', shirt: 's_stripes_black', pants: 'p_cargo_black' }],
+    ['o_horns', 'Shadow Horns', 120, { skin: 'sk_8', face: 'f_evil', eyes: 'ey_purple', hair: 'hr_spiky_black', hat: 'h_horns', back: 'b_bat', shirt: 's_jacket_black', pants: 'p_jeans_black' }],
+    ['o_greyhood', 'Grey Hoodie', 70, { skin: 'sk_2', face: 'f_sleepy', hair: 'hr_spiky_white', faceAcc: 'fa_nerd', neck: 'n_chain', shirt: 's_hoodie_white', pants: 'p_jeans_black' }],
+    ['o_rocker', 'Rocker', 80, { skin: 'sk_3', face: 'f_smug', hair: 'hr_long_black', hat: 'h_headphones', shirt: 's_plaid_red', pants: 'p_jeans_black' }],
+    ['o_street', 'Street Style', 70, { skin: 'sk_6', face: 'f_cool', hair: 'hr_buzz_dark', hat: 'h_backcap_black', neck: 'n_chain', shirt: 's_jersey_white', pants: 'p_cargo_green' }],
+    ['o_silver', 'Silver Fox', 90, { skin: 'sk_2', face: 'f_smug', hair: 'hr_swoop_silver', faceAcc: 'fa_aviators', shirt: 's_jacket_white', pants: 'p_plain_black' }],
+  ].map(([id, name, price, look]) => ({ id, name, price, keys: true, look, skin: 0xffe0bd, shirt: 0xffffff, pants: 0x22252c })),
 ];
 export const WRAPS = [
   { id: 'w_none', name: 'Factory', price: 0, color: 0xffffff },

@@ -476,7 +476,9 @@ export function buildAccessory(id) {
 const matCache = {};
 const M = (key, make) => (matCache[key] ||= make());
 export function resolveAvatar(av, bundle) {
-  const a = { ...AV_DEFAULT, ...(av || {}) };
+  // a full-look bundle: its own hair, hat and clothes, worn like a normal avatar
+  const a = bundle && bundle.look ? { ...AV_DEFAULT, ...bundle.look } : { ...AV_DEFAULT, ...(av || {}) };
+  if (bundle && bundle.look) bundle = null;
   const skinIt = AV_BY_ID[a.skin] || AV_BY_ID.sk_0;
   const out = { acc: [] };
   if (bundle && bundle.id && bundle.id !== 'o_default') {
