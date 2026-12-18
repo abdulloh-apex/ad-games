@@ -3,7 +3,7 @@ const GROUPS = [
   ['🏃 MOVING', [['fwd', 'Move forward', 'KeyW'], ['back', 'Move back', 'KeyS'], ['left', 'Move left', 'KeyA'], ['right', 'Move right', 'KeyD'], ['jump', 'Jump', 'Space'], ['sprint', 'Sprint', 'ShiftLeft'], ['crouch', 'Crouch / slide', 'KeyC']]],
   ['🎯 FIGHTING', [['fire', 'Shoot / attack', 'Mouse0'], ['aim', 'Aim / melee move', 'Mouse2'], ['melee', 'Quick melee', 'KeyF'], ['util', 'Quick utility', 'KeyG'], ['reload', 'Reload', 'KeyR']]],
   ['💬 OTHER', [['chat', 'Chat', 'Enter'], ['emote', 'Emotes', 'KeyB']]],
-  ['🔫 WEAPONS', [['s1', 'Primary', 'Digit1'], ['s2', 'Secondary', 'Digit2'], ['s3', 'Melee', 'Digit3'], ['s4', 'Utility', 'Digit4'], ['swap', 'Last weapon', 'KeyQ'], ['inspect', 'Inspect weapon', 'KeyT'], ['loadout', 'Change loadout', 'KeyM']]],
+  ['🔫 WEAPONS', [['s1', 'Primary', 'Digit1'], ['s2', 'Secondary', 'Digit2'], ['s3', 'Melee', 'Digit3'], ['s4', 'Utility', 'Digit4'], ['swap', 'Last weapon', 'KeyQ'], ['inspect', 'Inspect weapon', 'KeyT'], ['mode', 'Switch gun mode (Aurum)', 'KeyE'], ['loadout', 'Change loadout', 'KeyM']]],
   ['👑 OWNER', [['fly', 'Fly', 'KeyV'], ['noclip', 'Go through walls', 'KeyN'], ['ap', 'AP: admin panel', 'KeyP']]],
 ];
 const DEF = GROUPS.flatMap((g) => g[1]);
