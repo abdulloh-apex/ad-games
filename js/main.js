@@ -702,7 +702,7 @@ function auPower(c) {
   else if (m === 1) { aimBasis(c); c.dashDir = _f.clone(); c.dashDir.y = Math.min(c.dashDir.y, 0.2); c.dashT = DASH.time; c.slideT = 0; dashFx(c); }
   else c.shieldT = 3;
   c.aurCd = AUP[m][2];
-  if (c.isPlayer) { Sound.play('dash', 0.7); vm.fire('dash'); hud.banner(AUPOW.icons[m] + ' ' + AUP[m][0], '', '#ffd23f', 0.6); }
+  if (c.isPlayer) { Sound.play('dash', 0.7); vm.fire(m === 0 ? 'cloak' : m === 1 ? 'dash' : 'cast'); hud.banner(AUPOW.icons[m] + ' ' + AUP[m][0], '', '#ffd23f', 0.6); }
   netEv('dh');
 }
 function powerMode(c) {
@@ -742,7 +742,7 @@ function voidPower(c) {
     const dir = new THREE.Vector3(dx, 0, dz).normalize(), at = new THREE.Vector3(t.pos.x, t.pos.y + 1.3, t.pos.z);
     fx.hitPuff(at, false); c.stats.hits++; applyDamage(t, w.dmg, c, w.key, false, dir, at); n++;
   }
-  voidFx(c, m); c.ablCd = m === 0 ? 3 : 5; c.cool = Math.max(c.cool, 0.35); c.attackT = 0.3;
+  voidFx(c, m); if (c.isPlayer) vm.fire(m === 0 ? 'cast' : 'slam'); c.ablCd = m === 0 ? 3 : 5; c.cool = Math.max(c.cool, 0.35); c.attackT = 0.3;
   if (c.isPlayer) { vm.fire(m === 0 ? 'heavy' : 'dash', w); Sound.play(m === 0 ? 'zap' : 'thunder', 0.8); G.shake = Math.max(G.shake, m === 2 ? 0.02 : 0.01); hud.banner(VOIDM[m][0], n ? '' : 'missed', '#b46bff', 0.5); }
   netEv('vx', m);
   return true;
@@ -768,7 +768,7 @@ function reapFoe(c, ahead) {
 }
 function reapPower(c) {
   const m = c.reapMode || 0;
-  if (m === 2) { c.vanishT = 4; reapFx(c.pos); if (c.isPlayer) { Sound.play('dash', 0.7); hud.banner('VANISHED', 'Enemies cannot see you until you attack', '#b46bff', 1); } }
+  if (m === 2) { c.vanishT = 4; reapFx(c.pos); if (c.isPlayer) { vm.fire('cloak'); Sound.play('dash', 0.7); hud.banner('VANISHED', 'Enemies cannot see you until you attack', '#b46bff', 1); } }
   else {
     const t = reapFoe(c, m === 0);
     if (!t) { if (c.isPlayer) { Sound.play('empty', 0.5); hud.banner(m === 0 ? 'NO TARGET' : 'NO ENEMY NEAR', '', '#b46bff', 0.6); } return false; }

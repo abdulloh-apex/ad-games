@@ -210,6 +210,9 @@ export class ViewModel {
     if (kind === 'detonate') { this.detT = 1; return; }
     if (kind === 'clash') { this.clashT = 1; this.swirl.userData.flash = 1; this.rc.z.v += 2.2; this.rc.r.v += rand(-4, 4); return; }
     if (kind === 'dash') { this.dashT = 1; return; }
+    if (kind === 'cast') { this.castT = 1; this.castB = 1; return; }
+    if (kind === 'slam') { this.slamT = 1; this.castB = 1; return; }
+    if (kind === 'cloak') { this.cloakT = 1; this.castB = 1; return; }
     if (kind === 'heavy') { this.slash = 0; this.heavyT = 1; return; }
     if (kind === 'dthrow') { this.dthrowT = 1; return; }
     if (kind === 'gun') {
@@ -435,6 +438,11 @@ export class ViewModel {
     }
     // scythe dash: the blade is thrown back while you fly forward
     if (this.dashT > 0) { this.dashT = Math.max(0, this.dashT - dt / 0.42); const k = Math.sin(this.dashT * Math.PI); rx += k * 0.75; rzz += k * 0.5; r.position.z += k * 0.1; r.position.y -= k * 0.05; }
+    // powers: thrust forward (cast), smash down (slam), sink into shadow (cloak)
+    if (this.castB) { this.castB = 0; this.burst(u, 30, 2); }
+    if (this.castT > 0) { this.castT = Math.max(0, this.castT - dt / 0.5); const p = 1 - this.castT, w1 = sm(0, 0.25, p) - sm(0.25, 0.4, p), th = sm(0.25, 0.4, p) - sm(0.6, 1, p); r.position.z += w1 * 0.1 - th * 0.3; r.position.y += w1 * 0.08; rx += w1 * 0.6 - th * 0.3; rzz += th * 0.25; }
+    if (this.slamT > 0) { this.slamT = Math.max(0, this.slamT - dt / 0.6); const p = 1 - this.slamT, up = sm(0, 0.3, p) - sm(0.3, 0.42, p), dn = sm(0.3, 0.42, p) - sm(0.6, 1, p); r.position.y += up * 0.22 - dn * 0.16; rx += up * 1.2 - dn * 0.7; r.position.z -= dn * 0.1; if (p > 0.38 && p < 0.5 && Math.random() < 0.6) this.burst(u, 4, 2.5); }
+    if (this.cloakT > 0) { this.cloakT = Math.max(0, this.cloakT - dt / 0.7); const p = 1 - this.cloakT, k = Math.sin(p * Math.PI); r.position.y -= k * 0.2; r.position.z += k * 0.08; rzz -= k * 0.6; rx += k * 0.3; }
     r.rotation.set(rx, ry, rzz);
     // katana deflect: the blade becomes a spinning shield in front of you
     const df = w.abl === 'deflect' ? deflectAmt(s.deflect || 0) : 0, spin = deflectSpin(s.deflect || 0);
