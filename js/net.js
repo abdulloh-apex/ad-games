@@ -110,7 +110,7 @@ export const Net = {
   gift(to, item) { return this.call('rv_gift', { p_to: to, p_item: item }); },
   giftsNew() { return this.call('rv_gifts_new'); },
   playerCard(id) { return this.call('rv_player_card', { p_other: id }); },
-  daily(claim) { return this.call('rv_daily', { p_claim: !!claim }); },
+  daily(claim) { return this.call('rv_daily_v2', { p_claim: !!claim }); },
   xmas(add) { return this.call('rv_xmas', { p_add: !!add }); },
   clanInfo() { return this.call('rv_clan_info'); },
   clanCreate(name, tag) { return this.call('rv_clan_create', { p_name: name, p_tag: tag }); },
