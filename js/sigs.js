@@ -93,11 +93,13 @@ const P = {
 const fxV = { base: 0.1, pal: [[0.78, 0.42, 1], [1, 0.4, 0.85], [0.4, 0.85, 1], [0.95, 0.78, 1], [0.6, 0.5, 1]], ribbon: [0.72, 0.36, 1], sparks: [0xd09aff, 0x8a3cff, 0xffffff], noTail: true };
 const fxR = { base: 0.1, pal: [[0.65, 0.4, 1], [0.35, 0.65, 1], [1, 0.45, 0.75], [0.85, 0.7, 1], [0.45, 0.95, 1]], ribbon: [0.55, 0.25, 0.95], sparks: [0x9b4dff, 0x1a0030, 0xd09aff], noTail: true };
 const fxN = { base: 0.1, pal: [[0.6, 1, 0.4], [1, 0.95, 0.45], [0.4, 1, 0.85], [0.9, 1, 0.65], [1, 0.75, 0.4]], ribbon: [0.75, 0.95, 0.6], sparks: [0xb6ff7a, 0xffffff, 0xffe066], noTail: true };
+const fxU = { gun: true, base: 0.06, pal: [[0.72, 0.38, 1], [1, 0.38, 0.88], [0.45, 0.8, 1], [0.92, 0.75, 1], [0.6, 0.45, 1]], ribbon: [0.72, 0.36, 1], sparks: [0xd09aff, 0x8a3cff, 0xff5ce1] };
 const fxG = { gun: true, pal: [[1, 0.78, 0.2], [1, 0.95, 0.6], [1, 0.55, 0.35], [1, 0.9, 0.35], [0.95, 0.7, 1]], ribbon: [1, 0.75, 0.2], sparks: [0xffd23f, 0xfff3c0, 0xffb347] };
 const fxC = { gun: true, pal: [[1, 0.3, 0.25], [1, 0.65, 0.25], [1, 0.9, 0.5], [1, 0.45, 0.55], [0.95, 0.8, 0.6]], ribbon: [1, 0.35, 0.25], sparks: [0xff4a3a, 0xffb347, 0xfff0c8] };
 const SIG = {
   voidedge: { swings: SWORD, draw: D_SWORD, inspect: I_SWORD, fx: fxV, cast: P.cast_sword, slam: P.slam_sword, dash: P.dash_sword, cloak: P.cloak, shake: [0.006, 0.006, 0.012] },
   shadowreaper: { swings: SCYTHE, draw: D_SCYTHE, inspect: I_SCYTHE, fx: fxR, dash: P.dash_scythe, cloak: P.cloak, cast: P.cast_sword, shake: [0.007, 0.006, 0.014] },
+  'sniper:umbra': { fx: fxU },
   'scythe:bugnet': { swings: NET, draw: D_NET, inspect: I_NET, fx: fxN, dash: P.dash_scythe, shake: [0.004, 0.004, 0.009] },
   chasear: { draw: D_RIFLE, inspect: I_RIFLE, reload: R_RIFLE, fx: fxC },
   aurum: { draw: D_AURUM, inspect: I_RIFLE, reload: R_RIFLE, fx: fxG, cloak: P.cloak, shield: P.shield, dash: P.dash_gun },
