@@ -4,6 +4,14 @@ import { sigFor } from './sigs.js';
 
 const GOLD = { pal: [[1, 0.72, 0.12], [1, 0.9, 0.45], [1, 0.5, 0.3], [1, 0.97, 0.8], [1, 0.6, 0.05]], ribbon: [1, 0.6, 0.05], sparks: [0xffc21a, 0xffe27a, 0xff9d00], size: 0.065, grav: 1.2, tracer: 0xffd23f }, ICE = { pal: [[0.3, 0.75, 1], [0.75, 0.95, 1], [0.55, 0.55, 1], [0.35, 1, 0.95], [0.9, 0.98, 1]], ribbon: [0.16, 0.66, 1], sparks: [0xbfefff, 0xffffff, 0x6fd0ff], size: 0.07, grav: -0.25, tracer: 0x9fe8ff };
 const FX = { royal: GOLD, keytana: GOLD, keythe: GOLD, ice: ICE, crystal: ICE, diamond: ICE, saber: { pal: [[0, 0.9, 1], [0.6, 1, 1], [0.2, 0.5, 1], [0.9, 1, 1]], ribbon: [0, 0.9, 1], sparks: [0x7ffcff], size: 0.04, grav: 0 } };
+// theme lines: the Rare and better ones leave a trail of their own
+Object.assign(FX, {
+  toxic: { pal: [[0.35, 1, 0.1], [0.6, 1, 0.3], [0.2, 0.8, 0.1], [0.8, 1, 0.5]], ribbon: [0.3, 1, 0.1], sparks: [0x7aff3a, 0xc6ff7a, 0x3aff6a], size: 0.05, grav: 1.6, tracer: 0x7aff3a },
+  circuit: { pal: [[0.1, 0.9, 1], [0.5, 1, 1], [0.1, 0.5, 1], [0.8, 1, 1]], ribbon: [0.1, 0.85, 1], sparks: [0x3af0ff, 0xffffff, 0x3a8aff], size: 0.035, grav: 0, tracer: 0x3af0ff },
+  inferno: { pal: [[1, 0.35, 0.04], [1, 0.62, 0.15], [1, 0.15, 0.02], [1, 0.85, 0.4], [0.9, 0.25, 0.05]], ribbon: [1, 0.32, 0.04], sparks: [0xff6a1a, 0xffb347, 0xff2a00], size: 0.06, grav: -0.7, tracer: 0xff7a1a },
+  aurora: { pal: [[0.2, 1, 0.8], [0.4, 0.6, 1], [1, 0.4, 0.85], [0.6, 1, 0.5], [0.3, 0.9, 1]], ribbon: [0.3, 1, 0.8], sparks: [0x6affd8, 0xff7ad8, 0x7a9aff], size: 0.05, grav: -0.2, tracer: 0x6affd8 },
+  galaxy: { pal: [[0.55, 0.3, 1], [0.3, 0.45, 1], [1, 0.45, 0.9], [0.85, 0.8, 1], [0.4, 0.2, 0.9]], ribbon: [0.55, 0.3, 1], sparks: [0xffffff, 0xb08aff, 0x6ab0ff], size: 0.05, grav: 0, tracer: 0xb08aff },
+});
 export const skinFx = (theme) => (theme && FX[theme]) || null;
 export const isKeySkin = (t) => t === 'royal' || t === 'keytana' || t === 'keythe';
 export const isIceSkin = (t) => t === 'ice' || t === 'crystal' || t === 'diamond';

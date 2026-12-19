@@ -484,8 +484,45 @@ const skinMats = {};
 const GLASSY = { glass: 1 }, ICE = { ice: 1, crystal: 1, diamond: 1 };
 // pure neon colours (like a light saber blade) glow
 const NEON = `{ vec3 vc = vColor.rgb; float neon = step(0.98, max(vc.r, max(vc.g, vc.b))) * step(min(vc.r, min(vc.g, vc.b)), 0.02); totalEmissiveRadiance += vc * neon * 2.2; }`;
+
+// ---- theme lines (Camo, Toxic, Circuit, Inferno, Aurora, Galaxy): the weapon keeps its shape, the surface changes and some of it moves
+export const SKIN_T = { value: 0 };
+if (typeof requestAnimationFrame === 'function') { const tk = (t) => { SKIN_T.value = (t || 0) / 1000; requestAnimationFrame(tk); }; requestAnimationFrame(tk); }
+const TH_HEAD = `float tL = dot(vColor.rgb, vec3(0.299, 0.587, 0.114)); float tKeep = step(vSurf.z, -0.01); vec3 th = diffuseColor.rgb; vec3 em = vec3(0.0);`;
+const TH_TAIL = `diffuseColor.rgb = mix(th * (0.86 + 0.28 * gGrime), diffuseColor.rgb, tKeep); totalEmissiveRadiance += em * (1.0 - tKeep);`;
+const THEME_GLSL = {
+  camo: { r: 0.7, m: 0.05, src: `float c1 = dn(vOP * 14.0), c2 = dn(vOP * 14.0 + 31.0);
+    th = c1 > 0.62 ? vec3(0.07, 0.055, 0.035) : c2 > 0.55 ? vec3(0.3, 0.25, 0.15) : c1 > 0.42 ? vec3(0.14, 0.2, 0.08) : vec3(0.22, 0.3, 0.13);
+    th *= 0.75 + tL * 0.7;` },
+  toxic: { r: 0.35, m: 0.2, src: `float w = dn(vOP * 18.0);
+    float vein = 1.0 - smoothstep(0.0, 0.08, abs(sin(vOP.z * 55.0 + w * 7.0 - uSkinT * 3.0)));
+    th = mix(vec3(0.025, 0.05, 0.025), vec3(0.1, 0.3, 0.05), w);
+    em = vec3(0.35, 1.0, 0.1) * vein * (0.75 + 0.25 * sin(uSkinT * 5.0)) * 1.4;` },
+  circuit: { r: 0.3, m: 0.6, src: `vec3 q = vOP * 45.0; vec3 f = abs(fract(q) - 0.5);
+    float line = (1.0 - smoothstep(0.0, 0.07, min(f.x, min(f.y, f.z)))) * step(0.45, dh(floor(q * 0.5)));
+    float pulse = smoothstep(0.82, 1.0, fract(vOP.z * 6.0 + dh(floor(q * 0.5)) - uSkinT * 0.9));
+    th = mix(vec3(0.035, 0.04, 0.055), vec3(0.12, 0.13, 0.16), clamp(tL * 2.0, 0.0, 1.0));
+    em = vec3(0.1, 0.9, 1.0) * line * (0.3 + 1.7 * pulse);` },
+  inferno: { r: 0.55, m: 0.1, src: `float n = dn(vOP * 26.0 + vec3(0.0, -uSkinT * 0.5, uSkinT * 0.35)); float n2 = dn(vOP * 70.0 - vec3(uSkinT * 0.8));
+    th = mix(vec3(0.05, 0.018, 0.012), vec3(0.3, 0.05, 0.015), smoothstep(0.2, 0.8, n));
+    float crack = smoothstep(0.55, 0.61, n) * (1.0 - smoothstep(0.61, 0.7, n)) * 3.5 + smoothstep(0.8, 0.92, n2) * 0.7;
+    em = vec3(1.0, 0.36, 0.04) * crack * (0.8 + 0.4 * sin(uSkinT * 3.0 + vOP.z * 20.0));` },
+  aurora: { r: 0.25, m: 0.55, src: `vec3 hue = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + vOP.z * 2.2 + vOP.y * 3.0 + uSkinT * 0.18));
+    th = mix(vec3(0.04), hue, 0.55 + clamp(tL * 0.6, 0.0, 0.4)); em = hue * 0.22;` },
+  galaxy: { r: 0.2, m: 0.3, src: `float neb = dn(vOP * 9.0 + vec3(uSkinT * 0.05)); float neb2 = dn(vOP * 22.0 - vec3(uSkinT * 0.08));
+    th = mix(vec3(0.02, 0.01, 0.06), vec3(0.18, 0.05, 0.35), neb) + vec3(0.0, 0.08, 0.2) * neb2 * 0.6;
+    vec3 cell = floor(vOP * 180.0); float st = step(0.975, dh(cell)); float tw = 0.5 + 0.5 * sin(uSkinT * 4.0 + dh(cell + 3.0) * 40.0);
+    em = th * 0.35 + vec3(0.6, 0.4, 1.0) * pow(neb2, 3.0) * 0.8 + vec3(1.0) * st * tw * 2.5;` },
+};
+export const isThemeLine = (t) => !!THEME_GLSL[t];
 export function skinMaterial(theme) {
   if (skinMats[theme]) return skinMats[theme];
+  if (THEME_GLSL[theme]) {
+    const T = THEME_GLSL[theme], m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: T.r, metalness: T.m, envMapIntensity: 1.4 });
+    gunShader(m, { key: 'th_' + theme, extra: TH_HEAD + '{ ' + T.src + ' }' + TH_TAIL, clean: true });
+    const ob = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { ob(sh, r); sh.uniforms.uSkinT = SKIN_T; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSkinT;'); };
+    return (skinMats[theme] = m);
+  }
   if (ICE[theme]) { // glowing ice: light inside, bright edges
     const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.07, metalness: 0.0, transparent: true, opacity: 0.93, envMapIntensity: 1.7, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: 0.35, iridescenceIOR: 1.4 });
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 1.8); totalEmissiveRadiance += vColor.rgb * (0.34 + fr * 0.95) + vec3(0.25, 0.5, 0.6) * fr * 0.4;'); };

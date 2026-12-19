@@ -99,6 +99,9 @@ export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `w
 SKINS.push({ id: 'ws_sniper_umbra', weapon: 'sniper', theme: 'umbra', name: 'Shadow Sniper', price: 10000000, gift: true });
 SKINS.push({ id: 'ws_scythe_bugnet', weapon: 'scythe', theme: 'bugnet', name: 'Bug Net', price: 99999, keys: true, gift: true });
 for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) SKINS.push({ id: `ws_${w.id}_pixel`, weapon: w.id, theme: 'pixel', name: `Pixel ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price: 75, keys: true });
+// theme lines: every weapon in six looks, from Common to Mythic. The rarer ones glow, move, leave a trail and some have their own draw and inspect
+export const THEME_LINES = [['camo', 'Camo', 12], ['toxic', 'Toxic', 30], ['circuit', 'Circuit', 60], ['inferno', 'Inferno', 100], ['aurora', 'Aurora', 110], ['galaxy', 'Galaxy', 160]];
+for (const [t, label, price] of THEME_LINES) for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) SKINS.push({ id: `ws_${w.id}_${t}`, weapon: w.id, theme: t, name: `${label} ${WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase()}`, price, keys: true, line: t });
 // auras: glowing effects around your weapons
 export const AURAS = [['fire', 'Fire Aura', 120, 0xff6a1a], ['ice', 'Frost Aura', 120, 0x7fe0ff], ['electric', 'Electric Aura', 150, 0xfff04a], ['shadow', 'Shadow Aura', 150, 0x8a2be2],
   ['galaxy', 'Galaxy Aura', 180, 0xc04cff], ['rainbow', 'Rainbow Aura', 200, 0xff3bd0], ['gold', 'Golden Aura', 250, 0xffd23f], ['toxic', 'Toxic Aura', 200, 0x8dff2a], ['lava', 'Lava Aura', 240, 0xff4a10], ['ocean', 'Ocean Aura', 240, 0x2f9dff], ['sakura', 'Blossom Aura', 260, 0xff8fc4], ['plasma', 'Plasma Aura', 280, 0xff4ae0], ['void', 'Void Aura', 400, 0xff2a50]].map(([k, name, price, color]) => ({ id: 'au_' + k, kind: k, name, price, color, keys: true }));
@@ -117,7 +120,7 @@ for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && !it.keys) { it.price = 
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id]) it.price *= 5;
 export const fmtPrice = (n) => (n >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
 export const CASES = [
-  { id: 'skin', name: 'Skin Case', price: 125, desc: 'Random skin (no key skins)', color: '#7b3fe4', pool: (it) => it.id.startsWith('w_') && it.id !== 'w_none' },
+  { id: 'skin', name: 'Skin Case', price: 125, desc: 'Random wrap or weapon skin (no key skins)', color: '#7b3fe4', pool: (it) => (it.id.startsWith('w_') && it.id !== 'w_none') || !!it.line },
   { id: 'avatar', name: 'Avatar Case', price: 40, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
   { id: 'hat', name: 'Hat Box', price: 30, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
 ];
