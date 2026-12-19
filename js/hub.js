@@ -13,6 +13,7 @@ export const GAMES = [
   { id: 'chess', name: 'CROWN CHESS', tag: 'STRATEGY', desc: 'Bots, puzzles and online games', art: 'chess', url: 'chess/' },
   { id: 'cards', name: 'CROWN CARDS', tag: 'CARD GAME', desc: 'Match colors and numbers on a real table', art: 'cards', url: 'cards/' },
   { id: 'judo', name: 'JUDO CLASH', tag: 'FIGHTING', desc: 'Grip, break balance, throw for ippon', art: 'rift', url: 'judo/' },
+  { id: 'pool', name: 'CROWN POOL', tag: 'BILLIARDS', desc: '8-ball with spin, cue camera and real physics', art: 'chess', url: 'pool/' },
   { id: 'dash', name: 'CROWN DASH', tag: 'RHYTHM PLATFORMER', desc: 'Jump to the beat, build your own levels', art: 'dash', url: 'dash/' },
 ];
 const ART = {
