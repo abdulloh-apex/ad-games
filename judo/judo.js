@@ -25,7 +25,8 @@ showBelt();
 
 // ---------- renderer / scene ----------
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div class="ov"><div class="box"><div class="big">NO 3D</div><p class="sub">This browser can\'t show 3D (WebGL is off). Try Chrome or Edge.</p></div></div>'); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -315,9 +316,9 @@ function ai(f, o, dt) {
   if (a.hold <= 0) { a.plan = Math.random() < 0.5 ? 'pull' : 'push'; a.hold = 0.6 + Math.random() * 1.2; }
   a.hold -= a.think;
   a.move = a.plan === 'pull' ? -d : d;
-  const fwd = o.lean > 0.35, back = o.lean < -0.35;
-  if (f.grip > 0.4 && (fwd || back) && Math.random() < a.atk) attempt(f, fwd ? (Math.random() < 0.5 ? 'seoi' : 'uchi') : 'osoto');
-  else if (f.grip > 0.5 && M.t - f.lastAtk > 14 && Math.random() < 0.4) attempt(f, ['seoi', 'uchi', 'osoto'][(Math.random() * 3) | 0]);
+  const fwd = o.lean > 0.42, back = o.lean < -0.42;
+  if (f.grip > 0.55 && (fwd || back) && Math.random() < a.atk * 0.3) attempt(f, fwd ? (Math.random() < 0.5 ? 'seoi' : 'uchi') : 'osoto');
+  else if (f.grip > 0.6 && M.t - f.lastAtk > 15 && Math.random() < 0.25) attempt(f, ['seoi', 'uchi', 'osoto'][(Math.random() * 3) | 0]);
 }
 
 // ---------- update ----------
@@ -344,7 +345,7 @@ function fight(dt) {
     // movement and kuzushi
     const mv = f.input * d; // +1 toward opponent, -1 away
     if (f.gripping && mv !== 0) {
-      const power = 1.3 * (0.4 + f.grip);
+      const power = 0.95 * (0.35 + f.grip);
       o.lean += (mv < 0 ? 1 : -1) * power * dt; // pull -> they lean toward me (forward), push -> back
       f.x += f.input * 0.75 * dt; o.x += f.input * 0.72 * dt;
       f.pose = mv < 0 ? 'pull' : 'push';
@@ -354,7 +355,7 @@ function fight(dt) {
     }
     // own input against lean steadies you
     if (f.input && Math.sign(f.lean) === -mv) f.lean -= Math.sign(f.lean) * 1.4 * dt;
-    f.lean -= f.lean * 0.9 * dt; f.lean = clamp(f.lean, -1, 1);
+    f.lean -= f.lean * 1.1 * dt; f.lean = clamp(f.lean, -1, 1);
   }
   // spacing
   const gap = B.x - A.x, minG = 0.62;
