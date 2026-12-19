@@ -17,6 +17,7 @@ export const GAMES = [
   { id: 'kart', name: 'RIFT KART', tag: 'RACING', desc: 'Drift boosts, rift rockets, neon and frost tracks', art: 'rift', url: 'kart/' },
   { id: 'domino', name: 'DOMINO DUEL', tag: 'TILE GAME', desc: 'All Fives dominoes with a spinner, on leather', art: 'chess', url: 'domino/' },
   { id: 'word', name: 'WORD CROWN', tag: 'DAILY PUZZLE', desc: 'Five formal English words a day, with sound', art: 'chess', url: 'word/' },
+  { id: 'mystery', name: 'SHADOW MANOR', tag: 'MYSTERY', desc: 'Innocent, Sheriff or the hidden Shade. Collect coins, find who it is', art: 'rift', url: 'mystery/' },
   { id: 'dash', name: 'CROWN DASH', tag: 'RHYTHM PLATFORMER', desc: 'Jump to the beat, build your own levels', art: 'dash', url: 'dash/' },
 ];
 const ART = {
@@ -26,7 +27,7 @@ const ART = {
   dash: '<path d="M24 8l16 16-16 16L8 24z M24 16l8 8-8 8-8-8z"/>',
 };
 const card = (g) => `<${g.url ? `a href="${g.url}"` : 'button'} class="hb-game${g.soon ? ' soon' : ''}" data-g="${g.id}">
-  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=5" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span></div>
+  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=6" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span></div>
   <b>${g.name}</b><small>${g.tag}</small><p>${g.desc}</p></${g.url ? 'a' : 'button'}>`;
 
 // leave the hub and open a part of Rift Rush
