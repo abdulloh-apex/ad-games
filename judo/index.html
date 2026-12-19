@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Judo Clash · AD GAMES</title>
+<link rel="icon" href="../assets/logo-xmas.png">
+<link rel="stylesheet" href="judo.css?v=1">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<header id="bar">
+  <a class="back" href="../">◆ GAMES</a>
+  <div class="logo">JUDO <i>CLASH</i></div>
+  <div class="keys">🔑 <b id="keys">—</b></div>
+</header>
+
+<div id="board" class="hidden">
+  <div class="row you"><span class="nm" id="nmA">YOU</span><span class="belt" id="beltA"></span><span class="sc"><b id="wA">0</b><small>WAZA-ARI</small></span><span class="sh" id="sA"></span></div>
+  <div class="mid"><b id="clock">3:00</b><small id="gs"></small></div>
+  <div class="row opp"><span class="nm" id="nmB">BOT</span><span class="belt" id="beltB"></span><span class="sc"><b id="wB">0</b><small>WAZA-ARI</small></span><span class="sh" id="sB"></span></div>
+</div>
+
+<div id="meters" class="hidden">
+  <div class="mt"><label>YOUR GRIP</label><div class="bar"><i id="gripA"></i></div></div>
+  <div class="mt lean"><label>THEIR BALANCE</label><div class="lb"><span>BACK</span><div class="bar c"><i id="leanB"></i></div><span>FRONT</span></div></div>
+  <div class="mt lean"><label>YOUR BALANCE</label><div class="lb"><span>BACK</span><div class="bar c"><i id="leanA"></i></div><span>FRONT</span></div></div>
+</div>
+
+<div id="call"></div>
+<div id="tip"></div>
+<div id="pin" class="hidden"><label id="pinL">OSAEKOMI</label><div class="bar"><i id="pinT"></i></div><div class="bar esc"><i id="pinE"></i></div><small id="pinH"></small></div>
+
+<div id="pad" class="hidden">
+  <div class="l"><button data-k="a">◀</button><button data-k="d">▶</button></div>
+  <div class="r"><button data-k="j">GRIP</button><button data-k="k">BLOCK</button><button data-k="u">SEOI</button><button data-k="i">UCHI</button><button data-k="o">OSOTO</button></div>
+</div>
+
+<div id="menu" class="ov"><div class="box">
+  <div class="big">JUDO <i>CLASH</i></div>
+  <p class="sub">Grip. Break their balance. Throw for IPPON.</p>
+  <div class="rank"><span>YOUR BELT</span><b id="myBelt"></b><small id="myNext"></small></div>
+  <label>OPPONENT</label>
+  <div class="seg" id="segD"><button data-v="easy">YELLOW</button><button data-v="normal" class="on">GREEN</button><button data-v="hard">BROWN</button><button data-v="expert">BLACK</button></div>
+  <button id="go" class="play">HAJIME</button>
+  <details><summary>HOW TO FIGHT</summary>
+  <ul>
+    <li><b>A / D</b> move. Get close and press <b>J</b> to grip.</li>
+    <li>While gripping, walking <b>away</b> pulls them forward, walking <b>in</b> pushes them back. Watch THEIR BALANCE.</li>
+    <li><b>U</b> Seoi nage and <b>I</b> Uchi mata work when they lean FRONT. <b>O</b> Osoto gari works when they lean BACK.</li>
+    <li><b>K</b> breaks their grip. Press it the moment they attack (red flash) to COUNTER.</li>
+    <li>Ippon wins at once. Two waza-ari make ippon.</li>
+    <li>After a waza-ari press <b>J</b> fast to pin (OSAEKOMI). 20 seconds is ippon. Pinned? Mash <b>K</b> to escape.</li>
+    <li>No attacks for too long, or stepping off the mat, gives a shido. Three shido loses.</li>
+  </ul></details>
+</div></div>
+
+<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><p class="sub" id="endS"></p><p class="sub" id="endK"></p><button id="again" class="play">FIGHT AGAIN</button><a class="link" href="../">BACK TO GAMES</a></div></div>
+
+<script type="module" src="judo.js?v=1"></script>
+</body>
+</html>
