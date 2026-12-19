@@ -81,9 +81,10 @@ export class Trails {
       g.updateWorldMatrix(true, false);
       A.setFromMatrixPosition(g.matrixWorld); B.copy(g.userData.muzzle).applyMatrix4(g.matrixWorld);
       const speed = Math.hypot(c.vel.x, c.vel.y * 0.6, c.vel.z), swing = c.attackT > 0 || c.deflectT > 0;
-      const band = c.weapon.type !== 'melee' || !swing; // running: an upright band behind you. Swinging: a band behind the blade
-      if (!band) A.lerp(B, 0.06); else { P.copy(A).lerp(B, 0.35); A.copy(P); B.copy(P); A.y -= 0.17; B.y += 0.17; }
-      const k = band && f.noTail ? 0 : Math.min(1, Math.max(0, speed - 2) / 4) * 0.85 + (swing ? 0.2 : 0);
+      const air = !c.onGround && Math.abs(c.vel.y) > 0.5;
+      const band = !air && (c.weapon.type !== 'melee' || !swing); // running: an upright band behind you. Swinging or in the air: a sheet along the whole weapon
+      if (!band) A.lerp(B, 0.08); else { P.copy(A).lerp(B, 0.35); A.copy(P); B.copy(P); A.y -= 0.17; B.y += 0.17; }
+      const k = air ? 0.75 : swing ? 0.8 : band && f.noTail ? 0 : Math.min(1, Math.max(0, speed - 2) / 4) * 0.85;
       r.update(dt, A, B, Math.min(0.9, k), f.ribbon, band ? [0, 1, 0] : [0.45, 0.85, 1]);
       if (Math.random() < dt * (k > 0.1 ? 75 * k : 3)) { P.copy(A).lerp(B, Math.random()); this.fx.emit(P, 1, { color: f.sparks, speed: 0.5, up: 0.2, life: 0.75, size: f.size, grav: f.grav }); }
     }
