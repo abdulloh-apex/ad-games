@@ -3353,7 +3353,7 @@ function frame(now) {
     const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     vm.update(G.paused ? 0 : dt, {
       moveAmt: p.moveAmt, phase: p.walkPhase, ads: p.ads, sprint: p.sprinting && p.moveAmt > 0.3, dx: G.lookDX || 0, dy: G.lookDY || 0,
-      reloadP: p.reloadT > 0 ? 1 - p.reloadT / w.reload : -1, slide: p.slideT > 0 ? 1 : 0, velY: p.vel.y,
+      reloadP: p.reloadT > 0 ? 1 - p.reloadT / w.reload : -1, slide: p.slideT > 0 ? 1 : 0, velY: p.vel.y, air: !p.onGround,
       strafe: (p.vel.x * cy - p.vel.z * sy) / 7, spin: p.spin,
       pumpP: p.pumpT > 0 ? Math.max(0, Math.min(1, (0.5 - p.pumpT) / 0.45)) : 0,
       boltP: p.boltT > 0 ? Math.max(0, Math.min(1, (0.6 - p.boltT) / 0.55)) : 0,

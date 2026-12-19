@@ -542,12 +542,15 @@ export class ViewModel {
     this.root.updateMatrixWorld(true);
     u.gun.getWorldPosition(_pv); _pv2.copy(u.gun.userData.muzzle).applyMatrix4(u.gun.matrixWorld);
     const v = this.lastTip ? _pv2.distanceTo(this.lastTip) / Math.max(dt, 0.004) : 0; (this.lastTip ||= new THREE.Vector3()).copy(_pv2);
-    const melee = u.w.type === 'melee', k = melee ? clamp((v - 1.6) / 9, 0, this.drawT > 0 || this.inspT > 0 ? 0.1 : 0.3) : 0;
+    const melee = u.w.type === 'melee', k = melee ? clamp((v - 1.2) / 6, 0, this.drawT > 0 || this.inspT > 0 ? 0.25 : 0.85) : 0;
     const run = s.moveAmt * (s.sprint ? 1 : 0.45), still = s.emote || s.ads || this.drawT > 0.2;
+    // in the air: a full sheet of light follows the WHOLE weapon, guard to tip, and stays behind as you rise or fall
+    this.airK = damp(this.airK || 0, s.air && !still && k < 0.05 ? 0.75 : 0, 12, dt);
     // running: the band streams off the end of the weapon and past you, like a scarf in the wind
-    const tail = !still && run > 0.2 && k < 0.05;
-    if (tail) { _pv3.copy(_pv2); const w = Math.sin(performance.now() / 90) * 0.006, h = melee ? 0.046 : 0.038; _pv3.y += h + w; _pv4.copy(_pv2); _pv4.y += w - h; this.ribbon.update(dt, _pv4, _pv3, Math.min(1, run), f.ribbon, [0, 1, 0], _flow.set(0.5 - s.strafe * 0.25, 0.2, 0.7 * run)); }
-    else this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.06), _pv2, s.emote ? 0 : k, f.ribbon, [0.4, 0.8, 1]);
+    const tail = !still && run > 0.2 && k < 0.05 && this.airK < 0.1;
+    if (this.airK > 0.05 && k < 0.05) this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.08), _pv2, this.airK, f.ribbon, [0.35, 0.85, 1], _flow.set(0.15 - s.strafe * 0.25, -clamp(s.velY || 0, -12, 12) * 0.07, 0.35 + 0.4 * run));
+    else if (tail) { _pv3.copy(_pv2); const w = Math.sin(performance.now() / 90) * 0.006, h = melee ? 0.046 : 0.038; _pv3.y += h + w; _pv4.copy(_pv2); _pv4.y += w - h; this.ribbon.update(dt, _pv4, _pv3, Math.min(1, run), f.ribbon, [0, 1, 0], _flow.set(0.5 - s.strafe * 0.25, 0.2, 0.7 * run)); }
+    else this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.08), _pv2, s.emote ? 0 : k, f.ribbon, [0.5, 0.9, 1]); // swings: the whole blade, guard to tip
     this.trailT = (this.trailT || 0) + dt * run * 60;
     while (this.trailT > 1 && !s.emote && !s.ads) {
       this.trailT--;
