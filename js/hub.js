@@ -16,6 +16,7 @@ export const GAMES = [
   { id: 'pool', name: 'CROWN POOL', tag: 'BILLIARDS', desc: '8-ball with spin, cue camera and real physics', art: 'chess', url: 'pool/' },
   { id: 'kart', name: 'RIFT KART', tag: 'RACING', desc: 'Drift boosts, rift rockets, neon and frost tracks', art: 'rift', url: 'kart/' },
   { id: 'domino', name: 'DOMINO DUEL', tag: 'TILE GAME', desc: 'All Fives dominoes with a spinner, on leather', art: 'chess', url: 'domino/' },
+  { id: 'word', name: 'WORD CROWN', tag: 'DAILY PUZZLE', desc: 'Five formal English words a day, with sound', art: 'chess', url: 'word/' },
   { id: 'dash', name: 'CROWN DASH', tag: 'RHYTHM PLATFORMER', desc: 'Jump to the beat, build your own levels', art: 'dash', url: 'dash/' },
 ];
 const ART = {

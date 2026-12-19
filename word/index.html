@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Word Crown · AD GAMES</title>
+<link rel="icon" href="../assets/logo-xmas.png">
+<link rel="stylesheet" href="word.css?v=1">
+</head>
+<body>
+<header id="bar"><a class="back" href="../">◆ GAMES</a><div class="logo">WORD <i>CROWN</i></div><div class="keys">🔑 <b id="keys">—</b></div></header>
+<main>
+  <div id="crownWrap">
+    <svg id="crown" viewBox="0 0 400 180">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#e2b04a"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+        <linearGradient id="goldE" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a12"/><stop offset=".5" stop-color="#ffe3a0"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+        <radialGradient id="shine" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path d="M40 150 L28 52 L110 104 L150 26 L200 92 L250 26 L290 104 L372 52 L360 150 Z" fill="url(#gold)" stroke="#5a3a08" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="38" y="140" width="324" height="30" rx="6" fill="url(#goldE)" stroke="#5a3a08" stroke-width="3"/>
+      <g fill="url(#gold)" stroke="#5a3a08" stroke-width="2"><circle cx="28" cy="50" r="9"/><circle cx="150" cy="24" r="9"/><circle cx="250" cy="24" r="9"/><circle cx="372" cy="50" r="9"/><circle cx="200" cy="90" r="7"/></g>
+      <g id="jewels"></g>
+    </svg>
+    <div id="pts"><b id="score">0</b><small>POINTS</small></div>
+  </div>
+
+  <section id="card" class="hidden">
+    <div class="step" id="step">JEWEL 1 OF 5</div>
+    <div class="clue"><small>EVERYDAY WORD</small><b id="every">help</b></div>
+    <div class="mean"><small>MEANING</small><span id="mean"></span></div>
+    <div class="ask">FIND THE FORMAL WORD</div>
+    <div id="tiles"></div>
+    <div id="tries"></div>
+    <div id="hist"></div>
+    <div class="tools"><button id="hintBtn">💡 HINT <small>-15</small></button><button id="sayBtn">🔊 HEAR MEANING</button></div>
+  </section>
+
+  <section id="learn" class="hidden">
+    <div class="lw" id="lw"></div>
+    <div class="lf" id="lf"></div>
+    <div class="ex" id="ex"></div>
+    <div class="lbtns"><button id="hear">🔊 HEAR IT</button><button id="next" class="go">NEXT JEWEL ▸</button></div>
+  </section>
+
+  <div id="kb" class="hidden"></div>
+</main>
+
+<div id="menu" class="ov"><div class="box">
+  <div class="big">WORD <i>CROWN</i></div>
+  <p class="sub">Five jewels a day. Each jewel is a formal English word. Find it from the everyday word and its meaning.</p>
+  <div class="stats"><div><b id="stStreak">0</b><small>DAY STREAK</small></div><div><b id="stLearn">0</b><small>WORDS LEARNED</small></div><div><b id="stBest">0</b><small>BEST CROWN</small></div></div>
+  <button id="daily" class="play">TODAY'S CROWN</button>
+  <button id="practice" class="play alt">PRACTICE</button>
+  <details><summary>HOW IT WORKS</summary><ul>
+    <li>You see a simple word like <b>help</b> and its meaning. Type the formal word: <b>assist</b>.</li>
+    <li>The first letter is given. Letters in the right place turn gold and stay.</li>
+    <li>Each wrong try shows one more letter. You get 4 tries.</li>
+    <li>Fewer tries, more points. Win 3 of 5 jewels to earn keys.</li>
+    <li>After each word, hear how to say it and see it in a sentence.</li>
+  </ul></details>
+</div></div>
+<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="endJ"></div><p class="sub" id="endS"></p><p class="sub gold" id="endK"></p><div id="endW"></div><button id="again" class="play">PRACTICE MORE</button><a class="link" href="../">BACK TO GAMES</a></div></div>
+<script type="module" src="word.js?v=1"></script>
+</body>
+</html>
