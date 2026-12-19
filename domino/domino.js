@@ -35,6 +35,7 @@ function move(t, p, dur = 420, lift = 60) {
 }
 
 // ---------- state ----------
+const WATCH = new URLSearchParams(location.search).has('watch');
 let S = null, M = null, GEN = 0, opts = { diff: 'normal', goal: 100 };
 const pips = (h) => h.reduce((s, t) => s + t.a + t.b, 0);
 const BOUND = { x: 350, top: -235, bot: 160 };
@@ -120,7 +121,7 @@ function pop(p, text) {
 }
 
 // ---------- rounds ----------
-async function newMatch() { M = { score: [0, 0], round: 0, lead: null, began: performance.now() }; $('score').classList.remove('hidden'); await newRound(); }
+async function newMatch() { $('nmB').textContent = { easy: 'GRANDPA', normal: 'CAFE PRO', hard: 'STREET KING' }[opts.diff]; $('nmA').textContent = Hub.name().toUpperCase().slice(0, 10); M = { score: [0, 0], round: 0, lead: null, began: performance.now() }; $('score').classList.remove('hidden'); await newRound(); }
 async function newRound() {
   const gen = ++GEN; M.round++;
   for (const el of table.querySelectorAll('.tile,.slot,.pop')) el.remove();
@@ -148,7 +149,7 @@ function restackBone() { S.bone.forEach((t, i) => move(t, BONE(i), 300, 10)); }
 async function loop(gen) {
   while (gen === GEN && !S.over) {
     scoreUI();
-    if (S.turn === 0) await playerTurn(); else { await sleep(rnd(700, 1200)); if (gen !== GEN) return; await botTurn(); }
+    if (S.turn === 0 && !WATCH) await playerTurn(); else if (S.turn === 0) { await sleep(rnd(700, 1100)); if (gen !== GEN) return; await botTurn(0); } else { await sleep(rnd(700, 1200)); if (gen !== GEN) return; await botTurn(); }
     if (gen !== GEN || S.over) return;
     if (await checkEnd()) return;
     S.turn = 1 - S.turn;
@@ -214,13 +215,13 @@ $('drawBtn').addEventListener('click', async () => {
 $('passBtn').addEventListener('click', () => { if (!turnDone) return; S.passes++; msg('YOU PASS', 900); finishTurn(); });
 
 // ---------- bot ----------
-function unknownTiles() { const seen = new Set(S.hands[1].map((t) => t.a * 7 + t.b)); const out = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) if (!seen.has(a * 7 + b) && !onTable(a, b)) out.push({ a, b }); return out; }
+function unknownTiles(who) { const seen = new Set(S.hands[who].map((t) => t.a * 7 + t.b)); const out = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) if (!seen.has(a * 7 + b) && !onTable(a, b)) out.push({ a, b }); return out; }
 function onTable(a, b) { if (!S.root) return false; if (S.root.a === a && S.root.b === b) return true; for (const k of ['E', 'W', 'N', 'S']) for (const x of S.arms[k].tiles) if (Math.min(x.near, x.far) === a && Math.max(x.near, x.far) === b) return true; return false; }
-function botChoose() {
-  const moves = []; for (const t of S.hands[1]) for (const o of options(t)) moves.push({ t, o });
+function botChoose(who = 1) {
+  const moves = []; for (const t of S.hands[who]) for (const o of options(t)) moves.push({ t, o });
   if (!moves.length) return null;
   if (opts.diff === 'easy' && Math.random() < 0.5) return moves[(Math.random() * moves.length) | 0];
-  const unk = opts.diff === 'hard' ? unknownTiles() : null;
+  const unk = opts.diff === 'hard' ? unknownTiles(who) : null;
   let best = null;
   for (const m of moves) {
     const gain = m.o.arm === 'root' ? fives(m.t.a === m.t.b ? m.t.a * 2 : m.t.a + m.t.b) : fives(endsSum({ arm: m.o.arm, near: m.o.near, far: m.o.far }));
@@ -234,18 +235,19 @@ function botChoose() {
   }
   return best;
 }
-async function botTurn() {
-  msg('THEIR TURN');
-  let m = botChoose();
-  while (!m && S.bone.length) { const t = S.bone.pop(); S.hands[1].push(t); layout(1, 400); knock(0.4, 1300); restackBone(); await sleep(420); m = botChoose(); }
+async function botTurn(who = 1) {
+  msg(who ? 'THEIR TURN' : 'WATCHING...');
+  let m = botChoose(who);
+  while (!m && S.bone.length) { const t = S.bone.pop(); S.hands[who].push(t); layout(who, 400); knock(0.4, 1300); restackBone(); await sleep(420); m = botChoose(who); }
   if (!m) { S.passes++; msg('THEY PASS', 1000); await sleep(700); return; }
   msg('');
-  await place(1, m.t, m.o);
+  await place(who, m.t, m.o);
 }
 
 // ---------- menu + fit ----------
 for (const [id, key] of [['segD', 'diff'], ['segG', 'goal']]) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; opts[key] = key === 'goal' ? +b.dataset.v : b.dataset.v; for (const x of $(id).children) x.classList.toggle('on', x === b); });
 $('go').addEventListener('click', () => { $('menu').classList.add('hidden'); knock(); newMatch(); });
+if (WATCH) { $('menu').classList.add('hidden'); newMatch(); }
 $('again').addEventListener('click', () => { $('end').classList.add('hidden'); if (M.done) newMatch(); else newRound(); });
 $('menuBtn').addEventListener('click', () => { GEN++; if (S) S.over = true; turnDone = null; $('end').classList.add('hidden'); $('menu').classList.remove('hidden'); });
 function fit() { const s = Math.min(innerWidth / 1090, (innerHeight - 30) / 800); $('fit').style.transform = `scale(${s})`; }
