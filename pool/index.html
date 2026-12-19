@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crown Pool · AD GAMES</title>
+<link rel="icon" href="../assets/logo-xmas.png">
+<link rel="stylesheet" href="pool.css?v=1">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header id="bar">
+  <a class="back" href="../">◆ GAMES</a>
+  <div class="logo">♛ CROWN <i>POOL</i></div>
+  <div class="keys">🔑 <b id="keys">—</b></div>
+</header>
+<div id="hud" class="hidden">
+  <div class="pl" id="plA"><b id="nmA">YOU</b><div class="balls" id="bA"></div></div>
+  <div class="turn" id="turn"></div>
+  <div class="pl r" id="plB"><b id="nmB">BOT</b><div class="balls" id="bB"></div></div>
+</div>
+<div id="msg"></div>
+<div id="power" class="hidden"><div class="track"><div class="fill" id="pfill"></div><div class="cueimg" id="pcue"></div></div><small>PULL<br>DOWN</small></div>
+<div id="spin" class="hidden" title="Where the cue hits the white ball"><div class="ball"><i id="spinDot"></i></div><small>SPIN</small></div>
+<div id="tools" class="hidden"><button id="viewBtn">VIEW: CUE</button></div>
+<div id="help" class="hidden">DRAG to aim · <b>A/D</b> fine aim · PULL the cue down (or hold <b>SPACE</b>) and let go to shoot</div>
+
+<div id="menu" class="ov"><div class="box">
+  <div class="big"><span>♛</span>CROWN <i>POOL</i></div>
+  <p class="sub">8-ball. Sink your group, then the black 8.</p>
+  <label>OPPONENT</label>
+  <div class="seg" id="segD"><button data-v="easy">ROOKIE</button><button data-v="normal" class="on">HUSTLER</button><button data-v="hard">SHARK</button><button data-v="expert">KING</button></div>
+  <button id="go" class="play">BREAK</button>
+  <details><summary>HOW TO PLAY</summary><ul>
+    <li>Drag to aim. The ghost ball shows where you hit, the lines show where both balls go.</li>
+    <li>Pull the cue down on the right and let go. Harder pull, harder shot.</li>
+    <li>Tap the white ball at the bottom left to add spin: top makes it roll on, bottom pulls it back.</li>
+    <li>The first ball you sink picks your group: solids (1 to 7) or stripes (9 to 15).</li>
+    <li>Fouls give ball in hand: sinking the white, hitting the wrong ball first, or no rail after contact.</li>
+    <li>Sink the 8 too early and you lose.</li>
+  </ul></details>
+</div></div>
+<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><p class="sub" id="endS"></p><p class="sub gold" id="endK"></p><button id="again" class="play">RACK AGAIN</button><a class="link" href="../">BACK TO GAMES</a></div></div>
+<script type="module" src="pool.js?v=1"></script>
+</body>
+</html>
