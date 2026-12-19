@@ -25,7 +25,7 @@ const ART = {
   dash: '<path d="M24 8l16 16-16 16L8 24z M24 16l8 8-8 8-8-8z"/>',
 };
 const card = (g) => `<${g.url ? `a href="${g.url}"` : 'button'} class="hb-game${g.soon ? ' soon' : ''}" data-g="${g.id}">
-  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=3" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span></div>
+  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=4" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span></div>
   <b>${g.name}</b><small>${g.tag}</small><p>${g.desc}</p></${g.url ? 'a' : 'button'}>`;
 
 // leave the hub and open a part of Rift Rush
