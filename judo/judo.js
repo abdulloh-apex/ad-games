@@ -58,21 +58,21 @@ const matTex = canvasTex(2048, 1024, (g, w, h) => {
   // start marks
   g.fillStyle = '#f3f1ea'; g.fillRect(w / 2 - 2.2 * cw, h / 2 - 30, 14, 60); g.fillStyle = '#1b4fb3'; g.fillRect(w / 2 + 2.2 * cw - 14, h / 2 - 30, 14, 60);
 });
-const mat = new THREE.Mesh(new THREE.BoxGeometry(14, 0.08, 7), [0, 0, new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.92 }), 0, 0, 0].map((m) => m || new THREE.MeshStandardMaterial({ color: 0x8e2820, roughness: 0.9 })));
+const mat = new THREE.Mesh(new THREE.BoxGeometry(14, 0.08, 7, 14, 1, 7), [0, 0, new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.92 }), 0, 0, 0].map((m) => m || new THREE.MeshStandardMaterial({ color: 0x8e2820, roughness: 0.9 })));
 mat.position.y = -0.04; mat.receiveShadow = true; scene.add(mat);
 const woodTex = canvasTex(1024, 512, (g, w, h) => {
   for (let i = 0; i < 16; i++) { const y = i * h / 16; g.fillStyle = `hsl(28,${35 + (i * 37) % 15}%,${18 + (i * 53) % 9}%)`; g.fillRect(0, y, w, h / 16); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, w, 2); }
   g.globalAlpha = 0.08; for (let i = 0; i < 400; i++) { g.fillStyle = Math.random() < 0.5 ? '#000' : '#fff'; g.fillRect(Math.random() * w, Math.random() * h, 60 + Math.random() * 200, 1); }
 });
 woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping; woodTex.repeat.set(3, 3);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.7 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40, 20, 14), new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.7 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -0.081; floor.receiveShadow = true; scene.add(floor);
 // back wall: wooden slats + banner + windows
 const wallTex = canvasTex(2048, 512, (g, w, h) => {
   for (let x = 0; x < w; x += 32) { g.fillStyle = `hsl(30,30%,${14 + ((x / 32) * 7) % 6}%)`; g.fillRect(x, 0, 32, h); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x, 0, 3, h); }
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h * 0.72, w, 10);
 });
-const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 }));
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10, 10, 2), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 }));
 wall.position.set(0, 4.9, -6); scene.add(wall);
 const banner = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.5), new THREE.MeshStandardMaterial({ roughness: 0.8, map: canvasTex(1080, 300, (g, w, h) => {
   g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, h); g.fillStyle = '#b8261c'; g.beginPath(); g.arc(150, h / 2, 95, 0, 7); g.fill();
@@ -388,8 +388,8 @@ function throwUpdate(dt) {
   // throw animation
   const dur = T.res === 'fail' ? 0.7 : T.kind === 'osoto' ? 0.95 : 1.15;
   const u = clamp(T.t / dur, 0, 1), e = ease(u);
-  att.pose = T.kind; att.face = d;
-  if (T.kind !== 'osoto' && T.res !== 'fail') att.turn = Math.PI * ease(clamp(u * 3, 0, 1)) * (u < 0.85 ? 1 : 1 - (u - 0.85) / 0.15);
+  if (!T.landed) att.pose = T.kind; att.face = d;
+  if (T.kind !== 'osoto' && T.res !== 'fail') att.turn = Math.PI * ease(clamp(u * 3.2, 0, 1));
   if (T.res === 'fail') {
     def.pose = 'stagger'; if (u >= 1) { att.turn = 0; att.stun = 0.7; att.lean = d * 0 + 0.6; def.lean = 0; setPhase('fight'); M.slow = 1; att.pose = 'stance'; tip(def === A ? 'BLOCKED IT!' : 'NO BALANCE. BUILD KUZUSHI FIRST'); }
     return;
@@ -402,12 +402,13 @@ function throwUpdate(dt) {
     def.x = T.x0 + d * 0.55 * e; def.y = lerp(0.86, 0.15, e) + Math.sin(u * Math.PI) * 0.25;
   } else {
     def.pitch = Math.PI * 1.5 * full * e;
-    const arc = T.kind === 'uchi' ? 1.5 : 1.0;
-    def.x = lerp(T.x0, T.ax + d * 0.85, e); def.y = lerp(0.86, 0.15, e) + Math.sin(u * Math.PI) * arc;
+    // uke goes over tori's back and lands in front of tori (the side tori now faces)
+    const arc = T.kind === 'uchi' ? 1.05 : 0.75;
+    def.x = lerp(T.x0, T.ax - d * 0.95, e); def.y = lerp(0.86, 0.15, e) + Math.sin(u * Math.PI) * arc;
   }
   if (u >= 1 && !T.landed) {
     T.landed = true; tone('thud'); puff(def.x); shake = 0.25; M.slow = 1;
-    att.turn = 0;
+    att.pose = 'grip';
     if (T.res === 'ippon') { def.pose = 'lay'; score(att, 'ippon'); return; }
     if (score(att, 'waza')) return;
     setPhase('ground'); M.ground = { att, def, win: 1.6, pinning: false, time: 0, esc: 0 };
@@ -471,7 +472,7 @@ function tick(now) {
     }
     // camera
     const mid = (A.x + B.x) / 2, spread = Math.abs(A.x - B.x);
-    const tgt = M.throw && (M.phase === 'throw') && M.slow < 1 ? new THREE.Vector3(mid + 1.2, 1.2, 3.4) : new THREE.Vector3(mid * 0.85, 1.75, 5.6 + spread * 0.35);
+    const tgt = M.throw && (M.phase === 'throw') && M.slow < 1 ? new THREE.Vector3(mid + 1.2, 1.2, 3.4) : new THREE.Vector3(mid * 0.85, 1.6, 4.7 + spread * 0.4);
     if (M.phase === 'ground') tgt.set(mid, 2.1, 4.4);
     M.cam.lerp(tgt, Math.min(1, dt * 3 / Math.max(M.slow, 0.3)));
     camera.position.copy(M.cam);
