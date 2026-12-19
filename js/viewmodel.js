@@ -243,7 +243,7 @@ export class ViewModel {
       m.userData.flash.rotation.z = Math.random() * Math.PI;
       m.userData.flash.scale.setScalar(rand(0.8, 1.25) * (w && w.hands === 'one' ? 0.75 : w && w.key === 'shotgun' ? 1.5 : 1));
       if (w && w.rel === 'cyl') this.cylRot += Math.PI / 3;
-      if (this.sig) { this.rc.x.v += 1.8; this.rc.z.v += 0.5; this.rc.r.v += rand(-1.5, 1.5); this.rc.y.v += rand(-0.6, 0.6); }
+      if (this.sig && !this.sig.cosmetic) { this.rc.x.v += 1.8; this.rc.z.v += 0.5; this.rc.r.v += rand(-1.5, 1.5); this.rc.y.v += rand(-0.6, 0.6); }
     } else if (kind === 'melee' && this.sig && this.sig.swings) {
       // combo: each swing that comes soon after the last one is the next cut of the set
       const gap = this.t - (this.lastSw ?? -9), win = Math.max(w ? w.rate || 0 : 0, w ? w.swing || 0.4 : 0.4) + 0.5;
@@ -437,7 +437,7 @@ export class ViewModel {
       [rx, ry, rzz] = this.pose(sigD(this.sig.swings[this.combo] || this.sig.swings[0], p), 1, u, m, gunM, r, rx, ry, rzz);
       if (!this.sigHit && p > 0.4) { this.sigHit = true; if (this.onShake) this.onShake(this.sig.shake ? this.sig.shake[this.combo] : 0.006); this.rc.r.v += (this.combo === 1 ? -1 : 1) * 3; }
     }
-    if (this.sig && !s.ads) { const b = 1 - Math.min(1, this.sprintAmt); rx += Math.sin(this.t * 1.6) * 0.012 * b; rzz += Math.sin(this.t * 1.1 + 1) * 0.014 * b; r.position.y += Math.sin(this.t * 1.6 + 0.5) * 0.004 * b; }
+    if (this.sig && !this.sig.cosmetic && !s.ads) { const b = 1 - Math.min(1, this.sprintAmt); rx += Math.sin(this.t * 1.6) * 0.012 * b; rzz += Math.sin(this.t * 1.1 + 1) * 0.014 * b; r.position.y += Math.sin(this.t * 1.6 + 0.5) * 0.004 * b; }
     // ---- draw animation: every weapon comes out its own way (see draws.js)
     m.scale.setScalar(1); gunM.scale.setScalar(1);
     if (subs.slide) { this.slideK = Math.max(0, (this.slideK || 0) - dt * 11); subs.slide.position.z = subs.slide.userData.base.z + Math.sin(Math.min(1, this.slideK) * Math.PI) * 0.045; }

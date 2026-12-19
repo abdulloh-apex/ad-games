@@ -14,7 +14,7 @@ import { showBattlePass, initBattlePass } from './battlepass.js';
 import { renderTabIcons, weaponThumb, charmThumb } from './tabicons.js';
 import { myLook } from './catalog.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { THEME_LINES, fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -383,8 +383,16 @@ function renderShop() {
   }
   else if (shopTab === 'auras') { section(grid, '🌌 PLAYER AURAS', 'Around your whole body'); add(PLAYER_AURAS, (it) => it.desc); section(grid, '🔫 WEAPON AURAS', 'Around your weapons'); add(AURAS.filter((a) => a.price < 9999), () => 'Weapon aura'); }
   else if (shopTab === 'wrapsx') add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
-  else add(SKINS.filter((o) => !o.gift), (it) => WEAPONS[it.weapon].name);
+  else {
+    const L = THEME_LINES.find((x) => x[0] === shopLine) || THEME_LINES[5], [lr] = rarity(L[2] * 5);
+    section(grid, `🎨 ${L[1].toUpperCase()} LINE · ${lr}`, `<span class="line-seg" id="lineSeg">${THEME_LINES.map(([t, l]) => `<button data-l="${t}" class="${t === shopLine ? 'on' : ''}">${l}</button>`).join('')}</span>`);
+    add(SKINS.filter((o) => o.line === shopLine), (it) => WEAPONS[it.weapon].name);
+    $('lineSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; shopLine = b.dataset.l; renderShop(); };
+    section(grid, '🔫 SPECIAL SKINS', 'New shapes for your weapons');
+    add(SKINS.filter((o) => !o.gift && !o.line), (it) => WEAPONS[it.weapon].name);
+  }
 }
+let shopLine = 'galaxy';
 // case opening: a spinning reel that slows down on what you won
 async function openCase(cs) {
   const msg = $('shopMsg');
