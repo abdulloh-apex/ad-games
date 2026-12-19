@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { drawTime, drawPose, showTime, showPose } from './draws.js';
-import { Ribbon, skinFx, isKeySkin, isIceSkin } from './skinfx.js';
+import { Ribbon, skinFx, isKeySkin, isIceSkin, BASE_FX, trailEnds } from './skinfx.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { makeWeaponMesh, WEAPONS, wrapMaterial, attachCharm, attachAura } from './weapons.js';
@@ -35,7 +35,7 @@ const S = 0.6; // weapon scale in first person
 // rarer skins get fancier animations: 3 Epic, 4 Legendary, 5 Mythic, 6 Godly
 const TIER_COL = { 3: [0xb04cff, 0xe2b8ff], 4: [0xff4d4d, 0xffb0b0], 5: [0xffd23f, 0xfff0a0], 6: [0xfff27a, 0x7ffcff, 0xff7af0, 0xffffff] };
 const MAXP = 160;
-const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3(), _pv3 = new THREE.Vector3(), _pv4 = new THREE.Vector3(), _flow = new THREE.Vector3();
+const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3(), _pv3 = new THREE.Vector3(), _pv4 = new THREE.Vector3(), _flow = new THREE.Vector3(), _pvM = new THREE.Vector3();
 function sparkTex() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -536,11 +536,11 @@ export class ViewModel {
   }
   // special skins: light streams off the weapon while you run, and a ribbon follows every swing
   skinTrail(dt, u, s) {
-    const f = skinFx(u.theme);
+    const f = skinFx(u.theme) || (this.sig && this.sig.fx && this.sig.fx.ribbon ? null : BASE_FX); // every weapon leaves a trail; special skins a brighter one
     if (!f) { if (this.ribbon) this.ribbon.update(dt, null, null, 0, [0, 0, 0]); return; }
     (this.ribbon ||= new Ribbon(this.scene, 0.34)).live(f.pal);
     this.root.updateMatrixWorld(true);
-    u.gun.getWorldPosition(_pv); _pv2.copy(u.gun.userData.muzzle).applyMatrix4(u.gun.matrixWorld);
+    const curve = trailEnds(u.gun, _pv, _pvM, _pv2, 0), dim = f.dim || 1;
     const v = this.lastTip ? _pv2.distanceTo(this.lastTip) / Math.max(dt, 0.004) : 0; (this.lastTip ||= new THREE.Vector3()).copy(_pv2);
     const melee = u.w.type === 'melee', k = melee ? clamp((v - 1.2) / 6, 0, this.drawT > 0 || this.inspT > 0 ? 0.25 : 0.85) : 0;
     const run = s.moveAmt * (s.sprint ? 1 : 0.45), still = s.emote || s.ads || this.drawT > 0.2;
@@ -548,11 +548,12 @@ export class ViewModel {
     this.airK = damp(this.airK || 0, s.air && !still && k < 0.05 ? 0.75 : 0, 12, dt);
     // running: the band streams off the end of the weapon and past you, like a scarf in the wind
     const tail = !still && run > 0.2 && k < 0.05 && this.airK < 0.1;
-    if (this.airK > 0.05 && k < 0.05) this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.08), _pv2, this.airK, f.ribbon, [0.35, 0.85, 1], _flow.set(0.15 - s.strafe * 0.25, -clamp(s.velY || 0, -12, 12) * 0.07, 0.35 + 0.4 * run));
-    else if (tail) { _pv3.copy(_pv2); const w = Math.sin(performance.now() / 90) * 0.006, h = melee ? 0.046 : 0.038; _pv3.y += h + w; _pv4.copy(_pv2); _pv4.y += w - h; this.ribbon.update(dt, _pv4, _pv3, Math.min(1, run), f.ribbon, [0, 1, 0], _flow.set(0.5 - s.strafe * 0.25, 0.2, 0.7 * run)); }
-    else this.ribbon.update(dt, _pv3.lerpVectors(_pv, _pv2, 0.08), _pv2, s.emote ? 0 : k, f.ribbon, [0.5, 0.9, 1]); // swings: the whole blade, guard to tip
-    this.trailT = (this.trailT || 0) + dt * run * 60;
-    while (this.trailT > 1 && !s.emote && !s.ads) {
+    const base = curve ? _pv3.copy(_pv) : _pv3.lerpVectors(_pv, _pv2, 0.08), mid = curve ? _pvM : null;
+    if (this.airK > 0.05 && k < 0.05) this.ribbon.update(dt, base, _pv2, this.airK * dim, f.ribbon, [0.35, 0.85, 1], _flow.set(0.15 - s.strafe * 0.25, -clamp(s.velY || 0, -12, 12) * 0.07, 0.35 + 0.4 * run), mid);
+    else if (tail) { _pv3.copy(_pv2); const w = Math.sin(performance.now() / 90) * 0.006, h = melee ? 0.046 : 0.038; _pv3.y += h + w; _pv4.copy(_pv2); _pv4.y += w - h; this.ribbon.update(dt, _pv4, _pv3, Math.min(1, run) * dim, f.ribbon, [0, 1, 0], _flow.set(0.5 - s.strafe * 0.25, 0.2, 0.7 * run)); }
+    else this.ribbon.update(dt, base, _pv2, s.emote ? 0 : k * dim, f.ribbon, [0.5, 0.9, 1], null, mid); // swings: the whole blade, guard to tip, bending with a curved blade
+    this.trailT = f.quiet ? 0 : (this.trailT || 0) + dt * run * 60;
+    while (this.trailT > 1 && !s.emote && !s.ads && !f.quiet) {
       this.trailT--;
       if (this.parts.length >= MAXP) this.parts.shift();
       const p = new THREE.Vector3().lerpVectors(_pv, _pv2, 0.15 + Math.random() * 0.85).add(new THREE.Vector3(rand(-0.02, 0.02), rand(-0.02, 0.02), rand(-0.02, 0.02)));

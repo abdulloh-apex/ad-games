@@ -21,8 +21,18 @@ Object.assign(FX, {
   dragonfang: EMBER, dragonblade: EMBER,
   dragonscythe: { pal: [[1, 0.15, 0.08], [1, 0.45, 0.1], [0.8, 0.05, 0.05], [1, 0.7, 0.3]], ribbon: [1, 0.15, 0.06], sparks: [0xff3a1a, 0xff9a3a, 0xffd07a], size: 0.07, grav: -0.5, tracer: 0xff4a2a },
   candycane: { pal: [[1, 0.15, 0.2], [1, 1, 1], [1, 0.3, 0.35], [1, 0.92, 0.92]], ribbon: [1, 0.2, 0.25], sparks: [0xffffff, 0xff3a4a], size: 0.05, grav: 0.8, tracer: 0xff4a5a },
+  dragonbreath: { ...EMBER, size: 0.075, tracer: 0xff6a1a }, longshot: GOLD,
+  nutcracker: { pal: [[1, 0.15, 0.15], [1, 0.82, 0.3], [1, 0.4, 0.2], [1, 0.95, 0.7]], ribbon: [1, 0.3, 0.2], sparks: [0xffd23f, 0xff3a3a, 0xffffff], size: 0.05, grav: 0.8, tracer: 0xffc04a },
   glass: ICE, snowball: { pal: [[0.85, 0.95, 1], [1, 1, 1], [0.6, 0.85, 1]], ribbon: [0.8, 0.93, 1], sparks: [0xffffff, 0xcfefff], size: 0.05, grav: 1.4, tracer: 0xffffff },
 });
+export const BASE_FX = { pal: [[0.72, 0.82, 1], [0.95, 0.97, 1], [0.6, 0.72, 0.95]], ribbon: [0.8, 0.88, 1], sparks: [0xffffff, 0xd6e4ff], size: 0.03, grav: 0.1, dim: 0.55, quiet: true };
+// the three trail points of a weapon in the world: base, middle, tip. Bows and curved blades bring their own
+const _t0 = new THREE.Vector3();
+export function trailEnds(g, A, M, B, base = 0.08) {
+  const t = g.userData.trail;
+  if (t) { A.copy(t[0]).applyMatrix4(g.matrixWorld); M.copy(t[1]).applyMatrix4(g.matrixWorld); B.copy(t[2]).applyMatrix4(g.matrixWorld); return true; }
+  _t0.setFromMatrixPosition(g.matrixWorld); B.copy(g.userData.muzzle).applyMatrix4(g.matrixWorld); A.copy(_t0).lerp(B, base); M.copy(A).lerp(B, 0.5); return false;
+}
 export const skinFx = (theme) => (theme && FX[theme]) || null;
 export const isKeySkin = (t) => t === 'royal' || t === 'keytana' || t === 'keythe';
 export const isIceSkin = (t) => t === 'ice' || t === 'crystal' || t === 'diamond';
@@ -43,15 +53,16 @@ export class Ribbon {
   clear() { this.s.length = 0; this.mesh.visible = false; }
   dispose() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
   // a, b = the two edges right now, k = how solid (0..1), c = colour, flow = wind that carries the band away (first person)
-  update(dt, a, b, k, c, prof = [0, 0.45, 1], flow = null) {
+  update(dt, a, b, k, c, prof = [0, 0.45, 1], flow = null, mid = null) {
     const S = this.s;
-    for (const q of S) { q.t += dt; if (flow) { q.ax += flow.x * dt; q.bx += flow.x * dt; q.ay += flow.y * dt; q.by += flow.y * dt; q.az += flow.z * dt; q.bz += flow.z * dt; } }
+    for (const q of S) { q.t += dt; if (flow) { q.ax += flow.x * dt; q.bx += flow.x * dt; q.ay += flow.y * dt; q.by += flow.y * dt; q.az += flow.z * dt; q.bz += flow.z * dt; q.mx += flow.x * dt; q.my += flow.y * dt; q.mz += flow.z * dt; } }
     while (S.length && (S[S.length - 1].t > this.life || S.length >= N)) S.pop();
     if (a && S.length && Math.hypot(a.x - S[0].ax, a.y - S[0].ay, a.z - S[0].az) > 3) S.length = 0; // respawned or teleported: start fresh
     if (a) { // a new piece 50 times a second, between those the newest one just follows the weapon (same length on 60 and 144 Hz screens)
       this.gap = (this.gap || 0) + dt; let h = S[0];
       if (!h || this.gap > this.step || S.length < 2) { this.gap = 0; S.unshift(h = {}); }
       h.ax = a.x; h.ay = a.y; h.az = a.z; h.bx = b.x; h.by = b.y; h.bz = b.z; h.t = 0; h.k = k;
+      if (mid) { h.mx = mid.x; h.my = mid.y; h.mz = mid.z; } else { h.mx = (a.x + b.x) / 2; h.my = (a.y + b.y) / 2; h.mz = (a.z + b.z) / 2; }
     }
     this.mesh.visible = S.length > 1 && S.some((q) => q.k > 0.02);
     if (!this.mesh.visible) return;
@@ -60,7 +71,7 @@ export class Ribbon {
       const q = S[Math.min(i, S.length - 1)], age = q.t / this.life, f = i < S.length ? q.k * Math.pow(Math.max(0, 1 - age), L ? 1.5 : 0.75) : 0;
       for (let j = 0; j < 3; j++) {
         const o = i * 9 + j * 3, u = j / 2, v = i * 12 + j * 4, w = (1 - age) * 0.35 * prof[j];
-        this.pos[o] = q.ax + (q.bx - q.ax) * u; this.pos[o + 1] = q.ay + (q.by - q.ay) * u; this.pos[o + 2] = q.az + (q.bz - q.az) * u;
+        if (j === 1) { this.pos[o] = q.mx; this.pos[o + 1] = q.my; this.pos[o + 2] = q.mz; } else { this.pos[o] = q.ax + (q.bx - q.ax) * u; this.pos[o + 1] = q.ay + (q.by - q.ay) * u; this.pos[o + 2] = q.az + (q.bz - q.az) * u; }
         if (L) {
           const h = T * 1.4 + i * 0.075 + u * 1.3 + Math.sin(T * 2.3 + i * 0.21) * 0.35, x = ((h % n) + n) % n, i0 = x | 0, t = x - i0, e = t * t * (3 - 2 * t), A = L[i0], B = L[(i0 + 1) % n];
           const hot = (1 - age) * (1 - age) * 0.3 * u * u;
@@ -75,7 +86,7 @@ export class Ribbon {
     this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.color.needsUpdate = true;
   }
 }
-const A = new THREE.Vector3(), B = new THREE.Vector3(), P = new THREE.Vector3();
+const A = new THREE.Vector3(), B = new THREE.Vector3(), P = new THREE.Vector3(), Mv = new THREE.Vector3();
 // trails of all players you can see. theme(c) = the skin of the weapon in their hand
 // signature weapons (Void Edge, Shadow Reaper, Bug Net, the friends' rifles) get a living trail too
 const sigLive = (c, theme) => { const s = c.weaponKey && sigFor(c.weaponKey, theme), f = s && s.fx; return f && f.pal ? f : null; };
@@ -85,19 +96,19 @@ export class Trails {
   update(dt, chars, cam, theme) {
     for (const c of this.m.keys()) if (!chars.includes(c)) { this.m.get(c).dispose(); this.m.delete(c); }
     for (const c of chars) {
-      const f = skinFx(theme(c)) || sigLive(c, theme(c)), g = c.guns && c.guns[c.weaponKey], show = f && g && c.alive && c.root.visible && !(c.isPlayer && !c.emote) && cam.distanceToSquared(c.pos) < 3600;
+      const f = skinFx(theme(c)) || sigLive(c, theme(c)) || BASE_FX, g = c.guns && c.guns[c.weaponKey], show = f && g && c.alive && c.root.visible && !(c.isPlayer && !c.emote) && cam.distanceToSquared(c.pos) < (f.quiet ? 1600 : 3600);
       let r = this.m.get(c);
       if (!show) { if (r) r.update(dt, null, null, 0, [0, 0, 0]); continue; }
       if (!r) this.m.set(c, (r = new Ribbon(this.scene, 0.9))); r.live(f.pal);
       g.updateWorldMatrix(true, false);
-      A.setFromMatrixPosition(g.matrixWorld); B.copy(g.userData.muzzle).applyMatrix4(g.matrixWorld);
+      const curve = trailEnds(g, A, Mv, B, 0);
       const speed = Math.hypot(c.vel.x, c.vel.y * 0.6, c.vel.z), swing = c.attackT > 0 || c.deflectT > 0;
       const air = !c.onGround && Math.abs(c.vel.y) > 0.5;
       const band = !air && (c.weapon.type !== 'melee' || !swing); // running: an upright band behind you. Swinging or in the air: a sheet along the whole weapon
-      if (!band) A.lerp(B, 0.08); else { P.copy(A).lerp(B, 0.35); A.copy(P); B.copy(P); A.y -= 0.17; B.y += 0.17; }
-      const k = air ? 0.75 : swing ? 0.8 : band && f.noTail ? 0 : Math.min(1, Math.max(0, speed - 2) / 4) * 0.85;
-      r.update(dt, A, B, Math.min(0.9, k), f.ribbon, band ? [0, 1, 0] : [0.45, 0.85, 1]);
-      if (Math.random() < dt * (k > 0.1 ? 75 * k : 3)) { P.copy(A).lerp(B, Math.random()); this.fx.emit(P, 1, { color: f.sparks, speed: 0.5, up: 0.2, life: 0.75, size: f.size, grav: f.grav }); }
+      if (!band) { if (!curve) A.lerp(B, 0.08); } else { P.copy(A).lerp(B, 0.35); A.copy(P); B.copy(P); A.y -= 0.17; B.y += 0.17; }
+      const k = (air ? 0.75 : swing ? 0.8 : band && f.noTail ? 0 : Math.min(1, Math.max(0, speed - 2) / 4) * 0.85) * (f.dim || 1);
+      r.update(dt, A, B, Math.min(0.9, k), f.ribbon, band ? [0, 1, 0] : [0.45, 0.85, 1], null, band || !curve ? null : Mv);
+      if (!f.quiet && Math.random() < dt * (k > 0.1 ? 75 * k : 3)) { P.copy(A).lerp(B, Math.random()); this.fx.emit(P, 1, { color: f.sparks, speed: 0.5, up: 0.2, life: 0.75, size: f.size, grav: f.grav }); }
     }
   }
 }

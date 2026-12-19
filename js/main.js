@@ -70,7 +70,7 @@ const trails = new Trails(scene, fx), themeOf = (c) => skinTheme(c.skins, c.weap
 
 const vm = new ViewModel();
 vm.onShake = (k) => { G.shake = Math.max(G.shake, k); };
-vm.onUnlock = () => Sound.play('unlock', 0.55);
+vm.onUnlock = () => { Sound.play('unlock', 0.55); Sound.play('keydraw', 0.6); };
 vm.scene.environment = scene.environment;
 vm.scene.environmentIntensity = 0.5;
 world.roomEnv = scene.environment;
