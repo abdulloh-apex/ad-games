@@ -110,5 +110,7 @@ const D_FLIP = [0.7, [K(0, { y: -0.28, z: 0.05, rx: -0.7, s: 0.7 }, 'out'), K(0.
 const I_FLOURISH = [2.2, [K(0, {}, 'io'), K(0.14, { x: -0.03, y: 0.04, z: 0.02, ry: 0.35, rz: 0.3 }, 'io'), K(0.3, { x: -0.03, y: 0.05, z: 0.02, ry: 0.4, rz: 0.32, grz: 0.4 }, 'in2'),
   K(0.52, { x: -0.01, y: 0.09, z: -0.02, rx: 0.15, ry: 0.15, grz: 6.68 }, 'out'), K(0.66, { x: 0.02, y: 0.03, ry: -0.35, rz: -0.35, grz: 6.28 }, 'io'), K(0.82, { x: 0.02, y: 0.03, ry: -0.38, rz: -0.38, grz: 6.28 }, 'io'), K(1, { grz: 6.28 })]];
 const I_TOSS = [1.9, [K(0, {}, 'io'), K(0.18, { y: -0.03, rx: -0.15 }, 'in2'), K(0.42, { y: 0.16, z: -0.04, rx: 0.4, grx: 6.28, s: 1.0 }, 'out'), K(0.6, { y: 0.02, rx: 0.1, grx: 6.28 }, 'snap'), K(0.8, { ry: 0.3, rz: 0.3, grx: 6.28 }, 'io'), K(1, { grx: 6.28 })]];
-const THEME_SIG = { galaxy: { draw: D_FLIP, inspect: I_FLOURISH, cosmetic: true }, aurora: { inspect: I_FLOURISH, cosmetic: true }, inferno: { draw: D_FLIP, inspect: I_TOSS, cosmetic: true } };
+const THEME_SIG = { galaxy: { draw: D_FLIP, inspect: I_FLOURISH, cosmetic: true }, aurora: { inspect: I_FLOURISH, cosmetic: true }, inferno: { draw: D_FLIP, inspect: I_TOSS, cosmetic: true },
+  railgun: { draw: D_FLIP, inspect: I_FLOURISH, cosmetic: true }, plasma: { inspect: I_FLOURISH, cosmetic: true }, raygun: { draw: D_FLIP, inspect: I_TOSS, cosmetic: true }, dragonfang: { draw: D_FLIP, inspect: I_TOSS, cosmetic: true },
+  dragonblade: { draw: D_FLIP, inspect: I_FLOURISH, cosmetic: true }, dragonscythe: { draw: D_FLIP, inspect: I_FLOURISH, cosmetic: true }, candycane: { inspect: I_FLOURISH, cosmetic: true }, shark: { inspect: I_TOSS, cosmetic: true } };
 export const sigFor = (k, theme) => (theme && (SIG[k + ':' + theme] || THEME_SIG[theme])) || (theme ? null : SIG[k]) || null;
