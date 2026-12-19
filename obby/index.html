@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<base href="../">
+<title>Sky Rift Obby · AD GAMES</title>
+<link rel="icon" href="assets/logo-xmas.png">
+<link rel="stylesheet" href="obby/obby.css?v=1">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header id="bar"><a class="back" href="./">◆ GAMES</a><div class="logo">SKY RIFT <i>OBBY</i></div><div class="keys">🔑 <b id="keys">—</b></div></header>
+<div id="hud" class="hidden">
+  <div id="world"></div>
+  <div id="stage">STAGE <b id="stN">1</b><span>/ <b id="stT">50</b></span></div>
+  <div id="prog"><i id="progF"></i></div>
+  <div id="stats"><span>⏱ <b id="timer">0:00</b></span><span>💀 <b id="deaths">0</b></span></div>
+  <button id="reset" title="Back to checkpoint (R)">↺ RESET</button>
+</div>
+<div id="center"></div>
+<div id="pad" class="hidden"><div class="stick" id="stick"><i></i></div><div class="r"><button data-k="jump">JUMP</button></div></div>
+<div id="menu" class="ov"><div class="box">
+  <div class="big">SKY RIFT <i>OBBY</i></div>
+  <p class="sub">50 stages across 5 worlds. Jump, dodge and don't touch the glowing red.</p>
+  <div id="worlds"></div>
+  <button id="go" class="play">CONTINUE</button>
+  <details><summary>HOW TO PLAY</summary><ul>
+    <li><b>WASD</b> move, mouse to look (click the game to lock the mouse), <b>SPACE</b> jump, scroll to zoom.</li>
+    <li>Glowing red parts and spinning bars knock you back to your last checkpoint. So does falling.</li>
+    <li>Blinking tiles vanish after you step on them. Pink pads bounce you high. Arrows push you.</li>
+    <li>Every checkpoint saves. Finish a world to unlock the next and earn keys. <b>R</b> sends you back to your checkpoint.</li>
+  </ul></details>
+</div></div>
+<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="endR"></div><p class="sub gold" id="endK"></p><button id="next" class="play">NEXT WORLD</button><a class="link" href="./">BACK TO GAMES</a></div></div>
+<script type="module" src="obby/obby.js?v=1"></script>
+</body>
+</html>
