@@ -307,7 +307,7 @@ function shopCard(it, sub) {
       setOwned(r.owned);
       equipItem(it);
       setCoins(r.coins, true);
-      Sound.play('buy', 0.7);
+      Sound.play(it.weapon && it.price >= 1000 ? 'keyskin' : it.weapon && it.price >= 300 ? 'reveal' : 'buy', 0.8);
       msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(it.id)}! It's equipped.`;
       renderAll();
     } else {
@@ -436,7 +436,8 @@ async function openCase(cs) {
     const [rn, rc] = rarity(won.price);
     $('caseWin').innerHTML = `You got <b class="${rc}t">${esc(itemName(won.id))}</b> <small>${rn}</small>`;
     $('caseOk').classList.remove('hidden');
-    Sound.play('buy', 0.8);
+    const keyish = /^ws_.*_(royal|keytana|keythe)$/.test(won.id) || won.price >= 1000;
+    Sound.play(keyish ? 'keyskin' : rn === 'Legendary' || rn === 'Mythic' || rn === 'Epic' ? 'reveal' : 'buy', 0.85);
     setOwned(r.owned);
     equipItem(won);
     setCoins(r.coins, true);
@@ -828,7 +829,7 @@ function updateBuyBar() {
       if (it) { Equip.avatar[it.cat] = id; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') Equip.outfit = 'o_default'; } else if (id.startsWith('pa_')) Equip.paura = id; else Equip.outfit = id;
       saveEquip();
       setCoins(r.coins, true);
-      Sound.play('buy', 0.7);
+      Sound.play(it.weapon && it.price >= 1000 ? 'keyskin' : it.weapon && it.price >= 300 ? 'reveal' : 'buy', 0.8);
       msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(id)}!`;
       avTry = null; preview = null;
       renderAll();

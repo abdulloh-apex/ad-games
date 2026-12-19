@@ -379,6 +379,7 @@ export const NAMED_SKINS = [
   ['shotgun', 'blunderbuss', 'Blunderbuss', 60], ['sniper', 'railgun', 'Railgun', 160], ['knife', 'dragonfang', 'Dragon Fang', 100], ['katana', 'candycane', 'Candy Cane Katana', 60],
   ['katana', 'dragonblade', 'Dragonbone Blade', 110], ['scythe', 'dragonscythe', 'Dragonbone Scythe', 160], ['axe', 'viking', 'Viking Axe', 60], ['fists', 'bearpaw', 'Bear Paws', 35],
   ['rpg', 'shark', 'Shark Launcher', 100], ['grenade', 'snowball', 'Snowball', 12],
+  ['sniper', 'nutcracker', 'Nutcracker Sniper', 60], ['sniper', 'longshot', 'Brass Longshot', 110], ['sniper', 'dragonbreath', 'Dragonbreath Sniper', 1000],
   // the Royal Key set
   ['rifle', 'royal', 'Royal Key Rifle', 1000], ['burst', 'royal', 'Royal Key Burst Rifle', 1000], ['shotgun', 'royal', 'Royal Key Shotgun', 1000], ['sniper', 'royal', 'Royal Key Sniper', 1000], ['energy', 'royal', 'Royal Key Energy Rifle', 1000], ['rpg', 'royal', 'Royal Key RPG', 1000], ['bow', 'royal', 'Royal Key Bow', 1000], ['revolver', 'royal', 'Royal Key Revolver', 1000], ['uzi', 'royal', 'Royal Key Uzi', 1000], ['epistols', 'royal', 'Royal Key Energy Pistols', 1000], ['pistol', 'royal', 'Royal Key Handgun', 1000], ['daggers', 'royal', 'Royal Key Daggers', 1000], ['axe', 'royal', 'Royal Key Battle Axe', 1000], ['knife', 'royal', 'Royal Key Claw', 1000], ['grenade', 'royal', 'Royal Key Lock Grenade', 1000],
 ];
@@ -468,7 +469,7 @@ export function getWeaponData(key, theme, light) {
     const smoothOne = hasModel(key) && !(theme && SKIN_BUILD[theme]), b = smoothOne ? buildModel(key, light || theme === 'pixel') : BUILD[key]();
     if (!smoothOne && (!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
     if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
-    else if (theme && hasSkinModel(theme, key)) { const o = buildModel(key, true), sk = buildSkin(theme, light, key); b.parts = sk.parts; b.sub = sk.sub || {}; b.muzzle = sk.muzzle || o.muzzle; b.dot = null; b.tex = sk.tex || null; b.wait = sk.wait || null; }
+    else if (theme && hasSkinModel(theme, key)) { const o = buildModel(key, true), sk = buildSkin(theme, light, key); b.parts = sk.parts; b.sub = sk.sub || {}; b.muzzle = sk.muzzle || o.muzzle; b.trail = sk.trail || null; b.dot = null; b.tex = sk.tex || null; b.wait = sk.wait || null; }
     else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); if (MORE_SKIN[theme]) b.parts.push(...MORE_SKIN[theme]({ bx, cyl, cube, HALF })); b.sub = {}; }
     const sub = {};
     const subParts = [];
@@ -481,7 +482,10 @@ export function getWeaponData(key, theme, light) {
     }
     const all = mergeGeometries([...b.parts.map((p) => p.clone()), ...subParts]);
     const geo = mergeGeometries(b.parts);
-    cache[ck] = { geo, sub, all, muzzle: new THREE.Vector3(...b.muzzle), dot: b.dot ? new THREE.Vector3(...b.dot) : null, tex: b.tex || null, temp: TEXW[key] && !b.tex ? key : b.wait || false };
+    // where the trail runs: from the model, or for a bow from limb tip to limb tip, or grip to muzzle
+    let trail = b.trail ? b.trail.map((v) => new THREE.Vector3(...v)) : null;
+    if (!trail && key === 'bow' && all && all.attributes.position) { const P = all.attributes.position; let lo = 0, hi = 0; for (let i = 0; i < P.count; i++) { if (P.getY(i) < P.getY(lo)) lo = i; if (P.getY(i) > P.getY(hi)) hi = i; } const A = new THREE.Vector3().fromBufferAttribute(P, lo), B = new THREE.Vector3().fromBufferAttribute(P, hi); trail = [A, new THREE.Vector3(0, (A.y + B.y) / 2, Math.min(A.z, B.z) - 0.06), B]; }
+    cache[ck] = { trail, geo, sub, all, muzzle: new THREE.Vector3(...b.muzzle), dot: b.dot ? new THREE.Vector3(...b.dot) : null, tex: b.tex || null, temp: TEXW[key] && !b.tex ? key : b.wait || false };
   }
   return cache[ck];
 }
@@ -780,6 +784,7 @@ export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, s
     g.userData.subs[n] = m;
   }
   g.userData.muzzle = d.muzzle;
+  g.userData.trail = d.trail || null;
   if (dot && d.dot && (!skin || skin === 'pixel')) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.002), dotMat);
     m.position.copy(d.dot);
