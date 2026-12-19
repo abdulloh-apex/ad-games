@@ -207,7 +207,7 @@ function puff(x) {
 
 // ---------- input ----------
 const keys = {}, pressed = {};
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!keys[k]) pressed[k] = true; keys[k] = true; if (['arrowleft', 'arrowright'].includes(k)) e.preventDefault(); });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!keys[k]) pressed[k] = true; keys[k] = true; if (['arrowleft', 'arrowright'].includes(k)) e.preventDefault(); if (k === 'h' && M) { const h = !$('ctl').classList.toggle('hidden'); localStorage.setItem('judo_ctl', h ? '1' : '0'); } });
 addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 const touch = matchMedia('(pointer:coarse)').matches;
 for (const b of document.querySelectorAll('#pad [data-k]')) {
@@ -242,6 +242,7 @@ function start() {
   $('beltA').style.background = mb[1]; $('beltB').style.background = o.belt[1];
   for (const id of ['board', 'meters']) $(id).classList.remove('hidden');
   $('pad').classList.toggle('hidden', !touch);
+  $('ctl').classList.toggle('hidden', touch || localStorage.getItem('judo_ctl') === '0');
   board(); tip('');
 }
 function resetPositions() {

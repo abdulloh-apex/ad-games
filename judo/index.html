@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Judo Clash · AD GAMES</title>
 <link rel="icon" href="../assets/logo-xmas.png">
-<link rel="stylesheet" href="judo.css?v=1">
+<link rel="stylesheet" href="judo.css?v=2">
 <script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -29,6 +29,18 @@
   <div class="mt lean"><label>YOUR BALANCE</label><div class="lb"><span>BACK</span><div class="bar c"><i id="leanA"></i></div><span>FRONT</span></div></div>
 </div>
 
+<div id="ctl" class="hidden"><b>CONTROLS</b>
+  <div><kbd>A</kbd><kbd>D</kbd> move</div>
+  <div><kbd>J</kbd> grip (get close)</div>
+  <div>walk away = pull · walk in = push</div>
+  <div><kbd>U</kbd> Seoi nage <small>they lean FRONT</small></div>
+  <div><kbd>I</kbd> Uchi mata <small>they lean FRONT</small></div>
+  <div><kbd>O</kbd> Osoto gari <small>they lean BACK</small></div>
+  <div><kbd>K</kbd> break grip · counter on red flash</div>
+  <div><kbd>J</kbd> after waza-ari = pin</div>
+  <div><kbd>K</kbd> mash = escape a pin</div>
+  <div class="h"><kbd>H</kbd> hide</div>
+</div>
 <div id="call"></div>
 <div id="tip"></div>
 <div id="pin" class="hidden"><label id="pinL">OSAEKOMI</label><div class="bar"><i id="pinT"></i></div><div class="bar esc"><i id="pinE"></i></div><small id="pinH"></small></div>
@@ -59,6 +71,6 @@
 
 <div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><p class="sub" id="endS"></p><p class="sub" id="endK"></p><button id="again" class="play">FIGHT AGAIN</button><a class="link" href="../">BACK TO GAMES</a></div></div>
 
-<script type="module" src="judo.js?v=3"></script>
+<script type="module" src="judo.js?v=4"></script>
 </body>
 </html>
