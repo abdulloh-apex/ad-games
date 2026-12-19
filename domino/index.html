@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Domino Duel · AD GAMES</title>
+<link rel="icon" href="../assets/logo-xmas.png">
+<link rel="stylesheet" href="domino.css?v=1">
+</head>
+<body>
+<div id="room"><div class="lamp"></div>
+  <div id="stage"><div id="fit"><div id="table">
+    <div class="rim"></div><div class="leather"><div class="crest">♛<b>DOMINO DUEL</b></div></div>
+    <div id="bone"></div>
+  </div></div></div>
+</div>
+<header id="bar">
+  <a class="back" href="../">◆ GAMES</a>
+  <div class="logo">DOMINO <i>DUEL</i></div>
+  <div class="keys">🔑 <b id="keys">—</b></div>
+  <button id="menuBtn" class="ic">☰</button>
+</header>
+<div id="score" class="hidden">
+  <div class="row"><span id="nmA">YOU</span><b id="scA">0</b></div>
+  <div class="goal">FIRST TO <b id="goal">100</b><small id="ends">ENDS 0</small></div>
+  <div class="row opp"><span id="nmB">BOT</span><b id="scB">0</b></div>
+</div>
+<div id="hud"><div id="msg"></div><div class="btns"><button id="drawBtn" class="hb hidden">DRAW</button><button id="passBtn" class="hb hidden">PASS</button></div></div>
+<div id="menu" class="ov"><div class="box">
+  <div class="big">DOMINO <i>DUEL</i></div>
+  <p class="sub">All Fives. Score when the open ends add up to 5, 10, 15...</p>
+  <label>OPPONENT</label>
+  <div class="seg" id="segD"><button data-v="easy">GRANDPA</button><button data-v="normal" class="on">CAFE PRO</button><button data-v="hard">STREET KING</button></div>
+  <label>MATCH</label>
+  <div class="seg" id="segG"><button data-v="50">TO 50</button><button data-v="100" class="on">TO 100</button><button data-v="150">TO 150</button></div>
+  <button id="go" class="play">SHUFFLE</button>
+  <details><summary>HOW TO PLAY</summary><ul>
+    <li>Match a number on an open end of the line. Tap a tile, then the glowing end if it fits two.</li>
+    <li>After your play, add up the ends. 5, 10, 15, 20... are points for you. Doubles count both halves.</li>
+    <li>The first double is the SPINNER: once both sides are played, it opens up and down too.</li>
+    <li>No match? Draw from the boneyard. Empty boneyard? Pass.</li>
+    <li>Go out first and you score the other hand's pips, rounded to 5.</li>
+  </ul></details>
+</div></div>
+<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><p class="sub" id="endS"></p><p class="sub gold" id="endK"></p><button id="again" class="play">NEXT</button><a class="link" href="../">BACK TO GAMES</a></div></div>
+<script type="module" src="domino.js?v=1"></script>
+</body>
+</html>
