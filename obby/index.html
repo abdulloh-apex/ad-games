@@ -6,7 +6,7 @@
 <base href="../">
 <title>Sky Rift Obby · AD GAMES</title>
 <link rel="icon" href="assets/logo-xmas.png">
-<link rel="stylesheet" href="obby/obby.css?v=1">
+<link rel="stylesheet" href="obby/obby.css?v=2">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 </head>
 <body>
@@ -18,6 +18,9 @@
   <div id="prog"><i id="progF"></i></div>
   <div id="stats"><span>⏱ <b id="timer">0:00</b></span><span>💀 <b id="deaths">0</b></span></div>
   <button id="reset" title="Back to checkpoint (R)">↺ RESET</button>
+  <button id="cam" title="Change camera (V)">👁 FIRST PERSON</button>
+  <div id="dot"></div>
+  <div id="tipL"></div>
 </div>
 <div id="center"></div>
 <div id="pad" class="hidden"><div class="stick" id="stick"><i></i></div><div class="r"><button data-k="jump">JUMP</button></div></div>
@@ -27,13 +30,15 @@
   <div id="worlds"></div>
   <button id="go" class="play">CONTINUE</button>
   <details><summary>HOW TO PLAY</summary><ul>
-    <li><b>WASD</b> move, mouse to look (click the game to lock the mouse), <b>SPACE</b> jump, scroll to zoom.</li>
+    <li><b>WASD</b> move, <b>SHIFT</b> sprint, <b>SPACE</b> jump, mouse to look (click the game to lock the mouse).</li>
+    <li><b>V</b> changes the camera: first person like Rift Rush, over the shoulder, or classic (scroll to zoom).</li>
+    <li>Walk into a <b>ladder tower</b> to climb it. Yellow arrow pads launch you. Clouds sink, lasers blink, wind pushes.</li>
     <li>Glowing red parts and spinning bars knock you back to your last checkpoint. So does falling.</li>
     <li>Blinking tiles vanish after you step on them. Pink pads bounce you high. Arrows push you.</li>
     <li>Every checkpoint saves. Finish a world to unlock the next and earn keys. <b>R</b> sends you back to your checkpoint.</li>
   </ul></details>
 </div></div>
 <div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="endR"></div><p class="sub gold" id="endK"></p><button id="next" class="play">NEXT WORLD</button><a class="link" href="./">BACK TO GAMES</a></div></div>
-<script type="module" src="obby/obby.js?v=1"></script>
+<script type="module" src="obby/obby.js?v=2"></script>
 </body>
 </html>
