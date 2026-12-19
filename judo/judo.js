@@ -97,39 +97,63 @@ for (let i = 0; i < 26; i++) {
 const SKIN = [0xd9a67e, 0xb98263, 0xe8c09a, 0x8d5b3f];
 function capsule(r, l, mat) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 12), mat); m.castShadow = true; m.receiveShadow = true; return m; }
 function joint(parent, x, y, z) { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); return j; }
+// smooth body parts turned on a lathe: [[y, radius], ...] from bottom to top, squashed to an oval with sx / sz
+function lathe(pts, mat, sx = 1, sz = 1, seg = 18) { const g = new THREE.LatheGeometry(pts.map(([y, r]) => new THREE.Vector2(Math.max(0.0005, r), y)), seg); g.scale(sx, 1, sz); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m; }
+function ball(r, mat, x, y, z, sx = 1, sy = 1, sz = 1, seg = 14) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; return m; }
+function tube(pts, r, mat, rs = 6) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 24, r, rs), mat); m.castShadow = true; return m; }
+// woven cotton for the judogi
+const weave = (hex) => canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#' + new THREE.Color(hex).getHexString(); g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const v = ((x * 7 + y * 13) % 5) / 5; g.fillStyle = `rgba(0,0,0,${0.03 + v * 0.05})`; g.fillRect(x, y, 1, 1); g.fillStyle = `rgba(255,255,255,${0.02 + (1 - v) * 0.04})`; g.fillRect(x + 1, y, 1, 1); } });
 function makeFighter(giHex, beltHex, skinHex) {
-  const gi = new THREE.MeshStandardMaterial({ color: giHex, roughness: 0.85 });
-  const giD = new THREE.MeshStandardMaterial({ color: new THREE.Color(giHex).multiplyScalar(0.78), roughness: 0.9 });
-  const skin = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.6 });
-  const beltM = new THREE.MeshStandardMaterial({ color: beltHex, roughness: 0.7 });
-  const hair = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.9 });
+  const wt = weave(giHex); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(4, 4);
+  const gi = new THREE.MeshStandardMaterial({ color: 0xffffff, map: wt, roughness: 0.9, side: THREE.DoubleSide });
+  const giD = new THREE.MeshStandardMaterial({ color: new THREE.Color(giHex).multiplyScalar(0.84), map: wt, roughness: 0.92 });
+  const skin = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.55 });
+  const skinD = new THREE.MeshStandardMaterial({ color: new THREE.Color(skinHex).multiplyScalar(0.8), roughness: 0.6 });
+  const beltM = new THREE.MeshStandardMaterial({ color: beltHex, roughness: 0.75 });
+  const hair = new THREE.MeshStandardMaterial({ color: 0x17100b, roughness: 0.95 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 0.4 });
   const body = new THREE.Group(); body.rotation.order = 'YXZ';
   const J = {};
-  // pelvis + jacket skirt
-  const pel = capsule(0.13, 0.12, giD); pel.rotation.z = Math.PI / 2; pel.scale.set(1, 1.15, 0.85); body.add(pel);
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.2, 16), gi); skirt.scale.z = 0.75; skirt.position.y = -0.02; skirt.castShadow = true; body.add(skirt);
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.028, 8, 24), beltM); belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.76, 1); belt.position.y = 0.06; body.add(belt);
-  for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.2, 0.02), beltM); t.position.set(s * 0.035, -0.04, 0.165); t.rotation.z = s * 0.25; body.add(t); }
+  // hips: loose trousers, the jacket skirt over them, and the belt with its knot and two ends
+  body.add(lathe([[-0.13, 0.15], [-0.06, 0.18], [0.04, 0.185], [0.1, 0.17]], gi, 1, 0.78));
+  body.add(lathe([[-0.2, 0.235], [-0.1, 0.215], [0.02, 0.2], [0.1, 0.19]], gi, 1, 0.8, 22));
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.196, 0.024, 8, 28), beltM); belt.rotation.x = Math.PI / 2; belt.scale.set(1.0, 0.8, 1.15); belt.position.y = 0.05; belt.castShadow = true; body.add(belt);
+  body.add(ball(0.03, beltM, 0, 0.05, 0.165, 1.3, 1, 0.7, 10));
+  for (const s of [-1, 1]) body.add(tube([[s * 0.012, 0.045, 0.17], [s * 0.035, -0.02, 0.178], [s * 0.05, -0.11, 0.17]], 0.016, beltM, 4));
+  // upper body bends at the spine
   J.spine = joint(body, 0, 0.06, 0);
-  const torso = capsule(0.15, 0.3, gi); torso.position.y = 0.27; torso.scale.set(1.38, 1, 0.82); J.spine.add(torso);
-  const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.36, 0.02), giD); lapel.position.set(0.03, 0.34, 0.12); lapel.rotation.z = -0.35; J.spine.add(lapel);
-  const lapel2 = lapel.clone(); lapel2.position.x = -0.03; lapel2.rotation.z = 0.35; J.spine.add(lapel2);
-  J.neck = joint(J.spine, 0, 0.52, 0);
-  const neck = capsule(0.05, 0.06, skin); neck.position.y = 0.04; J.neck.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), skin); head.position.y = 0.17; head.scale.set(0.92, 1.05, 1); head.castShadow = true; J.neck.add(head);
-  const hc = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hc.position.set(0, 0.185, -0.01); hc.rotation.x = -0.35; J.neck.add(hc);
+  J.spine.add(lathe([[0.0, 0.17], [0.12, 0.165], [0.26, 0.19], [0.36, 0.2], [0.42, 0.18], [0.47, 0.11], [0.49, 0.06]], gi, 1.24, 0.74, 22));
+  // collar: the thick lapels that cross over the chest
+  J.spine.add(tube([[-0.07, 0.47, -0.02], [-0.07, 0.48, 0.05], [-0.035, 0.36, 0.135], [0.03, 0.22, 0.142], [0.08, 0.09, 0.132]], 0.021, giD));
+  J.spine.add(tube([[0.07, 0.47, -0.02], [0.07, 0.48, 0.05], [0.04, 0.37, 0.13], [-0.01, 0.27, 0.138]], 0.021, giD));
+  J.spine.add(tube([[-0.07, 0.47, -0.02], [0, 0.475, -0.08], [0.07, 0.47, -0.02]], 0.021, giD));
+  J.neck = joint(J.spine, 0, 0.5, 0);
+  J.neck.add(lathe([[-0.02, 0.055], [0.06, 0.05], [0.1, 0.052]], skin, 1, 1, 14));
+  // head: skull, jaw, ears, nose, brows, eyes and short hair
+  J.neck.add(ball(0.1, skin, 0, 0.175, 0, 0.92, 1.05, 1.02, 22));
+  J.neck.add(ball(0.075, skin, 0, 0.125, 0.02, 1.0, 0.8, 1.05, 16));
+  for (const s of [-1, 1]) { J.neck.add(ball(0.022, skinD, s * 0.09, 0.17, -0.005, 0.5, 1, 0.8, 10)); J.neck.add(ball(0.011, dark, s * 0.034, 0.18, 0.088, 1, 0.8, 0.5, 8)); const br = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.008, 0.01), hair); br.position.set(s * 0.035, 0.205, 0.09); br.rotation.z = -s * 0.12; J.neck.add(br); }
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.04, 8), skinD); nose.position.set(0, 0.155, 0.1); nose.rotation.x = Math.PI / 2.4; J.neck.add(nose);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.005, 0.006), skinD); mouth.position.set(0, 0.112, 0.092); J.neck.add(mouth);
+  const hc = new THREE.Mesh(new THREE.SphereGeometry(0.104, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hair); hc.position.set(0, 0.19, -0.008); hc.scale.set(0.95, 1.0, 1.06); hc.rotation.x = -0.32; hc.castShadow = true; J.neck.add(hc);
   for (const s of [-1, 1]) {
-    const sh = joint(J.spine, s * 0.22, 0.44, 0); J[s < 0 ? 'rSh' : 'lSh'] = sh;
-    const ua = capsule(0.06, 0.2, gi); ua.position.y = -0.14; sh.add(ua);
+    // arm: wide judogi sleeve to the forearm, then bare wrist and a closed gripping hand
+    const sh = joint(J.spine, s * 0.205, 0.42, 0); J[s < 0 ? 'rSh' : 'lSh'] = sh;
+    sh.add(ball(0.078, gi, 0, -0.01, 0, 1, 0.9, 0.95, 14));
+    sh.add(lathe([[-0.31, 0.068], [-0.2, 0.072], [-0.06, 0.078], [0.0, 0.075]], gi, 1, 1, 14));
     const el = joint(sh, 0, -0.29, 0); J[s < 0 ? 'rEl' : 'lEl'] = el;
-    const fa = capsule(0.055, 0.13, gi); fa.position.y = -0.09; el.add(fa);
-    const wr = capsule(0.04, 0.06, skin); wr.position.y = -0.2; el.add(wr);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), skin); hand.position.y = -0.27; hand.scale.set(0.9, 1.15, 0.7); hand.castShadow = true; el.add(hand);
-    const hp = joint(body, s * 0.1, -0.06, 0); J[s < 0 ? 'rHip' : 'lHip'] = hp;
-    const th = capsule(0.085, 0.28, gi); th.position.y = -0.2; hp.add(th);
+    el.add(lathe([[-0.17, 0.074], [-0.15, 0.072], [-0.05, 0.066], [0.03, 0.068]], gi, 1, 1, 14));
+    el.add(lathe([[-0.255, 0.034], [-0.2, 0.038], [-0.12, 0.046]], skin, 1, 0.9, 12));
+    el.add(ball(0.042, skin, 0, -0.29, 0.005, 0.95, 1.2, 0.85, 12));
+    el.add(ball(0.016, skin, -s * 0.03, -0.27, 0.025, 1, 1.4, 1, 8));
+    // leg: loose trousers to the ankle, then a bare foot with a heel and toes
+    const hp = joint(body, s * 0.095, -0.06, 0); J[s < 0 ? 'rHip' : 'lHip'] = hp;
+    hp.add(lathe([[-0.43, 0.088], [-0.3, 0.095], [-0.12, 0.105], [0.04, 0.11]], gi, 1, 0.95, 16));
     const kn = joint(hp, 0, -0.42, 0); J[s < 0 ? 'rKn' : 'lKn'] = kn;
-    const sn = capsule(0.072, 0.26, gi); sn.position.y = -0.18; kn.add(sn);
-    const ft = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.24), skin); ft.position.set(0, -0.41, 0.05); ft.castShadow = true; kn.add(ft);
+    kn.add(lathe([[-0.37, 0.085], [-0.2, 0.082], [-0.02, 0.086], [0.03, 0.088]], gi, 1, 1, 16));
+    kn.add(lathe([[-0.42, 0.036], [-0.38, 0.04], [-0.34, 0.042]], skin, 1, 1, 12));
+    kn.add(ball(0.05, skin, 0, -0.415, 0.055, 0.85, 0.55, 2.3, 14));
+    kn.add(ball(0.026, skinD, 0, -0.425, 0.155, 1.7, 0.6, 1, 10));
   }
   scene.add(body);
   return { body, J, mats: [gi, giD] };
@@ -154,7 +178,7 @@ const P = {
   win: { sp: -0.1, hy: 0.9, la: [-2.9, 0.35, -0.3], ra: [-0.4, -0.3, -0.6], ll: [0, 0.05], rl: [0, 0.05] },
 };
 function applyPose(f, dt, k = 12) {
-  const p = P[f.pose], a = Math.min(1, dt * k), J = f.rig.J, c = f.cur;
+  const p = P[f.pose], a = 1 - Math.exp(-dt * k), J = f.rig.J, c = f.cur; // the same speed on every screen, no snapping
   c.sp = lerp(c.sp, p.sp, a); c.hy = lerp(c.hy, p.hy, a);
   for (const n of ['la', 'ra', 'll', 'rl']) for (let i = 0; i < p[n].length; i++) c[n][i] = lerp(c[n][i], p[n][i], a);
   const bob = f.pose === 'walk' ? Math.sin(f.t * 12) * 0.25 : 0;
@@ -467,8 +491,13 @@ function tick(now) {
       applyPose(f, dt, M.phase === 'throw' ? 18 : 10);
       const b = f.rig.body, yaw = (f.face > 0 ? Math.PI / 2 : -Math.PI / 2) + f.turn;
       const leanP = f.y == null ? f.lean * 0.22 : 0;
-      b.position.set(f.x, f.y == null ? f.cur.hy : f.y, 0);
-      b.rotation.set(f.pitch + leanP, yaw, 0);
+      // smooth the whole body too, so poses and turns never jump between frames
+      const ty = f.y == null ? f.cur.hy : f.y, sm = 1 - Math.exp(-dt * (M.phase === 'throw' ? 30 : 16));
+      if (f.sy == null) { f.sy = ty; f.sx = f.x; f.syaw = yaw; f.spit = f.pitch + leanP; }
+      f.sx += (f.x - f.sx) * sm; f.sy += (ty - f.sy) * sm; f.spit += (f.pitch + leanP - f.spit) * sm;
+      let dy = yaw - f.syaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.syaw += dy * sm;
+      b.position.set(f.sx, f.sy, 0);
+      b.rotation.set(f.spit, f.syaw, 0);
       if (M.phase === 'matte' || M.phase === 'hajime' || M.phase === 'bow') { f.pitch = lerp(f.pitch, 0, Math.min(1, dt * 8)); if (M.phase !== 'bow') f.y = null; }
     }
     // camera
