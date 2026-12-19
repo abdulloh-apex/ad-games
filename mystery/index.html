@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<base href="../">
+<title>Shadow Manor · AD GAMES</title>
+<link rel="icon" href="assets/logo-xmas.png">
+<link rel="stylesheet" href="mystery/mystery.css?v=1">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header id="bar"><a class="back" href="./">◆ GAMES</a><div class="logo">SHADOW <i>MANOR</i></div><div class="keys">🔑 <b id="keys">—</b></div></header>
+<div id="hud" class="hidden">
+  <div id="role"></div>
+  <div id="timer">3:00</div>
+  <div id="alive"></div>
+  <div id="coins">🪙 <b id="coinN">0</b></div>
+  <div id="act"></div>
+  <div id="cross"></div>
+  <div id="feed"></div>
+</div>
+<div id="reveal" class="hidden"><small>YOU ARE</small><b id="revRole"></b><p id="revTip"></p></div>
+<div id="center"></div>
+<div id="pad" class="hidden"><div class="stick" id="stick"><i></i></div><div class="r"><button data-k="jump">JUMP</button><button data-k="act" id="padAct">ACT</button></div></div>
+<div id="menu" class="ov"><div class="box">
+  <div class="big">SHADOW <i>MANOR</i></div>
+  <p class="sub">One of you is the Shade. One is the Sheriff. Everyone else: stay alive and grab coins.</p>
+  <label>MAP</label>
+  <div class="seg" id="segM"><button data-v="manor" class="on">OLD MANOR</button><button data-v="lodge">SNOW LODGE</button></div>
+  <label>BOTS</label>
+  <div class="seg" id="segD"><button data-v="easy">SLEEPY</button><button data-v="normal" class="on">SHARP</button><button data-v="hard">DETECTIVE</button></div>
+  <button id="go" class="play">ENTER THE MANOR</button>
+  <details><summary>HOW TO PLAY</summary><ul>
+    <li><b>WASD</b> move, mouse to look (click the game to lock the mouse), <b>SPACE</b> jump, <b>SHIFT</b> run.</li>
+    <li><b>Innocent:</b> collect coins, watch who pulls out a dagger, stay near others. If the Sheriff falls, grab the blaster they drop.</li>
+    <li><b>Sheriff:</b> click to fire your revolver. Hit an innocent and you are out too, so be sure.</li>
+    <li><b>Shade:</b> <b>E</b> pulls out your dagger, click to strike up close, <b>Q</b> to throw it. Take everyone out before time runs out.</li>
+    <li>Your Rift Rush avatar and your knife and revolver skins come with you.</li>
+  </ul></details>
+</div></div>
+<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="endR"></div><p class="sub gold" id="endK"></p><button id="again" class="play">NEXT ROUND</button><a class="link" href="./">BACK TO GAMES</a></div></div>
+<script type="module" src="mystery/mystery.js?v=1"></script>
+</body>
+</html>
