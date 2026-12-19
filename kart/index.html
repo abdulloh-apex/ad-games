@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rift Kart · AD GAMES</title>
+<link rel="icon" href="../assets/logo-xmas.png">
+<link rel="stylesheet" href="kart.css?v=1">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header id="bar"><a class="back" href="../">◆ GAMES</a><div class="logo">RIFT <i>KART</i></div><div class="keys">🔑 <b id="keys">—</b></div></header>
+<div id="hud" class="hidden">
+  <div id="pos"><b id="posN">1</b><sup id="posS">ST</sup><small id="posOf">/ 6</small></div>
+  <div id="lap">LAP <b id="lapN">1</b>/3<small id="time">0:00.00</small></div>
+  <canvas id="mini" width="220" height="160"></canvas>
+  <div id="item"><div class="slot" id="slot"></div><small>E · ITEM</small></div>
+  <div id="speed"><b id="spd">0</b><small>KM/H</small><div class="drift"><i id="dch"></i></div></div>
+  <div id="board"></div>
+</div>
+<div id="count"></div>
+<div id="note"></div>
+<div id="pad" class="hidden">
+  <div class="l"><button data-k="a">◀</button><button data-k="d">▶</button></div>
+  <div class="r"><button data-k="e">ITEM</button><button data-k="shift">DRIFT</button><button data-k="s">BRAKE</button><button data-k="w" class="gas">GAS</button></div>
+</div>
+<div id="menu" class="ov"><div class="box">
+  <div class="big">RIFT <i>KART</i></div>
+  <p class="sub">Drift for boosts. Grab rift boxes. Three laps.</p>
+  <label>TRACK</label>
+  <div class="seg" id="segT"><button data-v="neon" class="on">NEON RIFT</button><button data-v="frost">FROST RIFT</button></div>
+  <label>RIVALS</label>
+  <div class="seg" id="segD"><button data-v="easy">CHILL</button><button data-v="normal" class="on">FAST</button><button data-v="hard">PRO</button><button data-v="expert">RIFT</button></div>
+  <button id="go" class="play">RACE</button>
+  <details><summary>HOW TO DRIVE</summary><ul>
+    <li><b>W</b> gas, <b>S</b> brake, <b>A / D</b> steer.</li>
+    <li>Hold <b>SHIFT</b> (or SPACE) while turning to DRIFT. Hold it longer: blue, orange, then purple sparks. Let go for a boost.</li>
+    <li>Press gas right as GO appears for a rocket start. Too early and you stall.</li>
+    <li>Drive through rift boxes for items, <b>E</b> to use: BOOST, RIFT ROCKET (hits the kart ahead), MINE (drop behind).</li>
+    <li>Off the road you slow down. Stay behind a kart to catch its slipstream.</li>
+  </ul></details>
+  <p class="best" id="best"></p>
+</div></div>
+<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="res"></div><p class="sub gold" id="endK"></p><button id="again" class="play">RACE AGAIN</button><a class="link" href="../">BACK TO GAMES</a></div></div>
+<script type="module" src="kart.js?v=1"></script>
+</body>
+</html>
