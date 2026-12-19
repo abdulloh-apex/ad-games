@@ -373,7 +373,12 @@ export const NAMED_SKINS = [
   ['paintball', 'boba', 'Boba Gun', 100], ['slingshot', 'goal', 'Goalpost', 70], ['rifle', 'ak', 'AK-47', 90], ['rifle', 'tommy', 'Tommy Gun', 110],
   ['axe', 'shred', 'The Shred', 130], ['chainsaw', 'handsaw', 'Handsaw', 70], ['bow', 'compound', 'Compound Bow', 90], ['flashbang', 'disco', 'Disco Ball', 80],
   ['flashbang', 'camera', 'Camera', 60], ['minigun', 'laser', 'Laser Gun 3000', 140], ['uzi', 'water', 'Water Uzi', 70],
-  ['knife', 'glass', 'Glass Shard', 10000000], ['katana', 'crystal', 'Ice Crystal Katana', 10000000], ['daggers', 'diamond', 'Ice Crystal Daggers', 10000000], ['scythe', 'ice', 'Ice Crystal Scythe', 10000000],
+  ['knife', 'glass', 'Frostbite Knife', 10000000], ['katana', 'crystal', 'Frostbite Katana', 10000000], ['daggers', 'diamond', 'Frostbite Daggers', 10000000], ['scythe', 'ice', 'Frostbite Scythe', 10000000],
+  // real skins: each one is a new model
+  ['rifle', 'foamblaster', 'Foam Blaster', 35], ['rifle', 'plasma', 'Plasma Carbine', 100], ['pistol', 'flintlock', 'Flintlock', 60], ['pistol', 'raygun', 'Ray Pistol', 100],
+  ['shotgun', 'blunderbuss', 'Blunderbuss', 60], ['sniper', 'railgun', 'Railgun', 160], ['knife', 'dragonfang', 'Dragon Fang', 100], ['katana', 'candycane', 'Candy Cane Katana', 60],
+  ['katana', 'dragonblade', 'Dragonbone Blade', 110], ['scythe', 'dragonscythe', 'Dragonbone Scythe', 160], ['axe', 'viking', 'Viking Axe', 60], ['fists', 'bearpaw', 'Bear Paws', 35],
+  ['rpg', 'shark', 'Shark Launcher', 100], ['grenade', 'snowball', 'Snowball', 12],
   // the Royal Key set
   ['rifle', 'royal', 'Royal Key Rifle', 1000], ['burst', 'royal', 'Royal Key Burst Rifle', 1000], ['shotgun', 'royal', 'Royal Key Shotgun', 1000], ['sniper', 'royal', 'Royal Key Sniper', 1000], ['energy', 'royal', 'Royal Key Energy Rifle', 1000], ['rpg', 'royal', 'Royal Key RPG', 1000], ['bow', 'royal', 'Royal Key Bow', 1000], ['revolver', 'royal', 'Royal Key Revolver', 1000], ['uzi', 'royal', 'Royal Key Uzi', 1000], ['epistols', 'royal', 'Royal Key Energy Pistols', 1000], ['pistol', 'royal', 'Royal Key Handgun', 1000], ['daggers', 'royal', 'Royal Key Daggers', 1000], ['axe', 'royal', 'Royal Key Battle Axe', 1000], ['knife', 'royal', 'Royal Key Claw', 1000], ['grenade', 'royal', 'Royal Key Lock Grenade', 1000],
 ];
@@ -481,7 +486,7 @@ export function getWeaponData(key, theme, light) {
   return cache[ck];
 }
 const skinMats = {};
-const GLASSY = { glass: 1 }, ICE = { ice: 1, crystal: 1, diamond: 1 };
+const GLASSY = {}, ICE = {}; // no see-through glass or crystal looks any more
 // pure neon colours (like a light saber blade) glow
 const NEON = `{ vec3 vc = vColor.rgb; float neon = step(0.98, max(vc.r, max(vc.g, vc.b))) * step(min(vc.r, min(vc.g, vc.b)), 0.02); totalEmissiveRadiance += vc * neon * 2.2; }`;
 

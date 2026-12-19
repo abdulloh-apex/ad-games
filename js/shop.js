@@ -190,7 +190,7 @@ function renderLoadout() {
     inp.oninput = () => { arsQ = inp.value.trim().toLowerCase(); clearTimeout(inp._t); inp._t = setTimeout(() => { renderLoadout(); const n = $('arsGrid').querySelector('.ars-q input'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
   };
   if (arsTab === 'skins') {
-    const list = [{ id: '', name: 'Default', price: 0 }, ...SKINS.filter((x) => x.weapon === K)];
+    const list = [{ id: '', name: 'Default', price: 0 }, ...SKINS.filter((x) => x.weapon === K && !x.line), ...SKINS.filter((x) => x.weapon === K && x.line && Owned.has(x.id))];
     for (const o of list) {
       const own = !o.id || Owned.has(o.id);
       if (!own && o.price >= 9999) continue;
@@ -200,7 +200,7 @@ function renderLoadout() {
         preview = { item: K }; done();
       });
     }
-    note = 'Skins change what this weapon looks like.';
+    note = 'Skins are new weapon models. Finishes you own (from the Wraps tab) show at the end.';
   } else if (arsTab === 'emotes') {
     // emote wheel: pick up to 8 emotes for the B menu
     searchBox('emotes');
@@ -382,13 +382,16 @@ function renderShop() {
     qi.oninput = () => { shopQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { renderShop(); const n = $('shopQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   }
   else if (shopTab === 'auras') { section(grid, '🌌 PLAYER AURAS', 'Around your whole body'); add(PLAYER_AURAS, (it) => it.desc); section(grid, '🔫 WEAPON AURAS', 'Around your weapons'); add(AURAS.filter((a) => a.price < 9999), () => 'Weapon aura'); }
-  else if (shopTab === 'wrapsx') add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
-  else {
+  else if (shopTab === 'wrapsx') {
+    section(grid, '🖌️ WRAPS', 'Paint for all your weapons');
+    add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
     const L = THEME_LINES.find((x) => x[0] === shopLine) || THEME_LINES[5], [lr] = rarity(L[2] * 5);
-    section(grid, `🎨 ${L[1].toUpperCase()} LINE · ${lr}`, `<span class="line-seg" id="lineSeg">${THEME_LINES.map(([t, l]) => `<button data-l="${t}" class="${t === shopLine ? 'on' : ''}">${l}</button>`).join('')}</span>`);
-    add(SKINS.filter((o) => o.line === shopLine), (it) => WEAPONS[it.weapon].name);
+    section(grid, `✨ ${L[1].toUpperCase()} FINISHES · ${lr}`, `<span class="line-seg" id="lineSeg">${THEME_LINES.map(([t, l]) => `<button data-l="${t}" class="${t === shopLine ? 'on' : ''}">${l}</button>`).join('')}</span>`);
+    add(SKINS.filter((o) => o.line === shopLine), (it) => 'Finish · ' + WEAPONS[it.weapon].name);
     $('lineSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; shopLine = b.dataset.l; renderShop(); };
-    section(grid, '🔫 SPECIAL SKINS', 'New shapes for your weapons');
+  }
+  else {
+    section(grid, '🔫 SKINS', 'Each one is a new weapon model');
     add(SKINS.filter((o) => !o.gift && !o.line), (it) => WEAPONS[it.weapon].name);
   }
 }

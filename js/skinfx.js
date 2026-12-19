@@ -12,6 +12,17 @@ Object.assign(FX, {
   aurora: { pal: [[0.2, 1, 0.8], [0.4, 0.6, 1], [1, 0.4, 0.85], [0.6, 1, 0.5], [0.3, 0.9, 1]], ribbon: [0.3, 1, 0.8], sparks: [0x6affd8, 0xff7ad8, 0x7a9aff], size: 0.05, grav: -0.2, tracer: 0x6affd8 },
   galaxy: { pal: [[0.55, 0.3, 1], [0.3, 0.45, 1], [1, 0.45, 0.9], [0.85, 0.8, 1], [0.4, 0.2, 0.9]], ribbon: [0.55, 0.3, 1], sparks: [0xffffff, 0xb08aff, 0x6ab0ff], size: 0.05, grav: 0, tracer: 0xb08aff },
 });
+// real skins with their own trail
+const EMBER = { pal: [[1, 0.42, 0.06], [1, 0.7, 0.25], [1, 0.2, 0.03], [1, 0.88, 0.55]], ribbon: [1, 0.4, 0.05], sparks: [0xff7a1a, 0xffc04a, 0xff3a0a], size: 0.06, grav: -0.6, tracer: 0xff8a2a };
+Object.assign(FX, {
+  plasma: { pal: [[0.1, 0.9, 1], [0.6, 1, 1], [0.2, 0.6, 1], [0.9, 1, 1]], ribbon: [0.15, 0.9, 1], sparks: [0x3af0ff, 0xffffff], size: 0.045, grav: 0, tracer: 0x3af0ff },
+  raygun: { pal: [[0.3, 1, 0.45], [0.7, 1, 0.6], [0.2, 0.85, 0.3]], ribbon: [0.3, 1, 0.45], sparks: [0x5aff7a, 0xd0ffd8], size: 0.045, grav: 0, tracer: 0x5aff7a },
+  railgun: { pal: [[0.7, 0.3, 1], [0.45, 0.4, 1], [0.95, 0.7, 1], [0.6, 0.2, 0.95]], ribbon: [0.7, 0.3, 1], sparks: [0xb44cff, 0xffffff, 0x7a6aff], size: 0.05, grav: 0, tracer: 0xc06aff },
+  dragonfang: EMBER, dragonblade: EMBER,
+  dragonscythe: { pal: [[1, 0.15, 0.08], [1, 0.45, 0.1], [0.8, 0.05, 0.05], [1, 0.7, 0.3]], ribbon: [1, 0.15, 0.06], sparks: [0xff3a1a, 0xff9a3a, 0xffd07a], size: 0.07, grav: -0.5, tracer: 0xff4a2a },
+  candycane: { pal: [[1, 0.15, 0.2], [1, 1, 1], [1, 0.3, 0.35], [1, 0.92, 0.92]], ribbon: [1, 0.2, 0.25], sparks: [0xffffff, 0xff3a4a], size: 0.05, grav: 0.8, tracer: 0xff4a5a },
+  glass: ICE, snowball: { pal: [[0.85, 0.95, 1], [1, 1, 1], [0.6, 0.85, 1]], ribbon: [0.8, 0.93, 1], sparks: [0xffffff, 0xcfefff], size: 0.05, grav: 1.4, tracer: 0xffffff },
+});
 export const skinFx = (theme) => (theme && FX[theme]) || null;
 export const isKeySkin = (t) => t === 'royal' || t === 'keytana' || t === 'keythe';
 export const isIceSkin = (t) => t === 'ice' || t === 'crystal' || t === 'diamond';
