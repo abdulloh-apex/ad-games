@@ -81,7 +81,7 @@ function drawKey(cx, cy, s, sk) {
   const g = x.createLinearGradient(-s, -s, s, s); g.addColorStop(0, c0); g.addColorStop(0.45, c1); g.addColorStop(1, c2);
   x.shadowColor = c1; x.shadowBlur = 40 + press * 30; x.fillStyle = g; x.strokeStyle = c2; x.lineWidth = s * 0.035;
   // ring head
-  x.beginPath(); x.arc(-s * 0.55, 0, s * 0.42, 0, 7); x.arc(-s * 0.55, 0, s * 0.2, 0, 7, true); x.fill('evenodd'); x.shadowBlur = 0; x.stroke();
+  x.beginPath(); x.arc(-s * 0.55, 0, s * 0.42, 0, 7); x.moveTo(-s * 0.35, 0); x.arc(-s * 0.55, 0, s * 0.2, 0, 7, true); x.fill('evenodd'); x.shadowBlur = 0; x.stroke();
   // shaft and teeth
   x.beginPath(); x.roundRect(-s * 0.16, -s * 0.09, s * 1.12, s * 0.18, s * 0.05); x.fill(); x.stroke();
   x.beginPath(); x.roundRect(s * 0.58, s * 0.05, s * 0.12, s * 0.26, s * 0.03); x.roundRect(s * 0.78, s * 0.05, s * 0.12, s * 0.2, s * 0.03); x.fill(); x.stroke();
