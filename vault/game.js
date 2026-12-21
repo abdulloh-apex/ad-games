@@ -6,7 +6,7 @@ const $ = (i) => document.getElementById(i), cv = $('c'), x = cv.getContext('2d'
 const fmt = (n) => Math.floor(n).toLocaleString();
 const SK = { s_crystal: ['#e8fbff', '#7fd8ff', '#2a7fb8'], s_neon: ['#ffd1fb', '#ff3dd2', '#6a0f8a'], s_ruby: ['#ffd0d6', '#ff3d5a', '#7a0a1e'] };
 const OWN = (k) => window.ADOwner && window.ADOwner.has(k);
-let W, H, keys = null, taps = 0, pend = 0, sending = false, open = false, press = 0, spin = 0, combo = 0, comboT = 0, pops = [], parts = [], coins = [], t = 0, last = performance.now(), autoT = 0, shake = 0;
+let peek = false, W, H, keys = null, taps = 0, pend = 0, sending = false, open = false, press = 0, spin = 0, combo = 0, comboT = 0, pops = [], parts = [], coins = [], t = 0, last = performance.now(), autoT = 0, shake = 0;
 function fit() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); }
 addEventListener('resize', fit); fit();
 function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('show'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('show'), 2600); }
@@ -31,6 +31,8 @@ function lockScreen() {
   const b = $('unl'), short = 10000000 - (keys || 0);
   b.disabled = false; $('need').textContent = short > 0 ? `You have ${fmt(keys || 0)} keys. You need ${fmt(short)} more.` : 'You have enough keys.';
 }
+$('peek').onclick = () => { peek = true; $('lock').classList.add('hidden'); $('tip').textContent = 'Preview: these taps are not saved. Unlock the Vault to keep them'; $('tip').onclick = null; };
+$('tip').style.pointerEvents = 'auto'; $('tip').addEventListener('click', () => { if (peek && !open) { peek = false; lockScreen(); $('tip').textContent = 'Tap the golden key. Every tap is +1 key'; } });
 $('unl').onclick = async () => {
   const me = Hub.me; if (!me) return;
   $('unl').disabled = true; $('need').textContent = 'Opening…';
@@ -56,7 +58,8 @@ addEventListener('pagehide', () => { if (pend && Hub.me) navigator.sendBeacon &&
 // ---------- tapping ----------
 const keyXY = () => ({ cx: W / 2, cy: H * 0.52, s: Math.min(W, H) * 0.28 });
 function tap(px, py, auto) {
-  if (!open || keys == null) return;
+  if ((!open && !peek) || keys == null) return;
+  if (!open) { press = 1; spin += 0.25; combo++; comboT = 1.1; shake = 0.12; pops.push({ x: px, y: py - 10, v: 1, s: 1 }); for (let i = 0; i < 6; i++) parts.push({ x: px, y: py, vx: (Math.random() - 0.5) * 380, vy: -Math.random() * 380 - 60, l: 0.8, c: '#ffd666' }); ding(600); return; }
   const { cx, cy, s } = keyXY();
   if (!auto && Math.hypot(px - cx, py - cy) > s * 1.25) return;
   pend++; taps++; press = 1; spin += 0.25; combo++; comboT = 1.1; shake = 0.12;
