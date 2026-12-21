@@ -4,12 +4,16 @@ import { Net } from './net.js';
 import { showPlayerCard } from './shop.js';
 import { charmThumb } from './tabicons.js';
 import { Equip } from './catalog.js';
+import { openDM } from './dm.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const hub = $('hub');
 export const GAMES = [
   { id: 'rift', name: 'RIFT RUSH', tag: 'ARENA SHOOTER', desc: 'Duels, team fights, ranked and bots', art: 'rift', go: () => enter('play') },
+  { id: 'blocks', name: 'BLOCK BURST', tag: 'PUZZLE', desc: 'Drop blocks, clear lines, chain huge combos', art: 'rift', url: 'blocks/', fresh: true },
+  { id: 'merge', name: 'GEM MERGE', tag: 'PUZZLE', desc: 'Slide and merge gems up to the crown', art: 'chess', url: 'merge/', fresh: true },
+  { id: 'stack', name: 'SKY STACK', tag: 'ARCADE', desc: 'One tap. Stack perfect, build to the sky', art: 'dash', url: 'stack/', fresh: true },
   { id: 'chess', name: 'CROWN CHESS', tag: 'STRATEGY', desc: 'Bots, puzzles and online games', art: 'chess', url: 'chess/' },
   { id: 'cards', name: 'CROWN CARDS', tag: 'CARD GAME', desc: 'Match colors and numbers on a real table', art: 'cards', url: 'cards/' },
   { id: 'judo', name: 'JUDO CLASH', tag: 'FIGHTING', desc: 'Grip, break balance, throw for ippon', art: 'rift', url: 'judo/' },
@@ -28,7 +32,7 @@ const ART = {
   dash: '<path d="M24 8l16 16-16 16L8 24z M24 16l8 8-8 8-8-8z"/>',
 };
 const card = (g) => `<${g.url ? `a href="${g.url}"` : 'button'} class="hb-game${g.soon ? ' soon' : ''}" data-g="${g.id}">
-  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=9" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span></div>
+  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=9" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span>${g.fresh ? '<em class="hb-new">NEW</em>' : ''}</div>
   <b>${g.name}</b><small>${g.tag}</small><p>${g.desc}</p>
   <span class="hb-vote" data-vg="${g.id}"><span role="button" tabindex="0" data-v="1" title="I like it">👍 <i>0</i></span><span role="button" tabindex="0" data-v="-1" title="Not for me">👎 <i>0</i></span></span></${g.url ? 'a' : 'button'}>`;
 // likes and dislikes: one vote per player per game, tap again to take it back
@@ -74,6 +78,22 @@ function page(p) {
   for (const b of hub.querySelectorAll('.hb-tabs [data-h]')) b.classList.toggle('on', b.dataset.h === p);
   if (p === 'charts') charts();
   if (p === 'earn') earn();
+  if (p === 'chat') chats();
+}
+// the hub's own chat list: your friends, tap one to talk (stickers and emojis inside)
+async function chats() {
+  const box = $('hbChats'); box.innerHTML = '<div class="hb-muted">LOADING...</div>';
+  const r = await Net.friends();
+  if (!r || !r.ok) { box.innerHTML = '<div class="hb-muted">MAKE A NAME IN ANY AD GAME TO CHAT WITH FRIENDS.</div>'; return; }
+  const rows = r.rows.filter((f) => f.state === 'friends' || f.state === 'incoming');
+  box.innerHTML = rows.map((f) => `<div class="hb-chat${f.online ? ' on' : ''}"><i class="hb-av">${esc((f.name || '?')[0].toUpperCase())}</i><b>${esc(f.name)}<small>${f.state === 'incoming' ? 'WANTS TO BE FRIENDS' : f.online ? 'ONLINE' : 'OFFLINE'}</small></b>${f.state === 'incoming' ? `<button data-accept="${f.id}">ACCEPT</button>` : `<button data-chat="${f.id}" data-name="${esc(f.name)}">💬 CHAT</button>`}</div>`).join('')
+    || '<div class="hb-muted">NO FRIENDS YET. SEARCH A NAME ABOVE, OPEN THEIR PROFILE AND ADD THEM.</div>';
+}
+// a big moving banner for the newest games
+function hero() {
+  const list = GAMES.filter((g) => g.fresh), el = $('hbHero'); if (!el || !list.length) return;
+  el.innerHTML = list.map((g, i) => `<a class="hb-slide${i ? '' : ' on'}" href="${g.url}"><img src="assets/thumbs/${g.id}.jpg?v=9" alt=""><div class="hb-slide-t"><em>NEW GAME</em><h2>${g.name}</h2><p>${g.desc}</p><span>▶ PLAY NOW</span></div></a>`).join('') + `<div class="hb-dots">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`;
+  let k = 0; setInterval(() => { const s = el.querySelectorAll('.hb-slide'), d = el.querySelectorAll('.hb-dots i'); s[k].classList.remove('on'); d[k].classList.remove('on'); k = (k + 1) % s.length; s[k].classList.add('on'); d[k].classList.add('on'); }, 5000);
 }
 const REW = [100, 150, 200, 300, 400, 600, 1000];
 async function earn(claimed) {
@@ -125,7 +145,11 @@ export function initHub() {
     const a = e.target.closest('[data-act]');
     if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'settings') { enter(null); $('gearBtn').click(); } else if (t === 'home') page('home'); else enter(t); }
   });
-  $('hbClaim').onclick = claim;
+  $('hbClaim').onclick = claim; hero();
+  hub.addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-chat]'); if (c) { openDM({ id: +c.dataset.chat, name: c.dataset.name }); return; }
+    const a = e.target.closest('[data-accept]'); if (a) { a.disabled = true; await Net.friendAdd(+a.dataset.accept); chats(); }
+  });
   $('hbMenu').onclick = () => $('hbDrawer').classList.toggle('hidden');
   $('hbSearch').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(() => search(e.target.value), 350); });
   $('hbSearch').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { clearTimeout(st); search(e.target.value); } });

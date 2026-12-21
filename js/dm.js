@@ -8,7 +8,9 @@ const $ = (id) => document.getElementById(id);
 let ctx = null; // { inMatch(), toast(name, text, cb), gameLine(f, text, mine), changed() }
 let cur = null; // the open chat: { id, name, last } or a group: { gid, name, last, members }
 // stickers: a message that is just ":s:" and one of these shows big
-export const STICKERS = ['😂', '🔥', '👍', '😎', '💀', '🎉', '😭', '❤️', '🤝', '👑', '🎯', '🏆', '😡', '🤣', '👀', 'GG'];
+export const STICKERS = ['😂', '🔥', '👍', '😎', '💀', '🎉', '😭', '❤️', '🤝', '👑', '🎯', '🏆', '😡', '🤣', '👀', 'GG', '🥶', '🤯', '😈', '🥳', '🫡', '🤡', '👻', '🐐', '💯', '⚡', '🚀', '💎', '🍕', '🎮', '⚽', '🥋', '🎱', '♟️', '🏎️', '🧩', '🌈', '🦄', '🐉', '🎁', 'EZ', 'GGWP', 'LOL', 'NOOB', 'W', 'L', 'BRB', 'GL HF'];
+// emojis to add inside a message
+const EMOJI = '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🥵 🥶 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 🙈 🙉 🙊 💋 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💯 💢 💥 💫 💦 💨 💬 💭 💤 👋 🤚 ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 💪 🦾 🧠 👀 🔥 ⭐ 🌟 ✨ ⚡ 🌈 ☀️ 🌙 ❄️ 🎉 🎊 🎁 🏆 🥇 🥈 🥉 🎮 🕹️ 🎯 🎲 🧩 ⚽ 🏀 🏈 🎾 🥋 🎱 ♟️ 🏎️ 🚀 🛸 💎 👑 🍕 🍔 🍟 🌭 🍿 🍩 🍪 🎂 🍫 🍦 🥤 🧃 🐶 🐱 🦊 🐼 🐸 🐵 🦁 🐯 🐉 🦄 🐍 🦈'.split(' ');
 const stickerOf = (t) => (t.startsWith(':s:') && STICKERS.includes(t.slice(3)) ? t.slice(3) : null);
 const grpUnread = new Map(), grpTold = new Map();
 let groups = [];
@@ -151,7 +153,11 @@ export function initDM(c) {
   $('dmClose').onclick = closeDM;
   $('dmReport').onclick = () => { if (cur && cur.gid) reportInGroup(); else if (cur) openReport(cur.id, cur.name); };
   const sb = $('dmStickers');
-  for (const e of STICKERS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => sendFromBox(e); sb.appendChild(b); }
+  const head = (t) => { const h = document.createElement('div'); h.className = 'dm-stk-h'; h.textContent = t; sb.appendChild(h); };
+  head('STICKERS · TAP TO SEND');
+  for (const e of STICKERS) { const b = document.createElement('button'); b.textContent = e; if (e.length > 2 && /^[A-Z ]+$/.test(e)) b.className = 'word'; b.onclick = () => sendFromBox(e); sb.appendChild(b); }
+  head('EMOJI · TAP TO ADD');
+  for (const e of EMOJI) { const b = document.createElement('button'); b.className = 'emo'; b.textContent = e; b.onclick = () => { const i = $('dmInput'); i.value = (i.value + e).slice(0, 200); i.focus(); }; sb.appendChild(b); }
   $('dmStk').onclick = () => sb.classList.toggle('hidden');
   $('dmSend').onclick = () => sendFromBox();
   $('dmInput').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') sendFromBox(); else if (e.key === 'Escape') closeDM(); });
