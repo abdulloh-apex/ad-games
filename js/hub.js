@@ -25,7 +25,7 @@ export const GAMES = [
   { id: 'domino', name: 'DOMINO DUEL', tag: 'TILE GAME', desc: 'All Fives dominoes with a spinner, on leather', art: 'chess', url: 'domino/' },
   { id: 'word', name: 'WORD CROWN', tag: 'DAILY PUZZLE', desc: 'Five formal English words a day, with sound', art: 'chess', url: 'word/' },
   { id: 'mystery', name: 'SHADOW MANOR', tag: 'MYSTERY', desc: 'Innocent, Sheriff or the hidden Shade. Collect coins, find who it is', art: 'rift', url: 'mystery/' },
-  { id: 'obby', name: 'SKY RIFT OBBY', tag: 'OBBY', desc: '50 stages over 5 worlds, with checkpoints that save', art: 'dash', url: 'obby/' },
+  { id: 'obby', name: 'SKY RIFT OBBY', tag: 'OBBY', desc: '100 stages over 10 worlds, with checkpoints that save', art: 'dash', url: 'obby/' },
   { id: 'dash', name: 'CROWN DASH', tag: 'RHYTHM PLATFORMER', desc: 'Jump to the beat, build your own levels', art: 'dash', url: 'dash/' },
 ];
 const ART = {
