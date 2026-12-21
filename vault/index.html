@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vault Tap · AD GAMES</title><link rel="icon" href="../assets/favicon-xmas.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a0906;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+body:before{content:'';position:fixed;inset:0;background:radial-gradient(70vmax 55vmax at 50% 45%,#3a2a0a,transparent 65%),radial-gradient(50vmax 40vmax at 0% 100%,#1b1306,transparent 60%)}
+header{position:relative;z-index:3;display:flex;align-items:center;gap:14px;padding:12px 18px}
+.gb{color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.sc{margin-left:auto;display:flex;gap:10px}.sc div{padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,214,102,.12);text-align:center;min-width:96px}.sc small{display:block;font-size:10px;letter-spacing:.18em;color:#c8b68a;font-weight:800}.sc b{font-size:21px;font-variant-numeric:tabular-nums}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:1;cursor:pointer}
+#lock{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(60vmax 50vmax at 50% 40%,rgba(40,30,8,.55),rgba(6,5,3,.92))}#lock.hidden{display:none}
+#lock .card{width:min(440px,92vw);text-align:center;padding:30px 30px 26px;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,214,102,.22);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#lock svg{width:120px;height:120px;filter:drop-shadow(0 10px 30px rgba(255,190,60,.35))}
+#lock h2{margin:10px 0 6px;font-size:34px;font-weight:900;letter-spacing:.02em}#lock p{margin:0 0 16px;color:#d8cba8;font-size:15px;line-height:1.45}
+.price{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:26px;color:#ffd666;margin-bottom:16px}
+#unl{width:100%;height:56px;border:0;border-radius:16px;font-size:19px;font-weight:900;color:#1d1403;background:linear-gradient(135deg,#ffe08a,#ffb21f);cursor:pointer;box-shadow:0 8px 24px rgba(255,178,31,.35)}#unl:disabled{background:rgba(255,255,255,.1);color:#9a9078;box-shadow:none;cursor:default}
+#need{margin-top:12px;font-size:13px;color:#a89c7c;min-height:18px}
+#tip{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:2;padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,214,102,.15);color:#d8cba8;font-weight:700;font-size:13px;pointer-events:none}
+#toast{position:fixed;left:50%;top:80px;transform:translate(-50%,-20px);opacity:0;z-index:5;padding:10px 18px;border-radius:999px;background:rgba(14,12,6,.92);border:1px solid rgba(255,214,102,.45);color:#ffe08a;font-weight:800;font-size:14px;transition:.3s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:640px){.sc div{min-width:74px;padding:6px 9px}.sc b{font-size:16px}header b.t{display:none}}
+</style><script src="../loader.js?v=2"></script>
+</head><body>
+<header><a class="gb" href="../">◆ GAMES</a><b class="t" style="font-size:20px;letter-spacing:.06em">VAULT TAP</b><div class="sc"><div><small>YOUR KEYS</small><b id="keys">…</b></div><div><small>TAPS</small><b id="taps">0</b></div></div></header>
+<canvas id="c"></canvas><div id="tip">Tap the golden key. Every tap is +1 key</div><div id="toast"></div>
+<div id="lock" class="hidden"><div class="card">
+<svg viewBox="0 0 120 120"><defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5f6b"/><stop offset="1" stop-color="#23262d"/></linearGradient></defs><circle cx="60" cy="60" r="54" fill="url(#vg)" stroke="#8a909c" stroke-width="4"/><circle cx="60" cy="60" r="34" fill="none" stroke="#ffd666" stroke-width="5"/><g stroke="#ffd666" stroke-width="5" stroke-linecap="round"><path d="M60 26v12M60 82v12M26 60h12M82 60h12"/></g><circle cx="60" cy="60" r="11" fill="#ffd666"/></svg>
+<h2>The Vault is locked</h2><p>Pay once and it stays open forever. Inside, every tap on the golden key gives you 1 real key.</p>
+<div class="price">🔑 10,000,000 keys</div>
+<button id="unl">Unlock the Vault</button><div id="need"></div></div></div>
+<script type="module" src="game.js?v=1"></script>
+<script src="../splash.js?v=4" data-game="vault" data-title="Vault Tap" data-tag="Unlock the vault, tap for keys" data-genre="CLICKER" data-c1="#ffd666" data-c2="#ff9a1f"></script>
+<script type="module" src="../party.js?g=vault&v=3"></script>
+<script type="module" src="../gamestore.js?g=vault&v=5"></script>
+<script type="module" src="../owner.js?g=vault&v=5"></script>
+</body></html>
