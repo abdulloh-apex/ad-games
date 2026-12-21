@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14101a"/><stop offset="1" stop-color="#07060b"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#b3123a" stop-opacity="0.35"/><stop offset="1" stop-color="#b3123a" stop-opacity="0"/></radialGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4650"/><stop offset="0.45" stop-color="#26232b"/><stop offset="1" stop-color="#121016"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a0"/><stop offset="0.5" stop-color="#d4a23a"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1020"/><stop offset="1" stop-color="#2a0710"/></linearGradient>
+<radialGradient id="petal" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#ff5577"/><stop offset="0.6" stop-color="#b3123a"/><stop offset="1" stop-color="#5a0618"/></radialGradient>
+<g id="rose"><circle r="30" fill="url(#petal)"/><path d="M-30 0 Q-34 -26 -6 -30 Q-24 -10 -30 0Z M30 0 Q34 26 6 30 Q24 10 30 0Z M0 -30 Q26 -34 30 -6 Q10 -24 0 -30Z M0 30 Q-26 34 -30 6 Q-10 24 0 30Z" fill="#7a0a22"/><path d="M-12 -4 Q0 -20 12 -4 Q0 6 -12 -4Z" fill="#ff7a92"/><circle r="6" fill="#3a0410"/><path d="M-6 0 A6 6 0 0 1 6 0" stroke="#ff8aa0" stroke-width="2" fill="none"/></g>
+<g id="leaf"><path d="M0 0 Q14 -14 34 -6 Q16 4 0 0Z" fill="#1f5a36"/><path d="M0 0 L30 -6" stroke="#0e2d1a" stroke-width="1.5"/></g>
+</defs>
+<rect width="1600" height="800" fill="url(#bg)"/>
+<ellipse cx="800" cy="390" rx="720" ry="260" fill="url(#glow)"/>
+<g stroke="#2a2530" stroke-width="1">
+<line x1="0" y1="660" x2="1600" y2="660"/></g>
+<g transform="translate(110,250)">
+ <!-- stock -->
+ <path d="M0 120 L40 70 L250 78 L290 100 L290 190 L250 205 L120 196 L20 230 L0 220Z" fill="url(#wood)" stroke="#000" stroke-width="3"/>
+ <path d="M30 210 L20 230 L0 220 L0 120 L14 103" fill="none" stroke="url(#gold)" stroke-width="5"/>
+ <path d="M60 110 Q120 90 180 120 Q130 150 60 110Z" fill="none" stroke="url(#gold)" stroke-width="3"/>
+ <use href="#rose" transform="translate(150,150) scale(0.9)"/>
+ <use href="#leaf" transform="translate(110,160) rotate(160)"/><use href="#leaf" transform="translate(190,150) rotate(-20)"/>
+ <!-- receiver -->
+ <path d="M280 70 L720 62 L760 80 L760 175 L560 180 L520 210 L330 210 L290 190Z" fill="url(#metal)" stroke="#000" stroke-width="3"/>
+ <path d="M300 92 L740 86" stroke="#6a6470" stroke-width="2"/>
+ <path d="M330 130 Q420 95 520 130 Q600 160 700 125" fill="none" stroke="url(#gold)" stroke-width="4"/>
+ <use href="#leaf" transform="translate(400,118) rotate(-30)"/><use href="#leaf" transform="translate(600,140) rotate(200)"/><use href="#leaf" transform="translate(660,128) rotate(-40)"/>
+ <use href="#rose" transform="translate(520,130) scale(0.75)"/>
+ <!-- top rail + scope -->
+ <rect x="330" y="46" width="400" height="18" rx="4" fill="#1a171e" stroke="#000" stroke-width="2"/>
+ <path d="M380 46 L380 20 L680 20 L680 46" fill="#1d1a21" stroke="#000" stroke-width="3"/>
+ <rect x="360" y="0" width="340" height="30" rx="15" fill="url(#metal)" stroke="#000" stroke-width="3"/>
+ <circle cx="700" cy="15" r="17" fill="#2a0710" stroke="url(#gold)" stroke-width="4"/><circle cx="700" cy="15" r="8" fill="#ff4466" opacity="0.8"/>
+ <path d="M420 15 Q530 -2 640 15" stroke="url(#gold)" stroke-width="2" fill="none"/>
+ <!-- grip + trigger -->
+ <path d="M520 205 L560 205 L590 320 L540 330 Z" fill="url(#wood)" stroke="#000" stroke-width="3"/>
+ <path d="M530 230 L570 225" stroke="url(#gold)" stroke-width="3"/>
+ <path d="M470 205 Q470 260 520 255" fill="none" stroke="#3a3540" stroke-width="7"/><path d="M492 208 Q500 230 488 245" stroke="url(#gold)" stroke-width="4" fill="none"/>
+ <!-- petal magazine -->
+ <path d="M610 175 L690 175 Q700 260 660 320 Q630 300 615 260Z" fill="url(#petal)" stroke="#000" stroke-width="3"/>
+ <path d="M620 190 Q650 250 660 310" stroke="#ff8aa0" stroke-width="2" fill="none" opacity="0.7"/>
+ <!-- handguard -->
+ <path d="M760 74 L1080 78 L1080 168 L760 172Z" fill="url(#metal)" stroke="#000" stroke-width="3"/>
+ <g fill="#0c0b0f"><rect x="800" y="100" width="40" height="14" rx="7"/><rect x="860" y="100" width="40" height="14" rx="7"/><rect x="920" y="100" width="40" height="14" rx="7"/><rect x="980" y="100" width="40" height="14" rx="7"/><rect x="800" y="132" width="40" height="14" rx="7"/><rect x="860" y="132" width="40" height="14" rx="7"/><rect x="920" y="132" width="40" height="14" rx="7"/><rect x="980" y="132" width="40" height="14" rx="7"/></g>
+ <!-- barrel with thorn vine -->
+ <rect x="1080" y="104" width="250" height="34" fill="url(#metal)" stroke="#000" stroke-width="3"/>
+ <path d="M1090 104 C1120 150 1150 92 1180 138 C1210 150 1240 92 1270 138 C1290 150 1310 100 1330 120" fill="none" stroke="#1f5a36" stroke-width="6"/>
+ <g fill="#0e2d1a"><path d="M1125 125 l6 -12 l4 12z"/><path d="M1200 128 l6 -12 l4 12z"/><path d="M1285 126 l6 -12 l4 12z"/></g>
+ <use href="#leaf" transform="translate(1150,110) rotate(-50) scale(0.8)"/><use href="#leaf" transform="translate(1250,140) rotate(140) scale(0.8)"/>
+ <!-- rose muzzle brake -->
+ <g transform="translate(1365,121)">
+  <path d="M-36 0 L-10 -40 L20 -30 L40 0 L20 30 L-10 40Z" fill="url(#metal)" stroke="#000" stroke-width="3"/>
+  <g fill="#8a0c26" stroke="#000" stroke-width="2"><path d="M0 -34 Q30 -40 38 -8 Q18 -18 0 -34Z"/><path d="M38 8 Q30 40 0 34 Q18 18 38 8Z"/><path d="M-30 -20 Q-10 -46 10 -30 Q-12 -24 -30 -20Z"/><path d="M-30 20 Q-10 46 10 30 Q-12 24 -30 20Z"/></g>
+  <circle r="12" fill="#0a0809" stroke="url(#gold)" stroke-width="4"/>
+ </g>
+ <!-- bullet trail preview -->
+ <g transform="translate(1430,121)">
+  <path d="M10 0 L120 -6 L120 6Z" fill="#ffd0dc" opacity="0.5"/>
+  <ellipse cx="130" cy="0" rx="16" ry="6" fill="url(#gold)" stroke="#000" stroke-width="2"/>
+  <g fill="#ff4d6d"><ellipse cx="60" cy="-22" rx="7" ry="3.5" transform="rotate(-30 60 -22)"/><ellipse cx="90" cy="18" rx="7" ry="3.5" transform="rotate(40 90 18)"/><ellipse cx="40" cy="14" rx="6" ry="3" transform="rotate(20 40 14)"/></g>
+ </g>
+</g>
+<!-- labels -->
+<text x="110" y="110" font-family="DejaVu Sans" font-weight="bold" font-size="54" fill="#f4e6d0" letter-spacing="4">AUGUST'S BLOOD ROSE</text>
+<text x="112" y="150" font-family="DejaVu Sans" font-size="22" fill="#d4a23a" letter-spacing="6">CONCEPT SKETCH · GIFT ONLY · RIFLE</text>
+<g font-family="DejaVu Sans" font-size="20" fill="#c9c2d4">
+<text x="110" y="640">• Gunmetal body, deep red wood, gold vine inlays</text>
+<text x="110" y="670">• Rose muzzle brake, thorn vine on the barrel, petal magazine</text>
+<text x="110" y="700">• Real bullets with a few red petals in the trail</text>
+<text x="880" y="640">• 10 damage per hit</text>
+<text x="880" y="670">• Unlimited ammo, no reload</text>
+<text x="880" y="700">• Not in the shop: only you can gift it</text>
+</g>
+</svg>
