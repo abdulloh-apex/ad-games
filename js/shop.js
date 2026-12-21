@@ -706,7 +706,7 @@ function headlessThumb() {
 }
 function thumbFor(it) {
   if (it.id === 'h_headless') return headlessThumb();
-  if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'eyes' || it.cat === 'eyeGlow' || it.cat === 'shirt' || it.cat === 'pants') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
+  if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'eyes' || it.cat === 'eyeGlow' || it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'shoes') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
   const img = document.createElement('img');
   if (thumbs[it.id]) img.src = thumbs[it.id];
   else { img.dataset.pending = it.id; thumbQ.push({ it, img }); }
@@ -734,6 +734,7 @@ function pumpThumbs() {
     if (it.cat === 'paura') { img.src = thumbs[it.id] = auraThumb(it.id); continue; }
     const a = buildAccessory(it.id);
     if (!a) continue;
+    if (a.slot === 'pet') { th.head.visible = th.torso.visible = false; th.scene.add(a.mesh); th.cam.position.set(0.55, 0.3, -1.15); th.cam.lookAt(0, 0.02, 0); th.renderer.render(th.scene, th.cam); img.src = thumbs[it.id] = th.renderer.domElement.toDataURL('image/png'); th.scene.remove(a.mesh); continue; }
     const head = a.slot === 'head';
     th.head.visible = head; th.torso.visible = !head;
     (head ? th.head : th.torso).add(a.mesh);
