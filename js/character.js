@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { PlayerAura } from './auras.js';
 import { AVM, wearAvModel } from './avmodels.js';
+import { updateSun, SUN_SPOT } from './sunweapon.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -163,9 +164,10 @@ export class Character {
       if (this.charm && /gun|rocket|melee/.test(WEAPONS[k].type)) attachCharm(g, this.charm);
       const au = WEAPONS[k].aura || this.aura; // a weapon with its own aura always wears it
       if (au) attachAura(g, au, this.name !== 'preview', this.name !== 'preview');
+      g.visible = false;
+      if (WEAPONS[k].sun) { g.position.set(SUN_SPOT.x, SUN_SPOT.y - 0.8, SUN_SPOT.z); this.upper.add(g); this.guns[k] = g; continue; } // floats behind the back
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
-      g.visible = false;
       this.hand.add(g);
       this.guns[k] = g;
       if (WEAPONS[k].dual) {
@@ -180,7 +182,7 @@ export class Character {
   }
   // swap weapons between rounds
   setLoadout(l) {
-    for (const k in this.guns) this.hand.remove(this.guns[k]);
+    for (const k in this.guns) this.guns[k].removeFromParent();
     for (const k in this.guns2 || {}) this.handL.remove(this.guns2[k]);
     this.loadout = [...l];
     this.buildGuns();
@@ -293,6 +295,7 @@ export class Character {
 
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
+    { const sg = this.guns && this.guns[this.weaponKey]; if (sg && sg.userData.sun && sg.visible) updateSun(sg.userData.sun, this.t || 0); }
     // strafing: hips turn toward where you run, upper body keeps aiming
     const moveAng = hs > 1.5 && ground ? Math.atan2(vr, Math.abs(vf) + 0.001) * (vf >= 0 ? 1 : -1) : 0;
     this.hipYaw = damp(this.hipYaw || 0, Math.max(-0.75, Math.min(0.75, -moveAng * 0.7)), 10, dt);
@@ -394,7 +397,7 @@ export class Character {
       if (!this.swirl) { this.swirl = makeSwirl(1.15); this.root.add(this.swirl); }
       this.swirl.position.set(0.1, 1.32 + this.pitch * 0.4, -0.95);
       drawSwirl(this.swirl, df, spin, dt); this.dfOn = true;
-    } else if (this.dfOn) { this.dfOn = false; this.swirl.visible = false; for (const k in this.guns) this.guns[k].rotation.set(-Math.PI / 2, 0, 0); }
+    } else if (this.dfOn) { this.dfOn = false; this.swirl.visible = false; for (const k in this.guns) if (!this.guns[k].userData.sun) this.guns[k].rotation.set(-Math.PI / 2, 0, 0); }
     if (this.dashT > 0) { rx = 0.2; ry = 0.5; lx = -0.9; }
     if (this.switchT > 0) { const k = this.switchT / w.draw; rx -= k * 1.1; lx -= k * 0.6; }
     // the elbow takes part of the angle, so the gun still points exactly where you aim

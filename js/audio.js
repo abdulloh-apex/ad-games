@@ -164,6 +164,8 @@ const S = {
   glass(d, t) { noiseHit(d, t, { type: 'highpass', f0: 5000, f1: 2500, dur: 0.3, peak: 0.6 }); [2400, 3100, 3900].forEach((f, i) => tone(d, t + i * 0.03, { type: 'sine', f0: f, dur: 0.12, peak: 0.12 })); },
   hiss(d, t) { noiseHit(d, t, { type: 'highpass', f0: 3500, f1: 2500, dur: 0.9, att: 0.1, peak: 0.25 }); },
   warp(d, t) { tone(d, t, { type: 'sine', f0: 200, f1: 1600, dur: 0.35, peak: 0.3 }); tone(d, t + 0.1, { type: 'triangle', f0: 1600, f1: 300, dur: 0.3, peak: 0.2 }); },
+  // David's Weapon: a quick bright laser zap with a soft low hum
+  sunzap(d, t) { tone(d, t, { type: 'triangle', f0: 1300, f1: 520, dur: 0.07, peak: 0.16 }); tone(d, t, { f0: 180, f1: 120, dur: 0.06, peak: 0.22 }); noiseHit(d, t, { type: 'bandpass', f0: 2400, f1: 1600, q: 1.5, dur: 0.04, peak: 0.12 }); },
   // a rare drop from a case
   reveal(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 300, f1: 2400, q: 0.7, dur: 0.5, att: 0.3, peak: 0.35 }); tone(d, t + 0.45, { f0: 110, f1: 55, dur: 0.5, peak: 0.7 }); [523, 659, 784, 1046].forEach((f, i) => tone(d, t + 0.45 + i * 0.07, { type: 'triangle', f0: f, dur: 0.5, peak: 0.24 })); },
   // a key skin: a deep hit, a key turning in a lock, then a bright shimmer
