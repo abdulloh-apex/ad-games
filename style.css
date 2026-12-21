@@ -1314,3 +1314,5 @@ body.hubview #menu.full .tabbar button.on{background:#fff;color:#0b0d12;border-c
 .hb-admin{position:fixed;right:22px;bottom:22px;z-index:310;padding:12px 20px;border-radius:999px;border:1px solid rgba(255,210,90,.5);background:linear-gradient(180deg,rgba(40,32,12,.92),rgba(20,16,6,.92));color:#ffd65a;font:700 15px -apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 24px rgba(255,200,60,.18);cursor:pointer;transition:transform .15s}
 .hb-admin:hover{transform:translateY(-2px)}
 .hub.hidden .hb-admin{display:none}
+body.hubview #menu{padding-top:72px}
+body.hubview #menu .brandrow,body.hubview #menu .namebox{display:none}
