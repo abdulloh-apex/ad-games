@@ -9,6 +9,7 @@ const POWERS = {
   snake: [['god', '🛡 God mode', 'Nothing can eliminate you'], ['turbo', '⚡ Endless boost', 'Boost never makes you shorter'], ['grow', '🐍 Grow +300', 'One tap, instant length', true]],
   slice: [['god', '🛡 God mode', 'Mines and misses do nothing'], ['slowmo', '🐢 Slow motion', 'Fruit falls at half speed'], ['autocombo', '✨ Double points', 'Every fruit counts twice']],
   bricks: [['god', '🛡 Infinite lives', 'The ball never costs a life'], ['fire', '🔥 Always fireball', 'Smash through every brick'], ['skip', '⏭ Skip level', 'Clear this level now', true]],
+  obby: [['fly', '🕊 Fly', 'Space goes up, C goes down. You can not fall out'], ['god', '🛡 God mode', 'Red parts and falling do nothing'], ['skip', '⏭ Skip stage', 'Jump to the next checkpoint', true], ['world', '🏁 Finish world', 'Go straight to the finish', true]],
 };
 const S = 'ad_owner_' + GAME;
 const state = (() => { try { return JSON.parse(sessionStorage.getItem(S) || '{}'); } catch { return {}; } })();
@@ -41,8 +42,8 @@ ${pw.length ? `<h4>POWERS IN THIS GAME</h4>${pw.map(([k, n, d, once]) => `<div c
   pill.onclick = () => box.classList.remove('hidden');
   box.addEventListener('click', async (e) => {
     if (e.target === box || e.target.closest('[data-x]')) return box.classList.add('hidden');
-    const tg = e.target.closest('[data-tg]'); if (tg) { const k = tg.dataset.tg; state[k] = !state[k]; tg.classList.toggle('on', state[k]); save(); listeners.forEach((f) => f(k)); return; }
-    const once = e.target.closest('[data-once]'); if (once) { listeners.forEach((f) => f(once.dataset.once, true)); msg('Done', true); return; }
+    const tg = e.target.closest('[data-tg]'); if (tg) { const k = tg.dataset.tg; state[k] = !state[k]; tg.classList.toggle('on', state[k]); save(); listeners.forEach((f) => f(k)); dispatchEvent(new CustomEvent('ad-owner', { detail: k })); return; }
+    const once = e.target.closest('[data-once]'); if (once) { listeners.forEach((f) => f(once.dataset.once, true)); dispatchEvent(new CustomEvent('ad-owner-once', { detail: once.dataset.once })); msg('Done', true); return; }
     const pick = e.target.closest('[data-pid]'); if (pick) return edit(+pick.dataset.pid);
     if (e.target.closest('[data-save]')) {
       const id = +q('[data-ed]').dataset.id, v = (n) => { const x = q(`[data-f="${n}"]`).value.trim(); return x === '' ? null : Math.max(0, Math.floor(+x)); };

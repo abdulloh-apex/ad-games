@@ -39,7 +39,18 @@ const WORLDS = [
     pool: ['icejumps', 'wind', 'floes', 'icicles', 'beam', 'truss', 'speed', 'spinner', 'wind'], finale: 'cave', fx: 'snow' },
   { id: 'void', name: 'NEON VOID', tip: 'Blinking floors and lasers', sky: ['#05010f', '#2a0a4a'], fog: 0x12052a, sun: 0xd6c6ff, amb: [0xb08aff, 0x120424], pal: [0x2a2a3a, 0x1e1e2e, 0x3a2a5a, 0x22304a, 0x2a1a3a], neon: true, below: 'grid', level: 'expert',
     pool: ['blink', 'lasers', 'speed', 'movers', 'spinner', 'beam', 'blink', 'fade', 'lasers'], finale: 'tower', fx: 'stars' },
+  { id: 'jungle', name: 'JUNGLE RUINS', tip: 'Old stones, vines and swinging traps', sky: ['#2f8a5a', '#d6f5c6'], fog: 0xc6e8b8, sun: 0xfff0c6, amb: [0xd6f5c6, 0x3a5a2a], pal: [0x7a8a5a, 0x5aa04a, 0xa8905a, 0x4a7a3a, 0x8ab06a], below: 'swamp', level: 'normal',
+    pool: ['stairs', 'truss', 'lily', 'spinner', 'stones', 'movers', 'killrun', 'beam', 'jumps'], finale: 'lighthouse', fx: 'sparkle' },
+  { id: 'desert', name: 'DESERT DUNES', tip: 'Sandstorms, pyramids and hot stones', sky: ['#e8902f', '#ffe9c0'], fog: 0xffe2b0, sun: 0xfff0c0, amb: [0xffe9c0, 0x8a5a2a], pal: [0xe6c27a, 0xd8a85a, 0xc88a4a, 0xf0d8a0, 0xb8783a], below: 'sand', level: 'hard',
+    pool: ['stones', 'wind', 'movers', 'bounce', 'killrun', 'fade', 'speed', 'wind', 'spinner'], finale: 'crater', fx: 'embers' },
+  { id: 'reef', name: 'CORAL REEF', tip: 'Bouncy coral and drifting floes', sky: ['#0a6ab0', '#7ae0ff'], fog: 0x7ad0f0, sun: 0xd6f6ff, amb: [0xbff0ff, 0x1a4a6a], pal: [0xff7a8a, 0x3ae0d0, 0xffb84a, 0xa07aff, 0x5ad0ff], below: 'deep', level: 'hard',
+    pool: ['bounce', 'floes', 'lily', 'turntable', 'movers', 'clouds', 'spinner', 'fade', 'bounce'], finale: 'cave', fx: 'sparkle' },
+  { id: 'storm', name: 'THUNDER SKY', tip: 'Wind, lightning and blinking clouds', sky: ['#1a1f3a', '#5a6a8a'], fog: 0x3a4460, sun: 0xcfd8ff, amb: [0xaab8e0, 0x1a1f30], pal: [0x5a6a8a, 0x8a9ab8, 0x3a4a6a, 0xffd23f, 0x6a7aa0], below: 'clouds', level: 'expert',
+    pool: ['wind', 'blink', 'clouds', 'lasers', 'beam', 'spinner', 'fade', 'wind', 'speed'], finale: 'tower', fx: 'snow' },
+  { id: 'palace', name: 'CROWN PALACE', tip: 'The final golden climb', sky: ['#3a1a5a', '#ffcf7a'], fog: 0xe8b87a, sun: 0xfff0c0, amb: [0xffe6b0, 0x4a2a5a], pal: [0xffd23f, 0xf0f0f0, 0xb88aff, 0xff8a5a, 0xe8c060], below: 'gold', level: 'expert',
+    pool: ['lasers', 'blink', 'spinner', 'movers', 'fade', 'beam', 'speed', 'stones', 'turntable'], finale: 'cake', fx: 'sparkle' },
 ];
+const STAGES = WORLDS.length * 10;
 const SAVE_KEY = 'obby_save_v2';
 let save = { unlocked: 1, w: 0, s: 0, t: 0, deaths: 0, best: {}, cam: 0 };
 try { const old = JSON.parse(localStorage.getItem('obby_save_v1') || '{}'); if (old.unlocked) save.unlocked = old.unlocked; if (old.best) save.best = old.best; } catch {}
@@ -335,6 +346,32 @@ function decorate(x, y, z, i) {
     for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(2.2 - k * 0.55, 2.6, 8), std(k === 2 ? 0xffffff : 0x2a6a4a, { flatShading: true })); c.position.y = 2.4 + k * 1.4; t.add(c); }
     const rock = new THREE.Mesh(new THREE.CylinderGeometry(3, 1.2, 4, 7), std(0xeef6ff, { flatShading: true })); rock.position.y = -2; t.add(rock); at(t, dx, rr(-6, 4), sideZ);
     const cr = new THREE.Mesh(new THREE.OctahedronGeometry(rr(1, 2)), std(0x9fe8ff, { transparent: true, opacity: 0.7, roughness: 0.05, emissive: 0x2a6a9a, emissiveIntensity: 0.4 })); cr.scale.y = 2; cr.userData.spin = 0.4; at(cr, -dx, rr(-2, 6), -sideZ);
+  } else if (W.id === 'jungle') {
+    const t = new THREE.Group(); const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.7, 9, 8), std(0x5a3a1a)); trunk.position.y = 4.5; t.add(trunk);
+    for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.SphereGeometry(rr(2, 3), 10, 8), std([0x3a8a3a, 0x2a7a4a, 0x4aa04a][k % 3], { flatShading: true })); c.position.set(rr(-1.5, 1.5), 8.5 + rr(0, 2), rr(-1.5, 1.5)); t.add(c); }
+    const isl = new THREE.Mesh(new THREE.CylinderGeometry(4, 1.5, 5, 8), std(0x6a5a3a, { flatShading: true })); isl.position.y = -2.5; t.add(isl); at(t, dx, rr(-8, 2), sideZ);
+    const ru = new THREE.Group(); for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, rr(3, 7), 1.2), std(0x8a8a6a, { flatShading: true })); p.position.set(k * 2.2 - 2.2, p.geometry.parameters.height / 2, 0); p.rotation.z = rr(-0.08, 0.08); ru.add(p); }
+    const lin = new THREE.Mesh(new THREE.BoxGeometry(6, 0.9, 1.4), std(0x7a7a5a)); lin.position.y = 7.2; ru.add(lin); at(ru, -dx, rr(-10, -2), -sideZ);
+  } else if (W.id === 'desert') {
+    if (i % 4 === 0) { const py = new THREE.Mesh(new THREE.ConeGeometry(rr(8, 14), rr(8, 12), 4), std(0xe0b86a, { flatShading: true })); py.rotation.y = Math.PI / 4; at(py, dx, rr(-24, -14), sideZ * 2.2); }
+    const ca = new THREE.Group(); const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 3, 4, 8), std(0x3a9a4a)); body.position.y = 2; ca.add(body);
+    for (const sd of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.2, 4, 8), std(0x3a9a4a)); arm.position.set(sd * 0.8, 2.4 + sd * 0.3, 0); ca.add(arm); }
+    const mesa = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.6, 4, 7), std(0xc8844a, { flatShading: true })); mesa.position.y = -2; ca.add(mesa); at(ca, -dx, rr(-6, 2), -sideZ);
+  } else if (W.id === 'reef') {
+    for (let k = 0; k < 2; k++) { const co = new THREE.Group(); const col2 = [0xff6a8a, 0xffa04a, 0xa07aff, 0x3ae0d0][(i + k) % 4];
+      for (let b = 0; b < 5; b++) { const br = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, rr(1.5, 3.5), 4, 8), std(col2, { roughness: 0.4 })); br.position.set(rr(-1, 1), 1.5, rr(-1, 1)); br.rotation.set(rr(-0.6, 0.6), 0, rr(-0.6, 0.6)); co.add(br); }
+      at(co, k ? -dx : dx, rr(-12, -2), k ? -sideZ : sideZ); }
+    const bub = new THREE.Mesh(new THREE.SphereGeometry(rr(0.3, 0.8), 10, 8), std(0xdff8ff, { transparent: true, opacity: 0.45, roughness: 0.05 })); bub.userData.spin = 0.5; at(bub, dx * 0.5, rr(2, 8), sideZ * 0.6);
+  } else if (W.id === 'storm') {
+    const cl = new THREE.Group(); for (let k = 0; k < 6; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(rr(1.8, 3.2), 12, 8), std(0x5a6480, { roughness: 1 })); b.position.set(rr(-4, 4), rr(-0.6, 0.6), rr(-2, 2)); cl.add(b); }
+    at(cl, dx, rr(-4, 10), sideZ);
+    if (i % 3 === 0) { const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.25, 12, 0.25), new THREE.MeshBasicMaterial({ color: 0xfff6a0 })); bolt.rotation.z = rr(-0.3, 0.3); at(bolt, -dx, rr(-4, 2), -sideZ); }
+  } else if (W.id === 'palace') {
+    const pc = new THREE.Group(); const gold = std(0xffd23f, { metalness: 0.7, roughness: 0.25, emissive: 0x6a4a00, emissiveIntensity: 0.3 });
+    const col3 = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 10, 16), std(0xf4efe4)); col3.position.y = 5; pc.add(col3);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.6, 2.4), gold); cap.position.y = 10.2; pc.add(cap);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), gold); orb.position.y = 11.3; pc.add(orb); at(pc, dx, rr(-12, -4), sideZ);
+    const cr = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.25, 8, 6), gold); cr.userData.spin = 0.8; at(cr, -dx, rr(2, 8), -sideZ);
   } else {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(rr(2, 4), 0.18, 8, 40), new THREE.MeshBasicMaterial({ color: [0x3af0ff, 0xff3af0, 0x7a5aff][i % 3] })); ring.userData.spin = rr(0.3, 0.9); at(ring, dx, rr(-2, 10), sideZ);
     const cube = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), std(0x120428, { emissive: [0x3af0ff, 0xff3af0][i % 2], emissiveIntensity: 0.5 })); cube.userData.spin = 0.7; at(cube, -dx, rr(-6, 8), -sideZ);
@@ -392,12 +429,12 @@ function buildWorld(wi) {
   label('FINISH', arch.position.x, y + 7.4, arch.position.z, '#ffd23f', 1.6);
   killY = lowest - 18;
   // below
-  const ground = { sea: [0x2a8fd8, 0.2], clouds: [0xfff0f8, 0.9], lava: [0xff5a1a, 0.3], snow: [0xeef6ff, 0.9], grid: [0x0a0418, 0.5] }[W.below];
+  const ground = { sea: [0x2a8fd8, 0.2], clouds: [W.id === 'storm' ? 0x4a5470 : 0xfff0f8, 0.9], lava: [0xff5a1a, 0.3], snow: [0xeef6ff, 0.9], grid: [0x0a0418, 0.5], swamp: [0x3a6a3a, 0.4], sand: [0xe6c27a, 1], deep: [0x0a4a7a, 0.15], gold: [0xd8a83a, 0.35] }[W.below];
   const gm = std(ground[0], { roughness: ground[1], emissive: W.below === 'lava' ? 0xff3a00 : 0, emissiveIntensity: W.below === 'lava' ? 0.9 : 0 });
   if (W.below === 'grid') { gm.map = canvasTex(128, 128, (g, w, hh) => { g.fillStyle = '#0a0418'; g.fillRect(0, 0, w, hh); g.strokeStyle = '#7a3aff'; g.lineWidth = 3; g.strokeRect(0, 0, w, hh); }); gm.map.repeat.set(160, 160); gm.emissive.setHex(0x3a1a7a); gm.emissiveMap = gm.map; gm.emissiveIntensity = 1; }
   const gr = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600, 32, 32), gm); gr.rotation.x = -Math.PI / 2; gr.position.set(x / 2, lowest - 22, z / 2); gr.receiveShadow = true; course.add(gr);
   buildFx();
-  $('world').textContent = `WORLD ${wi + 1} · ${W.name}`; $('stT').textContent = 50;
+  $('world').textContent = `WORLD ${wi + 1} · ${W.name}`; $('stT').textContent = STAGES;
 }
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 150 }); scene.add(sun, sun.target);
@@ -429,9 +466,17 @@ function respawn() {
   setCamMode(P.cam, true);
 }
 function die() {
-  if (P.dead || P.done) return; P.dead = 0.7; P.deaths++; $('deaths').textContent = P.deaths;
+  if (P.dead || P.done) return;
+  if (window.ADOwner && (ADOwner.has('god') || ADOwner.has('fly'))) { if (me.pos.y < killY) respawn(); return; } P.dead = 0.7; P.deaths++; $('deaths').textContent = P.deaths;
+  P.stuck = (P.stuck || 0) + 1; if (P.stuck >= 3 && !P.done) $('skip').classList.remove('hidden');
   for (let k = 0; k < 16; k++) puff(me.pos, 0xffffff); me.root.visible = false; oof();
 }
+function skipStage() {
+  if (!P.started || P.done) return;
+  if (P.cp + 1 < cps.length) { const c = cps[P.cp + 1]; c.hit = true; P.cp = c.n; setProgress(); save.w = P.wi; save.s = P.cp; save.t = P.t; store(); respawn(); center(`STAGE ${WI * 10 + c.n + 1}`, 900); ding(); }
+  else { me.pos.set(finish.x, finish.y + 0.1, finish.z); }
+}
+window.addEventListener('ad-owner-once', (e) => { if (e.detail === 'skip') skipStage(); if (e.detail === 'world' && P.started && !P.done) { me.pos.set(finish.x, finish.y + 0.1, finish.z); } });
 function setCamMode(m, quiet) {
   P.cam = m; save.cam = m; store(); $('cam').textContent = '👁 ' + CAMS[m]; $('dot').classList.toggle('on', m < 2 && P.started && !P.done);
   camera.fov = m === 0 ? Settings.fov || 78 : 70; camera.updateProjectionMatrix();
@@ -444,7 +489,7 @@ function startWorld(wi, fromCp = 0) {
   $('hud').classList.remove('hidden'); $('pad').classList.toggle('hidden', !matchMedia('(pointer:coarse)').matches);
   center(`WORLD ${wi + 1}\n${W.name}`, 2000); tipL(W.tip.toUpperCase(), 3000);
 }
-function setProgress() { $('stN').textContent = WI * 10 + P.cp + 1; $('progF').style.width = `${((WI * 10 + P.cp) / 50) * 100}%`; }
+function setProgress() { $('stN').textContent = WI * 10 + P.cp + 1; $('progF').style.width = `${((WI * 10 + P.cp) / STAGES) * 100}%`; P.stuck = 0; $('skip').classList.add('hidden'); }
 
 // ---------- physics ----------
 const active = (s) => !(s.kind === 'fade' && s.off > 0) && !(s.kind === 'blink' && !s.on) && !(s.laser && !s.on);
@@ -466,7 +511,8 @@ function step(dt, inX, inZ, jump, sprint) {
   if (jump) P.jumpBuf = 0.15; else P.jumpBuf -= dt;
   if (P.jumpBuf > 0 && P.coyote > 0) { P.vy = 15.5; P.jumpBuf = 0; P.coyote = 0; P.ground = null; jumpSnd(); }
   P.climb -= dt;
-  if (P.climb > 0 && Math.hypot(inX, inZ) > 0.2) P.vy = 7; else P.vy = Math.max(P.vy - 42 * dt, -45);
+  if (window.ADOwner && ADOwner.has('fly')) { const up = (keys[' '] ? 1 : 0) - (keys.c || keys.control ? 1 : 0); P.vy += (up * 14 - P.vy) * Math.min(1, 10 * dt); P.coyote = 0; P.jumpBuf = 0; }
+  else if (P.climb > 0 && Math.hypot(inX, inZ) > 0.2) P.vy = 7; else P.vy = Math.max(P.vy - 42 * dt, -45);
   let bx = 0, bz = 0;
   if (P.ground && P.ground.belt) { bx = P.ground.belt.x; bz = P.ground.belt.z; }
   if (P.boost) { P.boost.t -= dt; bx += P.boost.v.x; bz += P.boost.v.z; if (P.boost.t <= 0 || (P.ground && P.boost.t < 0.5)) P.boost = null; }
@@ -506,7 +552,7 @@ function step(dt, inX, inZ, jump, sprint) {
   if (finish && !P.done && Math.hypot(me.pos.x - finish.x, me.pos.z - finish.z) < 2.2 && me.pos.y < finish.y + 6) worldDone();
 }
 async function worldDone() {
-  P.done = true; document.exitPointerLock?.(); fanfare(); $('progF').style.width = `${((WI + 1) / 5) * 100}%`; $('dot').classList.remove('on');
+  P.done = true; document.exitPointerLock?.(); fanfare(); $('progF').style.width = `${((WI + 1) / WORLDS.length) * 100}%`; $('dot').classList.remove('on');
   for (let k = 0; k < 40; k++) puff(new THREE.Vector3(finish.x, finish.y + 2 + Math.random() * 3, finish.z), [0xffd23f, 0x8fe3ff, 0xff6fb5][k % 3]);
   const wi = P.wi; save.unlocked = Math.max(save.unlocked, Math.min(WORLDS.length, wi + 2)); save.w = Math.min(WORLDS.length - 1, wi + 1); save.s = 0; save.t = 0; save.wdeaths = 0;
   const best = save.best[wi]; if (!best || P.t < best) save.best[wi] = Math.round(P.t); store();
@@ -637,6 +683,7 @@ function drawMenu() {
 }
 $('worlds').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; pickW = +b.dataset.w; drawMenu(); buildWorld(pickW); });
 $('go').addEventListener('click', () => { $('menu').classList.add('hidden'); startWorld(pickW, save.w === pickW ? save.s || 0 : 0); });
+$('skip').addEventListener('click', () => { skipStage(); $('skip').blur(); });
 $('next').addEventListener('click', () => { $('end').classList.add('hidden'); const n = P.wi === WORLDS.length - 1 ? 0 : P.wi + 1; startWorld(n, 0); });
 setCamMode(P.cam, true); drawMenu(); buildWorld(pickW); requestAnimationFrame(tick);
 export const __O = { stick, get spinners() { return spinners; }, get P() { return P; }, me, get cps() { return cps; }, get solids() { return solids; }, get finish() { return finish; }, startWorld, keys, camera, scene, setCamMode };
