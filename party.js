@@ -3,7 +3,7 @@
 import { URL as SB_URL, KEY as SB_KEY } from './js/net.js';
 const GAME = new URL(import.meta.url).searchParams.get('g') || 'game';
 const ROOT = new URL('./', import.meta.url).href;
-const NAMES = { blocks: 'Block Burst', merge: 'Gem Merge', stack: 'Sky Stack', cards: 'Crown Cards', judo: 'Judo Clash', pool: 'Crown Pool', kart: 'Rift Kart', domino: 'Domino Duel', word: 'Word Crown', mystery: 'Shadow Manor', obby: 'Sky Rift Obby', dash: 'Crown Dash' };
+const NAMES = { chess: 'Crown Chess', snake: 'Snake Arena', slice: 'Slice Storm', bricks: 'Brick Blitz', blocks: 'Block Burst', merge: 'Gem Merge', stack: 'Sky Stack', cards: 'Crown Cards', judo: 'Judo Clash', pool: 'Crown Pool', kart: 'Rift Kart', domino: 'Domino Duel', word: 'Word Crown', mystery: 'Shadow Manor', obby: 'Sky Rift Obby', dash: 'Crown Dash' };
 let me = null; try { me = JSON.parse(localStorage.getItem('rv_identity') || 'null'); } catch {}
 if (!(me && me.id && me.token)) me = null;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -42,7 +42,7 @@ const add = () => { if (GAME !== 'hub') document.body.append(btn, box); }; if (d
 
 function board() {
   const all = [...players.values()].sort((a, b) => (b.won === true) - (a.won === true) || (b.score || 0) - (a.score || 0));
-  return all.map((p) => `<div class="p${p.won ? ' win' : ''}"><span class="dot"></span><b>${esc(p.name)}${p.id === me.id ? ' (you)' : ''}<br><small>${esc(p.status || '')}</small></b><em>${p.score ?? ''}</em></div>`).join('');
+  return all.map((p) => `<div class="p${p.won ? ' win' : ''}"><span class="dot"></span><b>${p.badge ? esc(p.badge) + ' ' : ''}${esc(p.name)}${p.id === me.id ? ' (you)' : ''}<br><small>${esc(p.status || '')}</small></b><em>${p.score ?? ''}</em></div>`).join('');
 }
 async function draw() {
   if (!me) { box.innerHTML = `<h3>Play with friends</h3><p class="mut">Make a name in any AD game first. Then you can invite friends here.</p>`; return; }
@@ -88,7 +88,7 @@ async function invite(id) {
 // what each game sends: its score and a short status line ("Stage 12", "Won", "Score 1280")
 function report(o) {
   mine = { ...mine, ...o }; if (!room || !ch) return;
-  const p = { id: me.id, name: me.name || 'Player', ...mine }; players.set(me.id, p);
+  const p = { id: me.id, name: me.name || 'Player', badge: (window.ADStore && window.ADStore.badge()) || '', ...mine }; players.set(me.id, p);
   ch.send({ type: 'broadcast', event: 'st', payload: p }); ch.track(p).catch(() => {});
   if (!box.classList.contains('hide')) draw();
 }

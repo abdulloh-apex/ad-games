@@ -11,9 +11,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const hub = $('hub');
 export const GAMES = [
   { id: 'rift', name: 'RIFT RUSH', tag: 'ARENA SHOOTER', desc: 'Duels, team fights, ranked and bots', art: 'rift', go: () => enter('play') },
-  { id: 'blocks', name: 'BLOCK BURST', tag: 'PUZZLE', desc: 'Drop blocks, clear lines, chain huge combos', art: 'rift', url: 'blocks/', fresh: true },
-  { id: 'merge', name: 'GEM MERGE', tag: 'PUZZLE', desc: 'Slide and merge gems up to the crown', art: 'chess', url: 'merge/', fresh: true },
-  { id: 'stack', name: 'SKY STACK', tag: 'ARCADE', desc: 'One tap. Stack perfect, build to the sky', art: 'dash', url: 'stack/', fresh: true },
+  { id: 'snake', name: 'SNAKE ARENA', tag: 'ARENA', desc: 'Eat, grow and outsmart 9 other snakes', art: 'rift', url: 'snake/', fresh: true },
+  { id: 'slice', name: 'SLICE STORM', tag: 'ARCADE', desc: 'Swipe the fruit, dodge the spiky mines', art: 'dash', url: 'slice/', fresh: true },
+  { id: 'bricks', name: 'BRICK BLITZ', tag: 'ARCADE', desc: 'Smash bricks, catch power-ups, beat levels', art: 'chess', url: 'bricks/', fresh: true },
+  { id: 'blocks', name: 'BLOCK BURST', tag: 'PUZZLE', desc: 'Drop blocks, clear lines, chain huge combos', art: 'rift', url: 'blocks/' },
+  { id: 'merge', name: 'GEM MERGE', tag: 'PUZZLE', desc: 'Slide and merge gems up to the crown', art: 'chess', url: 'merge/' },
+  { id: 'stack', name: 'SKY STACK', tag: 'ARCADE', desc: 'One tap. Stack perfect, build to the sky', art: 'dash', url: 'stack/' },
   { id: 'chess', name: 'CROWN CHESS', tag: 'STRATEGY', desc: 'Bots, puzzles and online games', art: 'chess', url: 'chess/' },
   { id: 'cards', name: 'CROWN CARDS', tag: 'CARD GAME', desc: 'Match colors and numbers on a real table', art: 'cards', url: 'cards/' },
   { id: 'judo', name: 'JUDO CLASH', tag: 'FIGHTING', desc: 'Grip, break balance, throw for ippon', art: 'rift', url: 'judo/' },
