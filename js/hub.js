@@ -29,14 +29,47 @@ const ART = {
 };
 const card = (g) => `<${g.url ? `a href="${g.url}"` : 'button'} class="hb-game${g.soon ? ' soon' : ''}" data-g="${g.id}">
   <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=9" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span></div>
-  <b>${g.name}</b><small>${g.tag}</small><p>${g.desc}</p></${g.url ? 'a' : 'button'}>`;
+  <b>${g.name}</b><small>${g.tag}</small><p>${g.desc}</p>
+  <span class="hb-vote" data-vg="${g.id}"><span role="button" tabindex="0" data-v="1" title="I like it">👍 <i>0</i></span><span role="button" tabindex="0" data-v="-1" title="Not for me">👎 <i>0</i></span></span></${g.url ? 'a' : 'button'}>`;
+// likes and dislikes: one vote per player per game, tap again to take it back
+let VOTES = { counts: {}, mine: {} };
+function showVotes() {
+  for (const el of document.querySelectorAll('.hb-vote')) {
+    const id = el.dataset.vg, c = VOTES.counts[id] || { up: 0, down: 0 }, m = VOTES.mine[id] || 0;
+    const [u, d] = el.querySelectorAll('[data-v]');
+    u.querySelector('i').textContent = c.up || 0; d.querySelector('i').textContent = c.down || 0;
+    u.classList.toggle('on', m === 1); d.classList.toggle('on', m === -1);
+  }
+}
+async function loadVotes() { const r = await Net.call('hub_votes_get'); if (r && r.ok) { VOTES = r; showVotes(); } }
+async function vote(game, v) {
+  if (!Net.me) return;
+  const now = (VOTES.mine[game] || 0) === v ? 0 : v, old = VOTES.mine[game] || 0, c = (VOTES.counts[game] ||= { up: 0, down: 0 });
+  // show it at once, then take the server's numbers
+  if (old === 1) c.up--; if (old === -1) c.down--; if (now === 1) c.up++; if (now === -1) c.down++; VOTES.mine[game] = now; showVotes();
+  const r = await Net.call('hub_vote', { p_game: game, p_vote: now }); if (r && r.ok) { VOTES = r; showVotes(); }
+}
 
 // leave the hub and open a part of Rift Rush
+// account things (avatar, earn keys, friends, gift, clans, codes) open right here under the hub bar;
+// only Rift Rush's own parts (play, weapons, its shop) leave the hub
+const ACCT = ['avatar', 'quests', 'friends', 'gift', 'clan', 'codes', 'admin'];
+function leaveSub() { hub.classList.remove('hb-sub'); document.body.classList.remove('hubview'); for (const b of hub.querySelectorAll('.hb-tabs [data-act]')) b.classList.remove('on'); }
 export function enter(tab) {
-  sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden'); $('hbDrawer').classList.add('hidden');
+  $('hbDrawer').classList.add('hidden');
+  if (ACCT.includes(tab)) {
+    hub.classList.remove('hidden'); hub.classList.add('hb-sub'); document.body.classList.add('hubview'); hub.scrollTop = 0;
+    for (const b of hub.querySelectorAll('.hb-tabs [data-h]')) b.classList.remove('on');
+    for (const b of hub.querySelectorAll('.hb-tabs [data-act]')) b.classList.toggle('on', b.dataset.act === tab);
+    const b = document.querySelector(`#tabbar [data-tab="${tab}"]`); if (b) b.click(); return;
+  }
+  leaveSub(); sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden');
   const b = tab && document.querySelector(`#tabbar [data-tab="${tab}"]`); if (b) b.click();
 }
+// a friend's party invite or anything else that needs a match takes you into Rift Rush
+addEventListener('rv-tab', (e) => { if (document.body.classList.contains('hubview') && !ACCT.includes(e.detail)) { leaveSub(); sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden'); } });
 function page(p) {
+  leaveSub();
   for (const s of hub.querySelectorAll('[data-page]')) s.hidden = s.dataset.page !== p;
   for (const b of hub.querySelectorAll('.hb-tabs [data-h]')) b.classList.toggle('on', b.dataset.h === p);
   if (p === 'charts') charts();
@@ -67,11 +100,12 @@ function me() {
 export function initHub() {
   $('hbHome').innerHTML = GAMES.map(card).join('');
   hub.addEventListener('click', (e) => {
+    const vb = e.target.closest('[data-v]'); if (vb) { e.preventDefault(); e.stopPropagation(); vote(vb.closest('[data-vg]').dataset.vg, +vb.dataset.v); return; }
     const g = e.target.closest('[data-g]'), go = GAMES.find((x) => g && x.id === g.dataset.g);
     if (go && go.go) { e.preventDefault(); go.go(); }
     const h = e.target.closest('[data-h]'); if (h) { page(h.dataset.h); $('hbDrawer').classList.add('hidden'); }
     const a = e.target.closest('[data-act]');
-    if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'settings') { enter(null); $('gearBtn').click(); } else enter(t); }
+    if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'settings') { enter(null); $('gearBtn').click(); } else if (t === 'home') page('home'); else enter(t); }
   });
   $('hbMenu').onclick = () => $('hbDrawer').classList.toggle('hidden');
   $('hbSearch').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(() => search(e.target.value), 350); });
@@ -80,6 +114,7 @@ export function initHub() {
   const dot = $('frDot'), bell = () => $('hbBellN').classList.toggle('hidden', !dot || dot.classList.contains('hidden'));
   if (dot) new MutationObserver(bell).observe(dot, { attributes: true }); bell();
   addEventListener('rv-profile', me); addEventListener('rv-equip', me); setTimeout(me, 1500);
+  addEventListener('rv-profile', loadVotes); setTimeout(loadVotes, 1200);
   page('home');
 }
 initHub();
