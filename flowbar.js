@@ -21,7 +21,7 @@
 .hub.adf-on .hb-main{padding-bottom:130px}
 .adf-goo{position:absolute;inset:-60px 0 0;filter:url(#adfGoo);pointer-events:none}
 .adf-bar,.adf-bead{position:absolute;background:var(--adf-fill)}
-.adf{--adf-fill:rgba(14,16,24,.94);--adf-ink:#fff;--adf-dim:rgba(255,255,255,.4);--adf-rim:rgba(255,255,255,.14)}
+.adf{--adf-fill:rgba(30,34,48,.97);--adf-ink:#fff;--adf-dim:rgba(255,255,255,.4);--adf-rim:rgba(255,255,255,.14)}
 html.ad-light .adf{--adf-fill:rgba(255,255,255,.96);--adf-ink:#141a2a;--adf-dim:rgba(20,26,42,.42);--adf-rim:rgba(20,30,60,.12)}
 .adf-bar{left:0;right:0;bottom:0;height:74px;border-radius:37px}
 .adf-bead{left:0;top:30px;width:70px;height:70px;border-radius:50%;transform:translateX(calc(var(--adf-x) - 35px));transition:transform .9s cubic-bezier(.65,0,.35,1)}
@@ -38,6 +38,9 @@ html.ad-light .adf-light{mix-blend-mode:multiply;opacity:.35}
 .adf-ring{position:absolute;left:0;top:0;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:2px solid var(--adf-c);opacity:0;pointer-events:none;transform:translateX(var(--adf-x))}
 .adf.landed .adf-ring{animation:adfRing .7s ease-out}
 @keyframes adfRing{0%{opacity:.8;scale:.7}100%{opacity:0;scale:1.9}}
+.adf-cap{position:absolute;left:0;top:-30px;width:70px;height:70px;margin-left:-35px;border-radius:50%;border:1px solid var(--adf-rim);border-top-color:rgba(255,255,255,.34);clip-path:inset(0 0 57% 0);pointer-events:none;transform:translateX(var(--adf-x));transition:transform .9s cubic-bezier(.65,0,.35,1),opacity .25s;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 40%)}
+html.ad-light .adf-cap{border-top-color:#fff;box-shadow:0 -6px 14px rgba(20,30,60,.08)}
+.adf.moving .adf-cap{opacity:0}
 .adf-tabs{position:absolute;inset:0;display:flex}
 .adf-tabs button{position:relative;flex:1;border:0;background:none;cursor:pointer;color:var(--adf-dim);font:inherit;-webkit-tap-highlight-color:transparent}
 .adf-tabs button:focus-visible{outline:2px solid var(--adf-c);outline-offset:-6px;border-radius:30px}
@@ -54,7 +57,7 @@ html.ad-light .adf-light{mix-blend-mode:multiply;opacity:.35}
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const el = document.createElement('div'); el.className = 'adf';
   el.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="adfGoo"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/><feColorMatrix in="b" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 22 -9" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></svg>
-<div class="adf-glow"></div><div class="adf-goo"><div class="adf-bar" style="top:60px"></div><div class="adf-bead"></div></div><div class="adf-rim"></div><div class="adf-light"></div><div class="adf-ring"></div>
+<div class="adf-glow"></div><div class="adf-goo"><div class="adf-bar" style="top:60px"></div><div class="adf-bead"></div></div><div class="adf-rim"></div><div class="adf-cap"></div><div class="adf-light"></div><div class="adf-ring"></div>
 <nav class="adf-tabs" aria-label="Hub">${TABS.map((t) => `<button type="button" ${t.h ? `data-h="${t.h}"` : `data-act="${t.act}"`} aria-label="${t.label}"><svg viewBox="0 0 24 24">${t.icon}</svg><span>${t.label}</span></button>`).join('')}</nav>`;
   hub.appendChild(el); hub.classList.add('adf-on');
   const bead = el.querySelector('.adf-bead'), btns = [...el.querySelectorAll('.adf-tabs button')];
@@ -65,16 +68,16 @@ html.ad-light .adf-light{mix-blend-mode:multiply;opacity:.35}
     const far = cur >= 0 && anim; cur = i;
     el.style.setProperty('--adf-x', xOf(i) + 'px'); el.style.setProperty('--adf-c', TABS[i].color);
     btns.forEach((b, k) => b.classList.toggle('on', k === i)); btns.forEach((b) => b.removeAttribute('aria-current')); btns[i].setAttribute('aria-current', 'page');
-    if (far) { bead.classList.remove('go'); void bead.offsetWidth; bead.classList.add('go'); el.classList.remove('landed', 'swept'); btns[i].classList.remove('draw'); void el.offsetWidth;
-      setTimeout(() => { btns[i].classList.add('draw'); el.classList.add('landed'); }, 700); setTimeout(() => el.classList.add('swept'), 900); }
+    if (far) { bead.classList.remove('go'); void bead.offsetWidth; bead.classList.add('go'); el.classList.remove('landed', 'swept'); el.classList.add('moving'); btns[i].classList.remove('draw'); void el.offsetWidth;
+      setTimeout(() => { btns[i].classList.add('draw'); el.classList.add('landed'); el.classList.remove('moving'); }, 780); setTimeout(() => el.classList.add('swept'), 900); }
   }
   // follow the hub's own page changes (top tabs, drawer, links)
   const sync = (anim) => { const on = hub.querySelector('.hb-tabs .on'); if (!on) return; const k = TABS.findIndex((t) => (t.h && t.h === on.dataset.h) || (t.act && t.act === on.dataset.act)); setTab(k, anim); };
   new MutationObserver(() => sync(true)).observe(hub.querySelector('.hb-tabs') || hub, { subtree: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', () => { if (cur >= 0) el.style.setProperty('--adf-x', xOf(cur) + 'px'); });
   btns.forEach((b, i) => b.addEventListener('click', () => setTab(i)));
-  bead.style.transition = 'none'; el.querySelector('.adf-light').style.transition = 'none';
+  const cap = el.querySelector('.adf-cap'); bead.style.transition = cap.style.transition = el.querySelector('.adf-light').style.transition = 'none';
   sync(false); if (cur < 0) setTab(0, false);
-  requestAnimationFrame(() => requestAnimationFrame(() => { bead.style.transition = ''; el.querySelector('.adf-light').style.transition = ''; }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { bead.style.transition = cap.style.transition = el.querySelector('.adf-light').style.transition = ''; }));
   if (/[?&]adflow/.test(location.search)) { let k = 0; setInterval(() => setTab((k = (k + [1, 3, 2, 4][k % 4]) % TABS.length)), 2200); }
 })();
