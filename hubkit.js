@@ -20,6 +20,7 @@ export const Hub = {
   },
   // game: 'judo' | 'pool' | 'kart' | 'domino' | 'word'; level: easy | normal | hard | expert
   async result(game, won, level, secs, score = null) {
+    try { window.ADParty && window.ADParty.report({ won: !!won, score: score ?? undefined, status: (won ? 'Won' : 'Lost') + (level ? ' · ' + level : '') + (secs ? ' · ' + Math.round(secs) + 's' : ''), done: true }); } catch {}
     if (!me) return null;
     try { const r = await rpc(['mystery', 'obby'].includes(game) ? 'hub_game_result2' : 'hub_game_result', { p_id: me.id, p_token: me.token, p_game: game, p_won: !!won, p_level: level, p_secs: Math.round(secs), p_score: score }); return r && r.ok ? r : null; } catch { return null; }
   },

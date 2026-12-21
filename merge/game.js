@@ -11,7 +11,7 @@ function el(t) {
 }
 function add() { const free = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!T.some((t) => t.r === r && t.c === c)) free.push([r, c]); if (!free.length) return; const [r, c] = free[Math.random() * free.length | 0]; const t = { id: id++, r, c, v: Math.random() < .9 ? 0 : 1 }; t.el = el(t); T.push(t); }
 function start() { bd.querySelectorAll('.tile').forEach((e) => e.remove()); T = []; score = 0; add(); add(); draw(); $('over').classList.add('hidden'); }
-function draw() { $('s').textContent = score; if (score > best) { best = score; localStorage.adMergeBest = best; } $('hi').textContent = best; }
+function draw() { window.ADParty && window.ADParty.report({ score, status: 'Biggest gem ' + (GEMS[Math.max(0, ...T.map((t) => t.v))] || GEMS[0])[0] }); $('s').textContent = score; if (score > best) { best = score; localStorage.adMergeBest = best; } $('hi').textContent = best; }
 function move(dx, dy) {
   if (busy) return; let moved = false; const grid = {}; for (const t of T) grid[t.r * 4 + t.c] = t;
   const order = [0, 1, 2, 3]; if (dx > 0 || dy > 0) order.reverse(); const gone = [];
@@ -27,7 +27,7 @@ function move(dx, dy) {
     for (const [t, o] of gone) { t.el.remove(); o.el.remove(); o.el = el(o); o.el.classList.remove('new'); o.el.classList.add('merged'); o.m = false; }
     T = T.filter((t) => !t.dead); add(); draw(); busy = false;
     const full = T.length === 16 && !T.some((t) => T.some((o) => o.v === t.v && Math.abs(o.r - t.r) + Math.abs(o.c - t.c) === 1));
-    if (full) { $('ov').textContent = `Score ${score} · Best ${best}`; $('over').classList.remove('hidden'); }
+    if (full) { window.ADParty && window.ADParty.report({ score, status: 'Board full', done: true }); $('ov').textContent = `Score ${score} · Best ${best}`; $('over').classList.remove('hidden'); }
   }, 140);
 }
 addEventListener('keydown', (e) => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }[e.key]; if (k) { e.preventDefault(); move(...k); } });

@@ -18,11 +18,11 @@ function box(b, i, a = 1) {
 }
 function drop() {
   if (dead) { return; } const t = slabs[slabs.length - 1], ax = cur.ax, size = ax === 'x' ? 'w' : 'd', off = cur[ax] - t[ax], keep = t[size] - Math.abs(off);
-  if (keep <= 0) { falls.push({ ...cur, vy: 0, i: slabs.length }); dead = true; setTimeout(() => { $('ov').textContent = `Height ${score} · Best ${best}`; $('over').classList.remove('hidden'); }, 700); return; }
+  if (keep <= 0) { falls.push({ ...cur, vy: 0, i: slabs.length }); dead = true; window.ADParty && window.ADParty.report({ score, status: 'Tower fell at ' + score, done: true }); setTimeout(() => { $('ov').textContent = `Height ${score} · Best ${best}`; $('over').classList.remove('hidden'); }, 700); return; }
   if (Math.abs(off) < 0.07) { perfect++; cur[ax] = t[ax]; if (perfect >= 3) cur[size] = Math.min(cur[size] + 0.12, 2.4); rings.push({ ...cur, l: 1 }); }
   else { perfect = 0; const cut = { ...cur }; cut[size] = Math.abs(off); cut[ax] = cur[ax] + Math.sign(off) * (keep / 2); cut.vy = 0; cut.i = slabs.length; falls.push(cut); cur[size] = keep; cur[ax] = t[ax] + off / 2; }
   slabs.push({ x: cur.x, z: cur.z, w: cur.w, d: cur.d, y: cur.y }); score++; if (score > best) { best = score; localStorage.adStackBest = best; }
-  $('s').textContent = score; $('hi').textContent = best; next();
+  $('s').textContent = score; $('hi').textContent = best; next(); window.ADParty && window.ADParty.report({ score, status: perfect > 1 ? 'Perfect x' + perfect : 'Height ' + score });
 }
 function frame() {
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `hsl(${(hue0 + slabs.length * 9 + 200) % 360} 60% 12%)`); g.addColorStop(1, `hsl(${(hue0 + slabs.length * 9 + 260) % 360} 55% 22%)`); x.fillStyle = g; x.fillRect(0, 0, W, H);

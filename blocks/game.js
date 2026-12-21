@@ -31,8 +31,9 @@ function place(p, cx, cy) {
     if (combo > 1) texts.push({ t: `COMBO x${combo}`, y: oy + cell * N / 2 + 50, l: 1.2 });
   } else combo = 0;
   if (score > best) { best = score; localStorage.adBlocksBest = best; }
+  window.ADParty && window.ADParty.report({ score, status: combo > 1 ? 'Combo x' + combo : 'Playing' });
   if (pieces.every((q) => q.used)) deal();
-  if (!anyFit()) setTimeout(() => { $('ov').textContent = `Score ${score} · Best ${best}`; $('over').classList.remove('hidden'); }, 500);
+  if (!anyFit()) setTimeout(() => { $('ov').textContent = `Score ${score} · Best ${best}`; window.ADParty && window.ADParty.report({ score, status: 'Finished', done: true }); $('over').classList.remove('hidden'); }, 500);
 }
 function trayPos(i) { const w = W / 3; return { x: w * i + w / 2, y: tray + 70 }; }
 function drawBlock(px, py, s, c, a = 1) {
