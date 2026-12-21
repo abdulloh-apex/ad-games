@@ -7,10 +7,15 @@ function fit() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H
 const rnd = (a, b) => a + Math.random() * (b - a);
 function snake(px, py, color, bot, name) { const s = { pts: [], a: rnd(0, 6.28), len: 30, color, bot, name, alive: true, turn: 0, think: 0 }; for (let i = 0; i < 30; i++) s.pts.push({ x: px - i * 6, y: py }); return s; }
 function orb(px, py, v = 1) { orbs.push({ x: px ?? rnd(40, WORLD - 40), y: py ?? rnd(40, WORLD - 40), v, c: `hsl(${rnd(0, 360) | 0} 90% 60%)`, r: 4 + v * 2 }); }
+const BOT = { easy: { think: [0.45, 0.9], look: 38, sp: 165, hunt: 0, n: 7 }, normal: { think: [0.2, 0.6], look: 60, sp: 190, hunt: 0, n: 9 }, hard: { think: [0.12, 0.3], look: 85, sp: 200, hunt: 320, n: 10 }, insane: { think: [0.06, 0.16], look: 110, sp: 215, hunt: 520, n: 13 } };
+let lvl = localStorage.adSnakeBots in BOT ? localStorage.adSnakeBots : 'normal';
+function setLvl(v) { lvl = v; localStorage.adSnakeBots = v; document.querySelectorAll('#botl button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+document.getElementById('botl').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setLvl(b.dataset.v); start(); b.blur(); });
+setLvl(lvl);
 function start() {
   snakes = []; orbs = []; score = 0; over = false; parts = [];
   me = snake(WORLD / 2, WORLD / 2, '#3ee08a', false, 'You'); snakes.push(me);
-  for (let i = 0; i < 9; i++) snakes.push(snake(rnd(200, WORLD - 200), rnd(200, WORLD - 200), `hsl(${i * 40} 80% 60%)`, true, NAMES[i]));
+  for (let i = 0; i < BOT[lvl].n; i++) snakes.push(snake(rnd(200, WORLD - 200), rnd(200, WORLD - 200), `hsl(${i * 28} 80% 60%)`, true, NAMES[i % NAMES.length]));
   for (let i = 0; i < 600; i++) orb();
   $('over').classList.add('hidden'); $('s').textContent = 0; $('hi').textContent = best;
 }
@@ -32,16 +37,22 @@ function step(dt) {
     if (!s.bot) { if (keys.ArrowLeft || keys.a) want = s.a - 4 * dt; else if (keys.ArrowRight || keys.d) want = s.a + 4 * dt; else want = Math.atan2(mouse.y - H / 2, mouse.x - W / 2); }
     else {
       s.think -= dt;
-      if (s.think <= 0) { s.think = rnd(0.2, 0.6); let bd = 1e9, tgt = null; for (const o of orbs) { const d = (o.x - h.x) ** 2 + (o.y - h.y) ** 2; if (d < bd) { bd = d; tgt = o; } } s.goal = tgt ? Math.atan2(tgt.y - h.y, tgt.x - h.x) : s.a + rnd(-1, 1); }
+      const B = BOT[lvl];
+      if (s.think <= 0) { s.think = rnd(B.think[0], B.think[1]); s.hunting = false;
+        const mh = me.alive && me.pts[0], md = mh ? Math.hypot(mh.x - h.x, mh.y - h.y) : 1e9;
+        if (B.hunt && md < B.hunt && s.len > 26) { const lead = 70 + md * 0.25; s.goal = Math.atan2(mh.y + Math.sin(me.a) * lead - h.y, mh.x + Math.cos(me.a) * lead - h.x); s.hunting = true; }
+        else { let bd = 1e9, tgt = null; for (const o of orbs) { const d = ((o.x - h.x) ** 2 + (o.y - h.y) ** 2) / (o.v || 1); if (d < bd) { bd = d; tgt = o; } } s.goal = tgt ? Math.atan2(tgt.y - h.y, tgt.x - h.x) : s.a + rnd(-1, 1); } }
       want = s.goal;
-      // look ahead and swerve away from walls and bodies
-      const ax = h.x + Math.cos(s.a) * 60, ay = h.y + Math.sin(s.a) * 60;
+      // look ahead (three feelers on smarter bots) and swerve away from walls and bodies
+      const feel = (ang) => { const ax = h.x + Math.cos(ang) * B.look, ay = h.y + Math.sin(ang) * B.look; if (ax < 60 || ay < 60 || ax > WORLD - 60 || ay > WORLD - 60) return true;
+        for (const o of snakes) if (o !== s && o.alive) for (let i = 0; i < o.pts.length; i += 4) { const p = o.pts[i]; if ((p.x - ax) ** 2 + (p.y - ay) ** 2 < 900) return true; } return false; };
+      const ax = h.x + Math.cos(s.a) * B.look, ay = h.y + Math.sin(s.a) * B.look;
       if (ax < 60 || ay < 60 || ax > WORLD - 60 || ay > WORLD - 60) want = Math.atan2(WORLD / 2 - h.y, WORLD / 2 - h.x);
-      for (const o of snakes) if (o !== s && o.alive) for (let i = 0; i < o.pts.length; i += 4) { const p = o.pts[i]; if ((p.x - ax) ** 2 + (p.y - ay) ** 2 < 900) { want = s.a + 1.6; break; } }
+      else if (feel(s.a)) { if (lvl === 'easy' || lvl === 'normal') want = s.a + 1.6; else want = !feel(s.a - 0.9) ? s.a - 1.2 : !feel(s.a + 0.9) ? s.a + 1.2 : s.a + 2.4; s.hunting = false; }
     }
     let d = ((want - s.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; s.a += Math.max(-4 * dt, Math.min(4 * dt, d));
-    const fast = !s.bot && boost && s.len > 20, sp = (fast ? 340 : 190) * dt;
-    if (fast && Math.random() < 0.3 && !(window.ADOwner && window.ADOwner.has('turbo'))) { s.len -= 0.5; const tl = s.pts[s.pts.length - 1]; orb(tl.x, tl.y, 0.5); }
+    const fast = (!s.bot && boost && s.len > 20) || (s.bot && s.hunting && s.len > 30), sp = (fast ? 340 : s.bot ? BOT[lvl].sp : 190) * dt;
+    if (fast && Math.random() < 0.3 && !(s === me && window.ADOwner && window.ADOwner.has('turbo'))) { s.len -= 0.5; const tl = s.pts[s.pts.length - 1]; orb(tl.x, tl.y, 0.5); }
     s.pts.unshift({ x: h.x + Math.cos(s.a) * sp, y: h.y + Math.sin(s.a) * sp });
     // keep the body points evenly spaced
     while (s.pts.length > s.len) s.pts.pop();
