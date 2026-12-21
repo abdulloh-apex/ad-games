@@ -21,7 +21,7 @@ const code = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ2345
 // ---- UI
 const css = `
 #adp-btn{position:fixed;left:16px;bottom:16px;z-index:2147482000;display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(14,16,26,.82);backdrop-filter:blur(12px);color:#fff;font:700 14px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .15s}
-#adp-btn:hover{transform:translateY(-2px)}#adp-btn i{font-style:normal;min-width:20px;height:20px;border-radius:99px;background:#2bc8ff;color:#05121c;font-size:12px;display:grid;place-items:center;padding:0 5px}
+#adp-btn{padding:5px 16px 5px 5px!important;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05)),rgba(12,14,24,.78)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 22px rgba(0,0,0,.4)!important;transition:transform .15s,box-shadow .2s}#adp-btn .adpi{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2bc8ff,#8b5cff);box-shadow:0 2px 8px rgba(43,200,255,.45)}#adp-btn:hover{transform:translateY(-2px)}#adp-btn:active{transform:scale(.95)}#adp-btn i{font-style:normal;min-width:20px;height:20px;border-radius:99px;background:#2bc8ff;color:#05121c;font-size:12px;display:grid;place-items:center;padding:0 5px}
 #adp{position:fixed;left:16px;bottom:72px;z-index:2147482001;width:min(340px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 100px));overflow:auto;padding:16px;border-radius:22px;background:rgba(12,14,24,.94);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px rgba(0,0,0,.6);color:#e9eef7;font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;animation:adpIn .3s cubic-bezier(.2,1.2,.4,1)}
 #adp.hide{display:none}@keyframes adpIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
 #adp h3{margin:0 0 4px;font-size:17px}#adp .mut{color:#8f9bb3;font-size:12px}
@@ -35,7 +35,7 @@ const css = `
 #adp-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:12px;padding:12px 14px 12px 18px;border-radius:18px;background:rgba(12,14,24,.95);border:1px solid rgba(43,200,255,.5);box-shadow:0 20px 50px rgba(0,0,0,.6);color:#fff;font:600 14px -apple-system,system-ui,sans-serif;animation:adpIn .35s cubic-bezier(.2,1.2,.4,1)}
 #adp-toast button{padding:9px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer}#adp-toast .y{background:#2bc8ff;color:#05121c}#adp-toast .n{background:rgba(255,255,255,.1);color:#fff}`;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-const btn = document.createElement('button'); btn.id = 'adp-btn'; btn.innerHTML = '👥 Play with friends';
+const btn = document.createElement('button'); btn.id = 'adp-btn'; btn.innerHTML = '<b class="adpi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14.4c1.8.8 3 2.9 3 5.6"/></svg></b><span>Play with friends</span>';
 const box = document.createElement('div'); box.id = 'adp'; box.className = 'hide';
 btn.onclick = () => { box.classList.toggle('hide'); if (!box.classList.contains('hide')) draw(); };
 const add = () => { if (GAME !== 'hub') document.body.append(btn, box); }; if (document.body) add(); else addEventListener('DOMContentLoaded', add);
@@ -80,7 +80,7 @@ async function join(c) {
   history.replaceState(null, '', location.pathname + '?room=' + c); count(); draw();
 }
 async function leave(quiet) { if (ch) { try { await ch.unsubscribe(); } catch {} ch = null; } room = null; players.clear(); count(); if (!quiet) { history.replaceState(null, '', location.pathname); draw(); } }
-function count() { btn.innerHTML = room ? `👥 Room ${room} <i>${Math.max(1, players.size)}</i>` : '👥 Play with friends'; }
+function count() { btn.innerHTML = room ? `<b class="adpi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14.4c1.8.8 3 2.9 3 5.6"/></svg></b><span>Room ${room}</span> <i>${Math.max(1, players.size)}</i>` : '<b class="adpi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14.4c1.8.8 3 2.9 3 5.6"/></svg></b><span>Play with friends</span>'; }
 async function invite(id) {
   const s = await client(); const c2 = s.channel('rvu-' + id, { config: { broadcast: { self: false } } });
   c2.subscribe((x) => { if (x === 'SUBSCRIBED') { c2.send({ type: 'broadcast', event: 'hubinvite', payload: { from: me.id, name: me.name, game: GAME, code: room } }); setTimeout(() => c2.unsubscribe(), 1500); } });

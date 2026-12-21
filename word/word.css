@@ -76,3 +76,22 @@ details ul{margin:10px 0 0 18px;display:grid;gap:5px}
 #endW div{display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.05);font:700 13px/1 Inter,sans-serif}
 #endW b{text-transform:uppercase;letter-spacing:.08em;color:#ffe3a0}
 .link{display:block;text-align:center;margin-top:14px;color:#e8c478;font:800 12px/1 Inter,sans-serif;letter-spacing:.15em;text-decoration:none}
+/* polish pass */
+main{gap:10px;padding-top:0}
+#crownWrap{width:min(300px,64vw)}
+@media (max-height:820px){#crownWrap{width:min(230px,52vw)}.clue b{font-size:34px}.clue{margin:8px 0 2px}.ask{margin:10px 0 8px}}
+#pts{right:-26px;bottom:2px;border-radius:16px;padding:7px 12px;background:linear-gradient(170deg,#2a1240,#12061f);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+#card,#learn{padding:18px 18px 16px;border-radius:24px;background:linear-gradient(170deg,rgba(66,28,100,.72),rgba(22,8,38,.9));box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 60px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tools button,.lbtns button{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(232,196,120,.28);color:#f6ecd8;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.3);transition:transform .15s,border-color .2s,background .2s}
+.tools button:hover,.lbtns button:hover{border-color:rgba(255,227,160,.7);background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06))}
+.tools button:active,.lbtns button:active{transform:scale(.96)}
+.tools svg,.lbtns svg{color:#ffe3a0}
+.lbtns .go{background:linear-gradient(180deg,#ffeeb8,#d6a43e);color:#2a1606;border:0;box-shadow:0 4px 0 #7d5a17,0 10px 24px rgba(214,164,62,.35)}
+#kb{max-width:560px;gap:7px}
+.kr{gap:6px}
+.kr button{height:50px;max-width:46px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 rgba(0,0,0,.45);transition:transform .08s,background .2s}
+.kr button:hover{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1))}
+.kr button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.45)}
+.kr button.wide{max-width:78px}
+.t{border-radius:12px;transition:transform .15s,border-color .2s,background .2s}
+.t.cur{transform:translateY(-3px)}

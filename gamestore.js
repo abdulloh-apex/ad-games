@@ -17,7 +17,7 @@ const on = (kind) => { const id = eq[kind]; return id && (!loaded || owned.has(i
 // ---- looks
 const css = `
 #ads-btn{position:fixed;left:16px;bottom:68px;z-index:2147482000;display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:1px solid rgba(255,214,90,.35);background:rgba(14,16,26,.82);backdrop-filter:blur(12px);color:#ffd65a;font:700 14px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .15s}
-#ads-btn:hover{transform:translateY(-2px)}
+#ads-btn{padding:5px 16px 5px 5px;color:#ffe3a0;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05)),rgba(12,14,24,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 22px rgba(0,0,0,.4)}#ads-btn .adsi{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#ffe08a,#ff9a3d);box-shadow:0 2px 8px rgba(255,170,60,.45)}#ads-btn:hover{transform:translateY(-2px)}#ads-btn:active{transform:scale(.95)}
 #ads{position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;background:rgba(4,5,10,.6);backdrop-filter:blur(8px);font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#e9eef7}
 #ads.hide{display:none}
 #ads .box{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;padding:22px;border-radius:26px;background:linear-gradient(180deg,rgba(24,26,40,.97),rgba(12,13,22,.97));border:1px solid rgba(255,255,255,.1);box-shadow:0 40px 90px rgba(0,0,0,.6);animation:adsIn .35s cubic-bezier(.2,1.2,.4,1)}
@@ -102,7 +102,7 @@ function pvHTML(x) {
   if (x.kind === 'theme') return `<div class="pv th"><i style="background-image:url('${THUMB}');filter:hue-rotate(${x.hue}deg) saturate(${x.sat})"></i></div>`;
   return `<canvas class="pv" data-pv="${x.id}" width="200" height="120"></canvas>`;
 }
-const btn = document.createElement('button'); btn.id = 'ads-btn'; btn.textContent = '🛒 Store';
+const btn = document.createElement('button'); btn.id = 'ads-btn'; btn.innerHTML = '<b class="adsi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#2a1606" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></b><span>Store</span>';
 const box = document.createElement('div'); box.id = 'ads'; box.className = 'hide';
 btn.onclick = () => { box.classList.remove('hide'); draw(); load(); };
 box.addEventListener('click', async (e) => {
@@ -121,7 +121,7 @@ let tab = 0;
 function draw() {
   const it = (x) => { const own = owned.has(x.id), used = eq[x.kind] === x.id;
     return `<div class="it${used ? ' on' : ''}">${pvHTML(x)}<b>${x.name}</b>${!me ? '' : own ? `<button class="${used ? 'used' : 'eq'}" data-eq="${x.id}">${used ? '✓ Using' : 'Use'}</button>` : `<button data-buy="${x.id}">🔑 ${x.price.toLocaleString()}</button>`}</div>`; };
-  box.innerHTML = `<div class="box"><div class="top"><h3>🛒 Store</h3><span class="keys">🔑 ${coins == null ? '…' : coins.toLocaleString()}</span><button class="x" aria-label="Close">✕</button></div>
+  box.innerHTML = `<div class="box"><div class="top"><h3>Store</h3><span class="keys">🔑 ${coins == null ? '…' : coins.toLocaleString()}</span><button class="x" aria-label="Close">✕</button></div>
     ${me ? '' : '<p class="msg">Make a name in any AD game first, then you can buy things here.</p>'}
     <div class="tabs"><button data-tab="0" class="${tab ? '' : 'on'}">Game Store</button><button data-tab="1" class="${tab ? 'on' : ''}">Style Store</button></div>
     ${KIND.filter(k => k[2] === tab).map(([k, t]) => { const l = CAT.filter((x) => x.kind === k); return l.length ? `<div class="sec">${t}</div><div class="grid">${l.map(it).join('')}</div>` : ''; }).join('')}<div class="msg"></div></div>`;
