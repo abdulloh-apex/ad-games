@@ -14,6 +14,9 @@ const POWERS = {
   dash: [['god', '🛡 No crashing', 'Spikes and walls do nothing, you fly through'], ['end', '🏁 Finish level', 'Complete the level you are playing', true]],
   word: [['answer', '💎 Solve this jewel', 'Fill in the answer now', true]],
   stack: [['perfect', '🎯 Always perfect', 'Every slab lands perfectly']],
+  zone: [['god', '🛡 God mode', 'Bullets and the zone do nothing'], ['aim', '🎯 Auto aim', 'Your aim locks onto the closest player'], ['ammo', '♾ Endless ammo', 'Never reload'], ['rapid', '⚡ Rapid fire', 'Shoot three times faster'], ['speed', '👟 Super speed', 'Run much faster'], ['ghost', '👻 Walk through walls', 'Walls do not stop you'], ['gun', '🔫 Get a sniper', 'Get the best gun now', true], ['win', '🏆 Win the match', 'Eliminate every bot now', true]],
+  hop: [['god', '🛡 Can not fall', 'You bounce back up and monsters pop'], ['jet', '🚀 Endless rocket', 'Fly up forever'], ['up', '⏫ Jump 500 higher', 'Skip ahead right now', true]],
+  tycoon: [['x10', '💰 10x money', 'Everything earns ten times more'], ['auto', '👆 Auto tap', 'Taps the crystal 20 times a second'], ['money', '💵 Get $1B', 'Add one billion money now', true], ['reset', '🧹 Reset save', 'Start the tycoon from zero', true]],
   kart: [['boost', '🚀 Endless boost', 'Your kart is always boosting'], ['items', '🎯 Endless rockets', 'You always hold a rocket'], ['tank', '🛡 Tank mode', 'Rockets and mines can not spin you out'], ['slow', '🐢 Slow bots', 'Every bot drives slower'], ['lap', '🏁 Finish lap', 'Count this lap now', true]],
   obby: [['build', '🧱 Build mode', 'Look at a block: G grab and move, B new block, X delete. Nothing is saved'], ['fly', '🕊 Fly', 'Space goes up, C goes down. You can not fall out'], ['god', '🛡 God mode', 'Red parts and falling do nothing'], ['skip', '⏭ Skip stage', 'Jump to the next checkpoint', true], ['world', '🏁 Finish world', 'Go straight to the finish', true]],
 };

@@ -11,9 +11,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const hub = $('hub');
 export const GAMES = [
   { id: 'rift', name: 'RIFT RUSH', tag: 'ARENA SHOOTER', desc: 'Duels, team fights, ranked and bots', art: 'rift', go: () => enter('play') },
-  { id: 'snake', name: 'SNAKE ARENA', tag: 'ARENA', desc: 'Eat, grow and outsmart 9 other snakes', art: 'rift', url: 'snake/', fresh: true },
-  { id: 'slice', name: 'SLICE STORM', tag: 'ARCADE', desc: 'Swipe the fruit, dodge the spiky mines', art: 'dash', url: 'slice/', fresh: true },
-  { id: 'bricks', name: 'BRICK BLITZ', tag: 'ARCADE', desc: 'Smash bricks, catch power-ups, beat levels', art: 'chess', url: 'bricks/', fresh: true },
+  { id: 'zone', name: 'ZONE ROYALE', tag: 'BATTLE ROYALE', desc: 'Loot, fight and stay inside the zone. Last one standing wins', art: 'rift', url: 'zone/', fresh: true },
+  { id: 'hop', name: 'SKY HOP', tag: 'ARCADE', desc: 'Bounce on clouds, grab rockets, go higher than everyone', art: 'dash', url: 'hop/', fresh: true },
+  { id: 'tycoon', name: 'CROWN TYCOON', tag: 'TYCOON', desc: 'Tap the crystal, build machines, rebirth for more money', art: 'chess', url: 'tycoon/', fresh: true },
+  { id: 'snake', name: 'SNAKE ARENA', tag: 'ARENA', desc: 'Eat, grow and outsmart 9 other snakes', art: 'rift', url: 'snake/' },
+  { id: 'slice', name: 'SLICE STORM', tag: 'ARCADE', desc: 'Swipe the fruit, dodge the spiky mines', art: 'dash', url: 'slice/' },
+  { id: 'bricks', name: 'BRICK BLITZ', tag: 'ARCADE', desc: 'Smash bricks, catch power-ups, beat levels', art: 'chess', url: 'bricks/' },
   { id: 'blocks', name: 'BLOCK BURST', tag: 'PUZZLE', desc: 'Drop blocks, clear lines, chain huge combos', art: 'rift', url: 'blocks/' },
   { id: 'merge', name: 'GEM MERGE', tag: 'PUZZLE', desc: 'Slide and merge gems up to the crown', art: 'chess', url: 'merge/' },
   { id: 'stack', name: 'SKY STACK', tag: 'ARCADE', desc: 'One tap. Stack perfect, build to the sky', art: 'dash', url: 'stack/' },

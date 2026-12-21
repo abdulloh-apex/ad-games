@@ -122,6 +122,7 @@ export class Character {
     face.position.set(0, 0, -0.252);
     face.rotation.y = Math.PI;
     this.head.add(face);
+    if (av.headless) this.head.visible = false;
     const upG = half('limbU', true), loG = half('limbL', false), handG = rgeo('hand', 0.412, 0.14, 0.412, 0.05), shoeG = rgeo('shoe', 0.42, 0.15, 0.47, 0.05), soleG = rgeo('sole', 0.43, 0.045, 0.49, 0.02);
     this.armR = pivot(this.upper, 0.6, 0.72, 0);
     this.armL = pivot(this.upper, -0.6, 0.72, 0);
@@ -515,6 +516,7 @@ export function miniFigure(av) {
   const torso = add(rgeo('torso', 0.8, 0.8, 0.4, 0.05), av.shirtMat, 0, 1.2, 0), head = add(rgeo('head', 0.5, 0.5, 0.5, 0.15, 3), av.skinColor, 0, 1.87, 0);
   if (av.decalMat) { const d = add(decalGeo, av.decalMat, 0, 0, -0.202, torso); d.rotation.y = Math.PI; }
   add(faceGeo, av.faceMat || getFaceMat(), 0, 0, -0.252, head).rotation.y = Math.PI;
+  if (av.headless) head.visible = false;
   const limb = rgeo('limb', 0.4, 0.8, 0.4, 0.05), hand = rgeo('hand', 0.412, 0.14, 0.412, 0.05);
   for (const s of [1, -1]) { const a = add(limb, av.armMat, s * 0.66, 1.21, 0); a.rotation.z = s * 0.16; add(hand, av.skinColor, 0, -0.34, 0, a); const l = add(limb, av.pantsMat, s * 0.2, 0.4, 0); add(rgeo('shoe', 0.42, 0.15, 0.47, 0.05), shoeMat, 0, -0.33, -0.03, l); }
   for (const id of av.acc) { const a = buildAccessory(id); if (a) (a.slot === 'head' ? head : torso).add(a.mesh); }
