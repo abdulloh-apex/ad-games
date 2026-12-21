@@ -4,6 +4,7 @@ import { gunShader, surfOf } from './detail.js';
 import { MORE, MORE_SKIN } from './gunparts.js';
 import { setModelTools, hasModel, buildModel, hasSkinModel, buildSkin } from './models.js';
 import { TEXW, texReady, texMaterial } from './texmodels.js';
+import { sunWeaponMesh } from './sunweapon.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // hands: two (rifle style) | heavy | shoulder | one (pistol style) | melee | util
@@ -58,6 +59,7 @@ export const WEAPONS = {
   shadowreaper: { name: 'SHADOW REAPER', short: 'SR', type: 'melee', snd: 'heavy', dmg: 200, rate: 0.8, range: 3.8, arc: 0.32, speed: 1.12, draw: 0.35, swing: 0.5, hands: 'melee', long: true, multi: true, top: true, abl: 'shadow', aura: { id: 'au_abyss', kind: 'abyss', color: 0x9b4dff }, credit: 'Model by crazymagicknife on Sketchfab, CC BY 4.0. Thank you!', desc: 'One hit kills. Hits everyone in front of you. Right click (or F): use its power. E switches: Shadow Step (teleport behind an enemy and strike), Blink Away, Vanish (invisible).' },
   voidedge: { name: 'VOID EDGE', short: 'VE', type: 'melee', snd: 'knife', dmg: 200, abl: 'void', reach: 18, rate: 0.6, range: 3.3, arc: 0.42, speed: 1.15, draw: 0.3, swing: 0.4, hands: 'melee', long: true, top: true, aura: { id: 'au_abyss', kind: 'abyss', color: 0x9b4dff }, credit: 'Model by crazymagicknife on Sketchfab, CC BY 4.0. Thank you!', desc: 'One hit kills. Right click (or F): use its power. E switches: Void Slash (a wave that cuts through everyone ahead), Rift Dash (dash and strike), Void Burst (a blast around you).' },
   bugnet: { name: 'BUG NET', short: 'BN', type: 'melee', snd: 'knife', dmg: 45, rate: 0.5, range: 3.2, arc: 0.4, speed: 1.15, draw: 0.3, swing: 0.38, hands: 'melee', long: true, gift: true, desc: 'For players who found bugs in Rift Rush. Thank you!' },
+  davidsun: { name: "DAVID'S WEAPON", short: 'DW', type: 'gun', auto: true, sun: true, inf: true, beam: true, tracer: 0xffd21a, dmg: 5, head: 1.2, rate: 0.05, mag: 999, reload: 1, spread: 0.012, adsSpread: 0.004, moveSpread: 0.012, recoil: 0.002, range: 150, falloff: [60, 120, 0.85], adsFov: 0.85, speed: 1.05, draw: 0.35, hands: 'none', vmScale: 0.32, hip: [0.2, -0.02, -0.5], adsSide: [0.2, -0.02, -0.5], sight: [0.11, -0.05], snd: 'sunzap', rel: 'mag', gift: true, desc: 'A sun on your back. 5 damage, 20 laser shots a second, never runs out. Made for David.' },
   chasear: { name: "CHASE'S AR", short: 'CA', type: 'gun', auto: true, tracer: 0xffc46b, dmg: 35, head: 1.5, rate: 0.095, mag: 30, reload: 1.7, spread: 0.016, adsSpread: 0.0025, moveSpread: 0.026, recoil: 0.012, range: 160, falloff: [40, 85, 0.8], adsFov: 0.7, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rifle', rel: 'mag', gift: true, desc: '35 damage, fast fire. Made for Chase.' },
   aurum: { name: "AUGUST'S WEAPON: RIFLE", short: 'AU', type: 'gun', auto: true, tracer: 0xffd23f, dmg: 26, head: 1.6, rate: 0.09, mag: 32, reload: 1.6, spread: 0.016, adsSpread: 0.0025, moveSpread: 0.024, recoil: 0.01, range: 160, falloff: [40, 85, 0.8], adsFov: 0.7, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rifle', rel: 'mag', gift: true, modes: true, desc: 'Every gun in one. E switches: Rifle, Shotgun, Sniper, Missile, Ghost. Powers: X uses, Z switches (Gold Cloak, Gold Dash, Gold Shield).' },
   aurum_sg: { name: "AUGUST'S WEAPON: SHOTGUN", short: 'AU', type: 'gun', base: 'aurum', tracer: 0xffd23f, pellets: 8, dmg: 13, head: 1.35, rate: 0.8, mag: 6, reload: 2.0, spread: 0.08, adsSpread: 0.06, moveSpread: 0.01, recoil: 0.04, range: 60, falloff: [8, 24, 0.3], adsFov: 0.85, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'shotgun', rel: 'mag', desc: 'Shotgun mode.' },
@@ -765,6 +767,7 @@ const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
 
 // returns a Group; moving parts (mag, pump, bolt, cyl, barrels, rocket) are in userData.subs
 export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, shadow = false, skin = null, light = false } = {}) {
+  if (WEAPONS[key] && WEAPONS[key].sun) return sunWeaponMesh(light); // David's Weapon: a glowing sun, not a gun model
   if (TEXW[key]) skin = null;
   const d = getWeaponData(key, skin, light);
   if (skin) material = skinMaterial(skin);

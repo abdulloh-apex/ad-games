@@ -124,13 +124,15 @@ export class FX {
     this.lightT = 0;
   }
 
+  // a thick glowing laser (David's Weapon)
+  beam(from, to, color) { this.tracer(from, to, color); const t = this.tracers[(this.ti - 1) % this.tracers.length]; t.m.scale.x = t.m.scale.y = 3.2; t.life = 0.06; }
   tracer(from, to, color = 0xffe7a0) {
     const t = this.tracers[this.ti++ % this.tracers.length];
     const len = from.distanceTo(to);
     if (len < 0.5) return;
     t.m.position.copy(from);
     t.m.lookAt(to);
-    t.m.scale.set(1, 1, len);
+    t.m.scale.set(1, 1, len); // a beam makes it thicker right after
     t.m.material.color.setHex(color);
     t.m.material.opacity = 0.9;
     t.m.visible = true;

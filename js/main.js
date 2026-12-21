@@ -407,7 +407,7 @@ const hud = {
       $('healthFill').classList.toggle('low', h <= 30);
     }
     const isGun = w.type === 'gun' || w.type === 'rocket';
-    const mag = isGun ? p.mags[w.key] : w.type === 'throw' || w.type === 'heal' ? p.util : '∞';
+    const mag = isGun && w.inf ? '∞' : isGun ? p.mags[w.key] : w.type === 'throw' || w.type === 'heal' ? p.util : '∞';
     if (this.set('mag', mag + '|' + w.key)) {
       $('ammoMag').textContent = mag;
       $('ammoMax').textContent = isGun ? '/' + w.mag : '';
@@ -1508,7 +1508,7 @@ function fireShot(c) {
   alertBots(c, c.weapon.key === 'bow' || c.weapon.key === 'crossbow' ? 0.35 : 1);
   const w = c.weapon, key = w.key;
   c.shotAt = performance.now(); c.vanishT = 0;
-  if (!(c.isPlayer && G.cheats.ammo)) c.mags[key]--;
+  if (!(c.isPlayer && G.cheats.ammo) && !w.inf) c.mags[key]--;
   c.kick = w.hands === 'one' ? 0.25 : 0.1 + w.recoil * 4;
   c.stats.shots++;
   if (c.isPlayer) aimBasis(c, G.recoilP, G.recoilY); else aimBasis(c);
@@ -1517,11 +1517,12 @@ function fireShot(c) {
   if (c.isPlayer) {
     const ads = vm.adsAmt;
     _mz.copy(camera.position).addScaledVector(_f, 0.9).addScaledVector(_r, 0.2 * (1 - ads)).addScaledVector(_u, -0.17 * (1 - ads) - 0.05 * ads);
+    if (w.sun) _mz.copy(camera.position).addScaledVector(_f, 0.7).addScaledVector(_r, 0.3).addScaledVector(_u, 0.12); // lasers leave the sun above your shoulder
     vm.fire('gun', w);
     Sound.play(w.snd, 0.75);
     fx.flashLight(_mz, w.key === 'shotgun' || w.key === 'sniper' ? 40 : 22, 0.05);
     recoil.kick(w, w.recoil * (c.ads ? 0.65 : 1) * (c.crouch > 0.5 ? 0.8 : 1));
-    casing(fx, w, camera.position, _f, _r, _u, ads > 0.5);
+    if (!w.sun) casing(fx, w, camera.position, _f, _r, _u, ads > 0.5);
     G.punch = Math.min(2.2, G.punch + w.recoil * 22 * shakeAmt());
     G.bloom = Math.min(0.03, G.bloom + (w.auto ? 0.0035 : 0.006));
     G.shake = Math.max(G.shake, 0.003 + w.recoil * 0.15);
@@ -1575,7 +1576,8 @@ function fireRay(shooter, o, d, w, muzzle, hits, tracer) {
     if (tt !== null && tt < maxT) { maxT = tt; hit = t; head = false; }
   }
   _e.copy(o).addScaledVector(d, maxT);
-  if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter)) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
+  if (tracer && !w.flame && w.beam) fx.beam(muzzle, _e, w.tracer);
+  else if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter)) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
   if (tracer && NET.ends) NET.ends.push(r2(_e.x), r2(_e.y), r2(_e.z));
   if (hit) {
     const [f0, f1, f2] = w.falloff;
@@ -1860,7 +1862,7 @@ async function claimCharm(t) {
 
 function startReload(c) {
   const w = c.weapon;
-  if ((w.type !== 'gun' && w.type !== 'rocket') || c.reloadT > 0 || c.mags[w.key] >= w.mag || c.switchT > 0 || c.burstLeft > 0) return;
+  if ((w.type !== 'gun' && w.type !== 'rocket') || w.inf || c.reloadT > 0 || c.mags[w.key] >= w.mag || c.switchT > 0 || c.burstLeft > 0) return;
   c.reloadT = w.reload;
   c.pendingReload = 0;
   c.spin = 0;
