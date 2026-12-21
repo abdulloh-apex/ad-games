@@ -61,7 +61,7 @@ function draw(dt) {
     const g = x.createLinearGradient(0, fy, 0, fy + 36); g.addColorStop(0, b.col); g.addColorStop(1, '#1b2033'); x.fillStyle = g; x.beginPath(); x.roundRect(mx, fy + bob, 44, 32, 8); x.fill();
     x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(mx + 8, fy + 8 + bob, 28, 4);
     x.fillStyle = '#fff'; x.font = '800 10px -apple-system,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('x' + G.own[b.id], mx + 22, fy + 26 + bob);
-    if (Math.random() < Math.min(0.5, G.own[b.id] * b.ps * 0.002 + 0.02)) items.push({ x: mx + 44, y: fy + 30, vx: 120 + Math.random() * 40, vy: 0, l: 9, c: b.col, belt: true }); });
+    if (Math.random() < Math.min(0.12, 0.015 + Math.log10(1 + G.own[b.id]) * 0.03)) items.push({ x: mx + 44, y: fy + 30, vx: 120 + Math.random() * 40, vy: 0, l: 9, c: b.col, belt: true }); });
   x.fillStyle = '#2a2f45'; x.beginPath(); x.roundRect(W - 92, fy - 18, 64, 70, 12); x.fill(); x.fillStyle = '#ffd23f'; x.font = '900 11px -apple-system,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('VAULT', W - 60, fy + 24);
   for (const it of items) { it.l -= dt; it.x += it.vx * dt; it.y += it.vy * dt; if (!it.belt) it.vy += 600 * dt; if (it.belt && it.x > W - 92) it.l = 0;
     x.fillStyle = it.c; x.globalAlpha = it.belt ? 1 : Math.min(1, it.l * 2); x.beginPath(); it.coin ? x.arc(it.x, it.y, 5, 0, 7) : x.roundRect(it.x - 5, it.y - 5, 10, 10, 3); x.fill(); x.globalAlpha = 1; }
