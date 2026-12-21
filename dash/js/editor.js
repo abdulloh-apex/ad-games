@@ -509,8 +509,10 @@ export class Editor {
     this.hide();
     const level = parseLevel(this.levelData());
     if (!level.objs.some(o => DEF[o.t].kind !== 'trigger' && DEF[o.t].kind !== 'start')) { this.app.toast('Add some objects first!'); this.open(this.lvl, this.onClose); return; }
+    const st = this.startPos(), lvl = this.lvl;
     this.app.playLevel({
-      level, title: this.lvl.name, fromEditor: true, start: this.startPos(),
+      level, title: this.lvl.name, fromEditor: true, start: st,
+      onWin: r => { if (st || (r && r.practice)) return; lvl.verified = hashLevel(lvl.data); saveLevels(); this.app.toast('✓ Verified! You can upload this level now.', 3000); },
       onExit: () => { this.app.showScene('editor'); this.open(this.lvl, this.onClose); },
     });
   }

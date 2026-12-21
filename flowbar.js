@@ -15,10 +15,10 @@
   ];
   const hub = document.getElementById('hub'); if (!hub) return;
   const css = `
-.adf{position:fixed;left:50%;bottom:20px;z-index:6;width:min(620px,94vw);height:74px;transform:translateX(-50%);--adf-c:${TABS[0].color};--adf-x:0px}
+.adf{position:fixed;left:50%;bottom:12px;z-index:6;width:min(560px,96vw);height:74px;transform:translateX(-50%) scale(.78);transform-origin:50% 100%;--adf-c:${TABS[0].color};--adf-x:0px}
 .hub.hb-sub .adf,.hub.hidden .adf{display:none}
 .hub.adf-on:not(.hb-sub) .hb-tabs{display:none}
-.hub.adf-on .hb-main{padding-bottom:130px}
+.hub.adf-on .hb-main{padding-bottom:104px}
 .adf-goo{position:absolute;inset:-60px 0 0;filter:url(#adfGoo);pointer-events:none}
 .adf-bar,.adf-bead{position:absolute;background:var(--adf-fill)}
 .adf{--adf-fill:rgba(30,34,48,.97);--adf-ink:#fff;--adf-dim:rgba(255,255,255,.4);--adf-rim:rgba(255,255,255,.14)}
