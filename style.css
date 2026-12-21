@@ -1316,3 +1316,50 @@ body.hubview #menu.full .tabbar button.on{background:#fff;color:#0b0d12;border-c
 .hub.hidden .hb-admin{display:none}
 body.hubview #menu{padding-top:72px}
 body.hubview #menu .brandrow,body.hubview #menu .namebox{display:none}
+/* Rift Rush keeps its own battle pass, gifts, friends, clans and codes; the hub keeps avatar and its own rewards */
+#tabbar [data-tab="gift"],#tabbar [data-tab="quests"],#tabbar [data-tab="friends"],#tabbar [data-tab="clan"],#tabbar [data-tab="codes"]{display:revert}
+body.hubview #tabbar [data-tab="gift"],body.hubview #tabbar [data-tab="quests"],body.hubview #tabbar [data-tab="friends"],body.hubview #tabbar [data-tab="clan"],body.hubview #tabbar [data-tab="codes"]{display:none}
+
+/* hub: its own daily keys page */
+.hb-earn{margin-top:18px;padding:26px;border-radius:24px;background:linear-gradient(135deg,rgba(43,200,255,.10),rgba(139,92,255,.10));border:1px solid rgba(255,255,255,.1);position:relative;overflow:hidden}
+.hb-earn:before{content:'';position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(43,200,255,.18),transparent 30%,rgba(255,61,200,.16),transparent 60%);animation:hbSpin 14s linear infinite}
+.hb-earn>*{position:relative}
+.hb-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.hb-day{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 6px;border-radius:18px;background:rgba(10,12,20,.72);border:1px solid rgba(255,255,255,.1);transition:transform .2s}
+.hb-day small{font-size:11px;font-weight:900;letter-spacing:.2em;color:#8f9bb3}.hb-day b{font-size:26px;font-weight:900;color:#ffd65a;text-shadow:0 0 18px rgba(255,214,90,.5)}.hb-day i{font-style:normal;font-size:10px;font-weight:900;letter-spacing:.2em;color:#cfd8e8}
+.hb-day:nth-child(7){background:linear-gradient(180deg,rgba(255,200,60,.22),rgba(10,12,20,.8));border-color:rgba(255,214,90,.6)}
+.hb-day.got{opacity:.55}.hb-day.got i{color:#3ee08a}
+.hb-day.next{border-color:#2bc8ff;box-shadow:0 0 0 2px #2bc8ff,0 0 30px rgba(43,200,255,.55);animation:hbBob 1.6s ease-in-out infinite}
+.hb-earn-row{display:flex;align-items:center;gap:18px;margin-top:22px}
+.hb-claim{height:56px;padding:0 34px;border:0;border-radius:16px;font:900 18px inherit;font-family:inherit;letter-spacing:.12em;color:#061018;cursor:pointer;background:linear-gradient(135deg,#2bc8ff,#8b5cff);box-shadow:0 10px 30px rgba(43,200,255,.45);position:relative;overflow:hidden}
+.hb-claim:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.6) 48%,transparent 62%);background-size:260% 100%;animation:hbSweep 2.8s ease-in-out infinite}
+.hb-claim:disabled{background:rgba(255,255,255,.1);color:#8f9bb3;box-shadow:none;cursor:default}.hb-claim:disabled:after{display:none}
+.hb-earn-note{margin:14px 0 0;font-size:13px;color:#8f9bb3}
+@media (max-width:760px){.hb-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* hub: lighting and motion */
+.hub:not(.hb-sub){background:radial-gradient(60vw 40vw at 85% -10%,rgba(43,200,255,.16),transparent 60%),radial-gradient(50vw 40vw at -10% 110%,rgba(255,61,200,.13),transparent 60%),linear-gradient(180deg,#0a0c13,#050608)}
+.hub:not(.hb-sub):before,.hub:not(.hb-sub):after{content:'';position:fixed;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none;z-index:0;animation:hbFloat 18s ease-in-out infinite alternate}
+.hub:not(.hb-sub):before{background:radial-gradient(circle,#2b6bff,transparent 65%);left:-15vmax;top:10vh}
+.hub:not(.hb-sub):after{background:radial-gradient(circle,#c02bff,transparent 65%);right:-18vmax;bottom:-20vh;animation-duration:23s;animation-delay:-8s}
+.hb-main{position:relative;z-index:1}
+.hb-bar:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#2bc8ff,#ff3dd2,#ffd65a,transparent);background-size:200% 100%;animation:hbLine 6s linear infinite;opacity:.8}
+.hb-h1{background:linear-gradient(90deg,#fff,#9fe6ff,#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hbLine 5s linear infinite}
+.hb-grid>.hb-game{animation:hbCardIn .7s cubic-bezier(.2,.9,.25,1) both}
+.hb-grid>.hb-game:nth-child(2){animation-delay:.05s}.hb-grid>.hb-game:nth-child(3){animation-delay:.1s}.hb-grid>.hb-game:nth-child(4){animation-delay:.15s}.hb-grid>.hb-game:nth-child(5){animation-delay:.2s}.hb-grid>.hb-game:nth-child(6){animation-delay:.25s}.hb-grid>.hb-game:nth-child(7){animation-delay:.3s}.hb-grid>.hb-game:nth-child(8){animation-delay:.35s}.hb-grid>.hb-game:nth-child(9){animation-delay:.4s}.hb-grid>.hb-game:nth-child(10){animation-delay:.45s}.hb-grid>.hb-game:nth-child(11){animation-delay:.5s}
+.hb-thumb{border-radius:16px;transition:transform .3s cubic-bezier(.2,.9,.25,1),box-shadow .3s,border-color .3s}
+.hb-thumb:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0;pointer-events:none;transition:background-position .9s ease}
+.hb-game:hover .hb-thumb{transform:translateY(-6px) scale(1.02);box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px #2bc8ff,0 0 40px rgba(43,200,255,.45)}
+.hb-game:hover .hb-thumb:after{background-position:-30% 0}
+.hb-thumb span{border-radius:8px;animation:hbPulse 2.4s ease-in-out infinite}
+.hb-keys{position:relative;overflow:hidden}.hb-keys:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.3) 48%,transparent 62%);background-size:260% 100%;animation:hbSweep 4s ease-in-out infinite}
+.hb-admin{animation:hbPulseGold 2.6s ease-in-out infinite}
+@keyframes hbSpin{to{transform:rotate(360deg)}}
+@keyframes hbSweep{0%{background-position:130% 0}60%,100%{background-position:-30% 0}}
+@keyframes hbBob{50%{transform:translateY(-5px)}}
+@keyframes hbFloat{to{transform:translate(10vmax,-8vmax) scale(1.2)}}
+@keyframes hbLine{to{background-position:-200% 0}}
+@keyframes hbCardIn{from{opacity:0;transform:translateY(24px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes hbPulse{50%{box-shadow:0 0 18px rgba(43,200,255,.7)}}
+@keyframes hbPulseGold{50%{box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 40px rgba(255,200,60,.5)}}
+@media (prefers-reduced-motion:reduce){.hub *,.hub:before,.hub:after{animation:none!important}}
