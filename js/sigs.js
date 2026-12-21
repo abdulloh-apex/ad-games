@@ -102,6 +102,7 @@ const SIG = {
   'sniper:umbra': { fx: fxU },
   'scythe:bugnet': { swings: NET, draw: D_NET, inspect: I_NET, fx: fxN, dash: P.dash_scythe, shake: [0.004, 0.004, 0.009] },
   chasear: { draw: D_RIFLE, inspect: I_RIFLE, reload: R_RIFLE, fx: fxC },
+  bloodrose: { draw: D_RIFLE, inspect: I_RIFLE, reload: R_RIFLE, fx: fxC },
   aurum: { draw: D_AURUM, inspect: I_RIFLE, reload: R_RIFLE, fx: fxG, cloak: P.cloak, shield: P.shield, dash: P.dash_gun },
 };
 for (const m of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh']) SIG[m] = { ...SIG.aurum, draw: auDraw(m), reload: m === 'aurum_sn' || m === 'aurum_ms' || m === 'aurum_rl' ? null : R_RIFLE };
