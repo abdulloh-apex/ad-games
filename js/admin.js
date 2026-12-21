@@ -189,6 +189,7 @@ function initSetBox() {
 const GIVE_MSG = {
   ws_scythe_bugnet: 'Thank you for helping me find bugs in Rift Rush! Here is the Bug Net skin for the Reaper. 🐞',
   chasear: 'Hey Chase, here is your own assault rifle. Have fun! 🔫',
+  bloodrose: 'Hey August, here is your Blood Rose rifle. It never runs out of bullets. Have fun! 🌹',
   davidsun: 'Here is your own weapon, David: a sun on your back that fires lasers. ☀️',
   aurum: 'Here is your own weapon, August: every gun in one. Press E to switch modes. ✨',
   ws_sniper_umbra: 'Here is the Shadow Sniper, a 10 million coin skin. Only a few players have it! 🌑',

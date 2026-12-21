@@ -1578,6 +1578,8 @@ function fireRay(shooter, o, d, w, muzzle, hits, tracer) {
   _e.copy(o).addScaledVector(d, maxT);
   if (tracer && !w.flame && w.beam) fx.beam(muzzle, _e, w.tracer);
   else if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter)) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
+  // Blood Rose: a few red petals drift off along the bullet's path
+  if (tracer && w.petals && Math.random() < 0.6) { const t = 0.15 + Math.random() * 0.5; _e2.lerpVectors(muzzle, _e, t); fx.emit(_e2, 2, { color: Math.random() < 0.5 ? 0xd0143c : 0xff5c7a, speed: 0.8, up: 0.6, life: 0.9, size: 0.05, grav: 0.25 }); }
   if (tracer && NET.ends) NET.ends.push(r2(_e.x), r2(_e.y), r2(_e.z));
   if (hit) {
     const [f0, f1, f2] = w.falloff;
