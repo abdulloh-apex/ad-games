@@ -680,6 +680,13 @@ export function renderPreview(dt) {
   c.yaw = tab === 'play' ? Math.PI + 0.35 + Math.sin(pv.angle * 1.1) * 0.3 : pv.angle;
   c.vel.set(0, 0, 0);
   c.onGround = true;
+  // animation pack preview: walk, run, jump and stand, over and over
+  if (c.pack && (avTry ? avTry.startsWith('an_') : avCat === 'anim')) {
+    const k = (pv.packT = (pv.packT || 0) + dt) % 7, sp = k < 2.5 ? 4 : k < 4 ? 8 : k < 5.2 ? 6 : 0;
+    c.sprinting = k >= 2.5 && k < 4;
+    c.vel.set(-Math.sin(c.yaw) * sp, 0, -Math.cos(c.yaw) * sp);
+    if (k >= 4 && k < 5.2) { c.onGround = false; c.vel.y = k < 4.6 ? 6 : -7; } else if (k >= 5.2 && k < 5.3) c.landT = 0.6;
+  }
   c.animate(dt);
   setAuraRes(el.height);
   // finisher preview: break apart, then come back
@@ -706,7 +713,7 @@ function headlessThumb() {
 }
 function thumbFor(it) {
   if (it.id === 'h_headless') return headlessThumb();
-  if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'eyes' || it.cat === 'eyeGlow' || it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'shoes') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
+  if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'eyes' || it.cat === 'eyeGlow' || it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'shoes' || it.cat === 'anim') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
   const img = document.createElement('img');
   if (thumbs[it.id]) img.src = thumbs[it.id];
   else { img.dataset.pending = it.id; thumbQ.push({ it, img }); }
