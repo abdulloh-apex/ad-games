@@ -1,6 +1,6 @@
 // Crown Dash — app shell: screens, menus, online browsing, my levels.
-import { Renderer, hexToRgb } from './render.js';
-import { Game } from './game.js?v=5';
+import { Renderer, hexToRgb } from './render.js?v=6';
+import { Game } from './game.js?v=6';
 import { Editor } from './editor.js?v=4';
 import { music, SONGS, MENU_SONG } from './audio.js';
 import { S, save, prog, myLevels, newLevel, getLevel, deleteLevel, saveLevels, hashLevel } from './store.js';
