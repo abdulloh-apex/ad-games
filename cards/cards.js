@@ -329,6 +329,7 @@ async function end(seat) {
   S.over = true; setActive(-1); msg('');
   $('catchBtn').classList.add('hidden');
   const won = seat === 0;
+  try { window.ADParty && window.ADParty.report({ won, status: won ? 'Won the round' : 'Lost the round', done: true }); } catch {}
   for (const s of S.seats) if (s !== 0) S.hands[s].forEach((c, i) => setTimeout(() => move(c, { ...c.p, ry: 0, z: c.p.z + 2 }, 500, 40), i * 50));
   chime(won); await sleep(900);
   $('endT').textContent = won ? 'YOU WIN!' : S.names[seat].toUpperCase() + ' WINS';
