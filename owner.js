@@ -8,7 +8,7 @@ const me = (() => { try { return JSON.parse(localStorage.getItem('rv_identity') 
 const POWERS = {
   snake: [['god', '🛡 God mode', 'Nothing can eliminate you'], ['turbo', '⚡ Endless boost', 'Boost never makes you shorter'], ['grow', '🐍 Grow +300', 'One tap, instant length', true]],
   slice: [['god', '🛡 God mode', 'Mines and misses do nothing'], ['slowmo', '🐢 Slow motion', 'Fruit falls at half speed'], ['autocombo', '✨ Double points', 'Every fruit counts twice']],
-  bricks: [['god', '🛡 Infinite lives', 'The ball never costs a life'], ['fire', '🔥 Always fireball', 'Smash through every brick'], ['skip', '⏭ Skip level', 'Clear this level now', true]],
+  bricks: [['build', '🧱 Build mode', 'Drag bricks to move, tap empty space to add, double tap to delete. Nothing is saved'], ['god', '🛡 Infinite lives', 'The ball never costs a life'], ['fire', '🔥 Always fireball', 'Smash through every brick'], ['skip', '⏭ Skip level', 'Clear this level now', true]],
   mystery: [['fly', '🕊 Fly and walk through walls', 'Space goes up, C goes down'], ['god', '🛡 God mode', 'Nothing can eliminate you'], ['reveal', '🔍 Show the Shade', 'A red marker floats over the Shade'], ['speed', '⚡ Super speed', 'Run almost twice as fast']],
   judo: [['ippon', '🥋 Every throw is ippon', 'Your throws always score full ippon'], ['grip', '✊ Perfect grip', 'Your grip is always full'], ['wall', '🧱 Can not be thrown', 'Bot throws always fail'], ['freeze', '🧊 Freeze the bot', 'The bot stops moving'], ['win', '🏆 Win this match', 'Score ippon now', true]],
   dash: [['god', '🛡 No crashing', 'Spikes and walls do nothing, you fly through'], ['end', '🏁 Finish level', 'Complete the level you are playing', true]],
