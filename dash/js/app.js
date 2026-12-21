@@ -1,7 +1,7 @@
 // Crown Dash — app shell: screens, menus, online browsing, my levels.
 import { Renderer, hexToRgb } from './render.js';
 import { Game } from './game.js';
-import { Editor } from './editor.js';
+import { Editor } from './editor.js?v=4';
 import { music, SONGS, MENU_SONG } from './audio.js';
 import { S, save, prog, myLevels, newLevel, getLevel, deleteLevel, saveLevels, hashLevel } from './store.js';
 import * as On from './online.js';
@@ -425,7 +425,7 @@ class App {
     const verified = l.verified && l.verified === hashLevel(l.data);
     const lv = parseLevel(l.data);
     const n = lv.objs.length;
-    let diff = l.diff || 0, pub = l.public !== false;
+    let diff = l.diff || 2, pub = l.public !== false;
     if (!On.hasName()) { this.toast('Pick a player name first'); this.renameDialog(); return; }
     this.modal(`<h3>${l.onlineId ? 'Update' : 'Upload'} "${esc(l.name)}"</h3>
       <div class="checks">
@@ -455,7 +455,11 @@ class App {
         this.closeModal();
         l.desc = m.querySelector('#upDesc').value.trim();
         this.toast('Beat your level to verify it!', 2200);
-        this.playMine(l, false, true, () => { l.verified = hashLevel(l.data); saveLevels(); });
+        this.playMine(l, false, true, r => {
+          if (r && r.practice) { this.toast('Practice runs do not count. Turn practice off and beat it again.', 3200); return; }
+          l.verified = hashLevel(l.data); saveLevels(); music.sfx('star');
+          this.toast('✓ Verified! Press Done to upload it.', 3200);
+        });
       };
       const rem = m.querySelector('#upRemove');
       if (rem) rem.onclick = async () => {
@@ -465,7 +469,8 @@ class App {
         else m.querySelector('#upErr').textContent = 'Could not remove it. Try again.';
       };
       m.querySelector('#upGo').onclick = async () => {
-        if (!diff) { m.querySelector('#upErr').textContent = 'Pick how hard your level is.'; return; }
+        const err = t => { const e = m.querySelector('#upErr'); e.textContent = t; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); };
+        if (!diff) { err('Pick how hard your level is.'); return; }
         const btn = m.querySelector('#upGo'); btn.disabled = true; btn.textContent = 'Uploading...';
         l.desc = m.querySelector('#upDesc').value.trim(); l.diff = diff; l.public = pub;
         const coins = lv.objs.filter(o => o.t === T.COIN).length;
@@ -475,15 +480,29 @@ class App {
         btn.disabled = false; btn.textContent = l.onlineId ? 'Update' : 'Upload';
         if (r && r.ok) {
           l.onlineId = r.id; saveLevels();
-          this.closeModal(); this.enter_create();
+          this.enter_create();
           music.sfx('star');
-          this.toast(`Uploaded! Level ID ${r.id}`, 2600);
+          this.published(l, r.id, pub);
         } else {
           const msg = { noname: 'Pick a player name first.', rude: 'Please change the name or description. Keep it friendly!', slow: 'Wait a few seconds and try again.', big: 'This level is too big to upload.', many: 'You uploaded a lot of levels already. Remove some first.', net: "Can't reach the internet right now.", auth: 'Your player was not found. Try changing your name.', notyours: 'This level belongs to someone else.', empty: 'Add more objects first.' };
-          m.querySelector('#upErr').textContent = msg[r && r.error] || 'Upload did not work. Try again.';
+          if (r && r.error === 'slow' && !l._retry) { l._retry = 1; err('Almost there… sending again in a few seconds.'); setTimeout(() => { l._retry = 0; m.querySelector('#upGo') && m.querySelector('#upGo').click(); }, 10500); return; }
+          err(msg[r && r.error] || 'Upload did not work. Try again.');
           if (r && r.error === 'notyours') { l.onlineId = null; saveLevels(); }
         }
       };
+    });
+  }
+
+  published(l, id, pub) {
+    this.modal(`<div class="pubok"><div class="pubok-ring">✓</div><h3>Published!</h3>
+      <p>"${esc(l.name)}" is online now.</p>
+      <div class="pubok-id"><span>Level ID</span><b>${id}</b></div>
+      <p class="muted tiny">${pub ? 'Find it in Online Levels → Mine, or anyone can search its ID.' : 'It is private. Share the link so friends can play it.'}</p>
+      <div class="btns"><button class="btn alt" id="pbLink">Copy link</button><button class="btn gold" id="pbSee">See it online</button></div>
+      <button class="btn ghost small" id="pbClose" style="margin-top:8px">Close</button></div>`, m => {
+      m.querySelector('#pbClose').onclick = () => this.closeModal();
+      m.querySelector('#pbLink').onclick = () => this.copyLink(id);
+      m.querySelector('#pbSee').onclick = () => { this.closeModal(); this.onSort = 'mine'; this.onDiffSel = 0; this.onQuery = ''; this.onLoaded = false; this.show('scr-online'); };
     });
   }
 
