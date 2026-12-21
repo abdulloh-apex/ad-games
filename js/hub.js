@@ -53,7 +53,7 @@ async function vote(game, v) {
 // leave the hub and open a part of Rift Rush
 // account things (avatar, earn keys, friends, gift, clans, codes) open right here under the hub bar;
 // only Rift Rush's own parts (play, weapons, its shop) leave the hub
-const ACCT = ['avatar', 'quests', 'friends', 'gift', 'clan', 'codes', 'admin'];
+const ACCT = ['avatar', 'admin'];
 function leaveSub() { hub.classList.remove('hb-sub'); document.body.classList.remove('hubview'); for (const b of hub.querySelectorAll('.hb-tabs [data-act]')) b.classList.remove('on'); }
 export function enter(tab) {
   $('hbDrawer').classList.add('hidden');
@@ -73,13 +73,31 @@ function page(p) {
   for (const s of hub.querySelectorAll('[data-page]')) s.hidden = s.dataset.page !== p;
   for (const b of hub.querySelectorAll('.hb-tabs [data-h]')) b.classList.toggle('on', b.dataset.h === p);
   if (p === 'charts') charts();
+  if (p === 'earn') earn();
+}
+const REW = [100, 150, 200, 300, 400, 600, 1000];
+async function earn(claimed) {
+  const r = claimed || await Net.call('hub_daily_get'), msg = $('hbEarnMsg'), btn = $('hbClaim');
+  if (!r || !r.ok) { $('hbDays').innerHTML = REW.map((k, i) => `<div class="hb-day"><small>DAY ${i + 1}</small><b>${k}</b><i>KEYS</i></div>`).join(''); msg.textContent = 'Make a name in any AD game first to claim keys.'; btn.disabled = true; return; }
+  const s = r.streak || 0, can = r.can !== false && !claimed;
+  $('hbDays').innerHTML = REW.map((k, i) => `<div class="hb-day${i < s ? ' got' : ''}${can && i === s % 7 ? ' next' : ''}"><small>DAY ${i + 1}</small><b>${k}</b><i>${i < s ? '✓ CLAIMED' : 'KEYS'}</i></div>`).join('');
+  btn.disabled = !can; btn.textContent = can ? `CLAIM ${REW[s % 7]} KEYS` : 'COME BACK TOMORROW';
+  msg.textContent = claimed ? `+${claimed.reward} keys! Day ${s} of 7.` : can ? '' : 'You already got today\'s keys.';
+}
+async function claim() {
+  $('hbClaim').disabled = true;
+  const r = await Net.call('hub_daily_claim');
+  if (r && r.ok) { const ck = $('coinNum'); if (ck) ck.textContent = r.coins; window.dispatchEvent(new CustomEvent('rv-refresh-coins')); earn({ ...r, ok: true, can: false }); }
+  else earn();
 }
 async function charts() {
-  $('hbTopGames').innerHTML = GAMES.map((g, i) => `<div class="hb-row" data-g="${g.id}"><i>${i + 1}</i><b>${g.name}</b><small>${g.tag}</small></div>`).join('');
+  const sc = (g) => { const c = VOTES.counts[g.id] || {}; return (c.up || 0) - (c.down || 0); };
+  $('hbTopGames').innerHTML = [...GAMES].sort((a, b) => sc(b) - sc(a)).map((g, i) => `<div class="hb-row" data-g="${g.id}"><i>${i + 1}</i><b>${g.name}</b><small>👍 ${(VOTES.counts[g.id] || {}).up || 0}</small></div>`).join('');
   const box = $('hbTopPlayers'); box.innerHTML = '<div class="hb-muted">LOADING...</div>';
-  const r = await Net.board('wins');
-  if (!r || !r.rows) { box.innerHTML = '<div class="hb-muted">OFFLINE. TRY AGAIN LATER.</div>'; return; }
-  box.innerHTML = r.rows.filter((x) => !x.bot).slice(0, 15).map((x, i) => `<div class="hb-row" data-pid="${x.id}"><i>${i + 1}</i><b>${esc(x.name)}</b><small>${x.value ?? x.wins ?? ''} WINS</small></div>`).join('') || '<div class="hb-muted">NO PLAYERS YET.</div>';
+  const r = await Net.call('hub_board');
+  if (!r || r.ok === false) { box.innerHTML = '<div class="hb-muted">OFFLINE. TRY AGAIN LATER.</div>'; return; }
+  const rows = Array.isArray(r) ? r : [];
+  box.innerHTML = rows.map((x, i) => `<div class="hb-row" data-pid="${x.id}"><i>${i + 1}</i><b>${esc(x.name)}</b><small>${(+x.total).toLocaleString()} KEYS · BEST ${x.best} DAYS</small></div>`).join('') || '<div class="hb-muted">NOBODY YET. CLAIM YOUR DAILY KEYS TO BE FIRST.</div>';
 }
 let st = 0;
 async function search(q) {
@@ -107,6 +125,7 @@ export function initHub() {
     const a = e.target.closest('[data-act]');
     if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'settings') { enter(null); $('gearBtn').click(); } else if (t === 'home') page('home'); else enter(t); }
   });
+  $('hbClaim').onclick = claim;
   $('hbMenu').onclick = () => $('hbDrawer').classList.toggle('hidden');
   $('hbSearch').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(() => search(e.target.value), 350); });
   $('hbSearch').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { clearTimeout(st); search(e.target.value); } });
