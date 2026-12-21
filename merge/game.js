@@ -34,3 +34,4 @@ addEventListener('keydown', (e) => { const k = { ArrowLeft: [-1, 0], ArrowRight:
 let sx = 0, sy = 0; addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
 addEventListener('pointerup', (e) => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return; if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); });
 $('again').onclick = start; start();
+if (/demo/.test(location.search)) { bd.querySelectorAll('.tile').forEach((e) => e.remove()); T = []; [[0,0,10],[0,1,8],[0,2,6],[0,3,4],[1,0,7],[1,1,5],[1,2,3],[1,3,1],[2,0,2],[2,1,0],[3,0,9],[2,3,0]].forEach(([r, c, v]) => { const t = { id: id++, r, c, v }; t.el = el(t); T.push(t); }); score = 8420; draw(); }
