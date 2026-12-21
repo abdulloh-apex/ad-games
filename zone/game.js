@@ -155,7 +155,7 @@ function draw() {
   for (const p of ps) if (p.alive) drawPlayer(p);
   for (const p of parts) { x.globalAlpha = clamp(p.l * 3, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); } x.globalAlpha = 1;
   // the storm: everything outside the circle
-  x.save(); x.beginPath(); x.rect(cam.x - W, cam.y - H, W * 2, H * 2); x.arc(zone.x, zone.y, zone.r, 0, 7, true); x.fillStyle = 'rgba(120,40,220,.32)'; x.fill('evenodd'); x.restore();
+  x.save(); x.beginPath(); x.rect(cam.x - W, cam.y - H, W * 2, H * 2); x.moveTo(zone.x + zone.r, zone.y); x.arc(zone.x, zone.y, zone.r, 0, Math.PI * 2, true); x.fillStyle = 'rgba(120,40,220,.32)'; x.fill('evenodd'); x.restore();
   x.strokeStyle = '#c38aff'; x.lineWidth = 4; x.setLineDash([16, 10]); x.lineDashOffset = -time * 30; x.beginPath(); x.arc(zone.x, zone.y, zone.r, 0, 7); x.stroke(); x.setLineDash([]);
   if (zone.moving || zone.wait < 10) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; x.beginPath(); x.arc(zone.tx, zone.ty, zone.tr, 0, 7); x.stroke(); }
   x.restore();
@@ -164,8 +164,8 @@ function draw() {
   // minimap
   const M = 150, mx = W - M - 18, my = H - M - 18, k = M / WORLD;
   x.fillStyle = 'rgba(10,12,20,.75)'; x.beginPath(); x.roundRect(mx - 6, my - 6, M + 12, M + 12, 14); x.fill();
-  x.fillStyle = 'rgba(120,40,220,.35)'; x.fillRect(mx, my, M, M); x.save(); x.beginPath(); x.arc(mx + zone.x * k, my + zone.y * k, zone.r * k, 0, 7); x.clip(); x.fillStyle = '#1f3a2c'; x.fillRect(mx, my, M, M); x.restore();
-  x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.arc(mx + zone.tx * k, my + zone.ty * k, zone.tr * k, 0, 7); x.stroke();
+  x.fillStyle = 'rgba(120,40,220,.35)'; x.fillRect(mx, my, M, M); x.save(); x.beginPath(); x.rect(mx, my, M, M); x.clip(); x.beginPath(); x.arc(mx + zone.x * k, my + zone.y * k, zone.r * k, 0, 7); x.clip(); x.fillStyle = '#1f3a2c'; x.fillRect(mx, my, M, M); x.restore();
+  x.save(); x.beginPath(); x.rect(mx, my, M, M); x.clip(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.arc(mx + zone.tx * k, my + zone.ty * k, zone.tr * k, 0, 7); x.stroke(); x.restore();
   x.fillStyle = '#3ee08a'; x.beginPath(); x.arc(mx + me.x * k, my + me.y * k, 4, 0, 7); x.fill();
   // weapon + health bars
   const g = GUNS[me.gun], bx = 18, by = H - 92;
