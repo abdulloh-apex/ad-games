@@ -29,6 +29,7 @@ import { Net } from './net.js';
 import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
 import { DEFLECT, DASH } from './blade.js';
+import { SKILL, HITS, SlashFX } from './swordskill.js';
 import { PlayerAura, setAuraRes } from './auras.js';
 import { pickBots, updateBots, seeded, BotChat } from './bots.js';
 import { Trails, skinFx } from './skinfx.js';
@@ -64,6 +65,7 @@ camera.rotation.order = 'YXZ';
 scene.add(camera);
 const world = new World(scene, renderer);
 const fx = new FX(scene);
+const slashes = new SlashFX(scene);
 fx.camera = camera;
 const debris = new Debris(scene);
 debris.fx = fx;
@@ -124,6 +126,7 @@ function keyDown(code, e) {
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
   if (G.state === 'match' && code === 'KeyM' && (!G.paused || G.loPick)) { e.preventDefault(); toggleLoadoutMenu(); return; }
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
+  if (G.state === 'match' && code === 'KeyH' && !G.paused && !e.repeat) { if (G.player && !startSkill(G.player) && G.player.alive) Sound.play('empty', 0.4); return; }
   if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { if (G.player && POWERS[G.player.weaponKey]) powerMode(G.player); else aurumMode(G.player); return; }
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
   if (!input.keys[code]) input.pressed.add(code);
@@ -1416,6 +1419,53 @@ function tryFire(c, pressed, alt = false) {
   }
 }
 
+// ---------------------------------------------------------------- Sword Skill (H): Crimson Bloom, a 5-hit combo with any melee weapon
+function startSkill(c, fromNet) {
+  if (!c || !c.alive) return false;
+  if (!fromNet) {
+    const w = c.weapon;
+    if (!w || w.type !== 'melee' || c.skillCd > 0 || c.skillP >= 0 || G.phase !== 'fight' || c.switchT > 0 || c.healT > 0) return false;
+    c.skillCd = SKILL.cd;
+  }
+  c.skillP = 0; c.skillN = 0; c.attackT = 0; c.meleeT = -1;
+  if (c.isPlayer) { hud.banner(SKILL.name, '', '#ff5aa8', 0.7); Sound.play('blade', 0.8); netEv('sk'); } else soundAt('blade', c.pos, 0.8);
+  return true;
+}
+function skillTick(c, dt) {
+  if (c.skillCd > 0) c.skillCd -= dt;
+  if (!(c.skillP >= 0)) return;
+  if (!c.alive || (!c.remote && c.weapon.type !== 'melee')) { c.skillP = -1; return; }
+  const p0 = c.skillP, p = (c.skillP += dt);
+  c.cool = Math.max(c.cool, 0.12); c.attackT = 0;
+  while (c.skillN < HITS.length && p >= HITS[c.skillN][0]) {
+    const h = HITS[c.skillN++];
+    slashes.spawn(c, h[4]);
+    if (c.isPlayer) { vm.fire(h[4].slam ? 'slam' : 'heavy'); Sound.play(c.weapon.snd || 'knife', 0.8, 0, 0, rand(0.9, 1.1)); G.shake = Math.max(G.shake, h[4].slam ? 0.02 : 0.006); } else soundAt(c.weapon.snd || 'knife', c.pos, 0.7);
+    if (!c.remote) skillHit(c, h);
+  }
+  if (!c.remote) {
+    if (p0 < 0.72 && p >= 0.72) { aimBasis(c); c.dashDir = new THREE.Vector3(_f.x, 0, _f.z).normalize(); c.dashT = 0.22; c.slideT = 0; if (c.isPlayer) vm.fire('dash'); }
+    if (p0 < 1.4 && p >= 1.4) { c.vel.y = 8.5; c.onGround = false; }
+    if (p0 < 1.6 && p >= 1.6 && !c.onGround) c.vel.y = -18;
+  }
+  if (p0 < 1.7 && p >= 1.7) { _e2.set(c.pos.x - Math.sin(c.yaw) * 1.2, c.pos.y + 0.2, c.pos.z - Math.cos(c.yaw) * 1.2); fx.emit(_e2, 30, { color: [0xff4f9a, 0xffffff, 0xffb3d6], speed: 7, up: 1.2, life: 0.5, size: 0.09, grav: 6 }); fx.dust(c.pos, 0xcbbfa6, 10, 1.2); }
+  if (p >= SKILL.time) c.skillP = -1;
+}
+function skillHit(c, h) {
+  const [, range, arc, dmg] = h, fx0 = -Math.sin(c.yaw), fz0 = -Math.cos(c.yaw);
+  for (const t of G.chars) {
+    if (!t.alive || t.team === c.team) continue;
+    const dx = t.pos.x - c.pos.x, dz = t.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+    if (d > range || Math.abs(t.pos.y - c.pos.y) > 2.2) continue;
+    if (arc > -1 && d > 1 && (dx * fx0 + dz * fz0) / d < arc) continue;
+    _o.set(c.pos.x, c.pos.y + 1.3, c.pos.z); _e.set(t.pos.x, t.pos.y + 1.2, t.pos.z);
+    if (!world.clear(_o, _e)) continue;
+    const dir = new THREE.Vector3(dx, 0, dz).normalize(), at = new THREE.Vector3(t.pos.x, t.pos.y + 1.3, t.pos.z);
+    c.stats.hits++; fx.hitPuff(at, false);
+    fx.emit(at, 10, { color: [0xff4f9a, 0xffffff], speed: 5, up: 1.5, life: 0.35, size: 0.07, grav: 6 });
+    applyDamage(t, dmg, c, c.weaponKey, false, dir, at);
+  }
+}
 // ---------------------------------------------------------------- melee moves: katana deflect, scythe dash, quick melee (F)
 const deflecting = (t, from) => { // the blade only covers the front
   if (!(t.deflectT > 0) || !t.alive || t.weapon.abl !== 'deflect') return false;
@@ -2261,6 +2311,7 @@ function controlCharacter(c, inp, dt) {
   if (!inp.fire) c.fired = false;
   if (c.switchT > 0) c.switchT = Math.max(0, c.switchT - dt);
   if (c.ablCd > 0) c.ablCd -= dt;
+  skillTick(c, dt);
   if (c.vanishT > 0) c.vanishT -= dt;
   if (c.aurCd > 0) c.aurCd -= dt;
   if (c.shieldT > 0) { c.shieldT -= dt; if (c.isPlayer && Math.random() < dt * 14) { _tq.set(c.pos.x + (Math.random() - 0.5) * 1.2, c.pos.y + 0.4 + Math.random() * 1.6, c.pos.z + (Math.random() - 0.5) * 1.2); fx.emit(_tq, 1, { color: [0xffd23f, 0xfff3c0], speed: 0.3, up: 0.3, life: 0.4, size: 0.08, grav: 0 }); } }
@@ -2431,7 +2482,9 @@ function controlCharacter(c, inp, dt) {
     if (c.vel.y <= 0) { c.vel.y = 6.5; c.onGround = false; }
     if (c.lavaAcc >= 9) { const a = c.lavaAcc; c.lavaAcc = 0; applyDamage(c, a, null, 'lava', false, null, null); }
   }
-  if (inp.fire) tryFire(c, inp.firePressed);
+  if (!c.isPlayer && w.type === 'melee' && inp.firePressed && !(c.skillCd > 0) && Math.random() < 0.18) { const t = G.nearestEnemy(c); if (t && t.pos.distanceTo(c.pos) < 3.6) startSkill(c); }
+  if (c.skillP >= 0) {}
+  else if (inp.fire) tryFire(c, inp.firePressed);
   else if (inp.altPressed && w.kind === 'satchel') tryFire(c, true, true);
   else if (inp.altPressed && w.abl) { if (c.cool <= 0 && !meleeMove(c) && c.ablCd > 0 && c.isPlayer) Sound.play('empty', 0.4); }
   else if (inp.altPressed && w.heavy && c.cool <= 0 && c.switchT <= 0) { tryFire(c, true); c.heavyHit = true; c.heavyT = 0.6; c.cool = 1.1; c.meleeT = w.swing * 0.5; if (c.isPlayer) vm.fire('heavy', w); }
@@ -2592,7 +2645,7 @@ function updateMatch(dt) {
     }
   }
   debris.update(dt);
-  fx.update(dt);
+  fx.update(dt); slashes.update(dt);
   updateGardens(dt);
   G.bloom = Math.max(0, G.bloom - dt * 0.06);
   updateCamera(dt);
@@ -2645,6 +2698,7 @@ function updateRemote(c, dt) {
   }
   if (c.deflectT > 0) c.deflectT = Math.max(0, c.deflectT - dt);
   if (c.dashT > 0) c.dashT -= dt;
+  skillTick(c, dt);
   c.vel.set(n.v[0], n.v[1], n.v[2]);
   c.yaw += wrapAngle(yaw - c.yaw) * (1 - Math.exp(-30 * dt));
   c.pitch += (pitch - c.pitch) * (1 - Math.exp(-30 * dt));
@@ -2722,6 +2776,7 @@ function netEvent(c, e) {
     }
     case 'ds': if (c.alive && c.loadout.includes('katana')) { c.deflectT = DEFLECT.time; c.deflAt = performance.now(); soundAt('blade', c.pos, 0.8); } break;
     case 'vx': if (c.alive) voidFx(c, +e[1] || 0); break;
+    case 'sk': if (c.alive) startSkill(c, true); break;
     case 'dh': if (c.alive) { c.dashT = DASH.time; dashFx(c); soundAt('dash', c.pos, 0.8); } break;
     case 'df': { // they sent a bullet back
       const mine = e[1] === Online.myId, from = mine ? G.player : NET.remotes.get(e[1]);
@@ -3327,7 +3382,7 @@ function updateMenu(dt) {
     camera.position.set(Math.sin(G.menuAngle) * S * 0.62, S * 0.36, Math.cos(G.menuAngle) * S * 0.62); camera.lookAt(0, 0, 0);
   }
   if (Math.abs(camera.fov - 60) > 0.01) { camera.fov = 60; camera.updateProjectionMatrix(); }
-  fx.update(dt);
+  fx.update(dt); slashes.update(dt);
 }
 
 // ---------------------------------------------------------------- main loop

@@ -1,3 +1,4 @@
+import { skillPose } from './swordskill.js';
 import * as THREE from 'three';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
@@ -80,7 +81,7 @@ export class Character {
     this.health = 100; this.alive = true;
     this.slot = 0; this.prevSlot = 1;
     this.mags = {}; this.util = 0;
-    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0;
+    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0; this.skillP = -1; this.skillCd = 0;
     this.burstLeft = 0; this.burstT = 0; this.spin = 0; this.boltT = 0; this.pumpT = 0;
     this.crouch = 0; this.slideT = 0; this.sprinting = false; this.ads = false; this.blindT = 0;
     this.walkPhase = 0; this.moveAmt = 0; this.sprintAmt = 0; this.kick = 0; this.air = 0; this.landT = 0; this.flinch = 0; this.swingDir = 1;
@@ -218,7 +219,7 @@ export class Character {
     for (const k of this.loadout) if (WEAPONS[k].mag) this.mags[k] = WEAPONS[k].mag;
     this.util = WEAPONS[this.loadout[3]].count || 0;
     this.slot = 0; this.prevSlot = 1;
-    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0;
+    this.cool = 0; this.reloadT = 0; this.switchT = 0; this.attackT = 0; this.meleeT = -1; this.healT = 0; this.skillP = -1; this.skillCd = 0;
     this.burstLeft = 0; this.spin = 0; this.boltT = 0; this.pumpT = 0; this.blindT = 0;
     this.heavyT = 0; this.stabT = 0; this.heavyHit = false;
     this.deflectT = 0; this.dashT = 0; this.ablCd = 0; this.qmT = 0;
@@ -416,6 +417,13 @@ export class Character {
     this.hand.rotation.z = damp(this.hand.rotation.z, hz, 14, dt);
     const g = this.guns[this.weaponKey];
     if (g && g.userData.subs.barrels) g.userData.subs.barrels.rotation.z += this.spin * dt * 30;
+    if (this.skillP >= 0 && !this.emote) {
+      const o = skillPose(this, this.skillP), po = this._po || (this._po = []), add = (ob, k, v) => { if (!v) return; ob[k] += v; po.push([ob, k, v]); };
+      add(this.body.rotation, 'y', o.spin); add(this.body.rotation, 'x', o.lean); add(this.body.position, 'y', o.lift - o.crouch);
+      if (o.ax != null) { add(this.armR.rotation, 'x', o.ax - 0.3 - this.armR.rotation.x); add(this.foreR.rotation, 'x', 0.3 - this.foreR.rotation.x); add(this.armR.rotation, 'y', o.ay - this.armR.rotation.y); add(this.armR.rotation, 'z', o.az - this.armR.rotation.z); }
+      if (o.lx != null) { add(this.armL.rotation, 'x', o.lx - this.armL.rotation.x); add(this.armL.rotation, 'y', o.ly - this.armL.rotation.y); }
+      add(this.legR.rotation, 'x', o.legs); add(this.legL.rotation, 'x', -o.legs * 0.6); add(this.shinL.rotation, 'x', -Math.abs(o.legs) * 0.8);
+    }
     if (this.pack && !this.emote && !this.dying) packPose(this, dt, { mv, ph, hs, rest, rising, falling, slide, ground });
     if (this.emote) this.emotePose(dt);
     else if (this._emoHid) { this._emoHid = false; this._ep = null; this._epId = null; this.showWeapon(); this.body.rotation.set(0, 0, 0); this.body.rotation.order = 'XYZ'; this.body.position.set(0, 0, 0); this.legR.rotation.z = this.legL.rotation.z = this.headPivot.rotation.z = 0; }
@@ -518,7 +526,7 @@ const GEO = {
 // a tiny copy of somebody's avatar (for charms). Feet at y = 0, about 2.1 high
 // animation packs: extra moves on top of the normal walk. Offsets are taken off again next frame, so they never pile up
 function packPose(c, dt, q) {
-  const po = (c._po = []), add = (o, k, v) => { if (!v) return; o[k] += v; po.push([o, k, v]); }, S = Math.sin, t = c.t, air = c.air, mv = q.mv, ph = q.ph;
+  const po = c._po || (c._po = []), add = (o, k, v) => { if (!v) return; o[k] += v; po.push([o, k, v]); }, S = Math.sin, t = c.t, air = c.air, mv = q.mv, ph = q.ph;
   const B = c.body, U = c.upper, H = c.headPivot;
   switch (c.pack) {
     case 'ninja': {
