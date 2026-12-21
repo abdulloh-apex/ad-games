@@ -131,11 +131,12 @@ export class Sim {
   // Can the player stand on the underside of things (ship slides on ceilings, UFO bonks)?
   ceilOK() { const m = this.p.mode; return m === 1 || m === 3 || m === 4 || m === 7; }
 
-  die() { const p = this.p; if (p.dead) return; p.dead = true; try { window.ADParty && window.ADParty.report({ status: 'Crashed at ' + Math.round(p.x / 30) + ' m' }); } catch {} this.events.push({ e: 'die', x: p.x, y: p.y }); }
+  die() { const p = this.p; if (p.dead) return; if (this.own && window.ADOwner && window.ADOwner.has('god')) { if (p.y < -60) { p.y = 0; p.vy = 0; } return; } p.dead = true; try { window.ADParty && window.ADParty.report({ status: 'Crashed at ' + Math.round(p.x / 30) + ' m' }); } catch {} this.events.push({ e: 'die', x: p.x, y: p.y }); }
 
   step(held) {
     const p = this.p;
     if (p.dead || p.done) return;
+    if (this.own && window.__adDashFinish) { window.__adDashFinish = false; p.done = true; return; }
     p.tick++;
     this.stamp++;
     if (held && !p.held) p.pending = true;

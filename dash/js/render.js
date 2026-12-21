@@ -1,7 +1,7 @@
 // Crown Dash — canvas renderer for the game and the editor.
 import { B, DEF, T, CORRIDOR, SPEEDS, rotPt } from './objects.js';
 import { drawPlayer } from './icons.js';
-import { timeAtX } from './engine.js';
+import { timeAtX } from './engine.js?v=5';
 
 const ONCE = new Set(['pad', 'orb', 'coin', 'portal']);
 

@@ -1,5 +1,5 @@
 // Crown Dash — beam-search bot. Proves a level can be beaten and records a winning input path.
-import { Sim, DT } from './engine.js';
+import { Sim, DT } from './engine.js?v=5';
 import { B } from './objects.js';
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }

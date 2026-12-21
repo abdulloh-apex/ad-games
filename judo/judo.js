@@ -275,8 +275,10 @@ function resetPositions() {
 function setPhase(p) { M.phase = p; M.pt = 0; }
 
 const dirTo = (f, o) => Math.sign(o.x - f.x) || f.face;
+const OWN = (k) => window.ADOwner && ADOwner.has(k);
 function attempt(att, kind) {
   const def = att === A ? B : A, d = dirTo(att, def);
+  if (att === A && OWN('grip')) att.grip = 1;
   if (Math.abs(def.x - att.x) > 1.05 || att.grip < 0.25 || att.stun > 0) {
     if (att === A) tip(att.grip < 0.25 ? 'GRIP FIRST (J)' : 'GET CLOSER'); return;
   }
@@ -287,6 +289,8 @@ function attempt(att, kind) {
   p = clamp(p, 0.04, 0.95);
   const r = Math.random();
   let res = r < p * (kind === 'uchi' ? 0.62 : 0.5) ? 'ippon' : r < p ? 'waza' : 'fail';
+  if (att === A && OWN('ippon')) res = 'ippon';
+  if (att === B && OWN('wall')) res = 'fail';
   att.lastAtk = M.t; def.lastAtk = Math.max(def.lastAtk, M.t - 8);
   M.throw = { att, def, kind, res, p, d, t: 0, x0: def.x, ax: att.x, counter: false, cWin: 0.32 };
   att.pose = 'windup'; setPhase('windup');
@@ -327,6 +331,7 @@ async function endScreen() {
 
 // ---------- AI ----------
 function ai(f, o, dt) {
+  if (OWN('freeze')) { f.input = 0; return; }
   const a = f.ai; a.think -= dt; f.input = a.move || 0;
   const dx = o.x - f.x, dist = Math.abs(dx), d = Math.sign(dx);
   // resist being off-balanced
@@ -525,3 +530,4 @@ for (const f of [A, B]) { applyPose(f, 1, 1); f.rig.body.position.set(f.x, 0.86,
 
 $('go').addEventListener('click', () => { localStorage.setItem('judo_diff', opts.diff); $('menu').classList.add('hidden'); tone('grip'); start(); });
 $('again').addEventListener('click', () => { $('end').classList.add('hidden'); pinOff(); start(); });
+addEventListener('ad-owner-once', (e) => { if (e.detail === 'win' && M && !M.over) score(A, 'ippon'); });

@@ -1,5 +1,5 @@
 // Crown Dash — one play session (normal or practice).
-import { Sim, DT, timeAtX } from './engine.js';
+import { Sim, DT, timeAtX } from './engine.js?v=5';
 import { B, DEF, T, SPEEDS } from './objects.js';
 import { music, SONGS, PRACTICE_SONG } from './audio.js';
 import { S, save, prog } from './store.js';
@@ -33,7 +33,7 @@ export class Game {
   start(o) {
     this.o = o;
     this.level = o.level;
-    this.sim = new Sim(o.level, { start: o.start || null });
+    this.sim = new Sim(o.level, { start: o.start || null }); this.sim.own = true;
     this.r.setLevel(o.level);
     this.practice = !!o.practice;
     this.attempt = 1;
