@@ -40,4 +40,6 @@ function frame() {
 }
 cv.addEventListener('pointerdown', drop);
 addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); drop(); } });
-$('again').onclick = start; addEventListener('resize', fit); fit(); start(); requestAnimationFrame(frame);
+$('again').onclick = start; addEventListener('resize', fit); fit(); start();
+if (/demo/.test(location.search)) { for (let i = 0; i < 16; i++) { cur.p = (Math.random() - .5) * .3; cur[cur.ax] = slabs[slabs.length - 1][cur.ax] + cur.p; drop(); } }
+requestAnimationFrame(frame);

@@ -69,4 +69,6 @@ cv.addEventListener('pointerdown', (e) => {
 addEventListener('pointermove', (e) => { if (drag) { drag.x = e.clientX; drag.y = e.clientY; } });
 addEventListener('pointerup', () => { if (!drag) return; const h = hover(); if (h) place(pieces[drag.i], h.cx, h.cy); drag = null; });
 $('again').onclick = start;
-addEventListener('resize', fit); fit(); start(); requestAnimationFrame(frame);
+addEventListener('resize', fit); fit(); start();
+if (/demo/.test(location.search)) { for (let r = 3; r < 8; r++) for (let c = 0; c < 8; c++) if (Math.random() < .62) B[r][c] = { c: COLORS[(r + c) % COLORS.length], t: 1 }; score = 1280; }
+requestAnimationFrame(frame);
