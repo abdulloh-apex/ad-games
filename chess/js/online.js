@@ -48,7 +48,11 @@ export async function syncMe() {
   if (!net.me) return ensureJoined();
   try {
     const r = await rpc('pr_me', { p_id: net.me.id, p_token: net.me.token });
-    if (r && r.ok) { net.me.name = r.name; net.me.verified = !!r.verified; shared.set('me', net.me); net.joinFailed = false; net.emit(); }
+    if (r && r.ok) {
+      // your name is the same as in every AD GAMES game (Rift Rush and the hub use this one)
+      let nm = r.name; try { const h = await rpc('hub_me', { p_id: net.me.id, p_token: net.me.token }); if (h && h.ok && h.name) nm = h.name; } catch (e) {}
+      net.me.name = nm; net.me.verified = !!r.verified; shared.set('me', net.me); net.joinFailed = false; net.emit();
+    }
     else if (r && r.error === 'auth') { net.me = null; shared.set('me', null); net.emit(); return ensureJoined(); }
   } catch (e) { net.joinFailed = true; net.emit(); }
   return net.me;
