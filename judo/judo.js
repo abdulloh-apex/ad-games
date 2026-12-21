@@ -178,16 +178,32 @@ const P = {
   win: { sp: -0.1, hy: 0.9, la: [-2.9, 0.35, -0.3], ra: [-0.4, -0.3, -0.6], ll: [0, 0.05], rl: [0, 0.05] },
 };
 function applyPose(f, dt, k = 12) {
-  const p = P[f.pose], a = 1 - Math.exp(-dt * k), J = f.rig.J, c = f.cur; // the same speed on every screen, no snapping
-  c.sp = lerp(c.sp, p.sp, a); c.hy = lerp(c.hy, p.hy, a);
-  for (const n of ['la', 'ra', 'll', 'rl']) for (let i = 0; i < p[n].length; i++) c[n][i] = lerp(c[n][i], p[n][i], a);
-  const bob = f.pose === 'walk' ? Math.sin(f.t * 12) * 0.25 : 0;
-  J.spine.rotation.x = c.sp;
-  J.lSh.rotation.set(c.la[0] + f.breath * 0.03, 0, c.la[1]); J.lEl.rotation.x = c.la[2];
-  J.rSh.rotation.set(c.ra[0] - f.breath * 0.03, 0, c.ra[1]); J.rEl.rotation.x = c.ra[2];
-  J.lHip.rotation.x = c.ll[0] + bob; J.lKn.rotation.x = c.ll[1] + Math.max(0, -bob) * 1.2;
-  J.rHip.rotation.x = c.rl[0] - bob; J.rKn.rotation.x = c.rl[1] + Math.max(0, bob) * 1.2;
-  J.neck.rotation.x = -c.sp * 0.5;
+  // springs instead of plain easing: limbs overshoot a little and settle, so moves have weight and follow-through
+  const p = P[f.pose], J = f.rig.J, c = f.cur, v = f.vel || (f.vel = { sp: 0, hy: 0, la: [0, 0, 0], ra: [0, 0, 0], ll: [0, 0], rl: [0, 0] });
+  const K = k * k * 1.15, D = 2 * Math.sqrt(K) * 0.72, h = Math.min(dt, 1 / 30);
+  const spr = (x, t, vv) => { const a = (t - x) * K - vv * D; vv += a * h; return [x + vv * h, vv]; };
+  if (dt >= 1) { Object.assign(c, JSON.parse(JSON.stringify(p))); }
+  else {
+    [c.sp, v.sp] = spr(c.sp, p.sp, v.sp); [c.hy, v.hy] = spr(c.hy, p.hy, v.hy);
+    for (const n of ['la', 'ra', 'll', 'rl']) for (let i = 0; i < p[n].length; i++) [c[n][i], v[n][i]] = spr(c[n][i], p[n][i], v[n][i]);
+  }
+  const upright = f.pose === 'stance' || f.pose === 'walk' || f.pose === 'grip' || f.pose === 'pull' || f.pose === 'push';
+  // footwork: a judo shuffle (tsugi-ashi), lead foot then trail foot, with a little knee lift
+  f.step = (f.step || 0) + dt * (f.pose === 'walk' ? 9 : 0);
+  const st = f.pose === 'walk' ? Math.sin(f.step) : 0, lift = Math.max(0, st), lift2 = Math.max(0, -st);
+  // breathing and weight shifting from foot to foot while standing
+  const idle = upright ? 1 : 0, sway = Math.sin(f.t * 1.3 + f.side) * 0.035 * idle, br = f.breath * 0.025 * idle;
+  J.spine.rotation.x = c.sp + br + (upright ? Math.max(-0.12, Math.min(0.12, f.lean * 0.18)) : 0);
+  J.spine.rotation.z = sway + (upright ? -f.lean * 0.05 : 0);
+  J.spine.rotation.y = upright ? Math.sin(f.t * 0.9 + f.side * 2) * 0.05 : 0;
+  J.lSh.rotation.set(c.la[0] + f.breath * 0.04, 0, c.la[1] - br); J.lEl.rotation.x = c.la[2] + (f.gripping ? Math.sin(f.t * 7) * 0.05 : 0);
+  J.rSh.rotation.set(c.ra[0] - f.breath * 0.04, 0, c.ra[1] + br); J.rEl.rotation.x = c.ra[2] - (f.gripping ? Math.sin(f.t * 7 + 1) * 0.05 : 0);
+  J.lHip.rotation.x = c.ll[0] + st * 0.28; J.lKn.rotation.x = c.ll[1] + lift * 0.55;
+  J.rHip.rotation.x = c.rl[0] - st * 0.28; J.rKn.rotation.x = c.rl[1] + lift2 * 0.55;
+  J.lHip.rotation.z = sway * 0.6; J.rHip.rotation.z = sway * 0.6;
+  // eyes on the opponent: the head counters the spine so it keeps looking forward
+  J.neck.rotation.x = -c.sp * 0.55 - br * 0.5; J.neck.rotation.z = -sway * 0.8;
+  f.bounce = upright ? (Math.abs(st) * 0.018 + f.breath * 0.006) : 0;
 }
 function newFighter(side, gi, belt, skin, name) {
   const rig = makeFighter(gi, belt, skin);
@@ -501,7 +517,7 @@ function tick(now) {
       if (f.sy == null) { f.sy = ty; f.sx = f.x; f.syaw = yaw; f.spit = f.pitch + leanP; }
       f.sx += (f.x - f.sx) * sm; f.sy += (ty - f.sy) * sm; f.spit += (f.pitch + leanP - f.spit) * sm;
       let dy = yaw - f.syaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.syaw += dy * sm;
-      b.position.set(f.sx, f.sy, 0);
+      b.position.set(f.sx, f.sy + (f.bounce || 0), 0);
       b.rotation.set(f.spit, f.syaw, 0);
       if (M.phase === 'matte' || M.phase === 'hajime' || M.phase === 'bow') { f.pitch = lerp(f.pitch, 0, Math.min(1, dt * 8)); if (M.phase !== 'bow') f.y = null; }
     }
