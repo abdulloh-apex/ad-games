@@ -568,37 +568,57 @@ W.aurum = () => {
   b.muzzle = [0, 0.042, -0.91];
   return b;
 };
-// AUGUST'S BLOOD ROSE: gunmetal rifle, deep red wood, gold vines, roses all over, thorn vine on the barrel and a rose-petal muzzle
-const ROSE = { c: 0xb3123a, m: [0.05, 0.42, 0] }, ROSE_D = { c: 0x6e0a20, m: [0.05, 0.5, 0] }, ROSE_L = { c: 0xe23a5c, m: [0.05, 0.38, 0] }, LEAF = { c: 0x1f5a36, m: [0, 0.55, 0] }, ROSE_G = { c: 0xe0b048, m: [1, 0.18, 0] };
-// a small rose seen from the side (x = which way it faces): dark bud, two rings of petals, two leaves
-const rose = (x, y, z, r, s = Math.sign(x) || 1) => [
-  sp(r * 0.45, ROSE_D, x + s * r * 0.35, y, z, 0.7, 1, 1),
-  ...ring(5, (a) => sp(r * 0.42, ROSE, x + s * r * 0.25, y + Math.sin(a) * r * 0.42, z + Math.cos(a) * r * 0.42, 0.55, 1, 1)),
-  ...ring(7, (a) => sp(r * 0.48, ROSE_L, x + s * r * 0.08, y + Math.sin(a + 0.4) * r * 0.78, z + Math.cos(a + 0.4) * r * 0.78, 0.4, 1, 1)),
-  sp(r * 0.5, LEAF, x, y - r * 0.95, z + r * 0.9, 0.3, 0.45, 1.2), sp(r * 0.45, LEAF, x, y + r * 0.9, z - r * 1.0, 0.3, 0.45, 1.2),
-];
+// AUGUST'S BLOOD ROSE: gunmetal rifle, deep red wood, gold filigree, real-looking roses, a thorn vine on the barrel and a rose-petal muzzle
+const ROSE = { c: 0xa50f33, m: [0.02, 0.5, 0] }, ROSE_D = { c: 0x5e0719, m: [0.02, 0.55, 0] }, ROSE_L = { c: 0xd63a5c, m: [0.02, 0.42, 0] }, LEAF = { c: 0x1d5233, m: [0, 0.5, 0] }, LEAF_D = { c: 0x0f2e1c, m: [0, 0.6, 0] }, ROSE_G = { c: 0xe0b048, m: [1, 0.2, 0] };
+// one petal: a curved slice of a ball, open at the top like a cup; both faces drawn
+const rpetal = (R, a, w, t0, t1, sy, m, M4, tilt = 0) => {
+  const n = LO ? 3 : 8, g = new THREE.SphereGeometry(R, n, n - 2, a, w, t0, t1 - t0).scale(1, sy, 1);
+  if (tilt) { const c = a + w / 2; g.applyMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(Math.sin(c), 0, Math.cos(c)), tilt)); }
+  const g2 = g.clone(); const idx = g2.index; if (idx) { const A = idx.array; for (let i = 0; i < A.length; i += 3) { const k = A[i + 1]; A[i + 1] = A[i + 2]; A[i + 2] = k; } }
+  return [g, g2].map((x) => { x.applyMatrix4(M4); return done(x.toNonIndexed(), m); });
+};
+// a rose seen from the side: x/y/z = where, r = size, s = which way it faces (+1 right side, -1 left side), open = 0 bud .. 1 full bloom
+const rose = (x, y, z, r, s = Math.sign(x) || 1, open = 0.7) => {
+  if (LO) return [sp(r * 0.55, ROSE_D, x + s * r * 0.3, y, z, 0.7, 1, 1), ...ring(6, (q) => sp(r * 0.45, ROSE, x + s * r * 0.15, y + Math.sin(q) * r * 0.55, z + Math.cos(q) * r * 0.55, 0.45, 1, 1))];
+  const M4 = new THREE.Matrix4().makeRotationZ(-s * Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
+  const lean = new THREE.Matrix4().makeRotationX(0.35 * s).multiply(new THREE.Matrix4().makeRotationZ(0.25)); M4.multiply(lean);
+  const L = [[3, 0.3, 0.0, 1.6, ROSE_D, 0], [4, 0.48, 0.2, 1.75, ROSE, 0.05], [5, 0.68, 0.4, 1.9, ROSE, 0.15 + open * 0.1], [6, 0.88, 0.55, 2.0, ROSE, 0.3 + open * 0.2], [7, 1.05, 0.7, 2.1, ROSE_L, 0.5 + open * 0.35]];
+  const out = [];
+  L.forEach(([n, rr, t0, t1, m, tl], li) => { for (let i = 0; i < n; i++) { const w = (Math.PI * 2 / n) * (li < 2 ? 1.25 : 0.95), a = (i / n) * Math.PI * 2 + li * 0.9 + (i % 2) * 0.15; out.push(...rpetal(r * rr, a, w, t0, t1, 0.9, m, M4, tl)); } });
+  // two leaves with a centre vein, and the green base under the bloom
+  out.push(sp(r * 0.35, LEAF, x - s * r * 0.55, y, z, 0.6, 0.6, 0.6));
+  for (const [dy, dz] of [[-1, 1], [1, -1]]) { out.push(sp(r * 0.55, LEAF, x - s * r * 0.4, y + dy * r * 0.95, z + dz * r * 1.05, 0.22, 0.42, 1.25)); out.push(sw([[x - s * r * 0.32, y + dy * r * 0.6, z + dz * r * 0.5], [x - s * r * 0.3, y + dy * r * 1.15, z + dz * r * 1.6]], r * 0.04, LEAF_D, { n: 4 })); }
+  return out;
+};
+// gold filigree scroll: a curl that ends in a small spiral
+const curl = (x, y, z, r, dir = 1, m = ROSE_G) => sw(rng(0, 1, 18).map((t) => { const a = t * Math.PI * 2.6 * dir, rr = r * (1 - t * 0.75); return [x, y + Math.sin(a) * rr, z + Math.cos(a) * rr - t * r * 0.6 * dir]; }), 0.0016, m, { n: 26 });
 W.bloodrose = () => {
-  const GM = { c: 0x2c2a31, m: [0.85, 0.3, 0] }, DK = { c: 0x16141a, m: [0.8, 0.36, 0] }, WOOD = { c: 0x5a1020, m: [0.05, 0.5, 0] };
+  const GM = { c: 0x2b2930, m: [0.88, 0.28, 0] }, DK = { c: 0x141217, m: [0.82, 0.34, 0] }, WOOD = { c: 0x4e0c1b, m: [0.04, 0.42, 0] }, WOOD_L = { c: 0x6d1426, m: [0.04, 0.4, 0] };
   const b = withMats({ gun: GM, blk: DK, poly: WOOD, dst: ROSE_G, steel: GM, org: ROSE }, W.rifle);
   b.parts.push(
     ...rifleKit({ poly: WOOD, metal: DK, acc: ROSE_G }), ...realKit({ metal: DK, acc: ROSE_G, bolt: ROSE_G }),
-    // gold vine inlays along both sides
-    ...both((s) => sw([[s * 0.027, 0.03, 0.05], [s * 0.027, 0.05, -0.02], [s * 0.027, 0.028, -0.1], [s * 0.027, 0.05, -0.18], [s * 0.027, 0.032, -0.26]], 0.0022, ROSE_G, { n: 24 })),
-    ...both((s) => sw([[s * 0.029, -0.012, 0.36], [s * 0.029, 0.012, 0.31], [s * 0.029, -0.002, 0.25]], 0.0022, ROSE_G, { n: 16 })),
-    // roses: two on each side of the body, one on each side of the stock, small ones on the handguard
-    ...both((s) => [...rose(s * 0.03, 0.04, -0.06, 0.017, s), ...rose(s * 0.03, 0.03, -0.22, 0.012, s), ...rose(s * 0.03, 0.005, 0.26, 0.02, s), ...rose(s * 0.036, 0.05, -0.34, 0.01, s), ...rose(s * 0.036, 0.035, -0.42, 0.008, s), ...rose(s * 0.031, -0.03, 0.31, 0.009, s)]).flat(),
-    // thorn vine wound round the barrel, with thorns and leaves
-    sw(rng(0, 1, 40).map((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7; return [Math.cos(a) * 0.016, 0.042 + Math.sin(a) * 0.016, z]; }), 0.0028, LEAF, { n: 80 }),
-    ...rng(0.05, 0.95, 8).map((t, i) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7 + 0.4; return sp(0.004, { c: 0x0e2d1a, m: [0, 0.6, 0] }, Math.cos(a) * 0.021, 0.042 + Math.sin(a) * 0.021, z, 0.6, 0.6, 1.6); }),
-    ...rng(0.15, 0.85, 4).map((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7 + 1.4; return sp(0.009, LEAF, Math.cos(a) * 0.022, 0.042 + Math.sin(a) * 0.022, z, 0.35, 0.5, 1.2); }),
-    // rose-petal muzzle: dark steel core, eight red petals, a gold ring and the bore
-    br(-0.77, -0.715, 0.017, DK, { y: 0.042, c: 0.004 }), to(0.0175, 0.0025, ROSE_G, 0, 0.042, -0.72),
-    ...ring(8, (a) => sp(0.017, ROSE, Math.cos(a) * 0.02, 0.042 + Math.sin(a) * 0.02, -0.765, 0.9, 0.9, 0.55)),
-    ...ring(8, (a) => sp(0.012, ROSE_L, Math.cos(a + 0.4) * 0.024, 0.042 + Math.sin(a + 0.4) * 0.024, -0.775, 0.8, 0.8, 0.45)),
-    to(0.011, 0.0028, ROSE_G, 0, 0.042, -0.79), br(-0.795, -0.785, 0.007, M.pit, { y: 0.042 }),
+    // gold filigree on both sides of the receiver: a long vine with curls
+    ...both((s) => [sw([[s * 0.0272, 0.028, 0.06], [s * 0.0272, 0.05, -0.01], [s * 0.0272, 0.03, -0.09], [s * 0.0272, 0.052, -0.17], [s * 0.0272, 0.032, -0.25]], 0.0019, ROSE_G, { n: 30 }),
+      curl(s * 0.0274, 0.05, 0.02, 0.011, 1), curl(s * 0.0274, 0.032, -0.13, 0.009, -1), curl(s * 0.0274, 0.05, -0.21, 0.008, 1)]).flat(),
+    // the stock: lighter wood panel, gold vine and a gold butt plate line
+    ...both((s) => [pf([[0.2, -0.02], [0.37, -0.03], [0.37, 0.03], [0.2, 0.035]], 0.002, WOOD_L, { x: s * 0.0285, b: 0.0006, r: 0.004 }),
+      sw([[s * 0.031, -0.018, 0.36], [s * 0.031, 0.014, 0.31], [s * 0.031, -0.004, 0.245]], 0.0018, ROSE_G, { n: 16 }), curl(s * 0.031, -0.004, 0.23, 0.008, 1)]).flat(),
+    // roses: a big one on each side of the body and the stock, smaller ones on the handguard and grip
+    ...both((s) => [...rose(s * 0.03, 0.04, -0.055, 0.023, s, 0.8), ...rose(s * 0.03, 0.03, -0.215, 0.014, s, 0.4), ...rose(s * 0.032, 0.006, 0.275, 0.025, s, 0.9),
+      ...rose(s * 0.036, 0.05, -0.34, 0.011, s, 0.5), ...rose(s * 0.036, 0.034, -0.43, 0.009, s, 0.2), ...rose(s * 0.032, -0.028, 0.325, 0.01, s, 0.3)]).flat(),
+    // thorn vine wound round the barrel: stem, sharp thorns and leaves
+    sw(rng(0, 1, 48).map((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7; return [Math.cos(a) * 0.0165, 0.042 + Math.sin(a) * 0.0165, z]; }), 0.0024, LEAF, { n: 96 }),
+    ...rng(0.04, 0.96, 12).map((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7 + 0.25, c = new THREE.ConeGeometry(0.0022, 0.009, 5).rotateZ(-Math.PI / 2).rotateZ(a); return done(c, LEAF_D, { x: Math.cos(a) * 0.021, y: 0.042 + Math.sin(a) * 0.021, z }); }),
+    ...rng(0.12, 0.88, 5).flatMap((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7 + 1.3, x = Math.cos(a) * 0.024, y = 0.042 + Math.sin(a) * 0.024; return [sp(0.01, LEAF, x, y, z - 0.006, 0.28, 0.45, 1.25), sw([[x, y, z + 0.004], [x, y, z - 0.017]], 0.0007, LEAF_D, { n: 4 })]; }),
+    // rose-petal muzzle: steel core, two rings of real petals, a gold ring and the bore
+    br(-0.77, -0.712, 0.0165, DK, { y: 0.042, c: 0.004 }), to(0.0172, 0.0024, ROSE_G, 0, 0.042, -0.717), to(0.0172, 0.0018, ROSE_G, 0, 0.042, -0.745),
+    ...(() => { const M4 = new THREE.Matrix4().makeRotationX(-Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(0, 0.042, -0.765)), out = [];
+      [[5, 0.02, 0.55, 1.6, ROSE, 0.15], [6, 0.026, 0.75, 1.75, ROSE, 0.35], [7, 0.032, 0.9, 1.9, ROSE_L, 0.55]].forEach(([n, R, t0, t1, m, tl], li) => { for (let i = 0; i < n; i++) out.push(...rpetal(R, (i / n) * Math.PI * 2 + li * 0.45, (Math.PI * 2 / n) * 0.92, t0, t1, 0.8, m, M4, tl)); });
+      return out; })(),
+    to(0.0105, 0.0026, ROSE_G, 0, 0.042, -0.775), br(-0.79, -0.772, 0.0075, M.pit, { y: 0.042 }),
   );
-  // petal magazine: red, curved like a petal
-  if (b.sub && b.sub.mag) b.sub.mag.parts.push(sp(0.034, ROSE, 0, -0.2, -0.16, 0.55, 1.5, 1), sp(0.03, ROSE_L, 0, -0.19, -0.175, 0.6, 1.2, 0.6), ...rose(0.02, -0.17, -0.155, 0.008, 1), ...rose(-0.02, -0.17, -0.155, 0.008, -1));
+  // magazine: red-wood finish, gold base plate and a small rose on each side
+  if (b.sub && b.sub.mag) b.sub.mag.parts.push(rb(0.03, 0.006, 0.07, ROSE_G, 0, -0.236, -0.168, 0.002, 0.3), ...rose(0.018, -0.2, -0.165, 0.009, 1, 0.6), ...rose(-0.018, -0.2, -0.165, 0.009, -1, 0.6));
   b.muzzle = [0, 0.042, -0.8];
   return b;
 };
