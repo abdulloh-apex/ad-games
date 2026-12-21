@@ -17,10 +17,10 @@ const HAIRC = { Black: 0x1f1b18, Brown: 0x6b3f22, Blonde: 0xe8c46a, Ginger: 0xc8
 const SKINC = [0xf5cd30, 0xffe0bd, 0xffdbac, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xd9d9d9, 0x9be38a, 0x9fd4ff, 0xff9eb5];
 const SKINN = ['Classic', 'Porcelain', 'Light', 'Warm', 'Tan', 'Caramel', 'Brown', 'Deep', 'Robot Grey', 'Alien Green', 'Ice Blue', 'Bubblegum'];
 
-export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants', 'shoes', 'pet'];
+export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants', 'shoes', 'pet', 'anim'];
 export const AV_CATS = [
   { key: 'skin', label: 'Skin' }, { key: 'face', label: 'Faces' }, { key: 'eyes', label: '👁 Eye Color' }, { key: 'eyeGlow', label: '✨ Eye Aura' }, { key: 'hair', label: 'Hair' }, { key: 'hat', label: 'Hats' },
-  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' }, { key: 'shoes', label: 'Shoes' }, { key: 'pet', label: 'Pets' },
+  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' }, { key: 'shoes', label: 'Shoes' }, { key: 'pet', label: 'Pets' }, { key: 'anim', label: '🏃 Animations' },
 ];
 export const AV_ITEMS = [];
 const add = (it) => AV_ITEMS.push(it);
@@ -297,6 +297,12 @@ for (const [k, n, p, c, sole, glow] of [['gold', 'Golden Kicks', 2500, 0xffd23f,
 const PETS = [['cat', 'Ginger Cat', 600], ['pup', 'Puppy', 600], ['bunny', 'Snow Bunny', 500], ['penguin', 'Penguin', 700], ['fox', 'Fox Kit', 900], ['owl', 'Night Owl', 900], ['bee', 'Buzzy Bee', 500],
   ['slime', 'Jelly Slime', 400], ['ghost', 'Little Ghost', 800], ['drone', 'Robo Drone', 1200], ['dragon', 'Baby Dragon', 3000], ['unicorn', 'Unicorn', 3500], ['phoenix', 'Phoenix', 6000], ['crownling', 'Crownling', 12000]];
 for (const [k, n, p] of PETS) add({ id: 'pet_' + k, cat: 'pet', name: n, price: p, style: k });
+// animation packs: how you stand, walk, run, jump and fall
+export const ANIM_PACKS = [['ninja', 'Shadow Step', 2500, '#8a5cff', 'Low, fast and sneaky. Flips in the air'], ['robot', 'Mech Walker', 2000, '#2bc8ff', 'Stiff robot steps and snappy head turns'],
+  ['zombie', 'Undead Shuffle', 1500, '#6fd46a', 'Slow drag, head tilted, arms of the walking dead'], ['hero', 'Sky Hero', 3500, '#ff4d4d', 'Chest out, and you fly like a hero when you jump'],
+  ['bubbly', 'Bubble Bounce', 1500, '#ff7ab6', 'Every step is a happy little hop'], ['levitate', 'Ghost Float', 4000, '#b7c4ff', 'You float above the ground all the time'],
+  ['stylish', 'Street Style', 2500, '#ffd23f', 'Hip sway when you walk, head bop when you stand'], ['toon', 'Toon Pop', 3000, '#ff9a3d', 'Big cartoon strides and star jumps']];
+for (const [k, n, p, c, d] of ANIM_PACKS) add({ id: 'an_' + k, cat: 'anim', name: n + ' Pack', price: p, style: k, tint: c, desc: d });
 // Grim Reaper pieces: only worn through the 10B Grim Reaper outfit
 for (const it of [{ id: 'sk_bone', cat: 'skin', name: 'Bone', color: 0xe6dfcc }, { id: 'f_skull', cat: 'face', name: 'Skull', style: 'skull' }, { id: 'h_hood', cat: 'hat', name: 'Reaper Hood', style: 'hood', color: 0x111114 },
   { id: 's_robe', cat: 'shirt', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'p_robe', cat: 'pants', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'b_reaperscythe', cat: 'back', name: 'Reaper Scythe (looks only)', style: 'reaperscythe' }]) add({ price: 10000000000, keys: true, bundleOnly: true, ...it });
@@ -824,6 +830,8 @@ export function resolveAvatar(av, bundle) {
   if (sh && sh.cat === 'shoes') { out.shoeMat = M('sh:' + sh.id, () => new THREE.MeshStandardMaterial({ color: sh.color, roughness: sh.style === 'gold' ? 0.3 : 0.55, metalness: sh.style === 'gold' ? 0.75 : 0, emissive: sh.glow || 0, emissiveIntensity: sh.glow ? 0.45 : 0 })); out.soleMat = solid(sh.sole != null ? sh.sole : 0xe9e9ec); }
   const pe = AV_BY_ID[a.pet];
   if (pe && pe.cat === 'pet') out.pet = pe.id;
+  const an = AV_BY_ID[a.anim];
+  if (an && an.cat === 'anim') out.anim = an.style;
   // the knight helmet and the reaper hood replace hair
   if (a.hat === 'h_hood') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   if (a.hat === 'h_knight') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
@@ -850,6 +858,13 @@ export function drawFlatThumb(canvas, it) {
     g.drawImage(faceTexture('smile', it.color, it.cat === 'eyeGlow', !!it.shadow).image, 10, 10, 76, 76);
     if (it.cat === 'eyeGlow') { g.globalCompositeOperation = 'lighter'; for (const x of [37, 59]) { const r = g.createRadialGradient(x, 40, 1, x, 40, 16); r.addColorStop(0, hex(it.color)); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(x - 16, 24, 32, 32); } g.globalCompositeOperation = 'source-over'; }
     return; }
+  if (it.cat === 'anim') { g.fillStyle = it.tint; g.globalAlpha = 0.18; g.beginPath(); g.roundRect(6, 6, 84, 84, 18); g.fill(); g.globalAlpha = 1;
+    const P = { ninja: [0.5, -0.9, 0.9, 1.2, -1.1, 6], robot: [0, -0.35, 0.35, 0.35, -0.35, 0], zombie: [0.35, 1.45, 1.45, 0.25, -0.25, 4], hero: [-0.1, 2.9, -0.3, 0.1, -0.1, -6], bubbly: [0, 2.4, -2.4, 0.5, -0.5, -10], levitate: [0, 0.5, -0.5, 0.2, 0.3, -14], stylish: [-0.15, 0.6, -0.4, 0.4, -0.3, 0], toon: [0, 2.6, -2.6, 0.9, -0.9, -8] }[it.style] || [0, 0, 0, 0, 0, 0];
+    const [lean, aR, aL, lR, lL, dy] = P; g.save(); g.translate(48, 52 + dy); g.rotate(lean); g.strokeStyle = it.tint; g.lineCap = 'round'; g.lineWidth = 8;
+    const limb = (x, y, a, l) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y + Math.cos(a) * l); g.stroke(); };
+    limb(7, -10, aR, 18); limb(-7, -10, aL, 18); limb(4, 8, lR, 20); limb(-4, 8, lL, 20);
+    g.fillStyle = it.tint; g.beginPath(); g.roundRect(-10, -14, 20, 24, 4); g.fill(); g.beginPath(); g.roundRect(-8, -32, 16, 16, 5); g.fill(); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(14, 36 + i * 9); g.lineTo(24 - i * 3, 36 + i * 9); g.stroke(); } return; }
   if (it.cat === 'shoes') { const sh = (dx) => { g.fillStyle = hex(it.color); g.beginPath(); g.roundRect(dx + 6, it.style === 'hightop' ? 28 : 44, 26, 40, 8); g.roundRect(dx + 6, 52, 38, 22, 9); g.fill();
       if (it.glow) { g.save(); g.globalAlpha = 0.35; g.shadowColor = hex(it.glow); g.shadowBlur = 14; g.fill(); g.restore(); }
       g.fillStyle = hex(it.sole != null ? it.sole : 0xeeeeef); g.beginPath(); g.roundRect(dx + 4, 70, 42, 9, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,0.55)'; for (let k = 0; k < 3; k++) g.fillRect(dx + 14, (it.style === 'hightop' ? 36 : 50) + k * 6, 12, 2); };

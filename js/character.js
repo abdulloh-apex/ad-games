@@ -144,6 +144,7 @@ export class Character {
       const a = buildAccessory(id);
       if (a) (a.slot === 'head' ? this.head : this.torso).add(a.mesh);
     }
+    this.pack = av.anim || null;
     if (av.pet) { const p = buildAccessory(av.pet); if (p) { this.pet = p.mesh; this.pet.position.set(0.95, 2.05, 0.15); body.add(this.pet); } }
     this.hand = new THREE.Group();
     this.hand.position.set(0, -0.38, -0.02);
@@ -264,6 +265,7 @@ export class Character {
   // procedural animation: walk/strafe/sprint cycles, leaning, landing, recoil, reload, swings
   animate(dt) {
     this.t += dt;
+    if (this._po) { for (const [o, k, v] of this._po) o[k] -= v; this._po = null; }
     if (this.pet) { this.pet.position.y = 2.05 + Math.sin(this.t * 2.6) * 0.07; this.pet.rotation.y = Math.sin(this.t * 0.9) * 0.35; this.pet.rotation.z = Math.sin(this.t * 2.6 + 1) * 0.06; }
     if (this.fxAura) { this.fxAura.root.visible = !this.dying; if (this.root.visible) this.fxAura.update(dt); }
     if (this.dying) {
@@ -414,6 +416,7 @@ export class Character {
     this.hand.rotation.z = damp(this.hand.rotation.z, hz, 14, dt);
     const g = this.guns[this.weaponKey];
     if (g && g.userData.subs.barrels) g.userData.subs.barrels.rotation.z += this.spin * dt * 30;
+    if (this.pack && !this.emote && !this.dying) packPose(this, dt, { mv, ph, hs, rest, rising, falling, slide, ground });
     if (this.emote) this.emotePose(dt);
     else if (this._emoHid) { this._emoHid = false; this._ep = null; this._epId = null; this.showWeapon(); this.body.rotation.set(0, 0, 0); this.body.rotation.order = 'XYZ'; this.body.position.set(0, 0, 0); this.legR.rotation.z = this.legL.rotation.z = this.headPivot.rotation.z = 0; }
   }
@@ -513,6 +516,64 @@ const GEO = {
   anvTop: new RoundedBoxGeometry(2.3, 0.5, 1.15, 2, 0.06), anvMid: new RoundedBoxGeometry(1.0, 0.5, 0.75, 2, 0.06), anvLow: new RoundedBoxGeometry(1.7, 0.4, 1.15, 2, 0.06), ice: new RoundedBoxGeometry(1.75, 2.45, 1.2, 2, 0.12), slash: new THREE.RingGeometry(0.75, 1.5, 40, 1, 0.3, 3.6).rotateX(-Math.PI / 2),
 };
 // a tiny copy of somebody's avatar (for charms). Feet at y = 0, about 2.1 high
+// animation packs: extra moves on top of the normal walk. Offsets are taken off again next frame, so they never pile up
+function packPose(c, dt, q) {
+  const po = (c._po = []), add = (o, k, v) => { if (!v) return; o[k] += v; po.push([o, k, v]); }, S = Math.sin, t = c.t, air = c.air, mv = q.mv, ph = q.ph;
+  const B = c.body, U = c.upper, H = c.headPivot;
+  switch (c.pack) {
+    case 'ninja': {
+      add(B.position, 'y', -0.1 * mv); add(B.rotation, 'x', 0.32 * mv * (0.5 + c.sprintAmt * 0.5));
+      add(c.legR.rotation, 'x', c.legR.rotation.x * 0.35); add(c.legL.rotation, 'x', c.legL.rotation.x * 0.35);
+      // a forward flip while going up
+      if (air > 0.5 && q.rising) { const f = (c._flip = (c._flip || 0) + dt * 9); add(B.rotation, 'x', Math.min(f, Math.PI * 2) * air); add(c.shinR.rotation, 'x', -1.4 * air); add(c.shinL.rotation, 'x', -1.4 * air); add(c.legR.rotation, 'x', 0.9 * air); add(c.legL.rotation, 'x', 0.9 * air); }
+      else c._flip = 0;
+      break;
+    }
+    case 'robot': {
+      // steps snap, knees stay straight, the head turns in jerks
+      add(c.shinR.rotation, 'x', -c.shinR.rotation.x * 0.8); add(c.shinL.rotation, 'x', -c.shinL.rotation.x * 0.8);
+      const st = Math.round(c.legR.rotation.x * 4) / 4 - c.legR.rotation.x; add(c.legR.rotation, 'x', st); add(c.legL.rotation, 'x', -st);
+      add(B.position, 'y', (Math.abs(S(ph)) > 0.7 ? 0.03 : 0) * mv); add(H.rotation, 'y', (Math.floor(t * 0.8) % 3 - 1) * 0.35 * q.rest);
+      add(U.rotation, 'z', -U.rotation.z * 0.8);
+      break;
+    }
+    case 'zombie': {
+      add(B.rotation, 'x', 0.22); add(B.rotation, 'z', 0.1 + S(t * 1.3) * 0.05); add(H.rotation, 'z', 0.38); add(H.rotation, 'x', 0.15);
+      add(c.legR.rotation, 'x', -c.legR.rotation.x * 0.4); add(c.legL.rotation, 'x', -c.legL.rotation.x * 0.75); add(c.shinL.rotation, 'x', -c.shinL.rotation.x * 0.8);
+      add(B.position, 'y', -0.04 - Math.abs(S(ph * 0.5)) * 0.05 * mv);
+      break;
+    }
+    case 'hero': {
+      add(U.rotation, 'x', -0.12); add(H.rotation, 'x', -0.1);
+      if (air > 0.3 && q.hs > 3) { add(B.rotation, 'x', 1.05 * air); add(c.legR.rotation, 'x', -c.legR.rotation.x * air); add(c.legL.rotation, 'x', -c.legL.rotation.x * air + 0.1 * air); add(c.shinR.rotation, 'x', -c.shinR.rotation.x * air); add(c.shinL.rotation, 'x', -c.shinL.rotation.x * air - 0.2 * air); }
+      break;
+    }
+    case 'bubbly': {
+      const h = Math.abs(S(ph)) * 0.2 * mv + Math.abs(S(t * 3.2)) * 0.035 * (1 - mv);
+      add(B.position, 'y', h); add(B.rotation, 'z', S(ph) * 0.1 * mv); add(H.rotation, 'z', S(t * 3.2) * 0.12 * (1 - mv) + S(ph) * 0.1 * mv);
+      add(c.shinR.rotation, 'x', -Math.abs(S(ph)) * 0.6 * mv); add(c.shinL.rotation, 'x', -Math.abs(S(ph)) * 0.6 * mv);
+      break;
+    }
+    case 'levitate': {
+      const f = 0.42 + S(t * 2) * 0.07;
+      add(B.position, 'y', f * (q.ground ? 1 : 0.4)); add(B.rotation, 'x', 0.12 * mv);
+      add(c.legR.rotation, 'x', -c.legR.rotation.x * 0.85 + 0.12 + S(t * 2) * 0.08); add(c.legL.rotation, 'x', -c.legL.rotation.x * 0.85 + 0.25 - S(t * 2) * 0.08);
+      add(c.shinR.rotation, 'x', -c.shinR.rotation.x - 0.35); add(c.shinL.rotation, 'x', -c.shinL.rotation.x - 0.5);
+      break;
+    }
+    case 'stylish': {
+      add(B.rotation, 'z', S(ph) * 0.11 * mv); add(B.position, 'x', S(ph) * 0.05 * mv); add(U.rotation, 'x', -0.06);
+      add(H.rotation, 'x', S(t * 7) * 0.07 * q.rest); add(B.position, 'y', Math.abs(S(t * 3.5)) * 0.03 * q.rest);
+      break;
+    }
+    case 'toon': {
+      add(c.legR.rotation, 'x', c.legR.rotation.x * 0.7); add(c.legL.rotation, 'x', c.legL.rotation.x * 0.7); add(B.position, 'y', Math.abs(S(ph)) * 0.1 * mv);
+      if (air > 0.3) { add(c.legR.rotation, 'z', 0.55 * air); add(c.legL.rotation, 'z', -0.55 * air); add(B.rotation, 'x', -0.15 * air); }
+      if (c.landT > 0.05) add(B.position, 'y', -c.landT * 0.25);
+      break;
+    }
+  }
+}
 export function miniFigure(av) {
   const g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; };
   const torso = add(rgeo('torso', 0.8, 0.8, 0.4, 0.05), av.shirtMat, 0, 1.2, 0), head = add(rgeo('head', 0.5, 0.5, 0.5, 0.15, 3), av.skinColor, 0, 1.87, 0);
