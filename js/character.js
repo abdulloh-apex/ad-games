@@ -138,12 +138,13 @@ export class Character {
     this.lowers = [m(loG, av.armMat, this.foreR, 0, -0.19, 0), m(loG, av.armMat, this.foreL, 0, -0.19, 0), m(loG, av.pantsMat, this.shinR, 0, -0.19, 0), m(loG, av.pantsMat, this.shinL, 0, -0.19, 0)];
     for (let i = 0; i < 4; i++) {
       if (i < 2) m(handG, av.skinColor, this.lowers[i], 0, -0.152, 0);
-      else { m(shoeG, shoeMat, this.lowers[i], 0, -0.13, -0.03); m(soleG, soleMat, this.lowers[i], 0, -0.19, -0.03); }
+      else { m(shoeG, av.shoeMat || shoeMat, this.lowers[i], 0, -0.13, -0.03); m(soleG, av.soleMat || soleMat, this.lowers[i], 0, -0.19, -0.03); }
     }
     for (const id of av.acc) {
       const a = buildAccessory(id);
       if (a) (a.slot === 'head' ? this.head : this.torso).add(a.mesh);
     }
+    if (av.pet) { const p = buildAccessory(av.pet); if (p) { this.pet = p.mesh; this.pet.position.set(0.95, 2.05, 0.15); body.add(this.pet); } }
     this.hand = new THREE.Group();
     this.hand.position.set(0, -0.38, -0.02);
     this.foreR.add(this.hand);
@@ -263,6 +264,7 @@ export class Character {
   // procedural animation: walk/strafe/sprint cycles, leaning, landing, recoil, reload, swings
   animate(dt) {
     this.t += dt;
+    if (this.pet) { this.pet.position.y = 2.05 + Math.sin(this.t * 2.6) * 0.07; this.pet.rotation.y = Math.sin(this.t * 0.9) * 0.35; this.pet.rotation.z = Math.sin(this.t * 2.6 + 1) * 0.06; }
     if (this.fxAura) { this.fxAura.root.visible = !this.dying; if (this.root.visible) this.fxAura.update(dt); }
     if (this.dying) {
       this.deathPose(dt);
@@ -518,7 +520,8 @@ export function miniFigure(av) {
   add(faceGeo, av.faceMat || getFaceMat(), 0, 0, -0.252, head).rotation.y = Math.PI;
   if (av.headless) head.visible = false;
   const limb = rgeo('limb', 0.4, 0.8, 0.4, 0.05), hand = rgeo('hand', 0.412, 0.14, 0.412, 0.05);
-  for (const s of [1, -1]) { const a = add(limb, av.armMat, s * 0.66, 1.21, 0); a.rotation.z = s * 0.16; add(hand, av.skinColor, 0, -0.34, 0, a); const l = add(limb, av.pantsMat, s * 0.2, 0.4, 0); add(rgeo('shoe', 0.42, 0.15, 0.47, 0.05), shoeMat, 0, -0.33, -0.03, l); }
+  for (const s of [1, -1]) { const a = add(limb, av.armMat, s * 0.66, 1.21, 0); a.rotation.z = s * 0.16; add(hand, av.skinColor, 0, -0.34, 0, a); const l = add(limb, av.pantsMat, s * 0.2, 0.4, 0); add(rgeo('shoe', 0.42, 0.15, 0.47, 0.05), av.shoeMat || shoeMat, 0, -0.33, -0.03, l); }
+  if (av.pet) { const p = buildAccessory(av.pet); if (p) { p.mesh.position.set(0.95, 2.05, 0.1); p.mesh.rotation.y = -0.35; g.add(p.mesh); } }
   for (const id of av.acc) { const a = buildAccessory(id); if (a) (a.slot === 'head' ? head : torso).add(a.mesh); }
   return g;
 }

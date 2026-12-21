@@ -17,10 +17,10 @@ const HAIRC = { Black: 0x1f1b18, Brown: 0x6b3f22, Blonde: 0xe8c46a, Ginger: 0xc8
 const SKINC = [0xf5cd30, 0xffe0bd, 0xffdbac, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xd9d9d9, 0x9be38a, 0x9fd4ff, 0xff9eb5];
 const SKINN = ['Classic', 'Porcelain', 'Light', 'Warm', 'Tan', 'Caramel', 'Brown', 'Deep', 'Robot Grey', 'Alien Green', 'Ice Blue', 'Bubblegum'];
 
-export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants'];
+export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants', 'shoes', 'pet'];
 export const AV_CATS = [
   { key: 'skin', label: 'Skin' }, { key: 'face', label: 'Faces' }, { key: 'eyes', label: '👁 Eye Color' }, { key: 'eyeGlow', label: '✨ Eye Aura' }, { key: 'hair', label: 'Hair' }, { key: 'hat', label: 'Hats' },
-  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' },
+  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' }, { key: 'shoes', label: 'Shoes' }, { key: 'pet', label: 'Pets' },
 ];
 export const AV_ITEMS = [];
 const add = (it) => AV_ITEMS.push(it);
@@ -280,8 +280,28 @@ for (const [k, n, p, cols] of [['baggy', 'Baggy Jeans', 350, ['Denim', 'Sky', 'C
   for (const c of cols) add({ id: `p_${k}_${c.toLowerCase()}`, cat: 'pants', name: `${c} ${n}`, price: p, style: k, color: SOFT[c] });
 const SKIN_ARMS = new Set(['tank', 'cami']);
 
+
+// ---- Dec 21 drop: new shirts and pants, shoes and pets (original designs) ----
+const NEWTOPS = [['galaxy', 'Galaxy Tee', 600, ['Purple', 'Blue', 'Black']], ['flames', 'Flame Tee', 450, ['Black', 'Red', 'Orange']], ['bolt', 'Lightning Tee', 400, ['Black', 'Blue', 'Yellow', 'Purple']],
+  ['circuit', 'Circuit Tee', 500, ['Black', 'Teal', 'Green']], ['marble', 'Marble Tee', 350, ['White', 'Pink', 'Black']], ['sunset', 'Sunset Tee', 400, ['Orange', 'Pink', 'Purple']],
+  ['splatter', 'Paint Splatter Tee', 300, ['White', 'Black', 'Blue']], ['hearts', 'Hearts Tee', 250, ['Pink', 'White', 'Red']], ['starry', 'Starry Hoodie', 550, ['Black', 'Blue', 'Purple']], ['varsity', 'Varsity Jacket', 650, ['Red', 'Blue', 'Green', 'Black']]];
+for (const [k, n, p, cs] of NEWTOPS) for (const c of cs) add({ id: `s_${k}_${c.toLowerCase()}`, cat: 'shirt', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+const NEWBOTTOMS = [['jeans', 'Jeans', 250, ['Blue', 'Black', 'White']], ['ripped', 'Ripped Jeans', 400, ['Blue', 'Black']], ['galaxy', 'Galaxy Pants', 600, ['Purple', 'Blue', 'Black']], ['flames', 'Flame Pants', 450, ['Black', 'Red']],
+  ['splatter', 'Splatter Pants', 300, ['White', 'Black']], ['joggers', 'Joggers', 200, ['Black', 'Blue', 'Green', 'Pink', 'Red']]];
+for (const [k, n, p, cs] of NEWBOTTOMS) for (const c of cs) add({ id: `p_${k === 'jeans' ? 'denim' : k}_${c.toLowerCase()}`, cat: 'pants', name: `${c} ${n}`, price: p, style: k, color: COL[c] });
+for (const c of C30) add({ id: `sh_kicks_${c.toLowerCase()}`, cat: 'shoes', name: `${c} Sneakers`, price: 150, style: 'kicks', color: COL[c], sole: 0xeeeeef });
+for (const c of ['Red', 'Blue', 'Black', 'White', 'Green', 'Purple', 'Pink', 'Orange']) add({ id: `sh_hightop_${c.toLowerCase()}`, cat: 'shoes', name: `${c} High-Tops`, price: 250, style: 'hightop', color: COL[c], sole: 0x1d2026 });
+for (const [k, n, p, c, sole, glow] of [['gold', 'Golden Kicks', 2500, 0xffd23f, 0xb8860b, 0x5a3a00], ['neon', 'Neon Runners', 1200, 0x2bc8ff, 0xff3dd2, 0x1a6aa0], ['lava', 'Lava Boots', 1500, 0x3a0a04, 0xff5a1a, 0xff3a00],
+  ['ice', 'Ice Boots', 1200, 0xbfe9ff, 0xffffff, 0x2a6a9a], ['cloud', 'Cloud Steps', 800, 0xffffff, 0xd7e4f5, 0], ['shadow', 'Shadow Boots', 1800, 0x0a0a12, 0x6a3aff, 0x3a1a8a]])
+  add({ id: 'sh_' + k, cat: 'shoes', name: n, price: p, style: k, color: c, sole, glow });
+const PETS = [['cat', 'Ginger Cat', 600], ['pup', 'Puppy', 600], ['bunny', 'Snow Bunny', 500], ['penguin', 'Penguin', 700], ['fox', 'Fox Kit', 900], ['owl', 'Night Owl', 900], ['bee', 'Buzzy Bee', 500],
+  ['slime', 'Jelly Slime', 400], ['ghost', 'Little Ghost', 800], ['drone', 'Robo Drone', 1200], ['dragon', 'Baby Dragon', 3000], ['unicorn', 'Unicorn', 3500], ['phoenix', 'Phoenix', 6000], ['crownling', 'Crownling', 12000]];
+for (const [k, n, p] of PETS) add({ id: 'pet_' + k, cat: 'pet', name: n, price: p, style: k });
+// Grim Reaper pieces: only worn through the 10B Grim Reaper outfit
+for (const it of [{ id: 'sk_bone', cat: 'skin', name: 'Bone', color: 0xe6dfcc }, { id: 'f_skull', cat: 'face', name: 'Skull', style: 'skull' }, { id: 'h_hood', cat: 'hat', name: 'Reaper Hood', style: 'hood', color: 0x111114 },
+  { id: 's_robe', cat: 'shirt', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'p_robe', cat: 'pants', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'b_reaperscythe', cat: 'back', name: 'Reaper Scythe (looks only)', style: 'reaperscythe' }]) add({ price: 10000000000, keys: true, bundleOnly: true, ...it });
 export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
-export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none' };
+export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none', shoes: 'none', pet: 'none' };
 
 // =====================================================================================
 // textures
@@ -301,6 +321,41 @@ function blobs(g, n, cols, count, r0, r1) {
     for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, Math.random() * 3, 0, Math.PI * 2); g.fill(); }
   }
 }
+
+// new fabrics for the Dec 21 drop
+const rnd2 = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+Object.assign(PAT2, {
+  robe(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256);
+    for (let x = 6; x < 256; x += 22 + rnd2() * 10) { const w = 6 + rnd2() * 6; g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - w, 0, w * 2, 256); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - w / 2, 0, w, 256); g.fillStyle = 'rgba(255,255,255,0.045)'; g.fillRect(x + w, 0, 3, 256); }
+    g.fillStyle = '#050507'; g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 256; x += 16) g.lineTo(x, 236 + ((x / 16) % 2 ? 14 : 0)); g.lineTo(256, 256); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 3; g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 90); g.stroke(); },
+  galaxy(c, g) { const gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, '#0b0620'); gr.addColorStop(0.5, shade(c, -0.25)); gr.addColorStop(1, '#05030f'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 6; i++) { const r = g.createRadialGradient(rnd2() * 256, rnd2() * 256, 2, rnd2() * 256, rnd2() * 256, 90); r.addColorStop(0, rgba(c, 0.55)); r.addColorStop(1, rgba(c, 0)); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${0.4 + rnd2() * 0.6})`; const z = rnd2() < 0.1 ? 3 : 1.5; g.fillRect(rnd2() * 256, rnd2() * 256, z, z); } },
+  flames(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256);
+    for (const [col, h] of [['#ff3a00', 150], ['#ff8a1a', 110], ['#ffd23f', 70]]) { g.fillStyle = col; g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 256; x += 32) { g.quadraticCurveTo(x + 8, 256 - h - rnd2() * 40, x + 16, 256 - h * 0.6); g.quadraticCurveTo(x + 24, 256 - h * 0.3, x + 32, 256 - h * 0.7); } g.lineTo(256, 256); g.fill(); } },
+  bolt(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); const y = c === COL.Yellow ? '#26282e' : '#ffd23f';
+    g.fillStyle = y; g.beginPath(); g.moveTo(150, 20); g.lineTo(80, 140); g.lineTo(125, 140); g.lineTo(95, 240); g.lineTo(185, 105); g.lineTo(138, 105); g.lineTo(175, 20); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 4; g.stroke(); },
+  circuit(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); const l = c === COL.Black ? '#2bffc8' : '#e8fff8';
+    g.strokeStyle = l; g.lineWidth = 3; for (let i = 0; i < 22; i++) { let x = Math.round(rnd2() * 16) * 16, y = Math.round(rnd2() * 16) * 16; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { if (rnd2() < 0.5) x += (rnd2() < 0.5 ? -1 : 1) * 32; else y += (rnd2() < 0.5 ? -1 : 1) * 32; g.lineTo(x, y); } g.stroke(); g.fillStyle = l; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } },
+  marble(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); g.strokeStyle = c === COL.Black ? 'rgba(255,255,255,0.35)' : 'rgba(40,40,50,0.28)';
+    for (let i = 0; i < 9; i++) { g.lineWidth = 1 + rnd2() * 3; g.beginPath(); let x = rnd2() * 256, y = 0; g.moveTo(x, y); while (y < 256) { x += (rnd2() - 0.5) * 40; y += 12 + rnd2() * 20; g.lineTo(x, y); } g.stroke(); } },
+  sunset(c, g) { const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#ffd23f'); gr.addColorStop(0.45, hex(c)); gr.addColorStop(1, '#3a1a6a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = 'rgba(255,240,200,0.85)'; g.beginPath(); g.arc(128, 150, 48, PI, 0); g.fill(); g.fillStyle = 'rgba(58,26,106,0.8)'; for (let y = 150; y < 200; y += 10) g.fillRect(70, y, 116, 4); },
+  splatter(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); const cs = ['#ff3dd2', '#2bc8ff', '#ffd23f', '#3ee08a', '#ff7a3d'];
+    for (let i = 0; i < 26; i++) { g.fillStyle = cs[i % 5]; const x = rnd2() * 256, y = rnd2() * 256, r = 4 + rnd2() * 16; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + (rnd2() - 0.5) * r * 3, y + (rnd2() - 0.5) * r * 3, r * 0.2, 0, 7); g.fill(); } } },
+  hearts(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); g.fillStyle = c === COL.Red ? '#ffffff' : '#ff4d7a';
+    for (let y = 16; y < 256; y += 48) for (let x = (y / 48 % 2) * 24 + 12; x < 256; x += 48) { g.beginPath(); g.moveTo(x, y + 6); g.bezierCurveTo(x - 16, y - 8, x - 10, y - 18, x, y - 8); g.bezierCurveTo(x + 10, y - 18, x + 16, y - 8, x, y + 6); g.fill(); } },
+  starry(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff3b0';
+    for (let i = 0; i < 26; i++) { const x = rnd2() * 256, y = rnd2() * 220, r = 3 + rnd2() * 6; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * PI / 5 - PI / 2, rr = k % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
+    g.fillStyle = shade(c, -0.08); g.fillRect(0, 230, 256, 26); },
+  varsity(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); g.fillStyle = '#f0ece0'; g.fillRect(0, 0, 40, 256); g.fillRect(216, 0, 40, 256); g.fillRect(40, 236, 176, 20);
+    g.fillStyle = '#d9c9a0'; for (let y = 236; y < 256; y += 5) g.fillRect(40, y, 176, 2); g.fillStyle = '#f0ece0'; g.font = '900 64px Georgia,serif'; g.textAlign = 'center'; g.fillText('AD', 128, 150); },
+  jeans(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1; for (let i = -256; i < 256; i += 3) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 256, 256); g.stroke(); }
+    g.setLineDash([6, 4]); g.strokeStyle = '#d9a640'; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 0); g.lineTo(14, 256); g.moveTo(242, 0); g.lineTo(242, 256); g.stroke(); g.setLineDash([]); },
+  ripped(c, g) { PAT2.jeans(c, g); g.fillStyle = '#efe6dc'; for (const [x, y] of [[70, 80], [180, 150], [90, 200]]) { g.beginPath(); g.ellipse(x, y, 26, 7, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; for (let k = -24; k < 26; k += 4) { g.beginPath(); g.moveTo(x + k, y - 6); g.lineTo(x + k, y + 6); g.stroke(); } } },
+  joggers(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); g.fillStyle = '#f4f4f4'; g.fillRect(20, 0, 12, 256); g.fillRect(224, 0, 12, 256); g.fillStyle = shade(c, -0.15); g.fillRect(0, 226, 256, 30); },
+});
 function pattern(style, color) {
   if (PAT2[style]) { const [c2, g2] = cv2(); PAT2[style](color, g2); grain(g2, 256, 6); const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; return t2; }
   const c = cv(), g = c.getContext('2d'), n = 128, base = hex(color);
@@ -404,6 +459,11 @@ function faceTexture(style, eye, glow, shadow) {
     case 'evil': g.fillStyle = '#e02020'; g.beginPath(); g.moveTo(34, 44); g.lineTo(58, 52); g.lineTo(36, 58); g.fill(); g.beginPath(); g.moveTo(94, 44); g.lineTo(70, 52); g.lineTo(92, 58); g.fill(); g.fillStyle = ink; g.beginPath(); g.moveTo(32, 72); g.quadraticCurveTo(64, 112, 96, 72); g.quadraticCurveTo(64, 92, 32, 72); g.fill(); g.fillStyle = '#fff'; for (let x = 42; x < 88; x += 10) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x + 5, 88); g.lineTo(x + 10, 80); g.fill(); } break;
     case 'cool': g.beginPath(); g.moveTo(32, 44); g.lineTo(58, 40); g.stroke(); eyes(7, 10, 54); g.beginPath(); g.moveTo(44, 84); g.quadraticCurveTo(66, 90, 88, 78); g.stroke(); break;
     case 'star': { const st = (x, y) => { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = (i / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); }; g.fillStyle = '#ffc61a'; st(46, 50); st(82, 50); g.fillStyle = ink; arc(28, 0.15, 0.85); break; }
+    case 'skull': g.fillStyle = '#0b0b0d'; for (const x of [44, 84]) { g.beginPath(); g.ellipse(x, 52, 15, 17, 0, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#c62a3a'; g.shadowColor = '#ff3046'; g.shadowBlur = 10; for (const x of [44, 84]) { g.beginPath(); g.arc(x, 55, 3.2, 0, Math.PI * 2); g.fill(); } g.shadowBlur = 0;
+      g.fillStyle = '#0b0b0d'; g.beginPath(); g.moveTo(64, 70); g.lineTo(57, 84); g.lineTo(71, 84); g.closePath(); g.fill();
+      g.fillRect(40, 94, 48, 14); g.fillStyle = '#e6dfcc'; for (let x = 42; x < 88; x += 8) g.fillRect(x, 95, 6, 12);
+      g.lineWidth = 2.5; g.strokeStyle = 'rgba(40,30,20,0.55)'; g.beginPath(); g.moveTo(98, 24); g.lineTo(92, 34); g.lineTo(96, 40); g.stroke(); break;
     default: eyes(); arc(30, 0.2, 0.8);
   }
   const t = new THREE.CanvasTexture(c);
@@ -553,6 +613,8 @@ function hatParts(s, c = 0xe03a3a) {
     case 'party': return [cone(0.17, 0.42, c, 0, 0.47, 0), sp(0.05, WHT, 0, 0.69, 0), cy(0.172, 0.172, 0.03, WHT, 0, 0.29, 0)];
     case 'crown': return [cy(0.27, 0.27, 0.1, GOLD, 0, 0.3, 0, 0, 0, 0, 10), ...[0, 1, 2, 3, 4].map((i) => cone(0.05, 0.16, GOLD, Math.cos((i / 5) * PI * 2) * 0.22, 0.42, Math.sin((i / 5) * PI * 2) * 0.22, 0, 0, 0, 4)), sp(0.035, 0xe03a3a, 0, 0.3, -0.27), sp(0.03, 0x2f7fe0, 0.2, 0.3, -0.18), sp(0.03, 0x34b04a, -0.2, 0.3, -0.18)];
     case 'viking': return [sp(0.3, SILV, 0, 0.12, 0, 1, 0.85, 1), cy(0.305, 0.305, 0.06, 0x8a6a3a, 0, 0.08, 0), cone(0.06, 0.3, WHT, 0.32, 0.3, 0, 0, 0, -0.9), cone(0.06, 0.3, WHT, -0.32, 0.3, 0, 0, 0, 0.9), bx(0.06, 0.2, 0.04, SILV, 0, 0.0, -0.3)];
+    case 'hood': { const d = 0x0a0a0c; return [bx(0.66, 0.1, 0.66, c, 0, 0.3, 0.03), bx(0.09, 0.66, 0.66, c, 0.31, 0.01, 0.03), bx(0.09, 0.66, 0.66, c, -0.31, 0.01, 0.03), bx(0.66, 0.66, 0.09, c, 0, 0.01, 0.32),
+      bx(0.6, 0.09, 0.16, c, 0, 0.27, -0.3, -0.25), bx(0.07, 0.5, 0.06, d, 0.27, 0.0, -0.29), bx(0.07, 0.5, 0.06, d, -0.27, 0.0, -0.29), bx(0.6, 0.5, 0.08, c, 0, -0.08, 0.36, 0.18), bx(0.82, 0.12, 0.62, c, 0, -0.29, 0.05)]; }
     case 'knight': return [bx(0.58, 0.62, 0.58, SILV, 0, 0.03, 0), bx(0.42, 0.05, 0.02, DARK, 0, 0.06, -0.29), bx(0.06, 0.25, 0.02, DARK, 0, -0.08, -0.29), bx(0.06, 0.16, 0.36, 0xe03a3a, 0, 0.42, 0.04)];
     case 'wizard': return [cy(0.42, 0.42, 0.03, 0x5a3fb0, 0, 0.27, 0), cone(0.25, 0.7, 0x5a3fb0, 0, 0.62, 0.02, 0.12), sp(0.03, GOLD, 0.1, 0.5, -0.15), sp(0.025, GOLD, -0.08, 0.65, -0.08), sp(0.025, GOLD, 0.05, 0.38, -0.23)];
     case 'witch': return [cy(0.44, 0.44, 0.03, DARK, 0, 0.27, 0), cone(0.24, 0.72, DARK, 0, 0.63, 0.04, 0.2), cy(0.245, 0.245, 0.06, 0x8a4fd6, 0, 0.32, 0), bx(0.08, 0.06, 0.02, GOLD, 0, 0.32, -0.25)];
@@ -604,6 +666,13 @@ function torsoParts(s, c = 0xe03a3a) {
     case 'dragon': return [1, -1].flatMap((sx) => [bx(0.85, 0.07, 0.05, 0x1f6b3a, sx * 0.55, 0.42, 0.32, 0, 0, sx * 0.55), cone(0.45, 0.8, 0x2f8a4a, sx * 0.55, 0.05, 0.32, 0, 0, sx * 0.35, 3), cone(0.04, 0.12, WHT, sx * 0.9, 0.7, 0.32, 0, 0, sx * -0.4, 4)]);
     case 'butterfly': return [1, -1].flatMap((sx) => [part(new THREE.CircleGeometry(0.3, 12), 0xff7ab6, sx * 0.3, 0.2, 0.25, 0, 0, 0, 1, 1.2, 1), part(new THREE.CircleGeometry(0.2, 10), 0x5fb2ff, sx * 0.26, -0.2, 0.25)]);
     case 'jetpack': return [cy(0.12, 0.12, 0.6, SILV, 0.14, 0, 0.32), cy(0.12, 0.12, 0.6, SILV, -0.14, 0, 0.32), cone(0.12, 0.16, 0xe03a3a, 0.14, 0.38, 0.32), cone(0.12, 0.16, 0xe03a3a, -0.14, 0.38, 0.32), cy(0.07, 0.1, 0.1, DARK, 0.14, -0.35, 0.32), cy(0.07, 0.1, 0.1, DARK, -0.14, -0.35, 0.32)];
+    case 'reaperscythe': { const st = 0xc9ced6, wd = 0x2b211a, sh = new THREE.Shape();
+      // a crescent blade: outer curve and a tighter inner curve meeting at a point
+      sh.absarc(0, 0, 0.5, 0, PI * 0.62, false); sh.absarc(0.04, -0.06, 0.4, PI * 0.6, 0.12, true); sh.lineTo(0.5, 0);
+      const bl = new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: false, curveSegments: 10 });
+      const tx = -0.43, ty = 1.12;
+      return [cy(0.028, 0.028, 1.75, wd, 0.05, 0.35, 0.3, 0, 0, 0.55), cy(0.036, 0.036, 0.2, 0x111111, 0.3, -0.03, 0.3, 0, 0, 0.55), cy(0.036, 0.036, 0.16, 0x111111, -0.06, 0.55, 0.3, 0, 0, 0.55),
+        cy(0.045, 0.045, 0.07, SILV, tx + 0.02, ty - 0.04, 0.3, 0, 0, 0.55), bx(0.05, 0.05, 0.16, SILV, tx, ty, 0.37), part(bl, st, tx - 0.5 * Math.cos(PI * 0.62), ty - 0.5 * Math.sin(PI * 0.62), 0.43)]; }
     case 'sword': return [bx(0.06, 1.0, 0.02, 0xdfe5ec, 0, 0.05, 0.24, 0, 0, 0.7), bx(0.2, 0.04, 0.05, GOLD, -0.23, -0.2, 0.25, 0, 0, 0.7), bx(0.05, 0.22, 0.05, 0x1a1a1a, -0.31, -0.3, 0.25, 0, 0, 0.7)];
     case 'guitar': return [cy(0.22, 0.22, 0.08, 0xc0392b, 0.05, -0.18, 0.28, PI / 2), cy(0.16, 0.16, 0.08, 0xc0392b, 0.15, 0.04, 0.28, PI / 2), bx(0.06, 0.6, 0.03, 0x6b3f22, 0.3, 0.38, 0.29, 0, 0, -0.45), cy(0.05, 0.05, 0.09, DARK, 0.05, -0.18, 0.28, PI / 2)];
     case 'quiver': return [cy(0.1, 0.1, 0.6, 0x7a4f2a, 0.12, 0.05, 0.3, 0, 0, -0.4), ...[0, 1, 2].map((i) => cy(0.01, 0.01, 0.3, 0xdddddd, 0.24 + i * 0.03, 0.42, 0.3 - i * 0.03, 0, 0, -0.4)), ...[0, 1, 2].map((i) => cone(0.03, 0.08, 0xe03a3a, 0.3 + i * 0.03, 0.56, 0.3 - i * 0.03, 0, 0, -0.4, 4))];
@@ -654,6 +723,38 @@ function eyeGlowMesh(color) {
   g.userData.eyeGlow = true;
   return g;
 }
+
+// pets float beside the shoulder. Front is -z, about 0.45 across
+function petParts(s) {
+  const eye = (x, y, z, r = 0.028) => [sp(r, DARK, x, y, z), sp(r * 0.35, WHT, x - r * 0.3, y + r * 0.35, z - r * 0.7)];
+  const face2 = (y, z, dx = 0.055) => [...eye(dx, y, z), ...eye(-dx, y, z)];
+  const quad = (c, b, ear) => [sp(0.15, c, 0, -0.04, 0.05, 1.05, 0.85, 1.25), sp(0.1, b, 0, -0.07, -0.03, 1, 0.7, 1), sp(0.13, c, 0, 0.13, -0.11), sp(0.06, b, 0, 0.09, -0.22, 1.2, 0.8, 0.8), sp(0.018, DARK, 0, 0.12, -0.26),
+    ...face2(0.16, -0.225), ...[[0.08, -0.04], [-0.08, -0.04], [0.08, 0.15], [-0.08, 0.15]].map(([x, z]) => cy(0.035, 0.035, 0.1, c, x, -0.15, z)), ...ear];
+  switch (s) {
+    case 'cat': { const c = 0xf0a24a; return [...quad(c, 0xfff1df, [cone(0.05, 0.09, c, 0.07, 0.25, -0.1, 0, 0, -0.3, 4), cone(0.05, 0.09, c, -0.07, 0.25, -0.1, 0, 0, 0.3, 4)]), cy(0.022, 0.018, 0.26, c, 0, 0.05, 0.22, -0.7), bx(0.16, 0.025, 0.012, 0xc77a2a, 0, 0.2, -0.235)]; }
+    case 'pup': { const c = 0xc98a4b, e = 0x6b4426; return [...quad(c, 0xf3e2c8, [bx(0.05, 0.12, 0.08, e, 0.12, 0.12, -0.1, 0, 0, 0.3), bx(0.05, 0.12, 0.08, e, -0.12, 0.12, -0.1, 0, 0, -0.3)]), cy(0.025, 0.02, 0.16, c, 0, 0.06, 0.2, -0.9), bx(0.2, 0.035, 0.2, 0xd62828, 0, 0.03, -0.1)]; }
+    case 'bunny': return [sp(0.15, WHT, 0, -0.02, 0.03, 1, 0.95, 1.1), sp(0.12, WHT, 0, 0.14, -0.08), bx(0.05, 0.2, 0.03, WHT, 0.05, 0.32, -0.06, 0, 0, -0.12), bx(0.05, 0.2, 0.03, WHT, -0.05, 0.32, -0.06, 0, 0, 0.12),
+      bx(0.025, 0.14, 0.01, 0xffb3c6, 0.05, 0.31, -0.08, 0, 0, -0.12), bx(0.025, 0.14, 0.01, 0xffb3c6, -0.05, 0.31, -0.08, 0, 0, 0.12), sp(0.02, 0xff8fb0, 0, 0.12, -0.2), ...face2(0.16, -0.18, 0.05), sp(0.05, WHT, 0, -0.02, 0.18)];
+    case 'penguin': return [sp(0.16, DARK, 0, 0, 0, 1, 1.2, 1), sp(0.12, WHT, 0, -0.02, -0.06, 1, 1.15, 0.8), sp(0.07, WHT, 0, 0.12, -0.11, 1.4, 1, 0.8), ...face2(0.14, -0.16, 0.045), cone(0.03, 0.07, 0xffa21f, 0, 0.1, -0.2, -PI / 2),
+      bx(0.04, 0.16, 0.08, DARK, 0.16, -0.02, 0, 0, 0, 0.35), bx(0.04, 0.16, 0.08, DARK, -0.16, -0.02, 0, 0, 0, -0.35), bx(0.06, 0.02, 0.09, 0xffa21f, 0.05, -0.2, -0.04), bx(0.06, 0.02, 0.09, 0xffa21f, -0.05, -0.2, -0.04)];
+    case 'fox': { const c = 0xff7a2a; return [...quad(c, WHT, [cone(0.055, 0.12, c, 0.075, 0.27, -0.1, 0, 0, -0.25, 4), cone(0.055, 0.12, c, -0.075, 0.27, -0.1, 0, 0, 0.25, 4)]), sp(0.08, c, 0, 0.03, 0.28, 0.8, 0.8, 1.8), sp(0.05, WHT, 0, 0.04, 0.4)]; }
+    case 'owl': { const c = 0x7a5a3e; return [sp(0.16, c, 0, 0, 0, 1, 1.15, 0.95), sp(0.11, 0xd8c19a, 0, -0.03, -0.08, 1, 1.1, 0.7), to(0.05, 0.014, 0xf2c230, 0.06, 0.09, -0.14), to(0.05, 0.014, 0xf2c230, -0.06, 0.09, -0.14),
+      ...face2(0.09, -0.15, 0.06), cone(0.025, 0.06, 0xf2c230, 0, 0.03, -0.16, -PI / 2), cone(0.035, 0.08, c, 0.1, 0.2, -0.02, 0, 0, -0.4, 4), cone(0.035, 0.08, c, -0.1, 0.2, -0.02, 0, 0, 0.4, 4), bx(0.04, 0.18, 0.12, 0x5a4230, 0.16, -0.01, 0.02, 0, 0, 0.25), bx(0.04, 0.18, 0.12, 0x5a4230, -0.16, -0.01, 0.02, 0, 0, -0.25)]; }
+    case 'bee': return [sp(0.15, 0xf2c230, 0, 0, 0.02, 1, 0.95, 1.2), bx(0.3, 0.29, 0.045, DARK, 0, 0, 0.04), bx(0.3, 0.28, 0.045, DARK, 0, 0, 0.13), ...face2(0.04, -0.15, 0.05), bx(0.16, 0.02, 0.1, 0xdff3ff, 0.12, 0.15, 0.03, 0, 0, 0.5), bx(0.16, 0.02, 0.1, 0xdff3ff, -0.12, 0.15, 0.03, 0, 0, -0.5), cone(0.02, 0.06, DARK, 0, 0, 0.21, PI / 2), cy(0.008, 0.008, 0.1, DARK, 0.04, 0.17, -0.08, 0.4), cy(0.008, 0.008, 0.1, DARK, -0.04, 0.17, -0.08, 0.4), sp(0.018, DARK, 0.05, 0.22, -0.1), sp(0.018, DARK, -0.05, 0.22, -0.1)];
+    case 'slime': return [sp(0.17, 0x5fdc7a, 0, -0.04, 0, 1.1, 0.8, 1.1), sp(0.06, 0x9cf5b0, 0.06, 0.04, -0.07), ...face2(0.0, -0.17, 0.05), bx(0.05, 0.015, 0.01, DARK, 0, -0.06, -0.185)];
+    case 'ghost': return [sp(0.15, 0xf2f4f8, 0, 0.04, 0, 1, 1.1, 1), cy(0.15, 0.15, 0.14, 0xf2f4f8, 0, -0.08, 0, 0, 0, 0, 14), ...[0, 1, 2, 3, 4, 5].map((i) => cone(0.05, 0.08, 0xf2f4f8, Math.cos((i / 6) * PI * 2) * 0.11, -0.19, Math.sin((i / 6) * PI * 2) * 0.11, PI)),
+      sp(0.03, DARK, 0.05, 0.07, -0.14, 0.8, 1.3, 0.5), sp(0.03, DARK, -0.05, 0.07, -0.14, 0.8, 1.3, 0.5), sp(0.022, DARK, 0, -0.01, -0.145, 1, 1.2, 0.5)];
+    case 'drone': return [bx(0.24, 0.08, 0.24, 0x2a2f3a, 0, 0, 0), bx(0.12, 0.05, 0.02, 0x22e0ff, 0, 0, -0.125), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].flatMap(([x, z]) => [bx(0.2, 0.025, 0.03, SILV, x * 0.13, 0.02, z * 0.13, 0, x * z * PI / 4), cy(0.075, 0.075, 0.012, 0x9aa3b0, x * 0.2, 0.06, z * 0.2), cy(0.015, 0.015, 0.05, DARK, x * 0.2, 0.035, z * 0.2)])];
+    case 'dragon': { const c = 0x3fbf6a, b = 0xf3d98a; return [sp(0.14, c, 0, -0.02, 0.04, 1, 0.9, 1.2), sp(0.08, b, 0, -0.05, -0.05, 1, 0.9, 0.8), sp(0.11, c, 0, 0.14, -0.09), sp(0.06, c, 0, 0.11, -0.19, 1, 0.8, 1.1), ...face2(0.18, -0.18, 0.05),
+      cone(0.025, 0.09, b, 0.05, 0.27, -0.06, -0.3, 0, -0.2), cone(0.025, 0.09, b, -0.05, 0.27, -0.06, -0.3, 0, 0.2), ...[1, -1].map((x) => cone(0.13, 0.03, 0x2a8a4a, x * 0.17, 0.08, 0.06, 0, 0, x * -1.2, 3)), cone(0.035, 0.22, c, 0, -0.04, 0.24, 1.9), ...[0, 1, 2].map((i) => cone(0.02, 0.05, b, 0, 0.12 - i * 0.03, 0.03 + i * 0.07, -0.4))]; }
+    case 'unicorn': { const c = 0xfbf6ff; return [...quad(c, 0xf3e8ff, [cone(0.022, 0.14, GOLD, 0, 0.3, -0.16, -0.4, 0, 0, 8), cone(0.04, 0.07, c, 0.07, 0.24, -0.06, 0, 0, -0.3, 4), cone(0.04, 0.07, c, -0.07, 0.24, -0.06, 0, 0, 0.3, 4)]),
+      ...[0xff8fc4, 0xb07bff, 0x7cd4ff].map((m, i) => bx(0.03, 0.06, 0.08, m, 0, 0.24 - i * 0.05, -0.02 + i * 0.05)), cy(0.03, 0.01, 0.18, 0xb07bff, 0, 0.0, 0.22, -0.9)]; }
+    case 'phoenix': { const c = 0xff5a1f; return [sp(0.13, c, 0, 0, 0.03, 1, 1, 1.15), sp(0.1, c, 0, 0.14, -0.08), ...face2(0.17, -0.165, 0.045), cone(0.028, 0.07, GOLD, 0, 0.13, -0.2, -PI / 2), ...[0, 1, 2].map((i) => cone(0.02, 0.09, GOLD, (i - 1) * 0.04, 0.27, -0.06, -0.2, 0, (1 - i) * 0.35)),
+      ...[1, -1].map((x) => cone(0.14, 0.03, 0xffb21f, x * 0.17, 0.08, 0.05, 0, 0, x * -1.1, 3)), ...[0, 1, 2].map((i) => cone(0.04, 0.24, i === 1 ? GOLD : 0xff8a1a, (i - 1) * 0.06, -0.06, 0.22, 1.85 + (i - 1) * 0.05))]; }
+    case 'crownling': return [cy(0.15, 0.15, 0.16, GOLD, 0, 0, 0, 0, 0, 0, 10), ...[0, 1, 2, 3, 4].map((i) => cone(0.045, 0.12, GOLD, Math.cos((i / 5) * PI * 2) * 0.12, 0.13, Math.sin((i / 5) * PI * 2) * 0.12)), ...[0, 1, 2, 3, 4].map((i) => sp(0.022, [0xe03a3a, 0x2f7fe0, 0x3fbf6a, 0xb07bff, 0xe03a3a][i], Math.cos((i / 5) * PI * 2 + 0.6) * 0.152, 0.0, Math.sin((i / 5) * PI * 2 + 0.6) * 0.152)), ...face2(0.02, -0.15, 0.05)];
+  }
+  return [];
+}
 export function buildAccessory(id) {
   const it = AV_BY_ID[id];
   if (!it) return null;
@@ -662,6 +763,7 @@ export function buildAccessory(id) {
   else if (it.cat === 'hat') parts = hatParts(it.style, it.color);
   else if (it.cat === 'faceAcc') parts = faceAccParts(it.style);
   else if (it.cat === 'neck' || it.cat === 'back') { parts = torsoParts(it.style, it.color); slot = 'torso'; }
+  else if (it.cat === 'pet') { parts = petParts(it.style); slot = 'pet'; }
   if (it.cat === 'eyeGlow') return { mesh: it.shadow ? shadowEyeMesh(it.color) : eyeGlowMesh(it.color), slot: 'head', glow: true };
   if (!parts.length && it.style !== 'halo') return null;
   const g = new THREE.Group();
@@ -717,7 +819,13 @@ export function resolveAvatar(av, bundle) {
   for (const s of ['hair', 'hat', 'faceAcc', 'neck', 'back', 'eyeGlow']) if (a[s] && a[s] !== 'none') out.acc.push(a[s]);
   // headless: no head, so nothing that sits on it either
   if (a.hat === 'h_headless') { out.headless = true; out.acc = out.acc.filter((id) => { const c = AV_BY_ID[id] && AV_BY_ID[id].cat; return c !== 'hair' && c !== 'hat' && c !== 'faceAcc' && c !== 'eyeGlow'; }); }
-  // the knight helmet replaces hair
+  // shoes and pet
+  const sh = AV_BY_ID[a.shoes];
+  if (sh && sh.cat === 'shoes') { out.shoeMat = M('sh:' + sh.id, () => new THREE.MeshStandardMaterial({ color: sh.color, roughness: sh.style === 'gold' ? 0.3 : 0.55, metalness: sh.style === 'gold' ? 0.75 : 0, emissive: sh.glow || 0, emissiveIntensity: sh.glow ? 0.45 : 0 })); out.soleMat = solid(sh.sole != null ? sh.sole : 0xe9e9ec); }
+  const pe = AV_BY_ID[a.pet];
+  if (pe && pe.cat === 'pet') out.pet = pe.id;
+  // the knight helmet and the reaper hood replace hair
+  if (a.hat === 'h_hood') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   if (a.hat === 'h_knight') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   return out;
 }
@@ -742,6 +850,10 @@ export function drawFlatThumb(canvas, it) {
     g.drawImage(faceTexture('smile', it.color, it.cat === 'eyeGlow', !!it.shadow).image, 10, 10, 76, 76);
     if (it.cat === 'eyeGlow') { g.globalCompositeOperation = 'lighter'; for (const x of [37, 59]) { const r = g.createRadialGradient(x, 40, 1, x, 40, 16); r.addColorStop(0, hex(it.color)); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(x - 16, 24, 32, 32); } g.globalCompositeOperation = 'source-over'; }
     return; }
+  if (it.cat === 'shoes') { const sh = (dx) => { g.fillStyle = hex(it.color); g.beginPath(); g.roundRect(dx + 6, it.style === 'hightop' ? 28 : 44, 26, 40, 8); g.roundRect(dx + 6, 52, 38, 22, 9); g.fill();
+      if (it.glow) { g.save(); g.globalAlpha = 0.35; g.shadowColor = hex(it.glow); g.shadowBlur = 14; g.fill(); g.restore(); }
+      g.fillStyle = hex(it.sole != null ? it.sole : 0xeeeeef); g.beginPath(); g.roundRect(dx + 4, 70, 42, 9, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,0.55)'; for (let k = 0; k < 3; k++) g.fillRect(dx + 14, (it.style === 'hightop' ? 36 : 50) + k * 6, 12, 2); };
+    sh(2); sh(46); return; }
   if (it.cat === 'face') { g.fillStyle = '#f5cd30'; g.beginPath(); g.roundRect(10, 10, 76, 76, 16); g.fill(); g.drawImage(faceTexture(it.style).image, 10, 10, 76, 76); return; }
   const tex = pattern(it.cat === 'pants' && it.style === 'camo' ? 'camoP' : it.style, it.color).image;
   g.save();
