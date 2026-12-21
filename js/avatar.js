@@ -140,10 +140,12 @@ const HAIR2 = {
       out.push(to(0.04, 0.02, 0xff9ebf, x, y + 0.03, z, PI / 2), cone(0.05, 0.12, c, x, y - 0.04, z, PI));
     }
     return out; },
-  flip(c) { const lt = shadeH(c, 0.07), dk = shadeH(c, -0.07), out = cap(c, 0.035, 0.12, -0.22, -0.18);
-    out.push(el(0.31, c, 0, 0.19, 0.04, 1, 0.55, 1), rb(0.42, 0.07, 0.05, lt, -0.04, 0.17, -0.27, 0, 0, 0.18, 0.025), rb(0.2, 0.06, 0.05, c, 0.15, 0.2, -0.265, 0, 0, -0.25, 0.025));
-    for (const s of [1, -1]) { out.push(rb(0.07, 0.3, 0.46, c, s * 0.29, -0.02, 0.04, 0, 0, 0, 0.035), el(0.08, lt, s * 0.315, -0.15, 0.04, 0.75, 0.45, 2.6, 0, 0, s * -0.45)); }
-    out.push(rb(0.56, 0.3, 0.07, c, 0, -0.02, 0.28, 0, 0, 0, 0.03), el(0.29, lt, 0, -0.15, 0.31, 1.05, 0.22, 0.4));
+  flip(c) { const lt = shadeH(c, 0.07), dk = shadeH(c, -0.07), out = cap(c, 0.035, 0.12, -0.24, -0.2);
+    out.push(el(0.17, c, 0.1, 0.235, 0.0, 1, 0.55, 1.3), el(0.17, c, -0.1, 0.235, 0.0, 1, 0.55, 1.3));
+    out.push(ell(0.12, lt, 0.11, 0.175, -0.27, 1.3, 0.48, 0.35, 0, 0, -0.6), ell(0.12, lt, -0.11, 0.175, -0.27, 1.3, 0.48, 0.35, 0, 0, 0.6));
+    // chin-length locks all round that flick outward at the ends
+    for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const z = -0.17 + i * 0.16; strand(out, s * 0.29, 0.12, z, 0.34, 0.08, i % 2 ? lt : c, c, 0, s * 0.11, 0, 0); }
+    for (let i = 0; i < 5; i++) { const x = -0.2 + i * 0.1; strand(out, x, 0.12, 0.28, 0.36, 0.085, i % 2 ? lt : c, c, 0, x * 0.4, 0.1, 0); }
     return out; },
   hime(c) { const lt = shadeH(c, 0.08), dk = shadeH(c, -0.06), out = cap(c, 0.035, 0.12, -0.24, -0.22);
     out.push(el(0.3, c, 0, 0.17, 0.03, 1, 0.5, 1), rb(0.52, 0.11, 0.06, c, 0, 0.165, -0.268, 0, 0, 0, 0.025));
@@ -185,7 +187,13 @@ const HAT2 = {
   skullbeanie(c) { const dk = shadeH(c, -0.12); return [cy(0.3, 0.29, 0.2, c, 0, 0.32, 0), sp(0.29, c, 0, 0.42, 0, 1, 0.5, 1), cy(0.31, 0.31, 0.09, dk, 0, 0.24, 0),
     el(0.075, WHT, 0, 0.36, -0.27, 1, 0.9, 0.35), bx(0.08, 0.04, 0.02, WHT, 0, 0.3, -0.285), sp(0.018, DARK, 0.028, 0.365, -0.3), sp(0.018, DARK, -0.028, 0.365, -0.3), bx(0.006, 0.035, 0.02, DARK, 0.015, 0.3, -0.296), bx(0.006, 0.035, 0.02, DARK, -0.015, 0.3, -0.296)]; },
   hibiscus(c) { const out = [sp(0.03, 0xffd23f, 0.3, 0.17, -0.04)]; for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; out.push(ell(0.06, c, 0.295, 0.17 + Math.sin(a) * 0.055, -0.04 + Math.cos(a) * 0.055, 0.25, 1, 0.75, a, 0, 0)); } out.push(cy(0.006, 0.006, 0.08, 0xffd23f, 0.32, 0.2, -0.06, 0.6, 0, 0.9)); return out; },
-  ramhorns() { const out = [], C1 = 0x3a3a40, C2 = 0x55555e; for (const s of [1, -1]) { out.push(part(new THREE.TorusGeometry(0.11, 0.035, 6, 14, PI * 1.5), C1, s * 0.26, 0.28, 0.0, 0, s * PI / 2, s > 0 ? 0.4 : PI - 0.4)); for (let i = 0; i < 5; i++) out.push(to(0.04 - i * 0.004, 0.008, C2, s * (0.22 + i * 0.03), 0.31 + i * 0.02, -0.02 + i * 0.01, 0.3, 0, s * 0.9)); } return out; },
+  ramhorns() { const out = []; for (const s of [1, -1]) {
+      const curve = new THREE.CatmullRomCurve3([[0.16, 0.27, 0.02], [0.26, 0.42, 0.06], [0.4, 0.45, 0.14], [0.49, 0.33, 0.14], [0.45, 0.2, 0.04], [0.37, 0.22, -0.04], [0.36, 0.3, -0.06]].map(([x, y, z]) => new THREE.Vector3(s * x, y, z)));
+      const S = 30, R = 8, g = new THREE.TubeGeometry(curve, S, 0.065, R, false), pa = g.attributes.position, cen = new THREE.Vector3();
+      for (let i = 0; i <= S; i++) { const t = i / S, k = 1 - 0.78 * t; curve.getPointAt(t, cen); for (let j = 0; j <= R; j++) { const v = i * (R + 1) + j; pa.setXYZ(v, cen.x + (pa.getX(v) - cen.x) * k, cen.y + (pa.getY(v) - cen.y) * k, cen.z + (pa.getZ(v) - cen.z) * k); } }
+      g.computeVertexNormals(); out.push(part(g, 0x57525e, 0, 0, 0));
+      for (let i = 1; i < 7; i++) { const t = i / 9, q = curve.getPointAt(t), tg = curve.getTangentAt(t), r = 0.066 * (1 - 0.78 * t); const ring = new THREE.TorusGeometry(r, 0.009, 5, 14).toNonIndexed(); _q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tg); ring.applyQuaternion(_q); out.push(part(ring, 0x77717f, q.x, q.y, q.z)); }
+    } return out; },
   glasseson() { return [bx(0.17, 0.09, 0.025, 0x232a33, 0.1, 0.31, -0.13, -1.0), bx(0.17, 0.09, 0.025, 0x232a33, -0.1, 0.31, -0.13, -1.0), bx(0.05, 0.02, 0.02, 0xe8e8e8, 0, 0.32, -0.15, -1.0), bx(0.02, 0.02, 0.3, 0xe8e8e8, 0.27, 0.28, 0.02), bx(0.02, 0.02, 0.3, 0xe8e8e8, -0.27, 0.28, 0.02)]; },
 };
 const HAT2C = { bow: ['Blush', 'Snow', 'Ink', 'Rose', 'Lilac', 'Sky'], beret: ['Charcoal', 'Cream', 'Rose', 'Ash', 'Ink', 'Mocha'], skullbeanie: ['Ash', 'Ink', 'Snow'], hibiscus: ['Snow', 'Blush'] };
