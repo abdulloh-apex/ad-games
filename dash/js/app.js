@@ -186,10 +186,11 @@ class App {
     this.menuBg.enter();
     const params = new URLSearchParams(location.search);
     const lid = parseInt(params.get('level'), 10);
-    if (!On.hasName()) { this.show('scr-name', false); setTimeout(() => $('nameIn').focus(), 100); this.afterName = lid ? () => this.openInfo(lid) : null; }
+    if (!On.hasName()) { this.show('scr-name', false); setTimeout(() => $('nameIn').focus(), 100); this.afterName = lid ? () => this.openInfo(lid) : params.has('create') ? () => this.show('scr-create', false) : null; }
     else {
       this.show('scr-menu', false);
       if (lid) this.openInfo(lid);
+      else if (params.has('create')) this.show('scr-create', false);
       On.syncMe();
     }
     this.updateMe();

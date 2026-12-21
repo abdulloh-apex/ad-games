@@ -1,0 +1,32 @@
+/* AD GAMES look for Crown Dash menus and the level editor (loaded after style.css) */
+:root{--ink:#07080e;--panel:rgba(13,15,24,.86);--panel2:#161a26;--line:rgba(255,255,255,.1);--muted:rgba(233,238,247,.6);
+  --ui:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Inter,system-ui,sans-serif;--ad1:#2bc8ff;--ad2:#8b5cff}
+html,body{background:#07080e}
+.screen.dim{background:radial-gradient(60vw 40vw at 85% -10%,rgba(43,200,255,.16),transparent 60%),radial-gradient(50vw 40vw at -10% 110%,rgba(255,61,200,.14),transparent 60%),linear-gradient(rgba(6,7,12,.72),rgba(6,7,12,.9))}
+.panel,.modal-panel,.name-panel,.pause-panel{background:rgba(13,15,24,.86)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:24px!important;box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07)!important;backdrop-filter:blur(18px)}
+.btn{font-family:var(--ui);font-weight:800;letter-spacing:.04em;border-radius:14px;text-shadow:none;color:#fff;background:linear-gradient(135deg,var(--ad1),var(--ad2));box-shadow:0 10px 26px rgba(43,200,255,.22),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .12s,filter .15s,box-shadow .15s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97);box-shadow:0 4px 12px rgba(43,200,255,.2)}
+.btn.alt{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.btn.alt:active{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.btn.gold{background:linear-gradient(135deg,#ffd23f,#ff9a1f);color:#2a1700;box-shadow:0 10px 26px rgba(255,178,31,.25)}
+.btn.pink{background:linear-gradient(135deg,#ff3dd2,#ff7a3d);color:#fff;box-shadow:0 10px 26px rgba(255,61,210,.25)}
+.btn.danger{background:linear-gradient(135deg,#ff4d6d,#d62f50);color:#fff;box-shadow:0 10px 26px rgba(255,77,109,.25)}
+.btn.ghost{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.btn.small,.btn.small.alt,.btn.small.danger{box-shadow:none}.btn.small.ghost{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.mbtn.play{background:radial-gradient(circle at 40% 30%,#7fe3ff,#2bc8ff 45%,#8b5cff);box-shadow:0 0 0 6px rgba(255,255,255,.06),0 18px 50px rgba(43,200,255,.45)}
+.mbtn.side{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.4);backdrop-filter:blur(10px);font-family:var(--ui);font-weight:800;letter-spacing:.06em}
+.mbtn.side:hover{background:rgba(255,255,255,.1)}
+.lv-card{border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)!important;border-radius:26px}
+.item{background:rgba(13,15,24,.78);border:1px solid rgba(255,255,255,.08);border-radius:18px;transition:transform .15s,border-color .15s}.item:hover{transform:translateY(-2px);border-color:rgba(43,200,255,.5)}
+.item .by b{color:#7fe3ff}
+.search input,.modal-panel input:not([type]),.name-panel input{font-family:var(--ui);border:1px solid rgba(255,255,255,.14)!important;background:rgba(6,7,12,.7)!important;border-radius:14px!important}
+.search input:focus,.modal-panel input:not([type]):focus,.name-panel input:focus{border-color:var(--ad1)!important;box-shadow:0 0 0 3px rgba(43,200,255,.2)}
+.tabs button,.chips button,.ed-tabs button{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-family:var(--ui)}
+.tabs button.on,.chips button.on,.seg button.on,.ed-tabs button.on,.eb.on{background:linear-gradient(135deg,var(--ad1),var(--ad2));color:#fff;box-shadow:none}
+.seg{background:rgba(255,255,255,.06);border-radius:14px}
+/* level editor */
+.eb{background:rgba(13,15,24,.82);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.35);border-radius:12px;backdrop-filter:blur(10px);font-family:var(--ui);transition:transform .1s,background .15s}
+.eb:hover{background:rgba(30,34,50,.9)}
+.eb.play{background:linear-gradient(135deg,#3ee08a,#2bc8ff);color:#04140b}
+.eb.danger{background:linear-gradient(135deg,#ff4d6d,#d62f50)}
+.ed-bottom{background:rgba(13,15,24,.84)!important;border-radius:20px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 18px 40px rgba(0,0,0,.45)!important;backdrop-filter:blur(16px)}
+.ed-title b{font-family:var(--ui);letter-spacing:.04em}
