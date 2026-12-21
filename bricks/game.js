@@ -81,7 +81,7 @@ function draw() {
   for (const q of txt) { x.globalAlpha = Math.min(1, q.l); x.textAlign = 'center'; x.font = '900 42px sans-serif'; x.lineWidth = 6; x.strokeStyle = '#000'; x.strokeText(q.t, W / 2, H * 0.55); x.fillStyle = '#ffd23f'; x.fillText(q.t, W / 2, H * 0.55); } x.globalAlpha = 1;
 }
 function shade(h) { const n = parseInt(h.slice(1), 16), f = (v) => Math.max(0, (v * 0.62) | 0); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
-function frame(t) { const dt = Math.min(0.033, (t - t0) / 1000 || 0.016); t0 = t; step(dt); draw(); requestAnimationFrame(frame); }
+function frame(t) { const dt = Math.min(0.033, (t - t0) / 1000 || 0.016); t0 = t; if (!document.getElementById('adSplash') && !/demo/.test(location.search)) step(dt); draw(); requestAnimationFrame(frame); }
 const keys = {};
 addEventListener('pointermove', (e) => { pad.x = e.clientX; });
 cv.addEventListener('pointerdown', (e) => { pad.x = e.clientX; if (held) launch(); });

@@ -8,9 +8,9 @@
   if (window.ADLoader) return;
   const c1 = 'var(--adl1,#ff3dd2)', c2 = 'var(--adl2,#2bc8ff)';
   const css = `
-.adl-wrap{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;background:radial-gradient(70vmax 60vmax at 50% 40%,#1a1440,#070815 70%);transition:opacity .45s;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+.adl-wrap{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(70vmax 60vmax at 50% 40%,#1a1440,#070815 70%);transition:opacity .45s;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
 .adl-wrap.adl-off{opacity:0;pointer-events:none}
-.adl-mini{position:fixed;right:16px;bottom:16px;z-index:99991;display:flex;align-items:center;gap:14px;padding:12px 18px 12px 14px;border-radius:18px;background:rgba(10,12,28,.86);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.45);transition:opacity .3s,transform .3s;font-family:inherit}
+.adl-mini{position:fixed;right:16px;bottom:16px;z-index:2147483001;display:flex;align-items:center;gap:14px;padding:12px 18px 12px 14px;border-radius:18px;background:rgba(10,12,28,.86);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.45);transition:opacity .3s,transform .3s;font-family:inherit}
 .adl-mini.adl-off{opacity:0;transform:translateY(12px);pointer-events:none}
 .adl-mini .adl-loader{transform:scale(.42);margin:-28px -20px -28px -20px}
 .adl-box{display:flex;flex-direction:column;align-items:center;gap:26px}

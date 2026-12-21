@@ -85,7 +85,7 @@ function draw() {
   x.font = '800 11px -apple-system,system-ui,sans-serif'; x.textAlign = 'left'; x.fillStyle = '#8f9bb3'; x.fillText('LONGEST', W - 174, 104);
   top.forEach((s, i) => { x.fillStyle = s === me ? '#3ee08a' : '#e9eef7'; x.font = '600 13px -apple-system,system-ui,sans-serif'; x.fillText(`${i + 1}. ${s.name}`, W - 174, 126 + i * 22); x.textAlign = 'right'; x.fillText(Math.floor(s.len), W - 30, 126 + i * 22); x.textAlign = 'left'; });
 }
-function frame(t) { const dt = Math.min(0.04, (t - t0) / 1000 || 0.016); t0 = t; if (!over) step(dt); else { parts = parts.filter((p) => (p.l -= dt) > 0); } draw(); requestAnimationFrame(frame); }
+function frame(t) { const dt = Math.min(0.04, (t - t0) / 1000 || 0.016); t0 = t; if (!over && !document.getElementById('adSplash')) step(dt); else { parts = parts.filter((p) => (p.l -= dt) > 0); } draw(); requestAnimationFrame(frame); }
 addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
 addEventListener('pointerdown', (e) => { if (e.target === cv) boost = true; }); addEventListener('pointerup', () => { boost = false; });
 addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key === ' ') boost = true; }); addEventListener('keyup', (e) => { keys[e.key] = false; if (e.key === ' ') boost = false; });
