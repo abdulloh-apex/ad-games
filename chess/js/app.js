@@ -239,6 +239,7 @@ function confirmBox(title, text, yes, onYes) {
 
 // result popup. r: { title, sub, win:'w'|'b'|null, my, diff, buttons:[[label, fn, green]] }
 function showResult(r) {
+  try { if (/You won/.test(r.title || '')) window.ADStore && window.ADStore.celebrate(); window.ADParty && window.ADParty.report({ won: /You won/.test(r.title || ''), status: r.title, done: true }); } catch {}
   const p = G.players;
   const pv = c => `<div class="p${r.win === c ? ' win' : ''}">${p[c].avStyle ? `<span class="av" style="${p[c].avStyle}"></span>` : avHTML(p[c].name, p[c].style)}${nameHTML(p[c].name, p[c].style)}</div>`;
   const diff = (r.diff === null || r.diff === undefined ? '' : `<div class="diff ${r.diff >= 0 ? 'df up' : 'df dn'}">${r.diff >= 0 ? '+' : ''}${r.diff} rating</div>`)

@@ -5,7 +5,11 @@ const TH = 0.22; // slab height
 function fit() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; x.setTransform(d, 0, 0, d, 0, 0); S = Math.min(W, H) / 7; }
 function start() { hue0 = Math.random() * 360; slabs = [{ x: 0, z: 0, w: 2.4, d: 2.4, y: 0 }]; falls = []; rings = []; score = 0; cam = 0; perfect = 0; dead = false; next(); $('over').classList.add('hidden'); $('s').textContent = 0; $('hi').textContent = best; }
 function next() { const t = slabs[slabs.length - 1], ax = slabs.length % 2 ? 'x' : 'z'; cur = { ...t, y: t.y + TH, ax, p: -3.2, dir: 1, sp: 0.045 + Math.min(slabs.length, 40) * 0.0012 }; cur[ax] = -3.2; }
-const col = (i, l = 58) => `hsl(${(hue0 + i * 9) % 360} 85% ${l}%)`;
+const col = (i, l = 58) => { const k = window.ADStore && window.ADStore.skin();
+  if (k === 's_sunset') return `hsl(${(10 + (i * 4) % 45)} 90% ${l}%)`;
+  if (k === 's_mono') return `hsl(220 6% ${l + (i % 2 ? 6 : 0)}%)`;
+  if (k === 's_neon') return `hsl(${(hue0 + i * 22) % 360} 100% ${l === 58 ? 60 : l - 20}%)`;
+  return `hsl(${(hue0 + i * 9) % 360} 85% ${l}%)`; };
 function iso(px, py, pz) { return [W / 2 + (px - pz) * S * 0.87, H * 0.62 + (px + pz) * S * 0.5 - (py - cam) * S]; }
 function box(b, i, a = 1) {
   const { x: X, z: Z, w, d, y } = b, h = TH; x.globalAlpha = a;
@@ -18,7 +22,7 @@ function box(b, i, a = 1) {
 }
 function drop() {
   if (dead) { return; } const t = slabs[slabs.length - 1], ax = cur.ax, size = ax === 'x' ? 'w' : 'd', off = cur[ax] - t[ax], keep = t[size] - Math.abs(off);
-  if (keep <= 0) { falls.push({ ...cur, vy: 0, i: slabs.length }); dead = true; window.ADParty && window.ADParty.report({ score, status: 'Tower fell at ' + score, done: true }); setTimeout(() => { $('ov').textContent = `Height ${score} · Best ${best}`; $('over').classList.remove('hidden'); }, 700); return; }
+  if (keep <= 0) { falls.push({ ...cur, vy: 0, i: slabs.length }); dead = true; if (score >= best && score > 0) window.ADStore && window.ADStore.celebrate(); window.ADParty && window.ADParty.report({ score, status: 'Tower fell at ' + score, done: true }); setTimeout(() => { $('ov').textContent = `Height ${score} · Best ${best}`; $('over').classList.remove('hidden'); }, 700); return; }
   if (Math.abs(off) < 0.07) { perfect++; cur[ax] = t[ax]; if (perfect >= 3) cur[size] = Math.min(cur[size] + 0.12, 2.4); rings.push({ ...cur, l: 1 }); }
   else { perfect = 0; const cut = { ...cur }; cut[size] = Math.abs(off); cut[ax] = cur[ax] + Math.sign(off) * (keep / 2); cut.vy = 0; cut.i = slabs.length; falls.push(cut); cur[size] = keep; cur[ax] = t[ax] + off / 2; }
   slabs.push({ x: cur.x, z: cur.z, w: cur.w, d: cur.d, y: cur.y }); score++; if (score > best) { best = score; localStorage.adStackBest = best; }

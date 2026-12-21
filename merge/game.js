@@ -4,8 +4,10 @@ const $ = (i) => document.getElementById(i), bd = $('board');
 let T, id = 0, score = 0, best = +localStorage.adMergeBest || 0, busy = false;
 for (let i = 0; i < 16; i++) { const s = document.createElement('div'); s.className = 'slot'; s.style.transform = pos(i % 4, i / 4 | 0); bd.appendChild(s); }
 function pos(c, r) { return `translate(calc(${c} * var(--s) / 4 + 7px), calc(${r} * var(--s) / 4 + 7px))`; }
+const SETS = { s_animals: '🐣 🐥 🐰 🐱 🦊 🐼 🐯 🦁 🦄 🐉 🦅 🐲', s_food: '🍓 🍒 🍋 🍊 🍑 🍍 🍉 🍩 🍰 🎂 🍫 👑', s_space: '🪐 ☄️ 🌙 🌍 ⭐ 🌟 ☀️ 💫 🌌 🚀 🛸 👽' };
 function el(t) {
-  const d = document.createElement('div'); d.className = 'tile new'; const [g, c] = GEMS[Math.min(t.v, GEMS.length - 1)];
+  const d = document.createElement('div'); d.className = 'tile new'; let [g, c] = GEMS[Math.min(t.v, GEMS.length - 1)];
+  const sk = window.ADStore && SETS[window.ADStore.skin()]; if (sk) g = sk.split(' ')[Math.min(t.v, 11)];
   d.innerHTML = `<i style="background:radial-gradient(circle at 30% 25%,#fff8,transparent 45%),linear-gradient(160deg,${c},${c}88)"><span>${g}</span><small>${2 ** (t.v + 1)}</small></i>`;
   d.style.transform = pos(t.c, t.r); bd.appendChild(d); return d;
 }
@@ -27,7 +29,7 @@ function move(dx, dy) {
     for (const [t, o] of gone) { t.el.remove(); o.el.remove(); o.el = el(o); o.el.classList.remove('new'); o.el.classList.add('merged'); o.m = false; }
     T = T.filter((t) => !t.dead); add(); draw(); busy = false;
     const full = T.length === 16 && !T.some((t) => T.some((o) => o.v === t.v && Math.abs(o.r - t.r) + Math.abs(o.c - t.c) === 1));
-    if (full) { window.ADParty && window.ADParty.report({ score, status: 'Board full', done: true }); $('ov').textContent = `Score ${score} · Best ${best}`; $('over').classList.remove('hidden'); }
+    if (full) { if (score >= best && score > 0) window.ADStore && window.ADStore.celebrate(); window.ADParty && window.ADParty.report({ score, status: 'Board full', done: true }); $('ov').textContent = `Score ${score} · Best ${best}`; $('over').classList.remove('hidden'); }
   }, 140);
 }
 addEventListener('keydown', (e) => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }[e.key]; if (k) { e.preventDefault(); move(...k); } });

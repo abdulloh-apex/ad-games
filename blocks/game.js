@@ -33,10 +33,14 @@ function place(p, cx, cy) {
   if (score > best) { best = score; localStorage.adBlocksBest = best; }
   window.ADParty && window.ADParty.report({ score, status: combo > 1 ? 'Combo x' + combo : 'Playing' });
   if (pieces.every((q) => q.used)) deal();
-  if (!anyFit()) setTimeout(() => { $('ov').textContent = `Score ${score} · Best ${best}`; window.ADParty && window.ADParty.report({ score, status: 'Finished', done: true }); $('over').classList.remove('hidden'); }, 500);
+  if (!anyFit()) setTimeout(() => { if (score >= best && score > 0) window.ADStore && window.ADStore.celebrate(); $('ov').textContent = `Score ${score} · Best ${best}`; window.ADParty && window.ADParty.report({ score, status: 'Finished', done: true }); $('over').classList.remove('hidden'); }, 500);
 }
 function trayPos(i) { const w = W / 3; return { x: w * i + w / 2, y: tray + 70 }; }
+const SKINS = { s_candy: ['#ffb3d9', '#a8e6ff', '#fff3a8', '#b8f5c8', '#ffd1a8', '#d9c2ff', '#ffb8c4'], s_gold: ['#ffd700', '#f0c040', '#e6b422', '#ffcf40', '#d4a017', '#ffe066', '#c9a227'], s_ice: ['#e8f7ff', '#bfe9ff', '#8fd8ff', '#6cc6ff', '#d8f0ff', '#a6dcff', '#cfe8ff'] };
+const skinC = (c) => { const k = window.ADStore && window.ADStore.skin(), P = SKINS[k]; return P ? P[COLORS.indexOf(c)] || c : c; };
 function drawBlock(px, py, s, c, a = 1) {
+  c = skinC(c);
+  if (window.ADStore && window.ADStore.skin() === 's_neon') { x.globalAlpha = a; x.strokeStyle = c; x.lineWidth = 3; x.shadowColor = c; x.shadowBlur = 16; x.beginPath(); x.roundRect(px + 4, py + 4, s - 8, s - 8, s * .2); x.stroke(); x.fillStyle = c + '22'; x.fill(); x.shadowBlur = 0; x.globalAlpha = 1; return; }
   x.globalAlpha = a; const g = x.createLinearGradient(px, py, px, py + s); g.addColorStop(0, '#fff'); g.addColorStop(.12, c); g.addColorStop(1, c + '99');
   x.fillStyle = g; x.shadowColor = c; x.shadowBlur = 14; x.beginPath(); x.roundRect(px + 2, py + 2, s - 4, s - 4, s * .22); x.fill(); x.shadowBlur = 0;
   x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.roundRect(px + 6, py + 5, s - 12, s * .22, 4); x.fill(); x.globalAlpha = 1;
