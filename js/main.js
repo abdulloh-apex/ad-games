@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeGarden, growGarden } from './garden.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1578,6 +1579,8 @@ function fireRay(shooter, o, d, w, muzzle, hits, tracer) {
   _e.copy(o).addScaledVector(d, maxT);
   if (tracer && !w.flame && w.beam) fx.beam(muzzle, _e, w.tracer);
   else if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter)) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
+  // Blood Rose: one shot in a million (or every shot with the owner's test switch) bursts into a blooming blast and a rose garden grows there
+  if (w.petals && shooter.isPlayer && (G.cheats.bloom || Math.random() < 1e-6)) roseBloom(_e.clone(), shooter);
   // Blood Rose: a few red petals drift off along the bullet's path
   if (tracer && w.petals && Math.random() < 0.6) { const t = 0.15 + Math.random() * 0.5; _e2.lerpVectors(muzzle, _e, t); fx.emit(_e2, 2, { color: Math.random() < 0.5 ? 0xd0143c : 0xff5c7a, speed: 0.8, up: 0.6, life: 0.9, size: 0.05, grav: 0.25 }); }
   if (tracer && NET.ends) NET.ends.push(r2(_e.x), r2(_e.y), r2(_e.z));
@@ -2161,6 +2164,23 @@ function updateRockets(dt) {
     }
   }
 }
+// ---- the Blood Rose bloom: a blast of petals, then grass, vines and roses grow out of the ground for a while
+G.gardens = [];
+function roseBloom(pos, owner) {
+  // find the ground under the hit
+  const o = pos.clone(); o.y += 0.4; const down = new THREE.Vector3(0, -1, 0), hit = world.raycast(o, down, 30);
+  const g = o.clone(); if (hit) g.y -= hit.t ?? 0; else g.y = 0;
+  explodeAt(pos, owner, 'bloodrose', 4.5, 85, 0, 6);
+  for (let i = 0; i < 6; i++) fx.emit(pos, 14, { color: [0xd0143c, 0xff5c7a, 0x8a0a24, 0x2f8f4e][i % 4], speed: 7, up: 5, life: 1.6, size: 0.09, grav: 0.4 });
+  const gd = makeGarden(); gd.root.position.copy(g); scene.add(gd.root);
+  G.gardens.push(gd);
+  soundAt('reveal', pos, 1.2);
+}
+function updateGardens(dt) {
+  for (const gd of G.gardens) growGarden(gd, dt);
+  for (const gd of G.gardens.filter((x) => x.t >= x.life)) { scene.remove(gd.root); gd.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+  G.gardens = G.gardens.filter((x) => x.t < x.life);
+}
 function explodeAt(pos, owner, wkey, R, maxDmg, selfMul, knock) {
   if (outOfMap(pos)) return;
   fx.explosion(pos, R);
@@ -2573,6 +2593,7 @@ function updateMatch(dt) {
   }
   debris.update(dt);
   fx.update(dt);
+  updateGardens(dt);
   G.bloom = Math.max(0, G.bloom - dt * 0.06);
   updateCamera(dt);
   hud.update();
