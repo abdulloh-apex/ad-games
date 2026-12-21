@@ -17,7 +17,7 @@
 #adSplash .wrap{position:relative;z-index:2;height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:4vw;padding:0 6vw}
 #adSplash .eb{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(10px);font-size:13px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.85);animation:adIn .8s both}
 #adSplash .eb img{width:26px;height:26px;border-radius:8px}
-#adSplash h1{margin:22px 0 0;font-family:'Lilita One',-apple-system,system-ui,sans-serif;font-weight:400;font-size:clamp(54px,8.4vw,128px);line-height:.92;letter-spacing:.01em;
+#adSplash h1{margin:22px 0 0;font-family:'Lilita One',-apple-system,system-ui,sans-serif;font-weight:400;font-size:clamp(54px,8.4vw,128px);line-height:.92;letter-spacing:.01em;text-transform:uppercase!important;
   background:linear-gradient(180deg,#fff 0%,#fff 38%,${c1} 62%,${c2} 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 28px ${c1}88);transform:skewX(-6deg);animation:adIn .9s .08s both}
 #adSplash .sub{margin-top:18px;font-size:clamp(16px,1.6vw,21px);color:rgba(255,255,255,.82);animation:adIn .9s .16s both}
