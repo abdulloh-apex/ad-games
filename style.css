@@ -1363,3 +1363,37 @@ body.hubview #tabbar [data-tab="gift"],body.hubview #tabbar [data-tab="quests"],
 @keyframes hbPulse{50%{box-shadow:0 0 18px rgba(43,200,255,.7)}}
 @keyframes hbPulseGold{50%{box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 40px rgba(255,200,60,.5)}}
 @media (prefers-reduced-motion:reduce){.hub *,.hub:before,.hub:after{animation:none!important}}
+/* chat: more stickers, an emoji tray, and it sits above the hub */
+#dmBox{z-index:420;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08),0 0 40px rgba(43,200,255,.15);animation:dmIn .35s cubic-bezier(.2,1.2,.4,1)}
+@keyframes dmIn{from{opacity:0;transform:translateY(20px) scale(.96)}}
+.dm-stk{max-height:190px;overflow:auto;grid-template-columns:repeat(8,1fr);padding:4px;border-radius:12px;background:rgba(0,0,0,.25)}
+.dm-stk-h{grid-column:1/-1;font-size:10px;font-weight:900;letter-spacing:.18em;color:#8f9bb3;padding:6px 2px 2px}
+.dm-stk button{transition:transform .12s}.dm-stk button:hover{transform:scale(1.25)}
+.dm-stk button.word{grid-column:span 2;font-size:13px;background:linear-gradient(135deg,#ff3dd2,#2bc8ff)}
+.dm-stk button.emo{background:none;font-size:20px}
+.dm-m.sticker span{display:inline-block;animation:stkPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stkPop{from{transform:scale(.2) rotate(-20deg)}}
+.dm-m{animation:dmMsg .25s ease-out}@keyframes dmMsg{from{opacity:0;transform:translateY(8px)}}
+/* hub: new-game banner, NEW badge, chat list */
+.hb-hero{position:relative;height:clamp(220px,34vw,380px);border-radius:26px;overflow:hidden;margin-bottom:28px;box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.hb-slide{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;color:#fff;text-decoration:none}
+.hb-slide.on{opacity:1;z-index:1}
+.hb-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 6s ease}
+.hb-slide.on img{transform:scale(1.0)}
+.hb-slide:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,5,12,.92),rgba(4,5,12,.4) 55%,transparent)}
+.hb-slide-t{position:absolute;z-index:1;left:clamp(20px,4vw,56px);top:50%;transform:translateY(-50%);max-width:46%}
+.hb-slide.on .hb-slide-t>*{animation:hbCardIn .8s cubic-bezier(.2,.9,.25,1) both}.hb-slide.on .hb-slide-t>*:nth-child(2){animation-delay:.08s}.hb-slide.on .hb-slide-t>*:nth-child(3){animation-delay:.16s}.hb-slide.on .hb-slide-t>*:nth-child(4){animation-delay:.24s}
+.hb-slide-t em{font-style:normal;font-size:12px;font-weight:900;letter-spacing:.3em;padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#ff3dd2,#ffb21f)}
+.hb-slide-t h2{margin:14px 0 6px;font-size:clamp(30px,5vw,64px);font-weight:900;letter-spacing:.02em;line-height:1;text-shadow:0 4px 0 #000,0 0 30px rgba(255,61,210,.5)}
+.hb-slide-t p{margin:0 0 18px;color:#dbe3f5;font-size:15px}
+.hb-slide-t span{display:inline-block;padding:13px 24px;border-radius:14px;font-weight:900;letter-spacing:.1em;background:#fff;color:#0b0d12;box-shadow:0 10px 30px rgba(255,255,255,.25)}
+.hb-dots{position:absolute;z-index:2;right:22px;bottom:18px;display:flex;gap:8px}.hb-dots i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.35);transition:width .4s,background .4s}.hb-dots i.on{width:26px;background:#fff}
+.hb-new{position:absolute;right:10px;top:10px;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.2em;padding:5px 9px;border-radius:8px;background:linear-gradient(135deg,#ff3dd2,#ffb21f);box-shadow:0 0 18px rgba(255,61,210,.7);animation:hbPulse 1.8s ease-in-out infinite}
+.hb-chats{display:grid;gap:10px;margin-top:16px;max-width:720px}
+.hb-chat{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);animation:hbCardIn .5s both;transition:background .2s}
+.hb-chat:hover{background:rgba(255,255,255,.09)}
+.hb-av{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-style:normal;font-weight:900;font-size:18px;background:linear-gradient(135deg,#2bc8ff,#8b5cff);position:relative}
+.hb-chat.on .hb-av:after{content:'';position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#3ee08a;border:2px solid #0a0c13}
+.hb-chat b{flex:1;font-size:15px;letter-spacing:.06em}.hb-chat b small{display:block;font-size:10px;letter-spacing:.2em;color:#8f9bb3}
+.hb-chat button{padding:10px 16px;border:0;border-radius:12px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(135deg,#2bc8ff,#8b5cff)}
+@media (max-width:700px){.hb-slide-t{max-width:80%}}
