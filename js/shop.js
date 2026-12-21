@@ -696,7 +696,16 @@ export function renderPreview(dt) {
 // ---------------------------------------------------------------- avatar shop
 const thumbs = {}, thumbQ = [];
 const th = {};
+function headlessThumb() {
+  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  const bg = g.createRadialGradient(48, 40, 4, 48, 48, 60); bg.addColorStop(0, 'rgba(160,120,255,.35)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = bg; g.fillRect(0, 0, 96, 96);
+  g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.roundRect(34, 10, 28, 26, 6); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#2a2f45'; g.beginPath(); g.roundRect(26, 40, 44, 36, 6); g.fill(); g.fillStyle = '#3a4160'; g.fillRect(14, 42, 11, 30); g.fillRect(71, 42, 11, 30); g.fillStyle = '#1d2133'; g.fillRect(28, 77, 18, 16); g.fillRect(50, 77, 18, 16);
+  g.fillStyle = '#c9b8ff'; g.font = '900 9px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('NO HEAD', 48, 26);
+  return c;
+}
 function thumbFor(it) {
+  if (it.id === 'h_headless') return headlessThumb();
   if (it.cat === 'skin' || it.cat === 'face' || it.cat === 'eyes' || it.cat === 'eyeGlow' || it.cat === 'shirt' || it.cat === 'pants') { const c = document.createElement('canvas'); drawFlatThumb(c, it); return c; }
   const img = document.createElement('img');
   if (thumbs[it.id]) img.src = thumbs[it.id];

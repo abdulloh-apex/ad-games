@@ -200,6 +200,7 @@ const HAT2C = { bow: ['Blush', 'Snow', 'Ink', 'Rose', 'Lilac', 'Sky'], beret: ['
 const HAT2N = { bow: ['Big Bow', 250], beret: ['Beret', 300], skullbeanie: ['Skull Beanie', 350], hibiscus: ['Hibiscus', 200] };
 for (const k in HAT2C) for (const c of HAT2C[k]) add({ id: `h_${k}_${c.toLowerCase()}`, cat: 'hat', name: `${c} ${HAT2N[k][0]}`, price: HAT2N[k][1], style: k, color: SOFT[c] });
 add({ id: 'h_pearls', cat: 'hat', name: 'Pearl Headband', price: 350, style: 'pearls' });
+add({ id: 'h_headless', cat: 'hat', name: 'Headless', price: 10000000000, style: 'headless', keys: true, top: true, desc: 'Your head disappears. Only the body is left.' });
 add({ id: 'h_clips', cat: 'hat', name: 'Star Clips', price: 200, style: 'clips' });
 add({ id: 'h_ramhorns', cat: 'hat', name: 'Curled Horns', price: 900, style: 'ramhorns' });
 add({ id: 'h_glasseson', cat: 'hat', name: 'Shades Up', price: 250, style: 'glasseson' });
@@ -540,6 +541,7 @@ function hairParts(s, c) {
 function hatParts(s, c = 0xe03a3a) {
   const dk = new THREE.Color(c).offsetHSL(0, 0, -0.18).getHex();
   switch (s) {
+    case 'headless': return [];
     case 'cap': return [cy(0.29, 0.27, 0.13, c, 0, 0.3, 0), sp(0.27, c, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.24, c, 0, 0.25, -0.36), sp(0.025, dk, 0, 0.47, 0)];
     case 'backcap': return [cy(0.29, 0.27, 0.13, c, 0, 0.3, 0), sp(0.27, c, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.24, c, 0, 0.27, 0.36), sp(0.025, dk, 0, 0.47, 0)];
     case 'beanie': return [cy(0.295, 0.28, 0.2, c, 0, 0.32, 0), sp(0.28, c, 0, 0.42, 0, 1, 0.55, 1), cy(0.305, 0.305, 0.08, dk, 0, 0.24, 0), sp(0.07, WHT, 0, 0.59, 0)];
@@ -713,6 +715,8 @@ export function resolveAvatar(av, bundle) {
     return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, ...(eg ? { emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.6 } : {}) });
   });
   for (const s of ['hair', 'hat', 'faceAcc', 'neck', 'back', 'eyeGlow']) if (a[s] && a[s] !== 'none') out.acc.push(a[s]);
+  // headless: no head, so nothing that sits on it either
+  if (a.hat === 'h_headless') { out.headless = true; out.acc = out.acc.filter((id) => { const c = AV_BY_ID[id] && AV_BY_ID[id].cat; return c !== 'hair' && c !== 'hat' && c !== 'faceAcc' && c !== 'eyeGlow'; }); }
   // the knight helmet replaces hair
   if (a.hat === 'h_knight') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   return out;

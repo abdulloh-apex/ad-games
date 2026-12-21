@@ -3,7 +3,7 @@
 import { URL as SB_URL, KEY as SB_KEY } from './js/net.js';
 const GAME = new URL(import.meta.url).searchParams.get('g') || 'game';
 const ROOT = new URL('./', import.meta.url).href;
-const NAMES = { chess: 'Crown Chess', snake: 'Snake Arena', slice: 'Slice Storm', bricks: 'Brick Blitz', blocks: 'Block Burst', merge: 'Gem Merge', stack: 'Sky Stack', cards: 'Crown Cards', judo: 'Judo Clash', pool: 'Crown Pool', kart: 'Rift Kart', domino: 'Domino Duel', word: 'Word Crown', mystery: 'Shadow Manor', obby: 'Sky Rift Obby', dash: 'Crown Dash' };
+const NAMES = { zone: 'Zone Royale', hop: 'Sky Hop', tycoon: 'Crown Tycoon', chess: 'Crown Chess', snake: 'Snake Arena', slice: 'Slice Storm', bricks: 'Brick Blitz', blocks: 'Block Burst', merge: 'Gem Merge', stack: 'Sky Stack', cards: 'Crown Cards', judo: 'Judo Clash', pool: 'Crown Pool', kart: 'Rift Kart', domino: 'Domino Duel', word: 'Word Crown', mystery: 'Shadow Manor', obby: 'Sky Rift Obby', dash: 'Crown Dash' };
 let me = null; try { me = JSON.parse(localStorage.getItem('rv_identity') || 'null'); } catch {}
 if (!(me && me.id && me.token)) me = null;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
