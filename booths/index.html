@@ -26,7 +26,7 @@ h3{margin:4px 2px 12px;font-size:12px;letter-spacing:.2em;color:#9aa6c8}
 .amt{display:flex;justify-content:space-between;font-size:12px;color:#9aa6c8;margin:6px 0 10px}.amt b{color:#fff}
 .give{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.give button{height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;font-weight:900;font-size:13px;cursor:pointer}.give button:hover{background:var(--c);color:#111}
 .booth.me{outline:2px solid rgba(255,210,63,.55)}.booth.me .give{display:none}.booth.glow{animation:in .45s both,gl 1.6s ease-in-out infinite alternate}@keyframes gl{to{box-shadow:0 0 34px var(--c)}}
-.empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:#9aa6c8;border:1px dashed rgba(255,255,255,.15);border-radius:20px}.empty b{display:block;color:#fff;font-size:18px;margin-bottom:6px}
+.booth.demo{opacity:.72}.booth.demo button{cursor:default}.empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:#9aa6c8;border:1px dashed rgba(255,255,255,.15);border-radius:20px}.empty b{display:block;color:#fff;font-size:18px;margin-bottom:6px}
 aside{position:sticky;top:84px;align-self:start;padding:16px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 #feed div{padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:7px;font-size:13px;color:#c9d2ec;animation:in .4s both}#feed b{color:#fff}#feed em{font-style:normal;color:#ffd23f;font-weight:900}
 .fly{position:fixed;z-index:9;pointer-events:none;font-weight:900;color:#ffd23f;font-size:20px;text-shadow:0 2px 8px rgba(0,0,0,.6);animation:fly 1s ease-out forwards}@keyframes fly{to{transform:translateY(-70px);opacity:0}}
@@ -39,7 +39,7 @@ aside{position:sticky;top:84px;align-self:start;padding:16px;border-radius:22px;
 <div id="mine"><h3>YOUR BOOTH</h3><div class="row"><input id="msg" maxlength="60" placeholder="Your booth sign, like: Saving up for the Reaper!" autocomplete="off"><input id="goal" type="number" min="10" placeholder="Goal" value="1000"><div class="cols" id="cols"></div><button class="btn" id="openB">Open my booth</button><button class="btn ghost" id="closeB">Close</button></div><div id="mineInfo"></div></div>
 <h3>BOOTHS OPEN NOW</h3><div id="grid"></div></section>
 <aside><h3>LATEST GIFTS</h3><div id="feed"></div></aside></main><div id="toast"></div>
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 <script src="../splash.js?v=4" data-game="booths" data-title="Key Booths" data-tag="Open a booth, give and get keys" data-genre="SOCIAL|DONATE" data-c1="#ffd23f" data-c2="#2bc8ff"></script>
 <script type="module" src="../party.js?g=booths&v=3"></script>
 <script type="module" src="../gamestore.js?g=booths&v=5"></script>
