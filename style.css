@@ -1397,3 +1397,5 @@ body.hubview #tabbar [data-tab="gift"],body.hubview #tabbar [data-tab="quests"],
 .hb-chat b{flex:1;font-size:15px;letter-spacing:.06em}.hb-chat b small{display:block;font-size:10px;letter-spacing:.2em;color:#8f9bb3}
 .hb-chat button{padding:10px 16px;border:0;border-radius:12px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(135deg,#2bc8ff,#8b5cff)}
 @media (max-width:700px){.hb-slide-t{max-width:80%}}
+.hb-slide img{object-position:center 88%}
+.hb-new{top:auto;bottom:10px}
