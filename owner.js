@@ -15,7 +15,7 @@ const POWERS = {
   word: [['answer', '💎 Solve this jewel', 'Fill in the answer now', true]],
   stack: [['perfect', '🎯 Always perfect', 'Every slab lands perfectly']],
   kart: [['boost', '🚀 Endless boost', 'Your kart is always boosting'], ['items', '🎯 Endless rockets', 'You always hold a rocket'], ['tank', '🛡 Tank mode', 'Rockets and mines can not spin you out'], ['slow', '🐢 Slow bots', 'Every bot drives slower'], ['lap', '🏁 Finish lap', 'Count this lap now', true]],
-  obby: [['fly', '🕊 Fly', 'Space goes up, C goes down. You can not fall out'], ['god', '🛡 God mode', 'Red parts and falling do nothing'], ['skip', '⏭ Skip stage', 'Jump to the next checkpoint', true], ['world', '🏁 Finish world', 'Go straight to the finish', true]],
+  obby: [['build', '🧱 Build mode', 'Look at a block: G grab and move, B new block, X delete. Nothing is saved'], ['fly', '🕊 Fly', 'Space goes up, C goes down. You can not fall out'], ['god', '🛡 God mode', 'Red parts and falling do nothing'], ['skip', '⏭ Skip stage', 'Jump to the next checkpoint', true], ['world', '🏁 Finish world', 'Go straight to the finish', true]],
 };
 const S = 'ad_owner_' + GAME;
 const state = (() => { try { return JSON.parse(sessionStorage.getItem(S) || '{}'); } catch { return {}; } })();

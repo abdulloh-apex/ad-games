@@ -467,7 +467,7 @@ function respawn() {
 }
 function die() {
   if (P.dead || P.done) return;
-  if (window.ADOwner && (ADOwner.has('god') || ADOwner.has('fly'))) { if (me.pos.y < killY) respawn(); return; } P.dead = 0.7; P.deaths++; $('deaths').textContent = P.deaths;
+  if (window.ADOwner && (ADOwner.has('god') || ADOwner.has('fly') || ADOwner.has('build'))) { if (me.pos.y < killY) respawn(); return; } P.dead = 0.7; P.deaths++; $('deaths').textContent = P.deaths;
   P.stuck = (P.stuck || 0) + 1; if (P.stuck >= 3 && !P.done) $('skip').classList.remove('hidden');
   for (let k = 0; k < 16; k++) puff(me.pos, 0xffffff); me.root.visible = false; oof();
 }
@@ -567,11 +567,50 @@ async function worldDone() {
   }, 1600);
 }
 
+
+// ---------- owner build mode: move, add and delete parts live. Nothing is saved: the world resets when you leave or restart ----------
+const BUILD = { held: null, dist: 7, col: 0x41b8f0, ray: new THREE.Raycaster(), hint: null, sel: null };
+const buildOn = () => window.ADOwner && ADOwner.has('build') && P.started && !P.done;
+function aimed() {
+  BUILD.ray.setFromCamera(new THREE.Vector2(0, 0), camera); BUILD.ray.far = 60;
+  const hit = BUILD.ray.intersectObjects(solids.map((x) => x.m).filter((m) => m && m.visible), false)[0];
+  return hit ? solids.find((x) => x.m === hit.object) : null;
+}
+function setSolidPos(sd, x, y, z) { sd.x = x; sd.y = y; sd.z = z; if (sd.base) sd.base.set(x, y, z); sd.m.position.set(x, y - sd.h / 2, z); }
+function buildHint(t) {
+  if (!BUILD.hint) { BUILD.hint = document.createElement('div'); BUILD.hint.id = 'buildHint'; document.body.appendChild(BUILD.hint); }
+  BUILD.hint.textContent = t; BUILD.hint.style.display = t ? 'block' : 'none';
+}
+function buildTick() {
+  if (!buildOn()) { if (BUILD.held) BUILD.held = null; if (BUILD.sel) { BUILD.sel.visible = false; } buildHint(''); return; }
+  buildHint(BUILD.held ? 'HOLDING A BLOCK · G drop · wheel or [ ] closer/farther · X delete it' : 'BUILD MODE · G grab · B new block · X delete · 1-5 color · nothing is saved');
+  if (!BUILD.sel) { BUILD.sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xffd23f })); scene.add(BUILD.sel); }
+  const t = BUILD.held || aimed();
+  BUILD.sel.visible = !!t;
+  if (BUILD.held) {
+    const d = new THREE.Vector3(); camera.getWorldDirection(d);
+    const p = camera.position.clone().addScaledVector(d, BUILD.dist), sn = (v) => Math.round(v * 2) / 2;
+    setSolidPos(BUILD.held, sn(p.x), sn(p.y + BUILD.held.h / 2), sn(p.z));
+  }
+  if (t) { BUILD.sel.position.copy(t.m.position); BUILD.sel.scale.set((t.cyl ? t.r * 2 : t.w) + 0.08, t.h + 0.08, (t.cyl ? t.r * 2 : t.d) + 0.08); BUILD.sel.rotation.copy(t.m.rotation); }
+}
+function buildKey(k) {
+  if (!buildOn()) return false;
+  if (k === 'g') { if (BUILD.held) BUILD.held = null; else { const t = aimed(); if (t) { BUILD.held = t; BUILD.dist = Math.max(3, Math.min(30, t.m.position.distanceTo(camera.position))); t.move = null; } } return true; }
+  if (k === 'x') { const t = BUILD.held || aimed(); if (t) { course.remove(t.m); solids.splice(solids.indexOf(t), 1); if (P.ground === t) P.ground = null; BUILD.held = null; puff(t.m.position, 0xffd23f); } return true; }
+  if (k === 'b') { const d = new THREE.Vector3(); camera.getWorldDirection(d); const p = camera.position.clone().addScaledVector(d, 6); const nb = box(Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, Math.round(p.z * 2) / 2, 3, 1, 3, 'plat', BUILD.col); BUILD.held = nb; BUILD.dist = 6; return true; }
+  if (k === '[' || k === ']') { BUILD.dist = Math.max(3, Math.min(30, BUILD.dist + (k === ']' ? 1 : -1))); return true; }
+  if ('12345'.includes(k) && k.length === 1) { BUILD.col = W.pal[(+k - 1) % W.pal.length]; return true; }
+  return false;
+}
+addEventListener('wheel', (e) => { if (buildOn() && BUILD.held) BUILD.dist = Math.max(3, Math.min(30, BUILD.dist - Math.sign(e.deltaY))); }, { passive: true });
+
 // ---------- input ----------
 const keys = {};
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(); keys[k] = true; if (k === ' ') e.preventDefault();
   if (!P.started || P.done) return;
+  if (buildKey(k)) return;
   if (k === 'r') die();
   if (k === 'v') setCamMode((P.cam + 1) % 3);
 });
@@ -671,6 +710,7 @@ function tick(now) {
     sun.position.set(c.x + 60, c.y + 50, c.z + 20); sun.target.position.set(c.x + 40, c.y, c.z); blob.visible = false; me.root.visible = false;
   }
   for (let i = puffs.length - 1; i >= 0; i--) { const m = puffs[i]; m.userData.l -= dt; m.userData.v.y -= 6 * dt; m.position.addScaledVector(m.userData.v, dt); m.material.opacity = Math.max(0, m.userData.l); if (m.userData.l <= 0) { scene.remove(m); puffs.splice(i, 1); } }
+  buildTick();
   renderer.render(scene, camera);
 }
 

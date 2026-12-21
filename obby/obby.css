@@ -62,3 +62,4 @@ details ul{margin:10px 0 0 18px;display:grid;gap:5px}
 @media (max-width:700px){#skip{bottom:auto;top:226px;right:12px}}
 #worlds{grid-template-columns:1fr 1fr}
 #menu .box{width:min(640px,94vw);max-height:92vh;overflow:auto}
+#buildHint{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:30;padding:9px 16px;border-radius:999px;background:rgba(20,14,4,.82);border:1px solid rgba(255,210,63,.6);color:#ffd23f;font:900 12px/1 Inter,sans-serif;letter-spacing:.1em;pointer-events:none;white-space:nowrap}
