@@ -1,7 +1,7 @@
 // Crown Dash — level editor.
 import { B, DEF, T, PALETTE, MODES, MODE_NAMES, SPEED_NAMES, CORRIDOR } from './objects.js';
 import { parseLevel, encodeLevel, levelEndX } from './engine.js?v=5';
-import { Renderer } from './render.js';
+import { Renderer } from './render.js?v=6';
 import { SONGS, music } from './audio.js';
 import { S, save, saveLevels, hashLevel } from './store.js';
 

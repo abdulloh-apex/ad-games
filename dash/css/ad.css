@@ -43,3 +43,5 @@ html,body{background:#07080e}
 .pubok-id span{opacity:.7;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
 .pubok-id b{font-size:26px;letter-spacing:.04em}
 .pubok .btns{justify-content:center}
+/* hide the floating buttons while a level is running */
+body:has(#hud:not(.hidden)) #ads-btn,body:has(#hud:not(.hidden)) #adp-btn,body:has(#hud:not(.hidden)) .ado-pill{opacity:0;pointer-events:none;transition:opacity .3s}

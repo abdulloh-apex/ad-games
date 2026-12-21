@@ -470,6 +470,17 @@ export class Renderer {
     const size = 30 * s * (p.mini ? 0.6 : 1);
     ctx.save();
     ctx.translate(X(p.x), Y(p.y));
+    // squash on landing, stretch while flying up or falling fast (cube, ball, robot, spider)
+    if (!this.lowDetail && (p.mode === 0 || p.mode === 2 || p.mode === 5 || p.mode === 6)) {
+      const g = !!p.ground;
+      if (g && this._wasG === false) { this._sq = 0.22; for (let i = 0; i < 7; i++) this.parts.emit(p.x + (Math.random() - 0.5) * 24, p.y - 14 * (p.grav || 1), (Math.random() - 0.5) * 140, 40 + Math.random() * 60, 0.35, 3 + Math.random() * 3, 'rgba(255,255,255,0.8)', 200); }
+      this._wasG = g; this._sq = (this._sq || 0) * 0.82;
+      const st = g ? 0 : Math.min(0.12, Math.abs(p.vy || 0) / 9000);
+      const sx = 1 + this._sq - st * 0.7, sy = 1 - this._sq + st;
+      ctx.translate(0, size * 0.5 * (1 - sy) * (p.grav === -1 ? -1 : 1) * (g ? 1 : 0)); ctx.scale(sx, sy);
+      // soft glow under the icon
+      const gl = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 1.1); gl.addColorStop(0, hexA(icon.c2, 0.28)); gl.addColorStop(1, hexA(icon.c2, 0)); ctx.fillStyle = gl; ctx.fillRect(-size * 1.1, -size * 1.1, size * 2.2, size * 2.2);
+    }
     if (p.grav === -1 && p.mode !== 0 && p.mode !== 2 && p.mode !== 4) ctx.scale(1, -1);
     if (p.mode === 4 && p.grav === -1) ctx.scale(1, 1);
     ctx.rotate(p.angle || 0);
@@ -535,3 +546,4 @@ class Particles {
 function OffscreenCanvasOr(w, h) {
   const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c;
 }
+function hexA(h, a) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return `rgba(255,255,255,${a})`; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
