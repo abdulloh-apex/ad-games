@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Fabrics</title>
+<style>body{margin:0;background:#11131c;color:#fff;font:12px system-ui}#g{display:grid;grid-template-columns:repeat(8,128px);gap:10px;padding:14px}#g div{text-align:center}canvas{display:block;background:#1b1f2c;border-radius:10px}#raw{display:grid;grid-template-columns:repeat(5,256px);gap:0}#raw canvas{border-radius:0}</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/addons/"}}</script></head><body><div id="g"></div><div id="raw"></div>
+<script type="module">
+import { AV_ITEMS, drawFlatThumb, avTexture } from '../js/avatar.js?v=1797540009';
+const NEW = /^(s_(knit|stripesweater|gingham|cami|babytee|startee|zipgrunge|skulltee|cardigan|denimtop)|p_(baggy|ripped|warmers|cargo2|chainjeans))_/;
+const list = AV_ITEMS.filter((i) => NEW.test(i.id)), raw = /raw/.test(location.search);
+if (!raw) for (const it of list) { const d = document.createElement('div'), c = document.createElement('canvas'); c.style.width = c.style.height = '128px'; drawFlatThumb(c, it); d.append(c, it.name); document.getElementById('g').append(d); }
+else { const seen = new Set(); for (const it of list) { if (seen.has(it.style)) continue; seen.add(it.style); const t = avTexture(it.style, it.color); const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 256, 256); const dc = avTexture(it.style, it.color, 'decal'); if (dc) g.drawImage(dc.image, 64, 0, 128, 128); document.getElementById('raw').append(c); console.log(it.style); } document.title = [...seen].join(','); }
+</script></body></html>
