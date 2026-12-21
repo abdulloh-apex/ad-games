@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <div id="app">
@@ -78,6 +78,7 @@
 
   <!-- ============ Menu ============ -->
   <section id="scr-menu" class="screen hidden">
+    <a class="gamesbtn" href="../" title="Back to all games">◆ GAMES</a>
     <div class="menu-top">
       <button class="chip" id="meChip"><canvas id="meIcon" width="28" height="28"></canvas><span id="meName">Player</span><svg id="meCheck" class="vb hidden" viewBox="0 0 24 24"><path d="M12 1l2.6 2.2 3.4-.3.9 3.3 3 1.7-1.2 3.2 1.2 3.2-3 1.7-.9 3.3-3.4-.3L12 23l-2.6-2.2-3.4.3-.9-3.3-3-1.7 1.2-3.2L2.1 9.7l3-1.7.9-3.3 3.4.3z" fill="#1d9bf0"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="chip stats"><span class="st"><i class="i-star"></i><b id="mStars">0</b></span><span class="st"><i class="i-coin"></i><b id="mCoins">0</b></span></div>
@@ -200,6 +201,6 @@
   <div id="rotate" class="hidden"><div class="panel"><div class="phone-ico"></div><p>Turn your phone sideways for the best view.</p><button class="btn small" id="rotOk">OK</button></div></div>
   <div id="boot"><div class="logo"><span class="crown"></span>CROWN DASH</div><div class="loadbar"><i></i></div></div>
 </div>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

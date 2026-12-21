@@ -343,3 +343,6 @@ input[type=range] { accent-color: var(--green); }
   .ed-bottom { left: calc(70px + var(--safe-l)); }
   .list { grid-template-columns: 1fr; }
 }
+/* back to the AD GAMES hub */
+.gamesbtn { position: absolute; left: 14px; bottom: 14px; z-index: 5; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; font: 800 13px/1 system-ui, sans-serif; letter-spacing: 0.08em; text-decoration: none; }
+.gamesbtn:hover { background: rgba(0, 0, 0, 0.65); }

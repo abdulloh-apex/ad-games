@@ -42,7 +42,10 @@ export async function syncMe() {
   if (!net.me) return null;
   try {
     const r = await rpc('pr_me', { p_id: net.me.id, p_token: net.me.token });
-    if (r && r.ok) { net.me.name = r.name; net.me.verified = !!r.verified; shared.set('me', net.me); net.emit(); }
+    if (r && r.ok) {
+      let nm = r.name; try { const h = await rpc('hub_me', { p_id: net.me.id, p_token: net.me.token }); if (h && h.ok && h.name) nm = h.name; } catch (e) {} // same name as in every AD GAMES game
+      net.me.name = nm; net.me.verified = !!r.verified; shared.set('me', net.me); net.emit();
+    }
     else if (r && r.error === 'auth') { net.me = null; shared.set('me', null); net.emit(); }
   } catch (e) {}
   return net.me;
