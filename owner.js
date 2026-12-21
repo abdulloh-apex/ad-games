@@ -9,6 +9,12 @@ const POWERS = {
   snake: [['god', '🛡 God mode', 'Nothing can eliminate you'], ['turbo', '⚡ Endless boost', 'Boost never makes you shorter'], ['grow', '🐍 Grow +300', 'One tap, instant length', true]],
   slice: [['god', '🛡 God mode', 'Mines and misses do nothing'], ['slowmo', '🐢 Slow motion', 'Fruit falls at half speed'], ['autocombo', '✨ Double points', 'Every fruit counts twice']],
   bricks: [['god', '🛡 Infinite lives', 'The ball never costs a life'], ['fire', '🔥 Always fireball', 'Smash through every brick'], ['skip', '⏭ Skip level', 'Clear this level now', true]],
+  mystery: [['fly', '🕊 Fly and walk through walls', 'Space goes up, C goes down'], ['god', '🛡 God mode', 'Nothing can eliminate you'], ['reveal', '🔍 Show the Shade', 'A red marker floats over the Shade'], ['speed', '⚡ Super speed', 'Run almost twice as fast']],
+  judo: [['ippon', '🥋 Every throw is ippon', 'Your throws always score full ippon'], ['grip', '✊ Perfect grip', 'Your grip is always full'], ['wall', '🧱 Can not be thrown', 'Bot throws always fail'], ['freeze', '🧊 Freeze the bot', 'The bot stops moving'], ['win', '🏆 Win this match', 'Score ippon now', true]],
+  dash: [['god', '🛡 No crashing', 'Spikes and walls do nothing, you fly through'], ['end', '🏁 Finish level', 'Complete the level you are playing', true]],
+  word: [['answer', '💎 Solve this jewel', 'Fill in the answer now', true]],
+  stack: [['perfect', '🎯 Always perfect', 'Every slab lands perfectly']],
+  kart: [['boost', '🚀 Endless boost', 'Your kart is always boosting'], ['items', '🎯 Endless rockets', 'You always hold a rocket'], ['tank', '🛡 Tank mode', 'Rockets and mines can not spin you out'], ['slow', '🐢 Slow bots', 'Every bot drives slower'], ['lap', '🏁 Finish lap', 'Count this lap now', true]],
   obby: [['fly', '🕊 Fly', 'Space goes up, C goes down. You can not fall out'], ['god', '🛡 God mode', 'Red parts and falling do nothing'], ['skip', '⏭ Skip stage', 'Jump to the next checkpoint', true], ['world', '🏁 Finish world', 'Go straight to the finish', true]],
 };
 const S = 'ad_owner_' + GAME;
@@ -63,3 +69,4 @@ ${pw.length ? `<h4>POWERS IN THIS GAME</h4>${pw.map(([k, n, d, once]) => `<div c
   }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+addEventListener('ad-owner-once', (e) => { if (GAME === 'dash' && e.detail === 'end') window.__adDashFinish = true; });

@@ -1,13 +1,13 @@
 // Crown Dash — app shell: screens, menus, online browsing, my levels.
 import { Renderer, hexToRgb } from './render.js';
-import { Game } from './game.js';
+import { Game } from './game.js?v=5';
 import { Editor } from './editor.js?v=4';
 import { music, SONGS, MENU_SONG } from './audio.js';
 import { S, save, prog, myLevels, newLevel, getLevel, deleteLevel, saveLevels, hashLevel } from './store.js';
 import * as On from './online.js';
 import { iconCanvas, drawPlayer, COLORS, DESIGNS } from './icons.js';
 import { DIFFS, LENGTHS, lengthOf, MODE_NAMES, T, DEF } from './objects.js';
-import { parseLevel, levelSeconds } from './engine.js';
+import { parseLevel, levelSeconds } from './engine.js?v=5';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

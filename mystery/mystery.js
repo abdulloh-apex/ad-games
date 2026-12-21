@@ -188,6 +188,7 @@ const aliveOf = () => R.ps.filter((p) => p.alive);
 const posOf = (p) => p.c.pos;
 function eliminate(p, by, how) {
   if (!p.alive) return;
+  if (p.me && window.ADOwner && ADOwner.has('god')) return;
   p.alive = false; p.c.startDeath(true, 'fall'); p.deadT = 0; hold(p, null);
   if (p.me) { center('YOU WERE ELIMINATED', 2500); }
   feed(`${p.name} ${how === 'gun' ? 'was hit by the blaster' : 'was eliminated'}`);
@@ -264,17 +265,22 @@ function noise(len, f, vol, type = 'bandpass') { try { ac = ac || new AudioConte
 const bang = () => noise(0.25, 900, 1.2, 'lowpass'), swish = () => noise(0.18, 3000, 0.4), ding = () => { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.setValueAtTime(1300, t); o.frequency.setValueAtTime(1750, t + 0.06); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.3); } catch {} };
 
 // ---------- movement ----------
+const OWN = (k) => window.ADOwner && ADOwner.has(k);
+let shadeMark = null;
 function move(p, wx, wz, run, dt, jump) {
-  const c = p.c, sp = run ? 9 : 6.2, l = Math.hypot(wx, wz);
+  if (p.role === 'shade') { if (OWN('reveal') && p.alive) { if (!shadeMark) { shadeMark = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.7, 4), new THREE.MeshBasicMaterial({ color: 0xff2a4a })); shadeMark.rotation.x = Math.PI; scene.add(shadeMark); } shadeMark.visible = true; shadeMark.position.set(p.c.pos.x, p.c.pos.y + 3.1 + Math.sin(performance.now() / 200) * 0.15, p.c.pos.z); shadeMark.rotation.y += dt * 3; } else if (shadeMark) shadeMark.visible = false; }
+  const fly = p.me && OWN('fly');
+  const c = p.c, sp = (run ? 9 : 6.2) * (p.me && OWN('speed') ? 1.8 : 1), l = Math.hypot(wx, wz);
   const tx = l ? (wx / l) * sp : 0, tz = l ? (wz / l) * sp : 0;
   c.vel.x += (tx - c.vel.x) * Math.min(1, dt * 12); c.vel.z += (tz - c.vel.z) * Math.min(1, dt * 12);
   if (jump && c.onGround) { p.vy = 7.5; c.onGround = false; }
-  p.vy -= 22 * dt; c.pos.y += p.vy * dt; if (c.pos.y <= 0) { c.pos.y = 0; p.vy = 0; c.onGround = true; }
+  if (fly) { const up = (keys[' '] ? 1 : 0) - (keys.c || keys.control ? 1 : 0); p.vy += (up * 8 - p.vy) * Math.min(1, dt * 10); c.pos.y = Math.min(14, c.pos.y + p.vy * dt); if (c.pos.y <= 0) { c.pos.y = 0; p.vy = 0; } c.onGround = c.pos.y <= 0; }
+  else { p.vy -= 22 * dt; c.pos.y += p.vy * dt; if (c.pos.y <= 0) { c.pos.y = 0; p.vy = 0; c.onGround = true; } }
   c.vel.y = p.vy;
   let nx = c.pos.x + c.vel.x * dt, nz = c.pos.z + c.vel.z * dt; const r = 0.42;
   // collide with blocked cells
   const i0 = Math.floor((nx - 1) / CELL), i1 = Math.floor((nx + 1) / CELL), j0 = Math.floor((nz - 1) / CELL), j1 = Math.floor((nz + 1) / CELL);
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+  if (!fly) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     if (cellFree(i, j)) continue;
     const cx = clamp(nx, i * CELL, i * CELL + CELL), cz = clamp(nz, j * CELL, j * CELL + CELL), dx = nx - cx, dz = nz - cz, d = Math.hypot(dx, dz);
     if (d < r) { if (d > 1e-4) { nx = cx + dx / d * r; nz = cz + dz / d * r; } else { nx = c.pos.x; nz = c.pos.z; } }

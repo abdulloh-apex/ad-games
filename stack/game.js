@@ -21,7 +21,7 @@ function box(b, i, a = 1) {
   x.globalAlpha = 1;
 }
 function drop() {
-  if (dead) { return; } const t = slabs[slabs.length - 1], ax = cur.ax, size = ax === 'x' ? 'w' : 'd', off = cur[ax] - t[ax], keep = t[size] - Math.abs(off);
+  if (dead) { return; } const t = slabs[slabs.length - 1], ax = cur.ax, size = ax === 'x' ? 'w' : 'd'; if (window.ADOwner && window.ADOwner.has('perfect')) cur[ax] = t[ax]; const off = cur[ax] - t[ax], keep = t[size] - Math.abs(off);
   if (keep <= 0) { falls.push({ ...cur, vy: 0, i: slabs.length }); dead = true; if (score >= best && score > 0) window.ADStore && window.ADStore.celebrate(); window.ADParty && window.ADParty.report({ score, status: 'Tower fell at ' + score, done: true }); setTimeout(() => { $('ov').textContent = `Height ${score} · Best ${best}`; $('over').classList.remove('hidden'); }, 700); return; }
   if (Math.abs(off) < 0.07) { perfect++; cur[ax] = t[ax]; if (perfect >= 3) cur[size] = Math.min(cur[size] + 0.12, 2.4); rings.push({ ...cur, l: 1 }); }
   else { perfect = 0; const cut = { ...cur }; cut[size] = Math.abs(off); cut[ax] = cur[ax] + Math.sign(off) * (keep / 2); cut.vy = 0; cut.i = slabs.length; falls.push(cut); cur[size] = keep; cur[ax] = t[ax] + off / 2; }

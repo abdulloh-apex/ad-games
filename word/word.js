@@ -149,3 +149,4 @@ $('daily').addEventListener('click', () => start('daily'));
 $('practice').addEventListener('click', () => start('practice'));
 $('again').addEventListener('click', () => start('practice'));
 export const __W = { get G() { return G; }, type, submit, start };
+addEventListener('ad-owner-once', (e) => { if (e.detail === 'answer' && G && G.w && !$('card').classList.contains('hidden')) { G.tries = Math.max(1, G.tries); G.lock = Array(G.w.length).fill(true); drawTiles([...Array(G.w.length).keys()]); setTimeout(() => solved(), 700); } });

@@ -252,6 +252,13 @@ function drive(k, dt) {
   const off = Math.abs(lateral(k)) > T.W / 2 + 0.6;
   let maxV = MAXV * (k.ai ? 1 : 1) * (off ? 0.55 : 1) * (k.slip > 0.6 ? 1.08 : 1);
   if (k.ai) { const lead = rank().indexOf(k) < rank().indexOf(R.me) ? -0.06 : 0.06; maxV *= k.ai.v + (R.me.done ? 0 : lead); }
+  const OW = window.ADOwner;
+  if (OW && OW.owner) {
+    if (k.me && OW.has('boost')) k.boost = Math.max(k.boost, 0.3);
+    if (k.me && OW.has('items') && !k.item) k.item = 'rocket';
+    if (k.me && OW.has('tank')) { k.spin = 0; k.stall = 0; }
+    if (!k.me && OW.has('slow')) maxV *= 0.6;
+  }
   if (k.boost > 0) { maxV *= 1.38; k.boost -= dt; }
   if (k.stall > 0) { k.stall -= dt; c.gas = 0; }
   if (k.spin > 0) { k.spin -= dt; c.gas = 0; c.steer = 0; c.drift = false; }
@@ -286,6 +293,7 @@ function drive(k, dt) {
     const vn = k.vx * l.x + k.vz * l.z; if (vn * s > 0) { k.vx -= l.x * vn * 1.5; k.vz -= l.z * vn * 1.5; k.vx *= 0.82; k.vz *= 0.82; if (k.me) shake = 0.25; }
   }
   // laps
+  if (k.me && k.skipLap) { k.skipLap = false; k.half = true; k.prevIdx = N - 1; k.idx = 0; }
   if (k.idx > N * 0.45 && k.idx < N * 0.55) k.half = true;
   if (k.prevIdx != null && k.prevIdx > N - 80 && k.idx < 80 && k.half) {
     k.half = false; k.lap++;
@@ -420,3 +428,4 @@ buildTrack(opts.track); showBest();
 requestAnimationFrame(tick);
 $('go').addEventListener('click', () => { localStorage.setItem('kart_track', opts.track); localStorage.setItem('kart_diff', opts.diff); $('menu').classList.add('hidden'); start(); });
 $('again').addEventListener('click', () => { $('end').classList.add('hidden'); start(); });
+addEventListener('ad-owner-once', (e) => { if (e.detail === 'lap' && R && R.me && !R.me.done) R.me.skipLap = true; });
