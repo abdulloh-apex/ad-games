@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Key Booths · AD GAMES</title><link rel="icon" href="../assets/favicon-xmas.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b0d16;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 40vmax at 15% 0%,#1d3a5a88,transparent 60%),radial-gradient(60vmax 40vmax at 100% 100%,#4a1d5a77,transparent 60%),repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0 1px,transparent 1px 64px),repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 64px)}
+header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;padding:12px 18px;background:rgba(11,13,22,.75);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.06)}
+.gb{color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.sc{margin-left:auto;display:flex;gap:10px}.sc div{padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.06);text-align:center;min-width:96px}.sc small{display:block;font-size:10px;letter-spacing:.18em;color:#9aa6c8;font-weight:800}.sc b{font-size:20px;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;max-width:1240px;margin:0 auto;padding:18px}
+h3{margin:4px 2px 12px;font-size:12px;letter-spacing:.2em;color:#9aa6c8}
+#mine{padding:16px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1);margin-bottom:18px}
+#mine .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#mine input{height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:#fff;padding:0 12px;font-size:15px;font-weight:600;outline:none}#mine input:focus{border-color:#ffd23f}
+#msg{flex:1;min-width:200px}#goal{width:130px}
+.cols{display:flex;gap:6px}.cols button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}.cols button.on{border-color:#fff;transform:scale(1.1)}
+.btn{height:44px;padding:0 18px;border:0;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer;color:#14100a;background:linear-gradient(135deg,#ffe08a,#ffb21f)}.btn.ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14)}
+#mineInfo{margin-top:10px;color:#9aa6c8;font-size:13px;min-height:18px}#mineInfo b{color:#ffd23f}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.booth{position:relative;border-radius:20px;overflow:hidden;background:#141826;border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:in .45s cubic-bezier(.2,1.3,.4,1) both;transition:transform .15s}.booth:hover{transform:translateY(-3px)}
+@keyframes in{from{transform:translateY(16px) scale(.96);opacity:0}}
+.aw{height:46px;background:repeating-linear-gradient(90deg,var(--c) 0 26px,#fff 26px 52px);position:relative}.aw:after{content:'';position:absolute;left:0;right:0;bottom:-12px;height:14px;background:radial-gradient(circle at 13px 0,var(--c) 12px,transparent 13px) 0 0/52px 14px repeat-x,radial-gradient(circle at 39px 0,#fff 12px,transparent 13px) 0 0/52px 14px repeat-x}
+.booth .in{padding:22px 14px 14px}
+.booth .nm{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px}.booth .nm i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--c);color:#111;font-style:normal;font-size:13px;font-weight:900}
+.booth .ms{margin:8px 0 10px;color:#c9d2ec;font-size:14px;min-height:20px;word-wrap:break-word}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),#fff);transition:width .6s cubic-bezier(.2,1,.3,1)}
+.amt{display:flex;justify-content:space-between;font-size:12px;color:#9aa6c8;margin:6px 0 10px}.amt b{color:#fff}
+.give{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.give button{height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;font-weight:900;font-size:13px;cursor:pointer}.give button:hover{background:var(--c);color:#111}
+.booth.me{outline:2px solid rgba(255,210,63,.55)}.booth.me .give{display:none}.booth.glow{animation:in .45s both,gl 1.6s ease-in-out infinite alternate}@keyframes gl{to{box-shadow:0 0 34px var(--c)}}
+.empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:#9aa6c8;border:1px dashed rgba(255,255,255,.15);border-radius:20px}.empty b{display:block;color:#fff;font-size:18px;margin-bottom:6px}
+aside{position:sticky;top:84px;align-self:start;padding:16px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+#feed div{padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:7px;font-size:13px;color:#c9d2ec;animation:in .4s both}#feed b{color:#fff}#feed em{font-style:normal;color:#ffd23f;font-weight:900}
+.fly{position:fixed;z-index:9;pointer-events:none;font-weight:900;color:#ffd23f;font-size:20px;text-shadow:0 2px 8px rgba(0,0,0,.6);animation:fly 1s ease-out forwards}@keyframes fly{to{transform:translateY(-70px);opacity:0}}
+#toast{position:fixed;left:50%;top:80px;transform:translate(-50%,-20px);opacity:0;z-index:9;padding:12px 20px;border-radius:999px;background:rgba(14,16,26,.95);border:1px solid rgba(255,210,63,.5);color:#ffe08a;font-weight:800;font-size:15px;transition:.3s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:860px){main{grid-template-columns:1fr}aside{position:static}.sc div{min-width:80px}}
+</style><script src="../loader.js?v=2"></script>
+</head><body>
+<header><a class="gb" href="../">◆ GAMES</a><b style="font-size:20px;letter-spacing:.06em">KEY BOOTHS</b><div class="sc"><div><small>YOUR KEYS</small><b id="keys">…</b></div><div><small>RAISED</small><b id="raised">0</b></div></div></header>
+<main><section>
+<div id="mine"><h3>YOUR BOOTH</h3><div class="row"><input id="msg" maxlength="60" placeholder="Your booth sign, like: Saving up for the Reaper!" autocomplete="off"><input id="goal" type="number" min="10" placeholder="Goal" value="1000"><div class="cols" id="cols"></div><button class="btn" id="openB">Open my booth</button><button class="btn ghost" id="closeB">Close</button></div><div id="mineInfo"></div></div>
+<h3>BOOTHS OPEN NOW</h3><div id="grid"></div></section>
+<aside><h3>LATEST GIFTS</h3><div id="feed"></div></aside></main><div id="toast"></div>
+<script type="module" src="game.js?v=1"></script>
+<script src="../splash.js?v=4" data-game="booths" data-title="Key Booths" data-tag="Open a booth, give and get keys" data-genre="SOCIAL|DONATE" data-c1="#ffd23f" data-c2="#2bc8ff"></script>
+<script type="module" src="../party.js?g=booths&v=3"></script>
+<script type="module" src="../gamestore.js?g=booths&v=5"></script>
+<script type="module" src="../owner.js?g=booths&v=5"></script>
+</body></html>
