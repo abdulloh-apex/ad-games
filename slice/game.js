@@ -45,7 +45,7 @@ function step(dt) {
 function bladeCol(i) { const k = window.ADStore && window.ADStore.skin(); if (k === 's_rainbow') return `hsl(${(i * 30 + performance.now() / 4) % 360} 100% 65%)`; return (BLADE[k] || ['#ffffff', '#bfe9ff'])[i % 2 ? 1 : 0]; }
 function emoji(ch, px, py, size, rot, clip) {
   x.save(); x.translate(px, py); x.rotate(rot); if (clip) { x.beginPath(); x.rect(clip < 0 ? -size : 0, -size, size, size * 2); x.clip(); }
-  x.font = `${size * 1.6}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 0, 4); x.restore();
+  x.font = `${size * 1.6}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(ch, 0, 4); x.restore();
 }
 function draw() {
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5a3a24'); g.addColorStop(1, '#2c1b10'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -64,7 +64,7 @@ function draw() {
   x.shadowBlur = 0;
   for (const q of texts) { x.globalAlpha = Math.min(1, q.l); x.font = `900 ${q.big ? 40 : 34}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = '#000'; x.strokeText(q.t, q.x, q.y); x.fillStyle = q.c; x.fillText(q.t, q.x, q.y); q.y -= 0.5; }
   x.globalAlpha = 1;
-  x.font = '28px sans-serif'; x.textAlign = 'right'; for (let i = 0; i < 3; i++) { x.globalAlpha = i < lives ? 1 : 0.2; x.fillText('❤️', W - 24 - i * 38, 120); } x.globalAlpha = 1;
+  x.font = '28px sans-serif'; x.textAlign = 'right'; x.fillStyle = '#000'; for (let i = 0; i < 3; i++) { x.globalAlpha = i < lives ? 1 : 0.2; x.fillText('❤️', W - 24 - i * 38, 120); } x.globalAlpha = 1;
 }
 function frame(t) { const dt = Math.min(0.04, (t - t0) / 1000 || 0.016); t0 = t; if (!document.getElementById('adSplash') && !/demo/.test(location.search)) step(dt); draw(); requestAnimationFrame(frame); }
 const pt = (e) => ({ x: e.clientX, y: e.clientY, l: 1 });

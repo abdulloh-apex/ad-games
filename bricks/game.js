@@ -75,7 +75,7 @@ function draw() {
   x.fillStyle = g; x.shadowColor = pc[1]; x.shadowBlur = 20; rr(pad.x - pad.w / 2, pad.y - 8, pad.w, 16, 8); x.fill(); x.shadowBlur = 0;
   for (const b of balls) { const bc = fire > 0 ? '#ff7a1f' : sk === 's_plasma' ? `hsl(${(performance.now() / 5) % 360} 100% 65%)` : '#ffffff';
     x.fillStyle = bc; x.shadowColor = bc; x.shadowBlur = sk === 's_plasma' || fire > 0 ? 26 : 12; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.fill(); x.shadowBlur = 0; }
-  x.textAlign = 'left'; x.font = '24px sans-serif'; for (let i = 0; i < lives; i++) x.fillText('❤️', 18 + i * 32, H - 18);
+  x.textAlign = 'left'; x.font = '24px sans-serif'; x.fillStyle = '#000'; for (let i = 0; i < lives; i++) x.fillText('❤️', 18 + i * 32, 104);
   x.textAlign = 'right'; x.font = '800 16px sans-serif'; x.fillStyle = '#c9d2ec'; x.fillText('LEVEL ' + level, W - 18, H - 22);
   if (held && !over) { x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '800 18px sans-serif'; x.fillText('Click or press Space to launch', W / 2, H - 110); }
   for (const q of txt) { x.globalAlpha = Math.min(1, q.l); x.textAlign = 'center'; x.font = '900 42px sans-serif'; x.lineWidth = 6; x.strokeStyle = '#000'; x.strokeText(q.t, W / 2, H * 0.55); x.fillStyle = '#ffd23f'; x.fillText(q.t, W / 2, H * 0.55); } x.globalAlpha = 1;
