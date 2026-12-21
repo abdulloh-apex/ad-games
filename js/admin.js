@@ -210,11 +210,27 @@ function initGiveBox() {
     out(`✓ Sent to <b>${esc(x.name)}</b>${x.had ? ' (they already had it, so they just get your message)' : ''}. They will see your message next time they open the game.`, true);
   };
 }
+const parseAmt = (v) => { const m = String(v || '').trim().toLowerCase().replace(/[, _]/g, '').match(/^(\d+(?:\.\d+)?)([kmbt]?)/); return m ? Math.floor(parseFloat(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 })[m[2]]) : 0; };
+function initKeysBox() {
+  const out = (t, ok) => { $('keysOut').className = ok ? 'ok' : 'err'; $('keysOut').innerHTML = t; };
+  $('keysBtn').onclick = async () => {
+    const name = $('keysName').value.trim(), amt = parseAmt($('keysAmt').value);
+    if (!name) return out('Write a player name first.');
+    if (!amt) return out('Write how many keys.');
+    $('keysBtn').disabled = true;
+    const x = await Net.adminKeys(name, amt);
+    $('keysBtn').disabled = false;
+    if (!x || !x.ok) return out({ player: 'No player has that name.', admin: 'Only the owner can do this.', amount: 'Write how many keys.', full: 'Their keys are already at the most the game can hold.' }[x && x.error] || 'That did not work. Try again.');
+    out(`✓ Gave <b>${(+x.added).toLocaleString()}</b> keys to <b>${esc(x.name)}</b>. They have ${(+x.coins).toLocaleString()} now.` + (x.capped ? ' That is the most the game can hold right now.' : ''), true);
+    if (Net.me && x.id === Net.me.id) window.dispatchEvent(new CustomEvent('rv-refresh-coins'));
+  };
+}
 export function showAdmin() {
   if (!wired) {
     wired = true;
     initSetBox();
     initGiveBox();
+    initKeysBox();
     $('admSearch').oninput = render;
     $('admRefresh').onclick = load;
     $('admView').querySelectorAll('button').forEach((b) => (b.onclick = () => {

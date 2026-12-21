@@ -53,6 +53,7 @@ export function setLevelUI() {
 }
 initQuests({ profile: Profile, onKeys: (c) => { setCoins(c, true); showBattlePass(); } });
 initBattlePass({ onKeys: (c) => setCoins(c, true) });
+addEventListener('rv-refresh-coins', () => refreshProfile());
 export async function refreshProfile() {
   const r = await Net.profile();
   if (r && r.ok) {
@@ -79,6 +80,7 @@ export async function refreshProfile() {
   }
   $('adminPanel').classList.toggle('hidden', !Profile.admin);
   $('adminTabBtn').classList.toggle('hidden', !Profile.admin);
+  { const h = $('hbAdmin'); if (h) h.classList.toggle('hidden', !Profile.admin); }
   if (r && r.ok && r.banned_until) window.dispatchEvent(new CustomEvent('rv-banned', { detail: r }));
   $('ownerBadge').classList.toggle('hidden', !Profile.admin);
   $('nameBadge').innerHTML = Profile.verified || Profile.admin ? VBADGE : '';
@@ -100,6 +102,7 @@ function renderAll() {
 export function currentTab() { return tab; }
 export function setTab(t) {
   tab = t;
+  window.dispatchEvent(new CustomEvent('rv-tab', { detail: t }));
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   for (const id of ['play', 'loadout', 'avatar', 'shop', 'gift', 'clan', 'quests', 'friends', 'codes', 'admin']) $('tab-' + id).classList.toggle('hidden', id !== t);
   $('menu').classList.toggle('full', t !== 'play'); // every other tab uses the whole screen
@@ -547,15 +550,21 @@ async function loadCodes() {
     list.appendChild(row);
   }
 }
+// "5b", "2.5m", "1t", "1,000,000" all work
+export function parseAmt(v) {
+  const m = String(v || '').trim().toLowerCase().replace(/[, _]/g, '').match(/^(\d+(?:\.\d+)?)([kmbt]?)/);
+  if (!m) return 0;
+  return Math.floor(parseFloat(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 })[m[2]]);
+}
 async function createCode() {
   const msg = $('acMsg');
   const code = $('acCode').value.trim().toUpperCase();
-  const coins = parseInt($('acCoins').value || '0', 10) || 0;
+  const coins = parseAmt($('acCoins').value);
   const item = $('acItem').value;
   const max = parseInt($('acMax').value || '0', 10) || 0;
   msg.className = ''; msg.textContent = 'Creating...';
   const r = await Net.codeCreate(code, coins, item, max);
-  if (r && r.ok) { msg.className = 'ok'; msg.textContent = `Code ${r.code} created. Share it with your players!`; $('acCode').value = ''; loadCodes(); }
+  if (r && r.ok) { msg.className = 'ok'; msg.textContent = `Code ${r.code} created with ${(+r.coins || 0).toLocaleString()} keys.` + (r.coins < coins ? ' That is the most one code can hold.' : ' Share it with your players!'); $('acCode').value = ''; loadCodes(); }
   else {
     const E = { code: 'Code must be 3-24 letters, numbers, - or _.', exists: 'That code already exists.', empty: 'Give some keys or an item.', denied: 'Only the admin can create codes.', item: 'Unknown item.' };
     msg.className = 'err'; msg.textContent = E[r && r.error] || 'Could not create code.';

@@ -1290,3 +1290,27 @@ body.touch #pwrBox{bottom:64px;padding:5px 10px 5px 7px}body.touch #pwrBox .pt s
 
 .line-seg{display:flex;gap:4px;flex-wrap:wrap}.line-seg button{font:800 11px/1 var(--rv-font,inherit);letter-spacing:.06em;padding:6px 9px;border-radius:7px;border:0;cursor:pointer;background:rgba(255,255,255,.1);color:#fff}
 .line-seg button.on{background:#ffd23f;color:#1a1200}
+/* likes and dislikes on the game cards */
+.hb-vote{display:flex;gap:8px;margin-top:6px}
+.hb-vote [data-v]{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:13px;color:#cfd8e8;cursor:pointer;transition:background .15s,transform .12s,border-color .15s;user-select:none}
+.hb-vote [data-v]:hover{background:rgba(255,255,255,.12)}.hb-vote [data-v]:active{transform:scale(.92)}
+.hb-vote [data-v] i{font-style:normal;font-weight:800;font-size:12px}
+.hb-vote [data-v="1"].on{background:rgba(43,200,255,.18);border-color:#2bc8ff;color:#fff}
+.hb-vote [data-v="-1"].on{background:rgba(255,90,90,.16);border-color:#ff6a6a;color:#fff}
+/* account pages open under the hub bar; Rift Rush keeps only its own tabs */
+.hub.hb-sub{bottom:auto;height:60px;overflow:visible;background:none}
+.hub.hb-sub .hb-main{display:none}
+.hb-logo[data-act]{cursor:pointer}
+.hb-tabs [data-act].on{color:#fff;box-shadow:inset 0 -2px #2bc8ff}
+#tabbar [data-tab="avatar"],#tabbar [data-tab="gift"],#tabbar [data-tab="quests"],#tabbar [data-tab="friends"],#tabbar [data-tab="clan"],#tabbar [data-tab="codes"]{display:none}
+body.hubview #tabbar [data-tab]{display:none}
+body.hubview #tabbar [data-tab="avatar"],body.hubview #tabbar [data-tab="gift"],body.hubview #tabbar [data-tab="quests"],body.hubview #tabbar [data-tab="friends"],body.hubview #tabbar [data-tab="clan"],body.hubview #tabbar [data-tab="codes"]{display:inline-flex;align-items:center;justify-content:center}
+body.hubview #tabbar #adminTabBtn:not(.hidden){display:inline-flex;align-items:center;justify-content:center}
+body.hubview #hubBtn,body.hubview #gearBtn,body.hubview #menu .menu-top{display:none!important}
+body.hubview #menu.full{padding-top:72px;background:linear-gradient(180deg,#0a0c11,#050608)}
+body.hubview #menu.full .tabbar{margin-right:0;justify-content:flex-start}
+body.hubview #menu.full .tabbar button{flex:0 0 auto;height:40px;padding:0 18px;border-radius:999px;background:rgba(255,255,255,.06);color:#cfd8e8;-webkit-text-stroke:0;font:600 14px -apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;letter-spacing:.3px;border:1px solid rgba(255,255,255,.1)}
+body.hubview #menu.full .tabbar button.on{background:#fff;color:#0b0d12;border-color:#fff}
+.hb-admin{position:fixed;right:22px;bottom:22px;z-index:310;padding:12px 20px;border-radius:999px;border:1px solid rgba(255,210,90,.5);background:linear-gradient(180deg,rgba(40,32,12,.92),rgba(20,16,6,.92));color:#ffd65a;font:700 15px -apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 24px rgba(255,200,60,.18);cursor:pointer;transition:transform .15s}
+.hb-admin:hover{transform:translateY(-2px)}
+.hub.hidden .hb-admin{display:none}

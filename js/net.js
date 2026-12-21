@@ -132,7 +132,8 @@ export const Net = {
   async clanTop() { try { return await rpc('rv_clan_top', { p_limit: 20 }); } catch { return null; } },
   buy(item) { return this.call('rv_buy', { p_item: item }); },
   redeem(code) { return this.call('rv_redeem', { p_code: code }); },
-  codeCreate(code, coins, item, max) { return this.call('rv_code_create', { p_code: code, p_coins: coins, p_item: item || null, p_max: max }); },
+  adminKeys(name, amount) { return this.call('rv_admin_keys', { p_name: name, p_amount: amount }); },
+  codeCreate(code, coins, item, max) { return this.call('rv_code_create2', { p_code: code, p_coins: coins, p_item: item || null, p_max: max }); },
   codeList() { return this.call('rv_code_list'); },
   codeDelete(code) { return this.call('rv_code_delete', { p_code: code }); },
   async board(tab) {
