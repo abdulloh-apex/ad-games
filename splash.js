@@ -26,11 +26,12 @@
 #adSplash .art:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 60%);background-size:260% 100%;animation:adSweep 5s 1s ease-in-out infinite}
 #adSplash h1{margin:0;font-size:clamp(30px,6vw,40px);font-weight:700;letter-spacing:-.025em;line-height:1.05;animation:adIn .9s .14s cubic-bezier(.2,.9,.25,1) both}
 #adSplash p{margin:8px 0 0;font-size:15px;color:rgba(255,255,255,.7);animation:adIn .9s .2s cubic-bezier(.2,.9,.25,1) both}
-#adSplash .play{margin-top:22px;width:100%;height:52px;border:0;border-radius:999px;background:#fff;color:#0b0d12;font:600 17px inherit;font-family:inherit;cursor:pointer;
+#adSplash .play{margin-top:22px;width:100%;height:52px;border:0;border-radius:999px;background:#fff;color:#0b0d12;font-size:17px;font-weight:600;font-family:inherit;font-style:normal;letter-spacing:0;text-transform:none;text-shadow:none;cursor:pointer;
   box-shadow:0 10px 30px rgba(255,255,255,.18),0 0 0 6px rgba(255,255,255,.06);transition:transform .15s,box-shadow .2s;animation:adIn .9s .26s cubic-bezier(.2,.9,.25,1) both,adGlow 2.8s 1.2s ease-in-out infinite}
 #adSplash .play:hover{transform:translateY(-1px) scale(1.015)}#adSplash .play:active{transform:scale(.97)}
 #adSplash .home{display:inline-block;margin-top:14px;font-size:14px;color:rgba(255,255,255,.7);text-decoration:none;animation:adIn .9s .32s both}
 #adSplash .home:hover{color:#fff}
+#adSplash h1,#adSplash p,#adSplash a,#adSplash button{font-family:inherit;font-style:normal;text-transform:none;text-shadow:none;-webkit-text-stroke:0}
 #adSplash .hint{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,.4);letter-spacing:.06em}
 @keyframes adIn{from{opacity:0;transform:translateY(16px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes adFloat{to{transform:translate(12vmax,8vmax) scale(1.15)}}
