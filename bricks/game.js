@@ -62,6 +62,7 @@ function rr(px, py, w, h, r) { x.beginPath(); x.roundRect ? x.roundRect(px, py, 
 function draw() {
   x.clearRect(0, 0, W, H);
   x.strokeStyle = 'rgba(255,255,255,.04)'; x.lineWidth = 1; for (let i = 0; i < W; i += 40) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); } for (let j = 0; j < H; j += 40) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+  if (bOn()) { x.save(); x.font = '900 12px Inter,system-ui,sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(20,14,4,.8)'; x.beginPath(); x.roundRect(W / 2 - 190, 70, 380, 28, 14); x.fill(); x.fillStyle = '#ffd23f'; x.fillText('BUILD MODE · drag to move · tap to add · double tap to delete', W / 2, 89); x.restore(); }
   const sk = skin();
   for (const br of bricks) { const g = x.createLinearGradient(0, br.y, 0, br.y + br.h); g.addColorStop(0, br.c); g.addColorStop(1, shade(br.c)); x.fillStyle = g; x.shadowColor = br.c; x.shadowBlur = sk === 's_neon' ? 16 : 6; rr(br.x, br.y, br.w, br.h, 6); x.fill(); x.shadowBlur = 0;
     x.fillStyle = 'rgba(255,255,255,.35)'; rr(br.x + 4, br.y + 3, br.w - 8, 5, 3); x.fill();
@@ -84,7 +85,17 @@ function draw() {
 function shade(h) { const n = parseInt(h.slice(1), 16), f = (v) => Math.max(0, (v * 0.62) | 0); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
 function frame(t) { const dt = Math.min(0.033, (t - t0) / 1000 || 0.016); t0 = t; if (!document.getElementById('adSplash') && !/demo/.test(location.search)) step(dt); draw(); requestAnimationFrame(frame); }
 const keys = {};
-addEventListener('pointermove', (e) => { pad.x = e.clientX; });
+// owner build mode: drag bricks to move them, tap empty space to add one, double tap a brick to delete it. Nothing is saved.
+const BLD = { drag: null, dx: 0, dy: 0 };
+const bOn = () => window.ADOwner && window.ADOwner.has('build');
+const brickAt = (px, py) => bricks.find((b) => !b.dead && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+cv.addEventListener('pointerdown', (e) => { if (!bOn() || e.clientY > H - 140) return; const b = brickAt(e.clientX, e.clientY);
+  if (b) { BLD.drag = b; BLD.dx = e.clientX - b.x; BLD.dy = e.clientY - b.y; }
+  else { const w = bricks[0] ? bricks[0].w : 70; bricks.push({ x: Math.round((e.clientX - w / 2) / 8) * 8, y: Math.round((e.clientY - 13) / 8) * 8, w, h: 26, hp: 1, max: 1, c: ['#ff3dd2', '#ffd23f', '#3ee08a', '#2bc8ff', '#8b5cff'][(Math.random() * 5) | 0], p: null }); }
+  e.stopImmediatePropagation(); }, true);
+cv.addEventListener('dblclick', (e) => { if (!bOn()) return; const b = brickAt(e.clientX, e.clientY); if (b) b.dead = true; });
+addEventListener('pointerup', () => { BLD.drag = null; });
+addEventListener('pointermove', (e) => { if (BLD.drag) { BLD.drag.x = Math.round((e.clientX - BLD.dx) / 8) * 8; BLD.drag.y = Math.round((e.clientY - BLD.dy) / 8) * 8; return; } pad.x = e.clientX; });
 cv.addEventListener('pointerdown', (e) => { pad.x = e.clientX; if (held) launch(); });
 addEventListener('keydown', (e) => { keys[e.key] = 1; if (e.key === ' ' && held) { e.preventDefault(); launch(); } });
 addEventListener('keyup', (e) => { keys[e.key] = 0; });
