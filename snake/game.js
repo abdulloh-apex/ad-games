@@ -1,6 +1,6 @@
 // Snake Arena: steer with the mouse or arrow keys, eat glowing orbs to grow, and make the bot snakes crash into you. Hold to boost.
 const cv = document.getElementById('c'), x = cv.getContext('2d'), $ = (i) => document.getElementById(i);
-const WORLD = 3000, NAMES = ['Viper', 'Noodle', 'Zigzag', 'Comet', 'Slinky', 'Mamba', 'Pixel', 'Nova', 'Turbo', 'Ziggy'];
+const WORLD = 3000, NAMES = ['Viper', 'Noodle', 'Zigzag', 'Comet', 'Slinky', 'Mamba', 'Pixel', 'Nova', 'Turbo', 'Ziggy', 'Blaze', 'Wiggles', 'Shadow', 'Coil'];
 let W, H, snakes, orbs, me, cam = { x: 0, y: 0 }, score, best = +localStorage.adSnakeBest || 0, over, mouse = { x: 0, y: 0 }, keys = {}, boost = false, t0 = 0, parts = [];
 const SK = { s_tiger: ['#ff9a1f', '#1a1a1a'], s_rainbow: null, s_dragon: ['#2fd17a', '#0e5a38'] };
 function fit() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; x.setTransform(d, 0, 0, d, 0, 0); }

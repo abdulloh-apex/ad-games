@@ -95,3 +95,9 @@ main{gap:10px;padding-top:0}
 .kr button.wide{max-width:78px}
 .t{border-radius:12px;transition:transform .15s,border-color .2s,background .2s}
 .t.cur{transform:translateY(-3px)}
+#tiles{flex-wrap:nowrap}
+.t{flex:0 1 48px;min-width:22px;width:auto}
+#pts{right:-78px;bottom:8px}
+@media (max-width:560px){#pts{right:-8px;bottom:-10px}}
+.tools{margin-top:8px}#tries{margin:10px 0 2px}#hist{min-height:0}
+.kr button{height:46px}
