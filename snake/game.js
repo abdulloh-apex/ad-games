@@ -15,6 +15,7 @@ function start() {
   $('over').classList.add('hidden'); $('s').textContent = 0; $('hi').textContent = best;
 }
 function die(s) {
+  if (s === me && window.ADOwner && window.ADOwner.has('god')) return;
   s.alive = false;
   for (let i = 0; i < s.pts.length; i += 3) orb(s.pts[i].x + rnd(-6, 6), s.pts[i].y + rnd(-6, 6), 2);
   for (let i = 0; i < 30; i++) { const a = rnd(0, 6.28), v = rnd(1, 5); parts.push({ x: s.pts[0].x, y: s.pts[0].y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: s.color }); }
@@ -40,7 +41,7 @@ function step(dt) {
     }
     let d = ((want - s.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; s.a += Math.max(-4 * dt, Math.min(4 * dt, d));
     const fast = !s.bot && boost && s.len > 20, sp = (fast ? 340 : 190) * dt;
-    if (fast && Math.random() < 0.3) { s.len -= 0.5; const tl = s.pts[s.pts.length - 1]; orb(tl.x, tl.y, 0.5); }
+    if (fast && Math.random() < 0.3 && !(window.ADOwner && window.ADOwner.has('turbo'))) { s.len -= 0.5; const tl = s.pts[s.pts.length - 1]; orb(tl.x, tl.y, 0.5); }
     s.pts.unshift({ x: h.x + Math.cos(s.a) * sp, y: h.y + Math.sin(s.a) * sp });
     // keep the body points evenly spaced
     while (s.pts.length > s.len) s.pts.pop();
@@ -92,3 +93,5 @@ addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key === ' ') boos
 $('again').onclick = start; addEventListener('resize', fit); fit(); start(); mouse.x = W / 2 + 100; mouse.y = H / 2;
 if (/demo/.test(location.search)) { me.len = 160; for (let i = 0; i < 160; i++) me.pts.push({ x: me.pts[0].x - i * 6, y: me.pts[0].y + Math.sin(i / 8) * 40 }); snakes.slice(1, 4).forEach((s, k) => { s.pts.forEach((p, i) => { p.x = me.pts[0].x + 200 + k * 120 - i * 6; p.y = me.pts[0].y - 150 + k * 140; }); s.len = 60; }); }
 requestAnimationFrame(frame);
+
+(function hook() { if (!window.ADOwner) return setTimeout(hook, 300); window.ADOwner.on((k, once) => { if (once && k === 'grow' && me && me.alive) { me.len += 300; score = Math.floor(me.len); } }); })();

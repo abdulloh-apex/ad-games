@@ -32,6 +32,7 @@ function end() { over = true; if (score > best) { best = score; localStorage.adB
   $('ov').textContent = `Score ${score} · Level ${level} · Best ${best}`; $('over').classList.remove('hidden'); }
 function step(dt) {
   if (over) return;
+  if (window.ADOwner && window.ADOwner.has('fire')) fire = Math.max(fire, 0.5);
   fire = Math.max(0, fire - dt); wide = Math.max(0, wide - dt); slow = Math.max(0, slow - dt);
   pad.w += ((wide > 0 ? 200 : 130) - pad.w) * Math.min(1, dt * 8); pad.x = Math.max(pad.w / 2, Math.min(W - pad.w / 2, pad.x));
   const k = slow > 0 ? 0.6 : 1;
@@ -49,7 +50,7 @@ function step(dt) {
     if (b.y > H + 20) b.gone = true;
   }
   balls = balls.filter((b) => !b.gone);
-  if (!balls.length) { lives--; if (lives <= 0) return end(); balls = [newBall(true)]; held = true; fire = 0; }
+  if (!balls.length) { if (!(window.ADOwner && window.ADOwner.has('god'))) lives--; if (lives <= 0) return end(); balls = [newBall(true)]; held = true; fire = 0; }
   bricks = bricks.filter((b) => !b.dead);
   if (!bricks.length) { level++; score += 100; txt.push({ t: 'LEVEL ' + level, l: 1.6 }); window.ADStore && level % 3 === 0 && window.ADStore.celebrate(); const keep = lives; reset(); lives = keep; }
   for (const d of drops) { d.y += 170 * dt; if (d.y > pad.y - 12 && d.y < pad.y + 12 && Math.abs(d.x - pad.x) < pad.w / 2 + 14) { d.got = true; power(d.k); } }
@@ -91,3 +92,5 @@ setInterval(() => { if (keys.ArrowLeft || keys.a) pad.x -= 14; if (keys.ArrowRig
 $('again').onclick = start; addEventListener('resize', () => { fit(); }); fit(); start();
 if (/demo/.test(location.search)) { level = 3; reset(); bricks = bricks.filter((_, i) => i % 5 !== 1); balls = [{ x: W * 0.55, y: H * 0.6, vx: 300, vy: -350, r: 9 }, { x: W * 0.4, y: H * 0.5, vx: -300, vy: -350, r: 9 }]; held = false; fire = 6; drops.push({ x: W * 0.3, y: H * 0.65, k: 'm' }, { x: W * 0.7, y: H * 0.55, k: 'w' }); }
 requestAnimationFrame(frame);
+
+(function hook() { if (!window.ADOwner) return setTimeout(hook, 300); window.ADOwner.on((k, once) => { if (once && k === 'skip' && !over) { for (const b of bricks) b.dead = true; } }); })();

@@ -94,9 +94,9 @@ async function chats() {
 }
 // a big moving banner for the newest games
 function hero() {
-  const list = GAMES.filter((g) => g.fresh), el = $('hbHero'); if (!el || !list.length) return;
-  el.innerHTML = list.map((g, i) => `<a class="hb-slide${i ? '' : ' on'}" href="${g.url}"><img src="assets/thumbs/${g.id}.jpg?v=10" alt=""><div class="hb-slide-t"><em>NEW GAME</em><h2>${g.name}</h2><p>${g.desc}</p><span>▶ PLAY NOW</span></div></a>`).join('') + `<div class="hb-dots">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`;
-  let k = 0; setInterval(() => { const s = el.querySelectorAll('.hb-slide'), d = el.querySelectorAll('.hb-dots i'); s[k].classList.remove('on'); d[k].classList.remove('on'); k = (k + 1) % s.length; s[k].classList.add('on'); d[k].classList.add('on'); }, 5000);
+  const list = [...GAMES.filter((g) => g.fresh), ...GAMES.filter((g) => !g.fresh && !g.soon)], el = $('hbHero'); if (!el || !list.length) return;
+  el.innerHTML = list.map((g, i) => `<a class="hb-slide${i ? '' : ' on'}" href="${g.url || '#'}" data-g="${g.id}"><img src="assets/thumbs/${g.id}.jpg?v=10" alt="" loading="${i < 2 ? 'eager' : 'lazy'}"><div class="hb-slide-t"><em>${g.fresh ? 'NEW GAME' : g.tag}</em><h2>${g.name}</h2><p>${g.desc}</p><span>▶ PLAY NOW</span></div></a>`).join('') + `<div class="hb-dots">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`;
+  let k = 0; setInterval(() => { const s = el.querySelectorAll('.hb-slide'), d = el.querySelectorAll('.hb-dots i'); s[k].classList.remove('on'); d[k].classList.remove('on'); k = (k + 1) % s.length; s[k].classList.add('on'); d[k].classList.add('on'); }, 4500);
 }
 const REW = [100, 150, 200, 300, 400, 600, 1000];
 async function earn(claimed) {

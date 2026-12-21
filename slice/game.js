@@ -15,8 +15,9 @@ function spawn() {
 }
 function slice(it, ang) {
   it.dead = true;
+  if (it.mine && window.ADOwner && window.ADOwner.has('god')) { for (let i = 0; i < 20; i++) { const a = rnd(0, 6.28), v = rnd(100, 400); splats.push({ x: it.x, y: it.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: '#ffd23f', r: rnd(3, 6), spark: 1 }); } return; }
   if (it.mine) { lives = 0; for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28), v = rnd(100, 600); splats.push({ x: it.x, y: it.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: i % 2 ? '#ffd23f' : '#ff4d2d', r: rnd(3, 7), spark: 1 }); } end(); return; }
-  score++; combo++; comboT = 0.25;
+  score += window.ADOwner && window.ADOwner.has('autocombo') ? 2 : 1; combo++; comboT = 0.25;
   for (const s of [-1, 1]) halves.push({ x: it.x, y: it.y, vx: it.vx + Math.cos(ang + Math.PI / 2) * 160 * s, vy: it.vy * 0.3 + Math.sin(ang + Math.PI / 2) * 160 * s, rot: ang, vr: s * 4, f: it.f, side: s, l: 1.6 });
   for (let i = 0; i < 18; i++) { const a = rnd(0, 6.28), v = rnd(60, 380); splats.push({ x: it.x, y: it.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: it.f[1], r: rnd(2, 6) }); }
   $('s').textContent = score; window.ADParty && window.ADParty.report({ score, status: 'Sliced ' + score });
@@ -29,10 +30,11 @@ function cut(a, b) {
     if ((it.x - px) ** 2 + (it.y - py) ** 2 < it.r * it.r) slice(it, Math.atan2(dy, dx)); }
 }
 function step(dt) {
+  if (window.ADOwner && window.ADOwner.has('slowmo')) dt *= 0.5;
   level = 1 + score / 25;
   spawnT -= dt; if (spawnT <= 0 && !over) { spawn(); spawnT = Math.max(0.45, 1.3 - level * 0.08); }
   const g = H * 1.25;
-  for (const it of items) { it.vy += g * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.rot += it.vr * dt; if (!it.dead && it.y > H + 60 && it.vy > 0) { it.dead = true; if (!it.mine && !over) { lives--; texts.push({ t: '✕', x: it.x, y: H - 40, l: 1, c: '#ff4d6d' }); if (lives <= 0) end(); } } }
+  for (const it of items) { it.vy += g * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.rot += it.vr * dt; if (!it.dead && it.y > H + 60 && it.vy > 0) { it.dead = true; if (!it.mine && !over && !(window.ADOwner && window.ADOwner.has('god'))) { lives--; texts.push({ t: '✕', x: it.x, y: H - 40, l: 1, c: '#ff4d6d' }); if (lives <= 0) end(); } } }
   items = items.filter((it) => !it.dead);
   for (const h of halves) { h.vy += g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; h.l -= dt * 0.5; }
   halves = halves.filter((h) => h.y < H + 80 && h.l > 0);
