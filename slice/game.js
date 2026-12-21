@@ -48,7 +48,7 @@ function emoji(ch, px, py, size, rot, clip) {
   x.font = `${size * 1.6}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 0, 4); x.restore();
 }
 function draw() {
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1a12'); g.addColorStop(1, '#120a06'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5a3a24'); g.addColorStop(1, '#2c1b10'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   // wooden boards
   for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? 'rgba(255,200,140,.035)' : 'rgba(0,0,0,.08)'; x.fillRect(0, (H / 8) * i, W, H / 8); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, (H / 8) * i, W, 2); }
   for (const s of splats) { x.globalAlpha = Math.max(0, s.l); x.fillStyle = s.c; if (s.spark) { x.shadowColor = s.c; x.shadowBlur = 14; } x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill(); x.shadowBlur = 0; }
@@ -66,7 +66,7 @@ function draw() {
   x.globalAlpha = 1;
   x.font = '28px sans-serif'; x.textAlign = 'right'; for (let i = 0; i < 3; i++) { x.globalAlpha = i < lives ? 1 : 0.2; x.fillText('❤️', W - 24 - i * 38, 120); } x.globalAlpha = 1;
 }
-function frame(t) { const dt = Math.min(0.04, (t - t0) / 1000 || 0.016); t0 = t; step(dt); draw(); requestAnimationFrame(frame); }
+function frame(t) { const dt = Math.min(0.04, (t - t0) / 1000 || 0.016); t0 = t; if (!document.getElementById('adSplash') && !/demo/.test(location.search)) step(dt); draw(); requestAnimationFrame(frame); }
 const pt = (e) => ({ x: e.clientX, y: e.clientY, l: 1 });
 cv.addEventListener('pointerdown', (e) => { down = true; trail = [pt(e)]; });
 addEventListener('pointermove', (e) => { if (!down || over) return; const p = pt(e), last = trail[trail.length - 1]; trail.push(p); if (trail.length > 14) trail.shift(); if (last) cut(last, p); });
