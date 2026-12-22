@@ -40,7 +40,7 @@ const ROCK = 0x4a4650;
 
 export const MAPS = {
   arena: {
-    name: 'Neon Coliseum', W: 56, D: 48, wallH: 12, spawnZ: 20, scale: 1.2, clouds: 0.5,
+    name: 'Neon Coliseum', model: 'arena', modelV: 1, W: 56, D: 48, wallH: 12, spawnZ: 20, scale: 1.2, clouds: 0.5,
     sky: [0x7fa8e8, 0xe4e8f6], sun: 0xfff6ea, floor: 0xd9dbe6, wall: 0xcfd2df, preview: 'linear-gradient(135deg,#c9ccda,#eef0f6)',
     light: { sun: 2.3, hemi: 1.4, sky: 0xe8eeff, ground: 0x8a8ca0, fog: [0xe4e8f6, 80, 260] },
     floorM: 'grid', wallM: 'grid', propM: 'grid', mat: {},
