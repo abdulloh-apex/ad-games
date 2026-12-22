@@ -73,3 +73,16 @@ body .coins{border:3px solid var(--sim-ink);border-radius:999px;background:linea
 @media (prefers-reduced-motion:reduce){body .play-btn,body .coins{animation:none}body .play-btn::after{display:none}}
 body .tabs button{font-size:13.5px;padding:8px 3px;letter-spacing:.2px}
 body .seg{flex-wrap:wrap}
+/* reward card: rays, a huge outlined title, pops in and fades away */
+.sim-reward{position:fixed;left:50%;top:42%;z-index:9999;pointer-events:none;transform:translate(-50%,-50%) scale(0);opacity:0;text-align:center}
+.sim-reward.on{animation:simReward 2.3s var(--pop) forwards}
+@keyframes simReward{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}14%{transform:translate(-50%,-50%) scale(1.15);opacity:1}24%{transform:translate(-50%,-50%) scale(1)}82%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(.9);opacity:0}}
+.sim-rays{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;z-index:-1;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 55%,transparent) 0 10deg,transparent 10deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);animation:simSpin 6s linear infinite}
+@keyframes simSpin{to{transform:rotate(360deg)}}
+.sim-rt{font:400 76px var(--sim-font);color:var(--rc);-webkit-text-stroke:7px var(--sim-ink);paint-order:stroke fill;text-shadow:0 7px 0 var(--sim-ink),0 0 40px color-mix(in srgb,var(--rc) 70%,transparent);letter-spacing:2px;white-space:nowrap}
+.sim-rs{font:400 26px var(--sim-font);color:#fff;-webkit-text-stroke:4px var(--sim-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--sim-ink);margin-top:2px;white-space:nowrap}
+@media (max-width:600px){.sim-rt{font-size:48px}.sim-rs{font-size:18px}.sim-rays{width:340px;height:340px;margin:-170px 0 0 -170px}}
+/* bot level row stays inside its box */
+body .seg button{min-width:0}

@@ -1,4 +1,5 @@
 import { MotionFX } from './motionfx.js';
+import { rewardPop } from './confetti.js';
 import * as THREE from 'three';
 import { makeGarden, growGarden } from './garden.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
@@ -1265,6 +1266,7 @@ async function finishMatch() {
   if (G.apOpen) { G.apOpen = false; $('apPanel').classList.add('hidden'); }
   $('hud').classList.add('hidden');
   $('results').classList.remove('hidden');
+  if (won) rewardPop('VICTORY!', 'YOU WON THE MATCH', '#ffd21f');
   $('resSave').textContent = 'Saving to leaderboard...';
   $('againBtn').textContent = NET.ranked ? 'FIND NEXT MATCH' : NET.was ? 'BACK TO PARTY' : 'PLAY AGAIN';
   const ranked = NET.ranked && !G.rankedDone, mid = NET.mid, before = { rp: Profile.rp || 0, rank: Profile.rank };
