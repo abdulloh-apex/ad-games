@@ -1,6 +1,6 @@
 import { MotionFX } from './motionfx.js';
 import { loadScene } from './scenemesh.js';
-import { rewardPop } from './confetti.js';
+import { rewardPop, confetti } from './confetti.js';
 import * as THREE from 'three';
 import { makeGarden, growGarden } from './garden.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
@@ -2809,6 +2809,7 @@ function updateMatch(dt) {
       }
     }
   }
+  ownerTick(dt);
   debris.update(dt);
   fx.update(dt); slashes.update(dt); if (G.chars) for (const mc of G.chars) motion.watch(mc, dt); motion.update(dt);
   updateGardens(dt);
@@ -3117,6 +3118,13 @@ function applyAdmin(c, cmd, arg, by) {
     case 'tiny': setSize(c, 0.5); break;
     case 'giant': setSize(c, 1.8); break;
     case 'free': ad.freeze = false; ad.jail = null; ad.slowT = 0; ad.disarmT = 0; setSize(c, 1); if (c.isPlayer) G.blind = 0; else c.blindT = 0; break;
+    case 'heal': if (c.alive) { c.health = 100; _e.set(c.pos.x, c.pos.y + 1.2, c.pos.z); fx.emit(_e, 18, { color: [0x5dff9a, 0xffffff], speed: 1.6, up: 2.5, life: 0.9, size: 0.09, grav: -1 }); } break;
+    case 'stun': ad.freeze = true; setTimeout(() => { ad.freeze = false; }, 3000); break;
+    case 'launch': if (c.alive) { ad.freeze = false; ad.jail = null; c.vel.set(0, 42, 0); c.onGround = false; c.launchT = 2; _e.set(c.pos.x, c.pos.y + 0.2, c.pos.z); fx.emit(_e, 26, { color: [0xffb347, 0xffffff], speed: 3, up: 1, life: 0.6, size: 0.12, grav: 2 }); } break;
+    case 'push': if (c.alive && G.player) { const dx = c.pos.x - G.player.pos.x, dz = c.pos.z - G.player.pos.z, l = Math.hypot(dx, dz) || 1; ad.freeze = false; ad.jail = null; c.vel.set((dx / l) * 24, 9, (dz / l) * 24); c.onGround = false; c.launchT = 1.2; } break;
+    case 'spin': c.spinAdm = 3; break;
+    case 'sparkle': for (let i = 0; i < 3; i++) { _e.set(c.pos.x, c.pos.y + 0.6 + i * 0.6, c.pos.z); fx.emit(_e, 14, { color: [0xffd21f, 0x7fe0ff, 0xff7ad9], speed: 2, up: 1.5, life: 1.2, size: 0.08, grav: -0.5 }); } break;
+    case 'swap': if (c.alive && G.player) { const a = G.player.pos.clone(); G.player.pos.copy(c.pos); c.pos.copy(a); G.player.vel.set(0, 0, 0); c.vel.set(0, 0, 0); if (ad.jail) ad.jail.copy(c.pos); } break;
     case 'lose': if (c.isPlayer) forceEnd(false); break;
     case 'win': if (c.isPlayer) forceEnd(true); break;
   }
@@ -3137,13 +3145,18 @@ async function adminCmd(targets, cmd) {
   targets = targets.filter((c) => c && !c.isPlayer);
   const arg = cmd === 'bring' ? bringSpot() : null;
   for (const c of targets) if (!c.remote) applyAdmin(c, cmd, arg, G.player);
-  const remote = targets.filter((c) => c.remote);
+  let remote = targets.filter((c) => c.remote), skipped = 0;
+  const ONLINE = { stun: 'freeze', launch: 'fling', push: 'fling' }; // new commands that other players' games understand
+  if (remote.length && !['freeze', 'unfreeze', 'jail', 'unjail', 'kill', 'fling', 'blind', 'slow', 'disarm', 'bring', 'lose', 'win', 'free', 'tiny', 'giant'].includes(cmd)) {
+    if (ONLINE[cmd]) { const k = ONLINE[cmd]; if (cmd === 'stun') setTimeout(() => adminCmd(remote, 'unfreeze'), 3000); cmd = k; } else { skipped = remote.length; remote = []; }
+  }
   let msg = `${cmd.toUpperCase()} → ${targets.length ? targets.map((c) => c.name).join(', ') : 'nobody'}`;
   if (remote.length && NET.on) {
     const r = await Net.call('rv_admin_cmd', { p_targets: remote.map((c) => c.remote), p_cmd: cmd, p_arg: arg });
     if (r && r.ok) Online.send('adm', { c: r.ids });
     else msg = 'Could not send that command (are you still the owner?)';
   }
+  if (skipped) msg += ` (real players: only on bots for /${cmd})`;
   $('admMsg').textContent = msg;
   chatLocal('👑 ' + msg);
   Sound.play('click', 0.6);
@@ -3174,8 +3187,58 @@ function toggleAP(force) {
 $('apBtn').addEventListener('click', () => toggleAP());
 $('apClose').addEventListener('click', () => toggleAP(false));
 $('apList').innerHTML = [...CMDS, ...CHAT_CMDS].map((c) => `<button data-c="${c.c}"><b>/${c.c}${c.who ? ' <i>name</i>' : ''}</b><span>${esc(c.d)}</span></button>`).join('');
-$('apList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = [...CMDS, ...CHAT_CMDS].find((x) => x.c === b.dataset.c); openChat(`/${c.c}${c.who || c.num || c.c.length === 1 ? ' ' : ''}`); });
+$('apFind').addEventListener('input', (e) => { const q = e.target.value.trim().toLowerCase(); for (const b of $('apList').children) b.style.display = !q || b.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+$('apFind').addEventListener('keydown', (e) => e.stopPropagation());
+$('apList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = [...CMDS, ...CHAT_CMDS].find((x) => x.c === b.dataset.c); openChat(`/${c.c}${c.who || c.num || c.c.length === 1 || (c.act && c.d.includes(':')) ? ' ' : ''}`); });
+// owner chat commands that act on your own game (see commands.js)
+let skySave = null;
+function setSky(k) {
+  const u = world.sky.material.uniforms;
+  if (!skySave || skySave.def !== world.def) skySave = { def: world.def, top: u.top.value.getHex(), bot: u.bottom.value.getHex(), sun: world.sun.intensity, sc: world.sun.color.getHex(), hemi: world.hemi.intensity, stars: world.stars.visible, fog: world.scene.fog && world.scene.fog.color.getHex() };
+  const S = skySave, P = { night: [0x070b1f, 0x1d2550, 0.35, 0x9fb4ff, 0.55, true, 0x10162e], sunset: [0x2c3b7a, 0xff8f52, 1.6, 0xffa060, 0.8, false, 0xd9805a] }[k];
+  const v = P || [S.top, S.bot, S.sun, S.sc, S.hemi, S.stars, S.fog];
+  u.top.value.setHex(v[0]); u.bottom.value.setHex(v[1]); world.sun.intensity = v[2]; world.sun.color.setHex(v[3]); world.hemi.intensity = v[4]; world.stars.visible = v[5];
+  if (world.scene.fog && v[6] != null) world.scene.fog.color.setHex(v[6]);
+  G.skyMode = P ? k : 'day';
+}
+function ownerAct(cmd, arg) {
+  const p = G.player, say = (t) => chatLocal('👑 ' + t), n = parseFloat(arg), inMatch = G.state === 'match' && p;
+  if (!inMatch && !['list', 'clear', 'confetti'].includes(cmd)) { say('Use this inside a match.'); return; }
+  const bots = () => G.chars.filter((c) => !c.isPlayer && !c.remote);
+  switch (cmd) {
+    case 'healme': p.health = 100; applyAdmin(p, 'sparkle'); say('Full health'); break;
+    case 'hp': if (!(n > 0)) return say('Like this: /hp 250'); p.health = clamp(Math.round(n), 1, 999); say(`Health ${p.health}`); break;
+    case 'size': if (!(n > 0)) return say('Like this: /size 2'); setSize(p, clamp(n, 0.3, 3)); say(`Size ${clamp(n, 0.3, 3)}`); break;
+    case 'gravity': G.gravK = n > 0 ? clamp(n, 0.1, 3) : 1; say(`Gravity x${G.gravK}`); break;
+    case 'warp': { const v = arg.split(/[\s,]+/).map(Number); if (v.length !== 3 || !v.every(Number.isFinite)) return say('Like this: /warp 0 5 10'); p.pos.set(v[0], v[1], v[2]); p.vel.set(0, 0, 0); say(`Warped to ${v.join(', ')}`); break; }
+    case 'pos': say(`You are at ${r2(p.pos.x)} ${r2(p.pos.y)} ${r2(p.pos.z)}`); break;
+    case 'list': { const l = (G.chars || []).map((c) => `${c.name}${c.isPlayer ? ' (you)' : ''} · ${c.team === 'A' ? 'team' : 'enemy'} · ${c.alive ? Math.round(c.health) + ' HP' : 'out'}`); say(l.length ? l.join('  |  ') : 'Nobody here.'); break; }
+    case 'sky': { const k = /night|sunset|day/i.exec(arg); setSky(k ? k[0].toLowerCase() : G.skyMode === 'night' ? 'day' : 'night'); say(`Sky: ${G.skyMode}`); break; }
+    case 'view': if (NET.ranked) return say('Ranked is first person only.'); G.tp = !G.tp; say(G.tp ? 'Third person' : 'First person'); break;
+    case 'slowmo': if (NET.on) return say('Slow motion only works offline.'); G.slowT = G.slowT > 0 ? 0 : 8; say(G.slowT > 0 ? 'Slow motion for 8 seconds' : 'Normal speed'); break;
+    case 'boom': { _e.set(p.pos.x - Math.sin(p.yaw) * 6, p.pos.y + 3, p.pos.z - Math.cos(p.yaw) * 6); fx.explosion(_e, 3); for (let i = 0; i < 3; i++) fx.emit(_e, 30, { color: [[0xff3b4a, 0xffd21f], [0x2f9cff, 0xffffff], [0x8a4bff, 0x5dff9a]][i], speed: 7, up: 2, life: 1.3, size: 0.1, grav: 4 }); soundAt('explode', _e, 1); G.shake = Math.max(G.shake, 0.03); break; }
+    case 'confetti': confetti(220); Sound.play('win', 0.6); break;
+    case 'party': confetti(260); G.cheats.trail = true; syncCheats(); Sound.play('win', 0.8); say('Party time!'); break;
+    case 'announce': if (!arg) return say('Like this: /announce Good game everyone'); hud.banner('📢 ' + arg.slice(0, 40).toUpperCase(), 'FROM THE OWNER', '#ffd23f', 3); { const t = filterText('📢 ' + arg.slice(0, 110)); if (Online.party) Online.send('chat', { n: p.name, x: t }); addPartyChat(p.name, t, false, Net.me ? Net.me.id : 0); } break;
+    case 'clear': $('gameChatLog').innerHTML = ''; break;
+    case 'nuke': { const l = G.chars.filter((c) => !c.isPlayer && c.team !== 'A' && c.alive); for (const c of l) { _e.set(c.pos.x, c.pos.y + 1, c.pos.z); fx.explosion(_e, 2); } adminCmd(l, 'kill'); G.shake = Math.max(G.shake, 0.05); break; }
+    case 'killbots': adminCmd(bots().filter((c) => c.alive), 'kill'); break;
+    case 'freezebots': adminCmd(bots(), 'freeze'); break;
+    case 'score': { if (NET.on) return say('Set the score only offline.'); const m = /(\d+)\D+(\d+)/.exec(arg); if (!m) return say('Like this: /score 3 0'); G.score.A = Math.min(+m[1], G.toWin - 1); G.score.B = Math.min(+m[2], G.toWin - 1); say(`Score ${G.score.A} - ${G.score.B}`); break; }
+  }
+}
+const _tr = [0xff3b4a, 0xffc21f, 0x5dff9a, 0x2f9cff, 0x8a4bff];
+function ownerTick(dt) {
+  const p = G.player;
+  if (G.chars) for (const c of G.chars) if (c.spinAdm > 0) { c.spinAdm -= dt; c.yaw += dt * 14; }
+  if (!p || !p.alive || !Profile.admin) return;
+  const g = (G.cheats.moon ? 0.3 : 1) * (G.gravK || 1);
+  if (g !== 1 && !p.onGround && !G.cheats.fly && !(p.dashT > 0)) p.vel.y += GRAVITY * dt * (1 - g);
+  if (G.cheats.regen && p.health < 100) p.health = Math.min(100, p.health + 30 * dt);
+  if (G.cheats.trail && (p.moveAmt > 0.2 || !p.onGround)) { _e2.set(p.pos.x, p.pos.y + 0.3, p.pos.z); fx.emit(_e2, 1, { color: [_tr[(performance.now() / 120 | 0) % 5]], speed: 0.3, up: 0.2, life: 0.9, size: 0.12, grav: -0.3 }); }
+}
 initCommands({
+  act: ownerAct,
   admin: () => !!Profile.admin, others: () => G.chars.filter((c) => !c.isPlayer), cheats: () => G.cheats,
   setCheat: (k, v) => { if (Profile.admin) G.cheats[k] = v; syncCheats(); }, adminCmd: (l, c) => adminCmd(l, c), goTo, win: winMatch, say: (t) => chatLocal(t),
   openAP: () => toggleAP(true), friends: myFriends, lastDm,

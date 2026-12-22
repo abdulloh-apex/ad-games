@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css?v=1797540035"><link rel="stylesheet" href="../sim.css?v=4">
+<style>body{background:radial-gradient(circle at 60% 30%,#3a4a72,#141a28);margin:0;height:100vh;overflow:hidden}#apPanel{left:24px;top:20px;max-height:calc(100vh - 40px)}</style></head><body>
+<div id="apPanel"><div class="ap-top"><b>👑 AP</b><small>Owner commands · type them in chat</small><button id="apClose">✕</button></div>
+<div class="ap-body"><input id="apFind" placeholder="🔎 Search commands" autocomplete="off"><div id="apList"></div></div></div>
+<script type="module">
+import { CMDS, CHAT_CMDS } from '../js/commands.js?v=1797540035';
+const esc=(s)=>s.replace(/[&<>]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const L=document.getElementById('apList'); L.innerHTML=[...CMDS,...CHAT_CMDS].map((c)=>`<button data-c="${c.c}"><b>/${c.c}${c.who?' <i>name</i>':''}</b><span>${esc(c.d)}</span></button>`).join('');
+const q=new URLSearchParams(location.search).get('s'); if(q){L.scrollTop=0;document.querySelector('.ap-body').scrollTop=+q;}
+</script></body></html>

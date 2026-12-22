@@ -86,3 +86,5 @@ body .seg{flex-wrap:wrap}
 @media (max-width:600px){.sim-rt{font-size:48px}.sim-rs{font-size:18px}.sim-rays{width:340px;height:340px;margin:-170px 0 0 -170px}}
 /* bot level row stays inside its box */
 body .seg button{min-width:0}
+#apFind{width:100%;padding:8px 11px;border-radius:10px;border:2px solid rgba(255,178,31,.45);background:rgba(255,255,255,.06);color:#fff;font:600 14px 'Exo 2',sans-serif;outline:none}
+#apFind:focus{border-color:#ffb21f;background:rgba(255,255,255,.1)}
