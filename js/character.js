@@ -316,7 +316,7 @@ export class Character {
     // every melee swing is different: slash, overhead chop, thrust. The whole body goes into it
     const ww = this.weapon; if (this.attackT > L.was + 0.02) { L.n++; L.style = ww.dual ? 0 : L.n % 3; } L.was = this.attackT;
     const ap = ww.type === 'melee' && this.attackT > 0 ? 1 - this.attackT / ww.swing : -1, ae = ap >= 0 ? (ap < 0.3 ? ap / 0.3 : 1 - (ap - 0.3) / 0.7) : 0, st = L.style || 0;
-    const twist = ap >= 0 ? (st === 2 ? (0.55 - ap * 1.1) * ae : this.swingDir * (0.75 - ap * 1.5) * (0.4 + ae * 0.6)) : 0;
+    const ape = ap >= 0 ? 1 - Math.pow(1 - ap, 3) : 0, twist = ap >= 0 ? (st === 2 ? (0.55 - ap * 1.1) * ae : this.swingDir * (0.95 - ape * 1.9) * (0.4 + ae * 0.6)) : 0;
     const thr = ww.type === 'throw' && this.attackT > 0 ? 1 - this.attackT / 0.3 : -1;
     this.upper.rotation.y = damp(this.upper.rotation.y, s * (0.1 + 0.1 * this.sprintAmt) * mv + this.flinch * 0.3 * this.swingDir - this.hipYaw + L.y + twist + (thr >= 0 ? 0.6 - thr * 1.1 : 0), ap >= 0 ? 24 : 12, dt);
     this.upper.rotation.z = damp(this.upper.rotation.z, -s * 0.05 * mv + this.flinch * 0.16 * this.swingDir + Math.sin(this.t * 0.7) * 0.03 * rest, 12, dt);
@@ -379,7 +379,8 @@ export class Character {
         else {
           eR *= 1 - e;
           rx = 0.5 + e * (w.dual ? 1.5 : 2.3);
-          ry = this.swingDir * (-0.6 + p * 1.2);
+          const pe = 1 - Math.pow(1 - p, 3); // fast through the middle, like a real cut
+          ry = this.swingDir * (-1.1 + pe * 2.2);
           rz = this.swingDir * e * 0.4;
           if (st === 1) { rx = p < 0.3 ? 0.5 + e * 2.5 : 0.35 + e * 2.65; ry = -0.1; rz = 0.05; } // chop from above
           else if (st === 2) { rx = 1.1 + e * 0.5; ry = -0.12; rz = 0; eR = p < 0.18 ? 1.5 : 0.05 + (1 - e) * 0.7; } // thrust

@@ -29,7 +29,7 @@ import { Net } from './net.js';
 import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
 import { DEFLECT, DASH } from './blade.js';
-import { SKILL, HITS, SlashFX } from './swordskill.js';
+import { SKILL, HITS, SlashFX, slashColor, swingLook } from './swordskill.js';
 import { PlayerAura, setAuraRes } from './auras.js';
 import { pickBots, updateBots, seeded, BotChat } from './bots.js';
 import { Trails, skinFx } from './skinfx.js';
@@ -1399,6 +1399,7 @@ function tryFire(c, pressed, alt = false) {
     c.attackT = w.swing;
     c.meleeT = w.swing * 0.3;
     c.swingDir = -c.swingDir;
+    queueSwingSlash(c, w);
     if (c.isPlayer) { vm.fire('melee', w); Sound.play(w.snd || 'knife', 0.6); netEv('m'); } else { soundAt(w.snd || 'knife', c.pos, 0.6); if (c.nb) netEvC(c, 'm'); }
   } else if (w.type === 'throw') {
     if (!pressed) return;
@@ -1431,7 +1432,16 @@ function startSkill(c, fromNet) {
   if (c.isPlayer) { hud.banner(SKILL.name, '', '#ff5aa8', 0.7); Sound.play('blade', 0.8); netEv('sk'); } else soundAt('blade', c.pos, 0.8);
   return true;
 }
+const weaponSlashColor = (c) => slashColor(c.weaponKey, skinFx(themeOf(c)));
+// every normal melee swing leaves a slash in the weapon's color, when the blade comes through
+function queueSwingSlash(c, w) {
+  if (c.skillP >= 0) return;
+  const now = performance.now(); if (now - (c.slashAt || 0) < 140) return; c.slashAt = now;
+  const style = w.dual ? 0 : (((c.sway && c.sway.n) || 0) + 1) % 3;
+  c.slashQ = { t: w.swing * 0.22, h: swingLook(w, style, c.swingDir) };
+}
 function skillTick(c, dt) {
+  if (c.slashQ && (c.slashQ.t -= dt) <= 0) { if (c.alive && c.weapon.type === 'melee') slashes.spawn(c, c.slashQ.h, weaponSlashColor(c)); c.slashQ = null; }
   if (c.skillCd > 0) c.skillCd -= dt;
   if (!(c.skillP >= 0)) return;
   if (!c.alive || (!c.remote && c.weapon.type !== 'melee')) { c.skillP = -1; return; }
@@ -1439,7 +1449,7 @@ function skillTick(c, dt) {
   c.cool = Math.max(c.cool, 0.12); c.attackT = 0;
   while (c.skillN < HITS.length && p >= HITS[c.skillN][0]) {
     const h = HITS[c.skillN++];
-    slashes.spawn(c, h[4]);
+    slashes.spawn(c, h[4], weaponSlashColor(c));
     if (c.isPlayer) { vm.fire(h[4].slam ? 'slam' : 'heavy'); Sound.play(c.weapon.snd || 'knife', 0.8, 0, 0, rand(0.9, 1.1)); G.shake = Math.max(G.shake, h[4].slam ? 0.02 : 0.006); } else soundAt(c.weapon.snd || 'knife', c.pos, 0.7);
     if (!c.remote) skillHit(c, h);
   }
@@ -2791,7 +2801,7 @@ function netEvent(c, e) {
       try { applyDamage(from, hit.dmg, c, 'katana', !!e[3], new THREE.Vector3(from.pos.x - c.pos.x, 0, from.pos.z - c.pos.z).normalize(), null); } finally { sentBack = false; }
       break;
     }
-    case 'm': if (w && w.type === 'melee') { c.attackT = w.swing; c.swingDir = -c.swingDir; soundAt(w.snd || 'knife', c.pos, 0.6); } break;
+    case 'm': if (w && w.type === 'melee') { c.attackT = w.swing; c.swingDir = -c.swingDir; queueSwingSlash(c, w); soundAt(w.snd || 'knife', c.pos, 0.6); } break;
     case 't': {
       const tw = WEAPONS[e[1]];
       if (!tw || tw.type !== 'throw') break;
