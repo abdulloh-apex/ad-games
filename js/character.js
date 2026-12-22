@@ -268,7 +268,7 @@ export class Character {
     this.t += dt;
     if (this._po) { for (const [o, k, v] of this._po) o[k] -= v; this._po = null; }
     if (this.pet) { this.pet.position.y = 2.05 + Math.sin(this.t * 2.6) * 0.07; this.pet.rotation.y = Math.sin(this.t * 0.9) * 0.35; this.pet.rotation.z = Math.sin(this.t * 2.6 + 1) * 0.06; }
-    if (this.fxAura) { this.fxAura.root.visible = !this.dying; if (this.root.visible) this.fxAura.update(dt); }
+    if (this.fxAura) { this.fxAura.root.visible = !this.dying && !this.isPlayer; /* your own big flames would cover your camera, you get the low version */ if (this.root.visible) this.fxAura.update(dt); }
     if (this.dying) {
       this.deathPose(dt);
       return;

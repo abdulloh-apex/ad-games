@@ -88,3 +88,35 @@ body .seg{flex-wrap:wrap}
 body .seg button{min-width:0}
 #apFind{width:100%;padding:8px 11px;border-radius:10px;border:2px solid rgba(255,178,31,.45);background:rgba(255,255,255,.06);color:#fff;font:600 14px 'Exo 2',sans-serif;outline:none}
 #apFind:focus{border-color:#ffb21f;background:rgba(255,255,255,.1)}
+/* Rift Plaza HUD: buttons on top of the lobby */
+#plazaHud{position:fixed;inset:0;pointer-events:none;z-index:12;font-family:'Lilita One','Exo 2',sans-serif}
+#plazaHud.hidden{display:none}
+#plazaHud button{pointer-events:auto;cursor:pointer;font-family:inherit}
+.pz-top{position:absolute;left:18px;top:14px;display:flex;align-items:center;gap:10px;padding:7px 16px 7px 8px;border-radius:16px;background:linear-gradient(180deg,rgba(24,30,46,.88),rgba(12,16,26,.88));border:2px solid rgba(255,255,255,.14);box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.pz-top img{width:42px;height:42px;border-radius:10px}
+.pz-top b{display:block;color:#fff;font-size:22px;letter-spacing:.5px;line-height:1;text-shadow:0 2px 0 #1b2c55}
+.pz-top span{color:#9fc4ff;font:700 12px 'Exo 2',sans-serif}
+.pz-keys{position:absolute;right:18px;top:16px;display:flex;align-items:center;gap:8px;padding:6px 18px 6px 12px;border-radius:999px;background:linear-gradient(180deg,rgba(24,30,46,.92),rgba(12,16,26,.92));border:3px solid #ffc21f;box-shadow:0 5px 0 #8a5a00,0 8px 18px rgba(0,0,0,.35)}
+.pz-keys b{color:#ffd84a;text-shadow:0 2px 0 #5a3400;font-size:22px;line-height:1}
+.pz-keys .key{width:22px;height:22px}
+.pz-side{position:absolute;left:18px;top:50%;transform:translateY(-46%);display:grid;grid-template-columns:repeat(2,78px);gap:10px}
+.pz-b{width:78px;height:78px;border-radius:18px;border:3px solid rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;position:relative;overflow:hidden;transition:transform .12s;box-shadow:0 6px 0 var(--d),0 10px 18px rgba(0,0,0,.35);background:linear-gradient(180deg,var(--a),var(--b))}
+.pz-b::before{content:'';position:absolute;left:6px;right:6px;top:4px;height:38%;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0))}
+.pz-b i{font-style:normal;font-size:28px;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+.pz-b span{font-size:13px;letter-spacing:.4px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.pz-b:hover{transform:translateY(-3px) scale(1.04)}
+.pz-b:active{transform:translateY(3px);box-shadow:0 2px 0 var(--d)}
+.pz-red{--a:#ff5a5f;--b:#e0222e;--d:#8e0f19}.pz-orange{--a:#ffa24a;--b:#f2711c;--d:#9a420a}.pz-blue{--a:#4fb2ff;--b:#1f7de6;--d:#0f4a96}
+.pz-pink{--a:#ff6fc4;--b:#e0379b;--d:#8a1a5c}.pz-gold{--a:#ffd84a;--b:#f0a81a;--d:#9c5a08}.pz-green{--a:#5fe07a;--b:#22b14c;--d:#11702c}
+.pz-teal{--a:#3fe0d0;--b:#14a8b8;--d:#0a6670}.pz-purple{--a:#a87bff;--b:#7442e6;--d:#41208f}
+.pz-corner{position:absolute;right:18px;top:74px;display:flex;gap:8px}
+.pz-s{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#3a4560,#232b3f);color:#fff;font-size:20px;box-shadow:0 4px 0 #11151f}
+.pz-hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:rgba(10,14,24,.72);color:#e6eeff;font:700 14px 'Exo 2',sans-serif;border:1px solid rgba(255,255,255,.15)}
+.pz-hint.hidden{display:none}
+body.in-plaza #hud .slots,body.in-plaza #rangeHit{opacity:.85}
+.plaza-tb{background:linear-gradient(180deg,#4fb2ff,#1f7de6)!important;color:#fff!important;border:3px solid rgba(255,255,255,.7)!important;box-shadow:0 5px 0 #0f4a96!important}
+@media (max-width:760px){.pz-side{grid-template-columns:repeat(2,60px);gap:7px}.pz-b{width:60px;height:60px;border-radius:14px}.pz-b i{font-size:21px}.pz-b span{font-size:10px}.pz-top b{font-size:17px}}
+body.in-plaza #rangeInfo{display:none}
+body.in-plaza #gameChat{left:200px}
+@media (max-width:760px){body.in-plaza #gameChat{left:150px}}
+@media (max-height:520px){.pz-side{top:70px;transform:none;grid-template-columns:repeat(4,48px);gap:6px}.pz-b{width:48px;height:48px;border-radius:12px}.pz-b span{display:none}.pz-b i{font-size:22px}.pz-top{padding:4px 12px 4px 6px}.pz-top img{width:30px;height:30px}.pz-top span{display:none}}

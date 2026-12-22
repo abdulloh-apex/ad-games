@@ -173,10 +173,11 @@ document.addEventListener('pointerlockchange', () => {
     if (G.apOpen) { G.apOpen = false; $('apPanel').classList.add('hidden'); }
     $('pause').classList.add('hidden');
     $('clickPrompt').classList.add('hidden');
-  } else if ($('settings').classList.contains('hidden') && $('hotkeys').classList.contains('hidden') && !G.loPick && !G.apOpen) setPaused(true);
+  } else if (lobby()) { input.fire = false; input.ads = false; } // the plaza keeps going with a free cursor, like a Roblox lobby
+  else if ($('settings').classList.contains('hidden') && $('hotkeys').classList.contains('hidden') && !G.loPick && !G.apOpen) setPaused(true);
 });
 document.addEventListener('pointerlockerror', () => {
-  if (G.state === 'match' && !G.matchOver) { $('pause').classList.add('hidden'); $('clickPrompt').classList.remove('hidden'); G.paused = true; }
+  if (G.state === 'match' && !G.matchOver && !lobby()) { $('pause').classList.add('hidden'); $('clickPrompt').classList.remove('hidden'); G.paused = true; }
 });
 $('clickPrompt').addEventListener('click', () => requestLock());
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'match' && !G.matchOver) setPaused(true); });
@@ -1129,7 +1130,8 @@ function padPlay(mode, n, ranked) {
   else startMatch();
 }
 function startLobby() {
-  G.prevMode = range() ? G.prevMode : G.gameMode;
+  G.prevMode = range() || lobby() ? G.prevMode : G.gameMode;
+  $('menu').classList.add('hidden');
   G.gameMode = 'lobby';
   startMatch();
   G.phaseT = 0.4;
@@ -3516,8 +3518,9 @@ function updateCamera(dt) {
     _f.set(p.pos.x, p.pos.y + 1.3, p.pos.z);
     _look(_f, dt, 12);
   } else if (p.alive) {
-    const tp = G.tp && !NET.ranked && !p.emote;
-    if (p.root.visible !== tp && !p.emote) p.root.visible = tp;
+    const tp = (G.tp || lobby()) && !NET.ranked && !p.emote;
+    const tpShow = tp && (G.tpLen === undefined || G.tpLen > 1.35 * p.size); // the camera is pressed against you: hide yourself so you can see
+    if (p.root.visible !== tpShow && !p.emote) p.root.visible = tpShow;
     G.eyeOff = damp(G.eyeOff, p.eyeY, 16, dt);
     G.stepOff = damp(G.stepOff, 0, 14, dt);
     camera.position.set(p.pos.x, p.pos.y + G.eyeOff + G.stepOff, p.pos.z);
@@ -3528,7 +3531,7 @@ function updateCamera(dt) {
     camera.rotation.set(clamp(p.pitch + G.recoilP + sx, -1.55, 1.55), p.yaw + G.recoilY + sy, G.roll + sz);
     if (tp) { // over the shoulder: the camera sits behind and a bit to the right, and never goes through walls
       camera.updateMatrixWorld();
-      _o.copy(camera.position); _d.set(0.55, 0.25, 3.1).applyQuaternion(camera.quaternion); const len = _d.length(); _d.divideScalar(len);
+      _o.copy(camera.position); (lobby() ? _d.set(0.9, 0.7, 4.6) : _d.set(0.55, 0.25, 3.1)).multiplyScalar(Math.max(1, p.size)).applyQuaternion(camera.quaternion); const len = _d.length(); _d.divideScalar(len);
       const hit = world.raycast(_o, _d, len); G.tpLen = damp(G.tpLen || len, hit ? Math.max(0.3, hit.t - 0.25) : len, hit ? 30 : 8, dt);
       camera.position.addScaledVector(_d, G.tpLen);
     }
@@ -3656,6 +3659,7 @@ function frame(now) {
   if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf);
   updateAuras(now / 1000, dt); tickAvModels(dt);
   if (G.state === 'match') setAuraRes(renderer.domElement.height);
+  plazaHudTick();
   if (G.myAura && G.player) { const p = G.player, r = G.myAura.root; r.visible = G.state === 'match' && p.alive && !p.emote && !invisMe(); if (r.visible) { r.position.copy(p.pos); r.scale.setScalar(p.size); if (!G.paused) G.myAura.update(dt); } }
   if (G.state === 'match' && (!G.paused || NET.on)) updateMatch(dt);
   else if (G.state === 'menu') { updateMenu(dt); renderPreview(dt); }
@@ -3665,7 +3669,7 @@ function frame(now) {
   if (Settings.quality === 'high' && !G.noBloom) {
     try { getComposer().render(); } catch (e) { console.warn('bloom off', e); G.noBloom = true; renderer.clear(); renderer.render(scene, camera); }
   } else { renderer.clear(); renderer.render(scene, camera); }
-  if (!G.mvp && !SPEC.on && G.state === 'match' && G.player && G.player.alive && !(G.tp && !NET.ranked && !G.player.emote)) {
+  if (!G.mvp && !SPEC.on && G.state === 'match' && G.player && G.player.alive && !((G.tp || lobby()) && !NET.ranked && !G.player.emote)) {
     const p = G.player;
     const w = p.weapon;
     const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
@@ -3790,9 +3794,9 @@ function initMenu() {
   addEventListener('rv-refresh', () => { refreshProfile(); loadBoard(boardTab); });
   addEventListener('rv-unbanned', () => { if (G.banned) { G.banned = false; $('banScreen').classList.add('hidden'); } });
   $('againBtn').onclick = () => { if (NET.ranked) { toMenu(); setTab('play'); $('rankedChk').checked = true; $('rankedChk').onchange(); $('findBtn').onclick(); } else if (NET.was) { toMenu(); setTab('friends'); } else startMatch(); };
-  $('menuBtn').onclick = () => toMenu();
+  $('menuBtn').onclick = () => startLobby();
   $('resumeBtn').onclick = () => { if (isTouch) setPaused(false); else { $('pause').classList.add('hidden'); requestLock(); } };
-  $('leaveBtn').onclick = () => { quitRanked(); toMenu(); };
+  $('leaveBtn').onclick = () => { quitRanked(); if (lobby() || G.banned) toMenu(); else startLobby(); };
   $('rangeBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(false); };
   $('lobbyBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startLobby(); };
   $('tutBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(true); };
@@ -3869,8 +3873,17 @@ Net.init().then((me) => {
   if (me) $('nameInput').value = me.name;
   else { $('nameMsg').className = 'err'; $('nameMsg').textContent = 'Offline: names and leaderboard unavailable.'; }
   loadBoard('wins');
-  refreshProfile();
+  Promise.resolve(refreshProfile()).catch(() => {}).then(() => { if (G.state === 'menu' && !G.banned && !/[?&]menu\b/.test(location.search)) startLobby(); });
 });
+// Rift Plaza HUD: the menu buttons sit on top of the lobby, like a Roblox game
+function plazaOpen(tab) { if (document.pointerLockElement) document.exitPointerLock(); toMenu(); setTab(tab); }
+$('plazaHud').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (!b) return; Sound.play('click', 0.6); if (b.dataset.pt === 'gear') { plazaOpen('play'); $('gearBtn').click(); } else if (b.dataset.pt === 'games') { plazaOpen('play'); $('hubBtn').click(); } else plazaOpen(b.dataset.pt); });
+$('plazaBack').addEventListener('click', () => { Sound.play('click', 0.6); startLobby(); });
+function plazaHudTick() {
+  const on = lobby() && G.state === 'match' && !G.matchOver;
+  if (on !== G.plazaOn) { G.plazaOn = on; $('plazaHud').classList.toggle('hidden', !on); document.body.classList.toggle('in-plaza', on); }
+  if (on) { const k = $('coinNum').textContent; if (k !== G.plazaKeys) { G.plazaKeys = k; $('plazaKeys').textContent = k; } $('plazaHint').classList.toggle('hidden', !!document.pointerLockElement || isTouch); }
+}
 window.__G = G;
 window.__fx = fx;
 window.__kill = (t, a, w) => kill(t, a, w || "rifle", false, new THREE.Vector3(0, 0, -1));
@@ -3892,11 +3905,11 @@ window.__mapShot = (id, w = 480, h = 270) => {
 // browsers keep an old copy of the page for a while. The game asks GitHub which version is the newest and loads it by itself
 const MY_V = +(/[?&]v=(\d+)/.exec(import.meta.url) || [])[1] || 0;
 async function checkVersion(first) {
-  if (!MY_V || G.state !== 'menu' || document.hidden) return;
+  if (!MY_V || (G.state !== 'menu' && !lobby()) || document.hidden) return;
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
     const v = +(/main\.js\?v=(\d+)/.exec(t) || [])[1] || 0;
-    if (v <= MY_V || G.state !== 'menu') return;
+    if (v <= MY_V || (G.state !== 'menu' && !lobby())) return;
     const go = () => { const u = new URL(location.href); u.searchParams.set('u', v); location.replace(u); };
     if (first && sessionStorage.rvNew !== String(v)) { sessionStorage.rvNew = String(v); go(); return; }
     let b = document.getElementById('newVer');
