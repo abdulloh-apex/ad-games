@@ -1,4 +1,5 @@
 import { MotionFX } from './motionfx.js';
+import { loadScene } from './scenemesh.js';
 import { rewardPop } from './confetti.js';
 import * as THREE from 'three';
 import { makeGarden, growGarden } from './garden.js';
@@ -1088,7 +1089,9 @@ function padLabel(text, col) {
   sp.scale.set(4, 1.25, 1); return sp;
 }
 function addPads() {
-  G.pads = PADS.map((d) => {
+  // the lobby itself is a finished model; it appears as soon as it has loaded
+  loadScene('lobby').then((g) => { if (!lobby() || !g) return; g.userData.keep = true; scene.add(g); rangeObjs.push(g); }).catch(() => {});
+  G.pads = PADS.map((d, i) => { d.bay = i < 10;
     const r = d.r || 1.9, grp = new THREE.Group(); grp.position.set(d.x, 0, d.z);
     const base = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.25, r + 0.4, 0.22, 40), new THREE.MeshStandardMaterial({ color: 0x1c2236, metalness: 0.4, roughness: 0.5 })); base.position.y = 0.11;
     const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.06, 40), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.85 })); top.position.y = 0.25;
@@ -1096,7 +1099,8 @@ function addPads() {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, 3.2, 32, 1, true), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.y = 1.85;
     const fill = new THREE.Mesh(new THREE.RingGeometry(0, r, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.29; fill.scale.setScalar(0.001);
     const lab = padLabel(d.t, d.c); lab.position.y = 3.9;
-    grp.add(base, top, ring, beam, fill, lab); scene.add(grp); rangeObjs.push(grp);
+    if (d.bay) { fill.position.y = 0.3; beam.position.y = 2.0; beam.material.opacity = 0.1; grp.add(beam, fill, lab); } else grp.add(base, top, ring, beam, fill, lab);
+    lab.position.y = d.bay ? 3.6 : 3.9; scene.add(grp); rangeObjs.push(grp);
     return { ...d, r, grp, ring, beam, fill, lab, t0: 0 };
   });
   $('rangeInfo').classList.remove('hidden'); document.body.classList.add('in-range');
@@ -1110,9 +1114,9 @@ function updatePads(dt) {
     d.t0 = inside ? d.t0 + dt : Math.max(0, d.t0 - dt * 3);
     const k = Math.min(1, d.t0 / 1.1);
     d.fill.scale.setScalar(Math.max(0.001, k));
-    d.ring.scale.setScalar(1 + Math.sin(now * 3 + d.x) * 0.04 + k * 0.08);
+    if (!d.bay) d.ring.scale.setScalar(1 + Math.sin(now * 3 + d.x) * 0.04 + k * 0.08);
     d.beam.material.opacity = 0.14 + Math.sin(now * 2 + d.x) * 0.04 + k * 0.25;
-    d.lab.position.y = 3.9 + Math.sin(now * 1.6 + d.x) * 0.12;
+    d.lab.position.y = (d.bay ? 3.6 : 3.9) + Math.sin(now * 1.6 + d.x) * 0.12;
     if (k >= 1 && !d.fired) { d.fired = true; Sound.play('win', 0.5); setTimeout(() => { if (lobby()) d.go(); }, 150); }
     if (!inside) d.fired = false;
   }

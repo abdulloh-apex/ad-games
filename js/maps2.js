@@ -255,38 +255,19 @@ export const NEW_MAPS = {
     deco: [B(0, 0, 3, 56, 0.02, 0x8a7350, 0, { m: 'concrete' }), B(0, 0, 64, 3, 0.02, 0x8a7350, 0, { m: 'concrete' })],
   }, both(merge(tank(12, 7, 1), bunker(-20, 10, 1), tower(-27, 21, 1), sandbags(0, 13, 9), sandbags(-12, 18, 6), sandbags(14, 18, 6), sandbags(-24, 2, 6, false), sandbags(24, 4, 6, false),
     tent(14, 23.5), crates(-9, 6), barrel(8, -2, 0x5d6b3d), barrel(9, -1, 0x5d6b3d), crater(-10, -4), crater(20, 5, 1.6), flag(-6, 25, 0x3c6fe0), wire(-16, 14, 8), crates(25, 12)))),
-  // the hub lobby: a sci-fi hangar with a long runway, glowing play pads on both sides, stalls at the entrance and the range gate at the far end
-  lobby: merge({
-    name: 'Rift Plaza', hidden: true, W: 34, D: 96, wallH: 10, spawnZ: 42, indoor: true, scale: 1, clouds: 0, env: 0.35,
-    sky: [0x0d1020, 0x1c2240], sun: 0xe8ecff, floor: 0x1d212b, wall: 0x3b4152, preview: 'linear-gradient(135deg,#1d212b,#3b4152)',
+  // the hub lobby: a sci-fi hangar modeled in Blender (assets/lobby). These boxes only block you; the model draws everything
+  lobby: {
+    name: 'Rift Plaza', hidden: true, W: 33.6, D: 95.6, wallH: 10, spawnZ: 42, indoor: true, hideShell: true, scale: 1, clouds: 0, env: 0.45, model: 'lobby',
+    sky: [0x0d1020, 0x1c2240], sun: 0xe8ecff, floor: 0x1a1d24, wall: 0x4a5163, preview: 'linear-gradient(135deg,#1d212b,#4a5163)',
     floorM: 'grid', wallM: 'metal', propM: 'metal', mat: {},
     boxes: [
-      // range gate at the far end: two towers and a beam
-      B(-5, -44, 2.4, 2.4, 9, 0x2a2f3d, 0, { m: 'metal' }), B(5, -44, 2.4, 2.4, 9, 0x2a2f3d, 0, { m: 'metal' }), B(0, -44, 12.4, 2.4, 1.2, 0x2a2f3d, 8, { m: 'metal' }),
-      // stall counters at the entrance (weapons left, shop right)
-      B(-13, 30, 5, 7, 1.15, 0x2c3142, 0, { m: 'metal' }), B(13, 30, 5, 7, 1.15, 0x2c3142, 0, { m: 'metal' }),
-      // wall pillars between the pad bays
-      ...[-30, -18, -6, 6, 18].flatMap((z) => [B(-16.2, z, 1.6, 1.6, 10, 0x4a5163, 0, { m: 'metal' }), B(16.2, z, 1.6, 1.6, 10, 0x4a5163, 0, { m: 'metal' })]),
+      B(0, 0, 10, 94, 0.07, 0x101318, 0, { hidden: true }),
+      ...[-42, -30, -18, -6, 6, 18, 30, 42].flatMap((z) => [B(-16.5, z, 0.8, 1.2, 10, 0x8a93a8, 0, { hidden: true }), B(16.5, z, 0.8, 1.2, 10, 0x8a93a8, 0, { hidden: true })]),
+      ...[24, 12, 0, -12, -24].flatMap((z) => [B(-11, z, 4.4, 4.4, 0.26, 0x2a2f3b, 0, { hidden: true }), B(11, z, 4.4, 4.4, 0.26, 0x2a2f3b, 0, { hidden: true })]),
+      B(-12.5, 30, 5.2, 7.2, 1.2, 0x262b36, 0, { hidden: true }), B(12.5, 30, 5.2, 7.2, 1.2, 0x262b36, 0, { hidden: true }),
+      B(-5.6, -47.1, 1.6, 1.4, 9.5, 0x8a93a8, 0, { hidden: true }), B(5.6, -47.1, 1.6, 1.4, 9.5, 0x8a93a8, 0, { hidden: true }),
     ],
-    deco: [
-      // the runway: dark strip with colored lane lines
-      B(0, 0, 9, 92, 0.02, 0x14171f, 0, { m: 'plastic' }),
-      // chevrons pointing down the runway
-      ...[34, 20, 8, -4, -16, -28].flatMap((z) => [B(-0.7, z, 1.8, 0.35, 0.035, 0xdfe6ff, 0, { m: 'plastic', ry: 0.6 }), B(0.7, z, 1.8, 0.35, 0.035, 0xdfe6ff, 0, { m: 'plastic', ry: -0.6 })]),
-      // wall panels behind each pad bay and screens above them
-      ...[-24, -12, 0, 12, 24].flatMap((z) => [B(-16.6, z, 0.4, 10, 6, 0x2c3140, 0, { m: 'metal' }), B(16.6, z, 0.4, 10, 6, 0x2c3140, 0, { m: 'metal' }), B(-16.3, z, 0.2, 7, 2.6, 0x0b0e16, 3.6, { m: 'plastic' }), B(16.3, z, 0.2, 7, 2.6, 0x0b0e16, 3.6, { m: 'plastic' })]),
-      // stall roofs
-      B(-13, 30, 6, 8, 0.4, 0xff8a1f, 4, { m: 'plastic' }), B(13, 30, 6, 8, 0.4, 0xf0399f, 4, { m: 'plastic' }),
-      // ceiling with light panels
-      B(0, 0, 34, 96, 0.4, 0x232836, 10, { m: 'metal' }),
-    ],
-    glow: [
-      ...[-36, -24, -12, 0, 12, 24, 36].map((z) => B(0, z, 10, 2.2, 0.1, 0xdfe8ff, 9.85)),
-      ...[-24, -12, 0, 12, 24].flatMap((z) => [B(-16.15, z, 0.1, 6.6, 0.12, 0x2f9cff, 3.5), B(16.15, z, 0.1, 6.6, 0.12, 0xff3344, 3.5)]),
-      B(-2.2, 0, 0.25, 92, 0.03, 0xff3344, 0.01), B(2.2, 0, 0.25, 92, 0.03, 0x2f9cff, 0.01), B(-4.6, 0, 0.18, 92, 0.03, 0xffc21f, 0.01), B(4.6, 0, 0.18, 92, 0.03, 0x8a4bff, 0.01),
-      B(0, -44.2, 9.6, 0.3, 7.6, 0x7a5cff, 0.2), B(-13, 26.4, 4.6, 0.2, 0.25, 0xffc46b, 1.15), B(13, 26.4, 4.6, 0.2, 0.25, 0xff8fd6, 1.15),
-    ],
-  }),
+  },
   // training range: shoot dummies at 10 / 20 / 40 / 60 / 80 m, moving targets, and a movement course
   range: merge({
     name: 'Training Range', hidden: true, W: 44, D: 100, wallH: 9, spawnZ: 44, scale: 1, clouds: 0.6,

@@ -249,7 +249,7 @@ export class World {
     const sc = (b) => ({ ...b, x: b.x * S, z: b.z * S, w: b.w * S, d: b.d * S });
     const W = def.W * S, D = def.D * S, H = def.wallH, T = 2;
     this.W = W; this.D = D;
-    const fl = { m: def.floorM }, wl = { m: def.wallM };
+    const fl = { m: def.floorM }, wl = { m: def.wallM, ...(def.hideShell ? { hidden: true } : {}) }; // hideShell: a finished model draws the walls
     const raw = [
       { minX: -W / 2 - (def.floorExt || 6), maxX: W / 2 + (def.floorExt || 6), minY: -1, maxY: 0, minZ: -D / 2 - (def.floorExt || 6), maxZ: D / 2 + (def.floorExt || 6), c: def.floor, ...fl },
       { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2 - T, maxZ: -D / 2, c: def.wall, ...wl },
