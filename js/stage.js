@@ -6,14 +6,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { isTouch } from './util.js';
 
-const V = '?v=2', BASE = './assets/maps/';
+const V = '?v=3', BASE = './assets/maps/';
 // r roughness, m metal, t surface pattern (sheet + channel), s pattern size (per metre), k how strong
 const SURF = {
   panel: { r: 0.6, t: 'ar', s: 0.3, k: 0.22 }, concrete: { r: 0.82, t: 'ar', s: 0.42, k: 0.5 }, tile: { r: 0.42, t: 'bb', s: 0.5, k: 0.62 },
   metal: { r: 0.42, m: 0.35, t: 'ag', s: 0.7, k: 0.4 }, rubber: { r: 0.5, t: 'ab', s: 0.9, k: 0.5 }, paint: { r: 0.42 }, wood: { r: 0.72, t: 'br', s: 0.42, k: 0.85 },
   fabric: { r: 0.92, t: 'ab', s: 3, k: 0.25 }, leaf: { r: 0.72, t: 'bg', s: 0.8, k: 0.5 }, grass: { r: 0.95, t: 'bg', s: 0.3, k: 0.95 }, dirt: { r: 0.95, t: 'ar', s: 0.3, k: 1.1 },
   stone: { r: 0.88, t: 'ar', s: 0.3, k: 1.0 }, vinyl: { r: 0.26, t: 'ar', s: 0.1, k: 0.1 }, snow: { r: 0.8, t: 'ar', s: 0.16, k: 0.18 }, ice: { r: 0.12, t: 'ar', s: 0.2, k: 0.3 },
-  sand: { r: 0.95, t: 'ar', s: 0.8, k: 0.5 }, plaster: { r: 0.9, t: 'ar', s: 0.5, k: 0.4 }, decal: { r: 0.6 }, light: { r: 1 }, gem: { r: 0.12, m: 0.1 }, glass: { r: 0.05, m: 0.1 }, board: { r: 0.5 }, lava: { r: 1 }, water: { r: 0.05 },
+  sand: { r: 0.95, t: 'ar', s: 0.8, k: 0.5 }, plaster: { r: 0.9, t: 'ar', s: 0.5, k: 0.4 }, decal: { r: 0.6 }, light: { r: 1 }, gem: { r: 0.12, m: 0.1 }, glass: { r: 0.05, m: 0.1 }, board: { r: 0.5 }, lava: { r: 1, t: 'cr', s: 1, k: 0 }, water: { r: 0.1, t: 'cr', s: 0.05, k: 0 },
 };
 const wait = {}, tl = new THREE.TextureLoader();
 let gl = null, sheets = null;
@@ -21,7 +21,7 @@ const tex = (u, srgb, rep) => new Promise((ok, no) => tl.load(u, (t) => {
   t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; ok(t);
 }, undefined, no));
 function loader() {
-  if (!gl) { gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); sheets = Promise.all([tex(BASE + 'detail-a.webp' + V, false, true), tex(BASE + 'detail-b.webp' + V, false, true)]).then(([a, b]) => ({ a, b })); }
+  if (!gl) { gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); sheets = Promise.all([tex(BASE + 'detail-a.webp' + V, false, true), tex(BASE + 'detail-b.webp' + V, false, true), tex(BASE + 'detail-c.webp' + V, false, true)]).then(([a, b, c]) => ({ a, b, c })); }
   return gl;
 }
 function material(kind, baked, u, sh) {
@@ -39,6 +39,9 @@ varying vec4 vCol; varying vec2 vLm; varying vec2 vUvS; uniform sampler2D uLight
       : kind === 'board' ? 'diffuseColor.rgb = texture2D(uBoard, vUvS).rgb;'
       : `diffuseColor.rgb = vCol.rgb;${pat ? `\nfloat pt = texture2D(uPat, vUvS * ${f.s.toFixed(3)}).${{ r: 'r', g: 'g', b: 'b' }[f.t[1]]} - 0.5; diffuseColor.rgb *= 1.0 + pt * ${f.k.toFixed(2)} * 1.6;` : ''}`);
     if (pat) fs = fs.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - pt * 0.35, 0.05, 1.0);');
+    if (kind === 'water') fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;').replace('#include <normal_fragment_maps>', `vec2 wp = vUvS; vec3 wa = texture2D(uPat, wp * 0.085 + vec2(uTime * 0.012, uTime * 0.008)).rgb, wb = texture2D(uPat, wp * 0.07 + vec2(0.37 - uTime * 0.010, uTime * 0.011)).rgb; float w3 = texture2D(uPat, wp * 0.012 + vec2(-uTime * 0.002, uTime * 0.0015)).r;
+normal = normalize((viewMatrix * vec4((wa.r - 0.5) * 0.34, 1.0, (wb.r - 0.5) * 0.34, 0.0)).xyz); float net = min(wa.g, wb.b) * 1.5, fw = clamp(length(vViewPosition) / 120.0, 0.0, 1.0);
+diffuseColor.rgb *= 0.86 + 0.26 * w3; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.97, 1.0), clamp(net, 0.0, 1.0) * 0.62 * (1.0 - fw));`);
     if (glow) fs = fs.replace('#include <opaque_fragment>', 'outgoingLight = vCol.rgb * min(2.4, 0.75 + vCol.a * 0.3);\n#include <opaque_fragment>');
     else if (kind === 'board') fs = fs.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb * 1.05 + reflectedLight.indirectSpecular * 0.5;\n#include <opaque_fragment>');
     else if (kind === 'lava') fs = fs.replace('#include <opaque_fragment>', LAVA + '\n#include <opaque_fragment>');
@@ -57,8 +60,8 @@ irradiance = ${dec ? 'mix(lmc, vec3(1.0), clamp(vCol.a, 0.0, 1.0))' : 'lmc'} * P
   m.customProgramCacheKey = () => 'stage_' + kind + (baked ? 'b' : 'd');
   return m;
 }
-const LAVA = `vec2 lp = vUvS * 0.16; float a1 = texture2D(uPat, lp + vec2(uTime * 0.012, uTime * 0.007)).r, b1 = texture2D(uPat, lp * 1.9 - vec2(uTime * 0.009, -uTime * 0.013)).r;
-float q = smoothstep(0.35, 0.75, a1 * 0.55 + b1 * 0.55); outgoingLight = mix(vec3(0.75, 0.10, 0.01), vec3(1.7, 0.72, 0.10), q) + vec3(1.0, 0.75, 0.3) * smoothstep(0.72, 0.95, q) * 0.7;`;
+const LAVA = `vec2 lp = vUvS; vec3 la = texture2D(uPat, lp * 0.052 + vec2(uTime * 0.006, uTime * 0.004)).rgb, lb = texture2D(uPat, lp * 0.043 + vec2(0.41 - uTime * 0.005, uTime * 0.006)).rgb; float ls = texture2D(uPat, lp * 0.016 + vec2(uTime * 0.0015, -uTime * 0.002)).r, ln = clamp((la.g + lb.b) * 0.62, 0.0, 1.0), pul = 0.9 + 0.1 * sin(uTime * 1.3 + ls * 12.0);
+outgoingLight = mix(vec3(0.80, 0.15, 0.008), vec3(1.18, 0.34, 0.015), smoothstep(0.25, 0.8, ls)); outgoingLight = mix(outgoingLight, vec3(1.45, 0.74, 0.13), ln * (0.25 + 0.6 * ls)) * pul; outgoingLight = mix(outgoingLight, vec3(1.0, 0.38, 0.06), clamp(length(vViewPosition) / 200.0, 0.0, 0.85));`;
 
 // light: { k } = how bright the picture is. Returns a group; group.userData.tick(dt) moves what moves
 export function loadStage(name, info, opt = {}) {

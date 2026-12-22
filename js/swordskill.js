@@ -13,29 +13,22 @@ export const HITS = [
   [1.68, 5.0, 0.0, 22, { roll: 1.57, y: 1.0, r: 2.2, sweep: 2.6, dir: 1, ahead: 0.5, slam: true }],
 ];
 
-// the slash look: a band of many thin glowing lines, brightest at the leading edge, fading to the tail
-let tex = null;
-function slashTex() {
-  if (tex) return tex;
-  const W = 512, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), im = g.createImageData(W, H), D = im.data;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const u = x / (W - 1), v = y / (H - 1); // u: along the arc (1 = blade), v: across the band (1 = outer edge)
-    // crescent: thick at the blade, thin at the tail, lines run along the arc
-    const th = 0.18 + 0.82 * Math.pow(u, 0.7), vv = (v - (1 - th)) / th;
-    if (vv <= 0) { const i = (y * W + x) * 4; D[i] = D[i + 1] = D[i + 2] = 0; D[i + 3] = 255; continue; }
-    const tail = Math.pow(u, 1.4), edge = Math.pow(Math.sin(Math.PI * Math.min(1, vv)), 0.45);
-    const lines = 0.62 + 0.38 * Math.pow(0.5 + 0.5 * Math.sin(vv * 46 + Math.sin(vv * 11 + u * 3) * 2.5), 2);
-    const rim = Math.exp(-Math.pow((vv - 0.8) / 0.07, 2)) * 1.4 + Math.exp(-Math.pow((u - 0.975) / 0.025, 2)) * vv;
-    const feather = Math.min(1, (1 - u) * 22);
-    const a = Math.min(1, (tail * edge * lines * (0.55 + 0.6 * vv) * 1.35 + rim * tail) * feather);
-    const i = (y * W + x) * 4, hot = Math.min(1, a * 1.4);
-    D[i] = 255 * Math.min(1, a * 1.3); D[i + 1] = 255 * hot * hot; D[i + 2] = 255 * Math.min(1, a * 1.15); D[i + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
-  tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
+// the slash look: a crescent made of many separate strands. It sweeps open behind the blade, then frays away from the tail
+const slashMat = (color, op, seed) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color) }, p: { value: 0 }, op: { value: op }, sd: { value: seed } },
+  vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform vec3 c; uniform float p, op, sd; varying vec2 v;
+float h(float n){ return fract(sin(n * 91.345 + sd) * 4783.5); }
+void main(){
+  float hd = 1.0 - pow(1.0 - min(1.0, p * 3.4), 2.0), u = v.x / max(0.02, hd); if (u > 1.0) discard;
+  float th = pow(sin(3.14159 * clamp(u * 0.94 + 0.03, 0.0, 1.0)), 0.55) * (0.35 + 0.65 * u), y = (v.y - (1.0 - th)) / max(0.02, th); if (y <= 0.0) discard;
+  float n = 13.0, id = floor(y * n), f = fract(y * n), r = h(id), cut = smoothstep(0.16, 1.0, p) * (0.75 + 0.5 * r) + (1.0 - y) * 0.22 * r;
+  float strand = smoothstep(cut, cut + 0.10, u) * mix(smoothstep(0.0, 0.18, f) * smoothstep(1.0, 0.72, f), 1.0, smoothstep(0.62, 0.8, y) * (1.0 - p));
+  float gap = 0.35 + 0.65 * step(0.22 + p * 0.45, h(id + 17.0)), rim = smoothstep(0.80, 0.93, y) * smoothstep(1.0, 0.975, y), head = smoothstep(0.86, 1.0, u) * smoothstep(1.0, 0.985, u);
+  float a = strand * (gap * (0.25 + 0.75 * y) + rim) * smoothstep(1.0, 0.7, p) * smoothstep(0.0, 0.12, u);
+  float w = clamp(rim * 0.9 + pow(y, 3.0) * 0.55 * u + head * y, 0.0, 1.0) * (1.0 - p * 0.6);
+  gl_FragColor = vec4(mix(c * (0.75 + 0.45 * u), vec3(1.0), w) * 1.2, clamp(a * 1.25, 0.0, 1.0) * op);
+#include <colorspace_fragment>
+}` });
 // a flat arc made of strips: x = angle, y = radius
 function arcGeo(sweep, r0, r1, seg = 40) {
   const pos = [], uv = [], idx = [];
@@ -50,7 +43,7 @@ function arcGeo(sweep, r0, r1, seg = 40) {
 }
 const geoCache = {};
 // each melee weapon's slash color (a skin with its own trail color wins)
-const WCOL = { knife: 0x8fe3ff, katana: 0xff4f9a, scythe: 0xb07bff, crownblade: 0xffc23a, daggers: 0x4fffc6, fists: 0xffa24f, chainsaw: 0xff6a2a, axe: 0xff3b3b, shadowreaper: 0x8a3cff, voidedge: 0x6a5cff, bugnet: 0x7fff6a };
+const WCOL = { knife: 0x8fe3ff, katana: 0xff4f9a, scythe: 0xb07bff, crownblade: 0xffc23a, daggers: 0x4fffc6, fists: 0xffa24f, chainsaw: 0xff6a2a, axe: 0xff3b3b, shadowreaper: 0x8a3cff, voidedge: 0x6a5cff, bugnet: 0x7fff6a, spear: 0xffd23f, maul: 0x6fc0ff, shield: 0xdfe8ff, trowel: 0xffb27a };
 export function slashColor(key, fx) {
   if (fx && fx.ribbon && !fx.quiet) { const [r, g, b] = fx.ribbon; return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255); }
   return WCOL[key] || 0xff4f9a;
@@ -67,20 +60,18 @@ export class SlashFX {
   constructor(scene) { this.scene = scene; this.list = []; }
   // c: the character, h: slash look from HITS, color: main glow
   spawn(c, h, color = 0xff4f9a) {
-    const key = h.sweep.toFixed(2), geo = geoCache[key] || (geoCache[key] = arcGeo(h.sweep, 0.5, 1));
+    const key = h.sweep.toFixed(2), geo = geoCache[key] || (geoCache[key] = arcGeo(h.sweep, 0.42, 1));
     const root = new THREE.Group(), fy = c.yaw;
     root.position.set(c.pos.x - Math.sin(fy) * (h.ahead || 0.4), c.pos.y + h.y, c.pos.z - Math.cos(fy) * (h.ahead || 0.4));
     root.rotation.order = 'YZX'; root.rotation.set(h.pitch || 0, fy, h.roll);
     const layers = [];
-    // a few copies a bit apart make the thick, many-lined look; the white one is the hot core
-    const light = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.65).getHex();
-    const L = h.thin ? [[1, light, 0.8, 0], [0.95, 0xffffff, 0.45, 0.04]] : h.small ? [[1, color, 1, 0], [0.9, light, 0.7, 0.05], [0.82, 0xffffff, 0.4, 0.09]] : [[1, color, 1, 0], [0.93, light, 0.75, 0.05], [1.07, color, 0.55, -0.07], [0.86, 0xffffff, 0.5, 0.1]];
-    for (const [s, col, op, off] of L) {
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: slashTex(), color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const L = h.thin ? [[1, 0.8, 0]] : h.small ? [[1, 1, 0], [1.1, 0.45, -0.1]] : [[1, 1, 0], [0.82, 0.6, 0.1], [1.12, 0.45, -0.1]];
+    for (const [s, op, off] of L) {
+      const m = new THREE.Mesh(geo, slashMat(color, op, Math.random() * 60));
       m.scale.set(h.r * s * (h.dir < 0 ? -1 : 1), 1, h.r * s);
       // the arc starts behind you and sweeps across the front
-      m.rotation.y = (h.dir < 0 ? -1 : 1) * (Math.PI / 2 + h.sweep / 2) + off;
-      m.renderOrder = 22; root.add(m); layers.push({ m, op });
+      m.rotation.y = (h.dir < 0 ? -1 : 1) * (Math.PI / 2 + h.sweep / 2) + off; m.position.y = off * 0.25;
+      m.renderOrder = 22; m.frustumCulled = false; root.add(m); layers.push({ m, op });
     }
     this.scene.add(root);
     this.list.push({ root, layers, t: 0, life: h.life || (h.slam ? 0.55 : 0.42), grow: h.around ? 0.25 : 0.12, vx: h.travel ? -Math.sin(fy) * h.travel : 0, vz: h.travel ? -Math.cos(fy) * h.travel : 0, spinR: h.spinR || 0 });
@@ -88,8 +79,8 @@ export class SlashFX {
   update(dt) {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const s = this.list[i]; s.t += dt;
-      const p = s.t / s.life, k = p < 0.12 ? p / 0.12 : Math.max(0, 1 - (p - 0.12) / 0.88);
-      for (const L of s.layers) { L.m.material.opacity = k * k * L.op; L.m.material.map.offset.x = -0.25 * (1 - Math.min(1, p * 3)); }
+      const p = s.t / s.life;
+      for (const L of s.layers) L.m.material.uniforms.p.value = Math.min(1, p);
       s.root.scale.setScalar(1 + s.grow * p); if (s.vx || s.vz) { s.root.position.x += s.vx * dt; s.root.position.z += s.vz * dt; } if (s.spinR) for (const L of s.layers) L.m.rotation.y += s.spinR * dt * 9;
       if (p >= 1) { this.scene.remove(s.root); for (const L of s.layers) L.m.material.dispose(); this.list.splice(i, 1); }
     }

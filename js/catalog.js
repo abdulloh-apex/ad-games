@@ -17,10 +17,10 @@ export const WEAPON_ITEMS = [
   { id: 'knife', slot: 2, price: 0 }, { id: 'katana', slot: 2, price: 300 }, { id: 'scythe', slot: 2, price: 550 },
   { id: 'grenade', slot: 3, price: 0 }, { id: 'flashbang', slot: 3, price: 300 }, { id: 'medkit', slot: 3, price: 400 }, { id: 'satchel', slot: 3, price: 500 },
   // more weapons (prices already in keys)
-  ...[['bow', 0, 45], ['crossbow', 0, 55], ['paintball', 0, 40], ['energy', 0, 65], ['gunblade', 0, 55], ['flamethrower', 0, 60], ['glauncher', 0, 70], ['distortion', 0, 75],
-    ['slingshot', 1, 25], ['spray', 1, 20], ['shorty', 1, 30], ['flaregun', 1, 35], ['daggers', 1, 35], ['epistols', 1, 40], ['exogun', 1, 50], ['freezeray', 1, 50],
-    ['fists', 2, 0], ['axe', 2, 55], ['chainsaw', 2, 60],
-    ['smoke', 3, 25], ['molotov', 3, 35], ['jumppad', 3, 40], ['warhorn', 3, 40], ['warpstone', 3, 45], ['tripmine', 3, 50]].map(([id, slot, price]) => ({ id, slot, price, keys: true })),
+  ...[['bow', 0, 45], ['crossbow', 0, 55], ['paintball', 0, 40], ['energy', 0, 65], ['gunblade', 0, 55], ['flamethrower', 0, 60], ['glauncher', 0, 70], ['distortion', 0, 75], ['lynx', 0, 50], ['starstaff', 0, 65], ['glacier', 0, 90],
+    ['slingshot', 1, 25], ['spray', 1, 20], ['shorty', 1, 30], ['flaregun', 1, 35], ['daggers', 1, 35], ['epistols', 1, 40], ['exogun', 1, 50], ['freezeray', 1, 50], ['gategun', 1, 80],
+    ['fists', 2, 0], ['axe', 2, 55], ['chainsaw', 2, 60], ['trowel', 2, 45], ['spear', 2, 55], ['shield', 2, 60], ['maul', 2, 70],
+    ['smoke', 3, 25], ['molotov', 3, 35], ['jumppad', 3, 40], ['warhorn', 3, 40], ['warpstone', 3, 45], ['tripmine', 3, 50], ['elixir', 3, 40]].map(([id, slot, price]) => ({ id, slot, price, keys: true })),
   // owner weapons: crazy strong, crazy expensive
   ...[['doom', 0], ['thunder', 1], ['crownblade', 2]].map(([id, slot]) => ({ id, slot, price: 10000000, keys: true, owner: true })),
   // gift-only: only the owner can give these from the admin panel

@@ -1,3 +1,4 @@
+import { powerPicker } from './powers.js';
 import * as THREE from 'three';
 import { showRankCard, lvlStar, rankBadge, rankInfo } from './rank.js';
 import { nameHTML } from './badge.js';
@@ -12,7 +13,7 @@ import { Character, Debris } from './character.js';
 import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';
 import { showBattlePass, initBattlePass } from './battlepass.js';
-import { renderTabIcons, weaponThumb, charmThumb } from './tabicons.js';
+import { renderTabIcons, weaponThumb, charmThumb, frameObject } from './tabicons.js';
 import { myLook } from './catalog.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { THEME_LINES, fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
@@ -23,6 +24,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export const Profile = { coins: 0, admin: false, online: false };
 let tab = 'play', shopTab = 'home';
 let preview = null; // { item } what the preview character shows
+// weapon names are stored in capitals: Burst Rifle reads nicer on a tile
+export const nice = (n) => (/^[^a-z]*$/.test(n) ? n.toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Rpg|Smg|Lmg|Ak|Ar|Tnt|Emp)\b/g, (m) => m.toUpperCase()) : n.replace(/(\s)([a-z])(?=[a-z]{3})/g, (m, a, b) => a + b.toUpperCase()));
 const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || playerAura(id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
 const EMO_ICON = { em_wave: '👋', em_dance: '🕺', em_flex: '💪', em_laugh: '😂', em_spin: '🌀', em_sit: '🪑', em_salute: '🫡', em_clap: '👏', em_robot: '🤖', em_shuffle: '🦶', em_backflip: '🤸', em_crown: '👑' };
 export function emoVis(o) {
@@ -126,10 +129,12 @@ export function setTab(t) {
 // ---------------------------------------------------------------- weapons 
 // left: your weapons. right: the picked weapon with its skins, wraps, charm, aura and finisher.
 let arsSel = null, arsTab = 'skins', arsFilter = -1, arsQ = '';
+const rc = (k) => { const w = WEAPON_ITEMS.find((x) => x.id === k), p = w ? w.price : 0; return p > 0 ? rarity(p)[1] : 'r0'; };
 const slotOf = (k) => WEAPON_ITEMS.find((w) => w.id === k).slot;
 const avatarTab = () => arsTab === 'emotes' || arsTab === 'finisher'; // these two are about your avatar, all others show the weapon itself
 function arsPick(k) { arsSel = k; if (avatarTab()) arsTab = 'skins'; preview = { item: k }; renderLoadout(); rebuildPreview(); }
 function renderLoadout() {
+  powerPicker($('arsPower'), (id) => { window.dispatchEvent(new CustomEvent('rv-power', { detail: id })); Sound.play('click', 0.5); });
   if (!arsSel || !Owned.has(arsSel)) arsSel = Equip.loadout[0];
   const K = arsSel, W = WEAPONS[K], s = slotOf(K);
   const thumb = (k) => weaponThumb(k, skinTheme(Equip.skins, k));
@@ -138,8 +143,8 @@ function renderLoadout() {
   sb.innerHTML = '';
   SLOTS.forEach((label, i) => {
     const k = Equip.loadout[i], b = document.createElement('button');
-    b.className = 'ars-slot' + (k === K ? ' sel' : '');
-    b.innerHTML = `<small>${label}</small><img src="${thumb(k)}"><span>${WEAPONS[k].name}</span>`;
+    b.className = 'ars-slot ' + rc(k) + (k === K ? ' sel' : '');
+    b.innerHTML = `<small>${label}</small><img src="${thumb(k)}"><span>${nice(WEAPONS[k].name)}</span>`;
     b.onclick = () => { Sound.play('click', 0.5); arsPick(k); };
     sb.appendChild(b);
   });
@@ -150,9 +155,9 @@ function renderLoadout() {
   const mine = WEAPON_ITEMS.filter((w) => Owned.has(w.id) && (arsFilter < 0 || w.slot === arsFilter));
   for (const it of mine) {
     const on = Equip.loadout[it.slot] === it.id, b = document.createElement('button');
-    b.className = 'ars-row' + (it.id === K ? ' sel' : '') + (it.owner ? ' ownerw' : '');
+    b.className = 'ars-row ' + rc(it.id) + (it.id === K ? ' sel' : '') + (it.owner ? ' ownerw' : '');
     const ml = masteryOf((Profile.wkills || {})[it.id] || 0);
-    b.innerHTML = `<img src="${thumb(it.id)}"><span class="nm">${WEAPONS[it.id].name}<small>${SLOTS[it.slot]}${ml ? ` · ⭐ MASTERY ${ml}` : ''}</small></span>${on ? '<i class="eq">EQUIPPED</i>' : ''}`;
+    b.innerHTML = `<img src="${thumb(it.id)}"><span class="nm">${nice(WEAPONS[it.id].name)}<small>${SLOTS[it.slot]}${ml ? ` · ⭐ MASTERY ${ml}` : ''}</small></span>${on ? '<i class="eq">EQUIPPED</i>' : ''}`;
     b.onclick = () => { Sound.play('click', 0.5); arsPick(it.id); };
     list.appendChild(b);
   }
@@ -161,7 +166,7 @@ function renderLoadout() {
   // the picked weapon
   $('arsImg').src = thumb(K);
   $('arsSlot').textContent = SLOTS[s];
-  $('arsName').textContent = W.name;
+  $('arsName').textContent = nice(W.name);
   $('arsDesc').textContent = W.desc || '';
   if (W.credit) { const cr = document.createElement('small'); cr.className = 'rv-credit'; cr.textContent = W.credit; $('arsDesc').append(document.createElement('br'), cr); }
   const eq = $('arsEquip'), isOn = Equip.loadout[s] === K;
@@ -255,7 +260,7 @@ function renderLoadout() {
     $('myCharmOn').onchange = () => setMyCharm($('myCharmOn').checked);
   }
   const sk = SKINS.find((x) => x.id === Equip.skins[K]), wr = wrapFor(K, Equip.wraps, Equip.wrap);
-  $('previewName').textContent = `${W.name} · ${sk ? sk.name : 'Default'} · ${wr.name}`;
+  $('previewName').textContent = `${nice(W.name)} · ${sk ? sk.name : 'Default'} · ${wr.name}`;
 }
 
 // ---------------------------------------------------------------- shop
@@ -295,7 +300,7 @@ function shopCard(it, sub) {
   const own = Owned.has(it.id), [rname, rcls] = rarity(it.price);
   const c = document.createElement('div');
   c.className = `rv-card ${rcls}`;
-  c.innerHTML = `<div class="rv-nm">${esc(itemName(it.id))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + fmtPrice(it.price)}</button>${(WEAPONS[it.id] && WEAPONS[it.id].credit) || it.credit ? `<div class="rv-credit">${esc((WEAPONS[it.id] && WEAPONS[it.id].credit) || it.credit)}</div>` : ''}`;
+  c.innerHTML = `<div class="rv-nm">${esc(nice(itemName(it.id)))}</div><div class="rv-vis"></div><div class="rv-sub">${esc(sub || rname)}</div><button class="rv-price ${own ? 'own' : ''}">${own ? 'OWNED' : KEY + fmtPrice(it.price)}</button>${(WEAPONS[it.id] && WEAPONS[it.id].credit) || it.credit ? `<div class="rv-credit">${esc((WEAPONS[it.id] && WEAPONS[it.id].credit) || it.credit)}</div>` : ''}`;
   c.querySelector('.rv-vis').appendChild(itemVisual(it));
   c.onclick = () => { if (ITEM_KIND(it.id) !== 'avatar') { preview = { item: it.id }; rebuildPreview(); } };
   c.querySelector('.rv-price').onclick = async (e) => {
@@ -732,11 +737,12 @@ function thumbFor(it) {
   else { img.dataset.pending = it.id; thumbQ.push({ it, img }); }
   return img;
 }
+const _td = new THREE.Vector3();
 function pumpThumbs() {
   if (!thumbQ.length) return;
   if (!th.renderer) {
     th.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    th.renderer.setSize(160, 160, false);
+    th.renderer.setSize(192, 192, false);
     th.renderer.outputColorSpace = THREE.SRGBColorSpace;
     th.renderer.toneMapping = THREE.NeutralToneMapping;
     th.scene = new THREE.Scene();
@@ -754,17 +760,10 @@ function pumpThumbs() {
     if (it.cat === 'paura') { img.src = thumbs[it.id] = auraThumb(it.id); continue; }
     const a = buildAccessory(it.id);
     if (!a) continue;
-    if (a.slot === 'pet') { th.head.visible = th.torso.visible = false; th.scene.add(a.mesh); th.cam.position.set(0.55, 0.3, -1.15); th.cam.lookAt(0, 0.02, 0); th.renderer.render(th.scene, th.cam); img.src = thumbs[it.id] = th.renderer.domElement.toDataURL('image/png'); th.scene.remove(a.mesh); continue; }
-    const head = a.slot === 'head';
-    th.head.visible = head; th.torso.visible = !head;
-    (head ? th.head : th.torso).add(a.mesh);
-    if (head) { th.cam.position.set(1.0, 0.75, -1.9); th.cam.lookAt(0, 0.18, 0); }
-    else if (it.cat === 'back') { th.cam.position.set(1.4, 0.9, 3.2); th.cam.lookAt(0, 0.05, 0.1); }
-    else { th.cam.position.set(0.8, 0.8, -2.4); th.cam.lookAt(0, 0.25, 0); }
-    th.renderer.render(th.scene, th.cam);
-    thumbs[it.id] = th.renderer.domElement.toDataURL('image/png');
-    img.src = thumbs[it.id];
-    (head ? th.head : th.torso).remove(a.mesh);
+    th.head.visible = th.torso.visible = false; const holder = a.mesh.parent; th.scene.add(a.mesh);
+    if (it.cat === 'faceAcc' || it.cat === 'neck') { const w = it.cat === 'neck' ? th.torso : th.head; w.visible = false; }
+    frameObject(th.cam, a.mesh, it.cat === 'back' ? _td.set(0.45, 0.25, 1) : _td.set(0.42, a.slot === 'head' ? 0.34 : 0.2, -1), 1.06);
+    th.renderer.render(th.scene, th.cam); img.src = thumbs[it.id] = th.renderer.domElement.toDataURL('image/png'); th.scene.remove(a.mesh); if (holder) holder.add(a.mesh);
   }
 }
 // an aura on a dark figure
@@ -799,7 +798,7 @@ function renderAvatar() {
     for (const o of OUTFITS) {
       const t = document.createElement('button');
       const own = Owned.has(o.id);
-      t.className = 'av-tile' + (Equip.outfit === o.id ? ' on' : '') + (avTry === o.id ? ' try' : '');
+      t.className = 'av-tile ' + (o.price > 0 ? rarity(o.price)[1] : 'r0') + (Equip.outfit === o.id ? ' on' : '') + (avTry === o.id ? ' try' : '');
       t.innerHTML = `<canvas></canvas><span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${fmtPrice(o.price)}</span>`}`;
       const g = t.querySelector('canvas').getContext('2d'); t.querySelector('canvas').width = t.querySelector('canvas').height = 96;
       [[o.skin, 14, 10, 68, 24], [o.shirt, 14, 34, 68, 30], [o.pants, 14, 64, 68, 24]].forEach(([c, x, y, w, h]) => { g.fillStyle = hex(c); g.fillRect(x, y, w, h); });
@@ -822,7 +821,7 @@ function renderAvatar() {
   for (const it of list) {
     const own = Owned.has(it.id);
     const t = document.createElement('button');
-    t.className = 'av-tile' + (isA ? ' aura-t' : '') + (now === it.id ? ' on' : '') + (avTry === it.id ? ' try' : '');
+    t.className = 'av-tile ' + (it.price > 0 ? rarity(it.price)[1] : 'r0') + (isA ? ' aura-t' : '') + (now === it.id ? ' on' : '') + (avTry === it.id ? ' try' : '');
     t.appendChild(thumbFor(it));
     t.insertAdjacentHTML('beforeend', `<span class="nm">${esc(it.name)}</span>${it.desc ? `<span class="ds">${esc(it.desc)}</span>` : ''}${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${fmtPrice(it.price)}</span>`}`);
     t.onclick = () => clickAvatar(it.id, own, avCat, it.price);
@@ -884,6 +883,8 @@ export function initShop() {
   try {
     const icons = renderTabIcons();
     document.querySelectorAll('#shopTabs button:not(.rv-x)').forEach((b) => { const src = icons[b.dataset.s || 'more']; const sp = b.querySelector('span'); if (src && sp) sp.innerHTML = `<img src="${src}" alt="">`; });
+    // the big menu buttons get a picture too
+    document.querySelectorAll('#tabbar button').forEach((b) => { const k = b.id === 'plazaBack' ? 'plaza' : b.id === 'hubBtn' ? 'games' : b.id === 'gearBtn' ? 'gear' : b.dataset.tab, src = icons['n_' + k]; if (src && !b.querySelector('.ti')) b.insertAdjacentHTML('afterbegin', `<img class="ti" src="${src}" alt="">`); });
   } catch {}
   $('avBundleOff').onclick = () => { Equip.outfit = 'o_default'; saveEquip(); renderAvatar(); rebuildPreview(); };
   initPreview();

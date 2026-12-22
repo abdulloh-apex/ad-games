@@ -154,3 +154,27 @@ body.in-plaza #hud #crosshair,body.in-plaza #slots,body.in-plaza #ammo,body.in-p
 #stageWait img{width:96px;height:96px;border-radius:22px}
 #stageWait i{width:180px;height:6px;border-radius:99px;background:linear-gradient(90deg,#8a5cff 0 40%,rgba(255,255,255,.14) 40%);background-size:220% 100%;animation:swait 1s linear infinite}
 @keyframes swait{from{background-position:120% 0}to{background-position:-100% 0}}
+
+/* ---- powers ---- */
+#pwrBtn{position:absolute;left:calc(50% + 176px);bottom:56px;width:62px;height:62px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 50% 35%,#353d50,#171b26 75%);color:#fff;box-shadow:0 4px 0 rgba(9,11,17,.85),0 0 0 3px var(--c);pointer-events:auto;cursor:pointer;z-index:3}
+#pwrBtn.hidden{display:none}
+#pwrBtn svg{position:absolute;inset:13px;width:36px;height:36px;color:var(--c);filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+#pwrBtn i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(8,10,16,.78) var(--p,0deg),transparent 0);z-index:1}
+#pwrBtn b{position:absolute;inset:0;display:grid;place-items:center;font:400 27px 'Lilita One',Rubik,sans-serif;z-index:2;text-shadow:0 2px 3px rgba(0,0,0,.7)}
+#pwrBtn kbd{position:absolute;right:-7px;top:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:#f3f5fa;color:#1b1f28;font:800 13px/22px Rubik,sans-serif;text-align:center;z-index:3;box-shadow:0 2px 0 #aab2c2}
+#pwrBtn small{position:absolute;left:50%;top:100%;transform:translate(-50%,7px);white-space:nowrap;color:#fff;font:700 11px Rubik,sans-serif;text-shadow:0 1px 3px #000}
+#pwrBtn.wait svg{opacity:.35}
+#pwrBtn.pop{animation:pwPop .45s cubic-bezier(.2,.8,.3,1.5)}
+@keyframes pwPop{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+#hud.dead #pwrBtn{opacity:.25}
+body.touch #pwrBtn{left:auto;right:196px;bottom:128px}body.touch #pwrBtn kbd,body.touch #pwrBtn small{display:none}
+body.in-plaza #pwrBtn{left:auto;right:22px;bottom:34px}body.touch.in-plaza #pwrBtn{right:20px;bottom:112px}
+.pwr-pick h4{margin:4px 0 7px;color:#fff;font:800 13px Rubik,sans-serif;letter-spacing:1.2px}.pwr-pick h4 small{color:#93a0b8;font:700 11px Rubik,sans-serif;letter-spacing:0;margin-left:6px}
+.pwr-pick kbd{display:inline-block;min-width:16px;padding:1px 5px;border-radius:5px;background:#e9edf5;color:#1b1f28;font:800 11px Rubik,sans-serif;text-align:center}
+.pwr-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}
+.pwr-c{position:relative;display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:8px 9px;border:2px solid transparent;border-radius:11px;background:#1c2331;color:#fff;text-align:left;cursor:pointer}
+.pwr-c svg{grid-row:1/3;width:28px;height:28px;color:var(--c)}.pwr-c b{font:800 12px Rubik,sans-serif;line-height:1.1}.pwr-c small{display:none}.pwr-c em{font:700 11px Rubik,sans-serif;color:#93a0b8;font-style:normal}
+.pwr-c:hover{background:#26304a}.pwr-c.on{border-color:var(--c);background:#273048}
+#loMenu .pwr-row{grid-template-columns:repeat(6,1fr)}
+@media (max-width:760px){#loMenu .pwr-row{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1000px),(max-height:520px){#pwrBtn{width:54px;height:54px}#pwrBtn svg{inset:11px;width:32px;height:32px}}

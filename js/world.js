@@ -46,7 +46,7 @@ function rampT(r, x, z) {
 export function rampHeight(r, x, z) { return r.minY + r.h * rampT(r, x, z); }
 
 // a hull is an upright block over any outline without dents: turned walls, six-sided rocks, round towers
-function makeHull(a) {
+export function makeHull(a) {
   const P = [], E = []; for (let i = 2; i < a.length; i += 2) P.push([a[i], a[i + 1]]);
   const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]);
   for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l; E.push({ nx, nz, d: nx * p[0] + nz * p[1], x: p[0], z: p[1], dx: dx / l, dz: dz / l, l }); }
@@ -152,9 +152,9 @@ function aoRing(ao, b, y, w, a) {
 let logoMat = null;
 function logoMaterial() {
   if (!logoMat) {
-    const t = new THREE.TextureLoader().load('assets/logo-xmas.jpg');
+    const t = new THREE.TextureLoader().load('assets/brand/ad.png');
     t.colorSpace = THREE.SRGBColorSpace;
-    logoMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
+    logoMat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
   }
   return logoMat;
 }
@@ -267,8 +267,8 @@ export class World {
     this.mapId = id;
     const def = (this.def = MAPS[id]);
     const SH = def.stage && !def.stageOff ? SHAPES[def.stage] : null; // a finished map from Blender: its shapes come with it
-    if (SH && !def.boxesS) { def.boxesS = SH.boxes.map(([x, z, w, d, h, y]) => B4(x, z, w, d, h, y)); def.rampsS = SH.ramps.map(([x, z, w, d, h, y, dir]) => ({ ...B4(x, z, w, d, h, y), dir })); def.hullsS = SH.hulls.map(makeHull); }
-    this.hulls = SH ? def.hullsS : [];
+    if (SH && !def.boxesS) { def.boxesS = SH.boxes.map(([x, z, w, d, h, y, f]) => ({ ...B4(x, z, w, d, h, y), bounce: f === 'b' })); def.rampsS = SH.ramps.map(([x, z, w, d, h, y, dir]) => ({ ...B4(x, z, w, d, h, y), dir })); def.hullsS = SH.hulls.map(makeHull); }
+    this.hulls = SH ? def.hullsS : []; this.pwHulls = false;
     if (this.stage) { this.group.remove(this.stage); this.stage = null; }
     for (const m of this.meshes || []) { this.group.remove(m); m.geometry.dispose(); }
     this.meshes = [];
@@ -284,7 +284,8 @@ export class World {
       { minX: -W / 2 - T, maxX: -W / 2, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
       { minX: W / 2, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
     ];
-    if (!def.indoor) {
+    if (def.round && SH) raw.length = 1;
+    else if (!def.indoor) {
       const tc = 0xf2f2f2, e = 0.2, m = 'concrete';
       raw.push(
         { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2 - T - e, maxZ: -D / 2 + e, c: tc, m },
@@ -360,7 +361,7 @@ export class World {
         this.stage = g; this.group.add(g); if (g.userData.layers.xmas) g.userData.layers.xmas.visible = typeof window === 'undefined' || window.XMAS !== false;
         if (def.envAt) { try { this.stageEnv = D0.envTex ||= stageEnv(g, this.renderer, def.envAt, def.openSky === false ? null : this.sky); this.scene.environment = this.stageEnv; this.scene.environmentIntensity = def.envK ?? 1; if (this.onEnv) this.onEnv(this.stageEnv, def); } catch (e) { console.warn('env', e); } }
         if (this.onStage) this.onStage(id, g);
-      }).catch((e) => { console.warn('map model did not load, using the simple one', e); if (this.mapId === want && def.boxes) { def.stageOff = true; this.mapId = null; this.load(want); } });
+      }).catch((e) => { console.warn('map model did not load, using the simple one', e); if (this.mapId === want && def.boxes) { if (def.old) Object.assign(def, def.old); def.stageOff = true; this.mapId = null; this.load(want); } });
     } else if (full) {
       const want = id;
       loadScene(def.model, def.modelV).then((g) => {
@@ -389,7 +390,7 @@ export class World {
       this.meshes.push(this.water);
     }
     for (const lg of (!SH && def.logos) || []) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(lg.w, lg.w), logoMaterial());
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(lg.w * 0.8, lg.w * 0.42), logoMaterial());
       m.position.set(lg.x * S, lg.y, lg.z * S);
       m.rotation.y = lg.ry || 0;
       this.group.add(m);
@@ -488,11 +489,12 @@ export class World {
     this.nx = Math.round(this.W / CS); this.nz = Math.round(this.D / CS);
     this.ox = -this.W / 2; this.oz = -this.D / 2;
     const n = this.nx * this.nz, m = 0.42;
-    this.blocked = new Uint8Array(n);
+    this.blocked = new Uint8Array(n); this.hgt = null;
+    if (def.stage && !def.stageOff) { this.navHeights(n, m); this.g = new Float32Array(n); this.f = new Float32Array(n); this.came = new Int32Array(n); this.state = new Uint8Array(n); this.heap = new Int32Array(n * 8); return; }
     const solids = [...this.boxes.filter((b) => b.maxY > 0.05 && b.minY <= 1.0 && !b.bounce && b.maxY - b.minY > 0.5), ...this.ramps];
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const x0 = this.ox + i * CS, z0 = this.oz + j * CS;
-      let bl = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1;
+      let bl = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1 || (def.round && Math.hypot(x0 + CS / 2, z0 + CS / 2) > def.round - 0.9);
       if (!bl) for (const b of solids) if (x0 + CS + m > b.minX && x0 - m < b.maxX && z0 + CS + m > b.minZ && z0 - m < b.maxZ) { bl = true; break; }
       if (!bl) for (const h of this.hulls) if (h.maxY > 0.5 && h.minY <= 1.0 && x0 + CS + m > h.minX && x0 - m < h.maxX && z0 + CS + m > h.minZ && z0 - m < h.maxZ && hullDist(h, x0 + CS / 2, z0 + CS / 2).d < m + CS * 0.4) { bl = true; break; }
       if (!bl && def.lava && !SHAPES[def.stage]) {
@@ -503,6 +505,26 @@ export class World {
     }
     this.g = new Float32Array(n); this.f = new Float32Array(n); this.came = new Int32Array(n); this.state = new Uint8Array(n); this.heap = new Int32Array(n * 8);
   }
+  // finished maps: every cell knows how high its ground is, so bots use steps, ramps and low blocks
+  navHeights(n, m) {
+    const CS = this.cs, def = this.def, H = (this.hgt = new Float32Array(n)), nx = this.nx, nz = this.nz, S = this.boxes.filter((b) => b.maxY > 0.02), all = [...S, ...this.hulls], C = [], N2 = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { C.push(null); N2.push(null); }
+    const put = (L, b, e) => { const i0 = Math.max(0, Math.floor((b.minX - e - this.ox) / CS)), i1 = Math.min(nx - 1, Math.floor((b.maxX + e - this.ox) / CS)), j0 = Math.max(0, Math.floor((b.minZ - e - this.oz) / CS)), j1 = Math.min(nz - 1, Math.floor((b.maxZ + e - this.oz) / CS)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) (L[j * nx + i] ||= []).push(b); };
+    for (const b of all) { put(C, b, 0); put(N2, b, m); }
+    const near = (b, x, z) => { if (b.hull) return hullDist(b, x, z).d < m - 0.04; const qx = Math.max(b.minX, Math.min(b.maxX, x)), qz = Math.max(b.minZ, Math.min(b.maxZ, z)); return (x - qx) ** 2 + (z - qz) ** 2 < (m - 0.04) ** 2; };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i, x = this.ox + (i + 0.5) * CS, z = this.oz + (j + 0.5) * CS; let bl = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 || (def.round && Math.hypot(x, z) > def.round - 0.9);
+      if (!bl) {
+        const ys = def.lava ? [] : [0]; for (const b of C[k] || []) if (!b.bounce && (b.hull ? hullDist(b, x, z).d <= 0 : x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ)) ys.push(b.maxY);
+        for (const r of this.ramps) if (x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ) ys.push(rampHeight(r, x, z));
+        ys.sort((a, b) => a - b); bl = true;
+        for (const y of ys) if (!(N2[k] || []).some((b) => b.minY < y + 1.9 && b.maxY > y + 0.5 && near(b, x, z)) && !this.ramps.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ && rampHeight(r, x, z) > y + 0.3 && r.minY < y + 1.9)) { H[k] = y; bl = false; break; }
+      }
+      this.blocked[k] = bl ? 1 : 0;
+    }
+  }
+  // can you walk from one cell into the next? up a step, or down a drop
+  stepOk(a, b) { if (!this.hgt) return true; const d = this.hgt[b] - this.hgt[a]; return d < 0.62 && d > -3.2; }
   cellOf(x, z) {
     const i = Math.floor((x - this.ox) / this.cs), j = Math.floor((z - this.oz) / this.cs);
     if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1;
@@ -532,7 +554,8 @@ export class World {
   }
   lineWalkable(ax, az, bx, bz) {
     const dx = bx - ax, dz = bz - az, steps = Math.ceil(Math.hypot(dx, dz) / 0.25);
-    for (let s = 1; s <= steps; s++) { const t = s / steps; if (!this.walkable(ax + dx * t, az + dz * t)) return false; }
+    let prev = this.cellOf(ax, az);
+    for (let s = 1; s <= steps; s++) { const t = s / steps, c = this.cellOf(ax + dx * t, az + dz * t); if (c < 0 || this.blocked[c] || (prev >= 0 && c !== prev && !this.stepOk(prev, c))) return false; prev = c; }
     return true;
   }
   findPath(sx, sz, tx, tz) {
@@ -564,6 +587,7 @@ export class World {
         const nk = j * nx + i;
         if (this.blocked[nk] || st[nk] === 2) continue;
         if (di && dj && (this.blocked[kj * nx + i] || this.blocked[j * nx + ki])) continue;
+        if (this.hgt && !this.stepOk(k, nk)) continue;
         const ng = g[k] + (di && dj ? 1.414 : 1);
         if (st[nk] === 1 && ng >= g[nk]) continue;
         g[nk] = ng; f[nk] = ng + h(nk); came[nk] = k; st[nk] = 1;
@@ -637,6 +661,8 @@ export function moveBody(c, world, dt) {
   const r = c.radius || 0.4, hx = world.W / 2 - r - 0.05, hz = world.D / 2 - r - 0.05;
   if (c.pos.x > hx) { c.pos.x = hx; if (c.vel.x > 0) c.vel.x = 0; } else if (c.pos.x < -hx) { c.pos.x = -hx; if (c.vel.x < 0) c.vel.x = 0; }
   if (c.pos.z > hz) { c.pos.z = hz; if (c.vel.z > 0) c.vel.z = 0; } else if (c.pos.z < -hz) { c.pos.z = -hz; if (c.vel.z < 0) c.vel.z = 0; }
+  const R = world.def && world.def.round; // round maps: a soft ring instead of four walls
+  if (R) { const d = Math.hypot(c.pos.x, c.pos.z), m = R - r; if (d > m) { const nx = c.pos.x / d, nz = c.pos.z / d, o = c.vel.x * nx + c.vel.z * nz; c.pos.x = nx * m; c.pos.z = nz * m; if (o > 0) { c.vel.x -= nx * o; c.vel.z -= nz * o; } } }
   const top = (world.def && world.def.wallH ? world.def.wallH : 10) + 10;
   if (c.pos.y > top) { c.pos.y = top; if (c.vel.y > 0) c.vel.y = 0; }
   if (c.pos.y < -20) { c.pos.y = 2; c.vel.set(0, 0, 0); }

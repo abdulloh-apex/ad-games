@@ -30,6 +30,22 @@ function puffTexture() {
   }
   return new THREE.CanvasTexture(c);
 }
+// a spark: thin, pointed at both ends, long side along z
+const SPARK = new THREE.OctahedronGeometry(0.5, 0);
+// a rolling fireball: hot white middle, orange flames, dark red edges, then it breaks apart into nothing
+const fireMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { p: { value: 0 }, sd: { value: 0 }, c: { value: new THREE.Color(0xff7a1a) } },
+  vertexShader: `uniform float p, sd; varying vec3 vP; varying float vN;
+float h3(vec3 q){ q = fract(q * 0.3183099 + 0.1); q *= 17.0; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
+float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void main(){ vP = position; float n = n3(position * 2.4 + vec3(sd, -p * 2.2, sd)); vec4 m = modelViewMatrix * vec4(position * (0.72 + 0.55 * n), 1.0); vN = abs(dot(normalize(normalMatrix * normal), normalize(m.xyz))); gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `uniform float p, sd; uniform vec3 c; varying vec3 vP; varying float vN;
+float h3(vec3 q){ q = fract(q * 0.3183099 + 0.1); q *= 17.0; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
+float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void main(){ vec3 q = vP * 3.0 + vec3(sd, -p * 3.2, sd); float n = n3(q) * 0.6 + n3(q * 2.3) * 0.3 + n3(q * 4.9) * 0.1; float hot = n * 1.25 + vN * 0.45 - p * 1.15; if (n < p * 1.25 - 0.28) discard;
+vec3 col = mix(c * vec3(0.30, 0.10, 0.10), c, smoothstep(0.05, 0.38, hot)); col = mix(col, vec3(1.0, 0.78, 0.28), smoothstep(0.36, 0.66, hot)); col = mix(col, vec3(1.0, 0.98, 0.88), smoothstep(0.66, 0.95, hot));
+gl_FragColor = vec4(col * 1.35, smoothstep(0.02, 0.22, vN) * smoothstep(1.0, 0.8, p));
+#include <colorspace_fragment>
+}` });
 const _cq = new THREE.Quaternion(), _rq = new THREE.Quaternion();
 
 export class FX {
@@ -48,7 +64,7 @@ export class FX {
     this.ti = 0;
     // sparks (instanced cubes)
     this.MAXP = 300;
-    this.sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), this.MAXP);
+    this.sparks = new THREE.InstancedMesh(SPARK, new THREE.MeshBasicMaterial({ color: 0xffffff }), this.MAXP);
     this.sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.sparks.frustumCulled = false;
     this.parts = [];
@@ -78,7 +94,7 @@ export class FX {
     this.fi = 0;
     // explosions
     this.booms = [];
-    this.boomGeo = new THREE.IcosahedronGeometry(1, 2);
+    this.boomGeo = new THREE.IcosahedronGeometry(1, 5);
     // smoke / dust / splash puffs: camera-facing soft quads, each with its own fade
     this.MAXS = 220;
     const sg = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
@@ -114,8 +130,8 @@ export class FX {
     // pooled fireballs
     this.boomPool = [];
     for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(this.boomGeo, new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-      m.visible = false; scene.add(m); this.boomPool.push(m);
+      const m = new THREE.Mesh(this.boomGeo, fireMat());
+      m.visible = false; m.renderOrder = 4; scene.add(m); this.boomPool.push(m);
     }
     this.bi = 0;
     // flash light (count stays constant so shaders never recompile)
@@ -201,8 +217,8 @@ export class FX {
   explosion(pos, radius) {
     const k = Math.min(2.2, Math.max(0.7, radius / 5.5));
     const m = this.boomPool[this.bi++ % this.boomPool.length];
-    m.position.copy(pos); m.scale.setScalar(0.3); m.visible = true; m.material.opacity = 1;
-    this.booms.push({ m, life: 0, r: radius * 0.6, pooled: true });
+    m.position.copy(pos); m.scale.setScalar(0.3); m.visible = true; m.material.uniforms.p.value = 0; m.material.uniforms.sd.value = Math.random() * 30; m.rotation.set(0, Math.random() * 6.28, 0);
+    this.booms.push({ m, life: 0, r: radius * 0.72, y: pos.y, pooled: true });
     this.emit(pos, Math.round(40 * k), { color: [0xffd040, 0xff7020, 0xffffff], speed: 11 * k, up: 3, life: 0.6, size: 0.12, grav: 0.6 });
     this.emit(pos, Math.round(14 * k), { color: [0x3a3a3a, 0x555555], speed: 7 * k, up: 6, life: 1.1, size: 0.14, grav: 1.4 });
     // fire, then thick smoke that rises and spreads
@@ -283,7 +299,10 @@ export class FX {
       q.p.addScaledVector(q.v, dt);
       if (q.p.y < 0.03) { q.p.y = 0.03; q.v.y *= -0.3; }
       const s = q.life > 0 ? q.size * Math.min(1, (q.life / q.max) * 1.6) : 0;
-      _m.makeScale(s, s, s).setPosition(q.p);
+      // stretched along the way it flies, so fast sparks are streaks
+      const v = q.v.length(), th = s * 0.75, ln = s * (1 + Math.min(9, v * 1.15));
+      if (v > 0.01) _q.setFromUnitVectors(_z, _n.copy(q.v).multiplyScalar(1 / v)); else _q.identity();
+      _m.compose(q.p, _q, _s.set(th, th, ln));
       this.sparks.setMatrixAt(i, _m);
     }
     if (any || this._wasAny) this.sparks.instanceMatrix.needsUpdate = true;
@@ -291,9 +310,9 @@ export class FX {
     for (let i = this.booms.length - 1; i >= 0; i--) {
       const b = this.booms[i];
       b.life += dt;
-      const p = b.life / 0.35;
-      b.m.scale.setScalar(0.3 + (1 - Math.pow(1 - Math.min(1, p), 3)) * b.r);
-      b.m.material.opacity = Math.max(0, 1 - p);
+      const p = b.life / (b.pooled ? 0.62 : 0.35);
+      b.m.scale.setScalar(0.3 + (1 - Math.pow(1 - Math.min(1, p), 4)) * b.r);
+      if (b.pooled) { b.m.material.uniforms.p.value = Math.min(1, p); b.m.position.y = b.y + p * p * b.r * 0.35; } else b.m.material.opacity = Math.max(0, 1 - p);
       if (p >= 1) { if (b.pooled) b.m.visible = false; else { this.scene.remove(b.m); b.m.material.dispose(); } this.booms.splice(i, 1); }
     }
     for (const r of this.rings) {

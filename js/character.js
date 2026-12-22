@@ -49,6 +49,7 @@ function legIK(l, h) {
 
 const BLOB_GEO = new THREE.CircleGeometry(0.75, 20);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+const _hm = new THREE.Matrix4(), _ho = new THREE.Vector3(), _hd = new THREE.Vector3();
 export class Character {
   constructor({ name, team, outfit, avatar, wrap, wraps, skins, charm, aura, paura, isPlayer = false, loadout }) {
     this.name = name;
@@ -158,6 +159,7 @@ export class Character {
       if (au) attachAura(g, au, this.name !== 'preview', this.name !== 'preview');
       g.visible = false;
       if (WEAPONS[k].sun) { g.position.set(SUN_SPOT.x, SUN_SPOT.y - 0.8, SUN_SPOT.z); this.upper.add(g); this.guns[k] = g; continue; } // floats behind the back
+      if (WEAPONS[k].block) { g.position.set(0, 0.36, -0.42); g.scale.setScalar(1.32); this.upper.add(g); this.guns[k] = g; continue; } // a shield stands in front of the whole body
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
       this.hand.add(g);
@@ -191,7 +193,8 @@ export class Character {
     if (!this.blob) { this.blob = new THREE.Mesh(BLOB_GEO, BLOB_MAT.clone()); this.blob.rotation.x = -Math.PI / 2; this.blob.renderOrder = 1; this.root.add(this.blob); }
     this.blob.visible = !on;
   }
-  showWeapon() { for (const k in this.guns) this.guns[k].visible = k === this.weaponKey; for (const k in this.guns2 || {}) this.guns2[k].visible = k === this.weaponKey; }
+  showWeapon() { const on = !this.relaxed; for (const k in this.guns) this.guns[k].visible = on && k === this.weaponKey; for (const k in this.guns2 || {}) this.guns2[k].visible = on && k === this.weaponKey; }
+  setRelaxed(on) { if (!!this.relaxed === on) return; this.relaxed = on; this.showWeapon(); } // the plaza: empty hands, arms hang and swing
 
   muzzleWorld(out) {
     const g = this.guns[this.weaponKey];
@@ -242,6 +245,19 @@ export class Character {
     q(this.headPivot.rotation, 'x', hx); q(this.body.position, 'y', by); q(this.body.rotation, 'x', 0); q(this.upper.rotation, 'x', ux);
   }
 
+  // exact hits: the ray is tested against every body part where it really is right now (head, body, arms, legs), also in the middle of a flip or a slide
+  hitRay(o, d, maxT, pad = 0.03) {
+    const cx = this.pos.x - o.x, cy = this.pos.y + 1.1 * this.size - o.y, cz = this.pos.z - o.z, b = cx * d.x + cy * d.y + cz * d.z, R = 2.1 * this.size * (this.vis || 1); // far away from the line: no need to look closer
+    if (b < -R || b > maxT + R || cx * cx + cy * cy + cz * cz - b * b > R * R) return null;
+    if (!this.root.visible || !this.parts) { const q = (B) => { let t0 = 0, t1 = maxT; for (const [k, a, z] of [['x', B.minX, B.maxX], ['y', B.minY, B.maxY], ['z', B.minZ, B.maxZ]]) { const i = 1 / (d[k] || 1e-9), u = (a - o[k]) * i, v = (z - o[k]) * i; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t0 <= t1 ? t0 : null; }, h = q(this.headBox()), y = q(this.bodyBox()); return h !== null && (y === null || h <= y) ? { t: h, head: true } : y !== null ? { t: y, head: false } : null; }
+    const now = performance.now(); if (!(now - this._hitAt < 5)) { this._hitAt = now; this.root.position.copy(this.pos); this.root.updateWorldMatrix(true, true); }
+    let best = maxT, hit = -1;
+    for (let i = 0; i < this.parts.length; i++) {
+      const m = this.parts[i], g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox; _hm.copy(m.matrixWorld).invert(); _ho.copy(o).applyMatrix4(_hm); const e = _hm.elements; _hd.set(e[0] * d.x + e[4] * d.y + e[8] * d.z, e[1] * d.x + e[5] * d.y + e[9] * d.z, e[2] * d.x + e[6] * d.y + e[10] * d.z);
+      let t0 = 0, t1 = best; for (const k of ['x', 'y', 'z']) { const iv = 1 / (_hd[k] || 1e-9), u = (bb.min[k] - pad - _ho[k]) * iv, v = (bb.max[k] + pad - _ho[k]) * iv; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } if (t0 <= t1 && t0 < best) { best = t0; hit = i; }
+    }
+    return hit < 0 ? null : { t: best, head: hit === 2, part: hit };
+  }
   headBox() {
     const k = this.size, y = this.pos.y + (this.slideT > 0 ? 1.18 : 1.87 - this.crouch * 0.5) * k * (this.vis || 1), h = 0.3 * k;
     return { minX: this.pos.x - h, maxX: this.pos.x + h, minY: y - h, maxY: y + h, minZ: this.pos.z - h, maxZ: this.pos.z + h };
@@ -367,7 +383,8 @@ export class Character {
       lx = -s * 0.6 * mv + this.air * 0.5; ly = 0; lz = -0.08 - this.air * 0.2;
       eR = 0.75; eL = 0.45 + mv * 0.5;
       if (w.dual) { lx = rx; ly = -0.05; lz = 0; eR = eL = w.key === 'fists' ? 1.35 : 0.8; }
-      if (this.attackT > 0) {
+      if (w.block) { rx = 1.25; ry = 0.28; lx = 1.2; ly = -0.3; lz = 0; eR = 0.45; eL = 0.5; const a = this.attackT > 0 ? Math.sin((1 - this.attackT / w.swing) * Math.PI) : 0, G2 = this.guns[w.key]; rx += a * 0.35; lx += a * 0.35; if (G2) { G2.position.z = -0.42 - a * 0.34; G2.rotation.x = a * 0.14; } }
+      else if (this.attackT > 0) {
         const p = 1 - this.attackT / w.swing;
         const e = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
         if (w.dual && this.swingDir < 0) { lx = 0.5 + e * 1.5; ly = -0.2 + p * 0.4; eL *= 1 - e; }
@@ -404,7 +421,12 @@ export class Character {
       this.swirl.position.set(0.1, 1.32 + this.pitch * 0.4, -0.95);
       drawSwirl(this.swirl, df, spin, dt); this.dfOn = true;
     } else if (this.dfOn) { this.dfOn = false; this.swirl.visible = false; for (const k in this.guns) if (!this.guns[k].userData.sun) this.guns[k].rotation.set(-Math.PI / 2, 0, 0); }
+    if (this.relaxed) { const sw = Math.sin(this.t * 1.7) * 0.025 * (1 - mv), run = 0.55 + this.sprintAmt * 0.35; rx = s * run * mv + sw + this.air * 0.5; lx = -s * run * mv - sw + this.air * 0.5; ry = ly = 0; rz = 0.07 + this.air * 0.35; lz = -rz; eR = eL = 0.12 + mv * (0.35 + this.sprintAmt * 0.75); hz = 0; }
     if (this.dashT > 0) { rx = 0.2; ry = 0.5; lx = -0.9; }
+    // powers: the free hand reaches out; on the grapple the body hangs from the arm
+    if (this.castT > 0) { const k = Math.min(1, this.castT * 6); lx += (1.75 + this.pitch * 0.7 - lx) * k; ly += (-0.15 - ly) * k; eL *= 1 - k * 0.8; }
+    if (this.grap) { lx = 2.5; ly = -0.1; eL = 0.1; }
+    if (this.pwSlam === 2) { rx = 2.7; lx = 2.7; eR = eL = 0.2; }
     if (this.switchT > 0) { const k = this.switchT / w.draw; rx -= k * 1.1; lx -= k * 0.6; }
     // the elbow takes part of the angle, so the gun still points exactly where you aim
     this.foreR.rotation.x = damp(this.foreR.rotation.x, eR, 18, dt); this.foreL.rotation.x = damp(this.foreL.rotation.x, eL, 18, dt);
@@ -427,6 +449,14 @@ export class Character {
       if (o.ax != null) { add(this.armR.rotation, 'x', o.ax - 0.3 - this.armR.rotation.x); add(this.foreR.rotation, 'x', 0.3 - this.foreR.rotation.x); add(this.armR.rotation, 'y', o.ay - this.armR.rotation.y); add(this.armR.rotation, 'z', o.az - this.armR.rotation.z); }
       if (o.lx != null) { add(this.armL.rotation, 'x', o.lx - this.armL.rotation.x); add(this.armL.rotation, 'y', o.ly - this.armL.rotation.y); }
       add(this.legR.rotation, 'x', o.legs); add(this.legL.rotation, 'x', -o.legs * 0.6); add(this.shinL.rotation, 'x', -Math.abs(o.legs) * 0.8);
+    }
+    // flips, rolls and spins: the whole body turns around its middle
+    if (this.flip && !this.emote) {
+      const f = this.flip, k = Math.min(1, (f.t += dt) / f.dur), e = k * k * (3 - 2 * k), po = this._po || (this._po = []), add = (ob, q, v) => { if (!v) return; ob[q] += v; po.push([ob, q, v]); }, B = this.body, tuck = Math.sin(k * Math.PI), PI2 = Math.PI * 2;
+      if (f.kind === 'front' || f.kind === 'back') { const a = (f.kind === 'front' ? 1 : -1) * e * PI2; add(B.rotation, 'x', -a); add(B.position, 'y', 1 - Math.cos(a)); add(B.position, 'z', Math.sin(a)); add(this.legR.rotation, 'x', tuck * 1.3); add(this.legL.rotation, 'x', tuck * 1.3); add(this.shinR.rotation, 'x', -tuck * 1.7); add(this.shinL.rotation, 'x', -tuck * 1.7); }
+      else if (f.kind === 'rollR' || f.kind === 'rollL') { const a = (f.kind === 'rollR' ? -1 : 1) * e * PI2; add(B.rotation, 'z', a); add(B.position, 'x', Math.sin(a)); add(B.position, 'y', 1 - Math.cos(a)); add(this.legR.rotation, 'x', tuck * 0.8); add(this.legL.rotation, 'x', tuck * 0.5); add(this.shinR.rotation, 'x', -tuck * 1.2); add(this.shinL.rotation, 'x', -tuck * 1.2); }
+      else if (f.kind === 'spin') { add(B.rotation, 'y', e * PI2); add(this.armR.rotation, 'z', tuck * 1.2); add(this.armL.rotation, 'z', -tuck * 1.2); add(B.position, 'y', tuck * 0.35); }
+      if (k >= 1) this.flip = null;
     }
     if (this.pack && !this.emote && !this.dying) packPose(this, dt, { mv, ph, hs, rest, rising, falling, slide, ground });
     if (this.emote) this.emotePose(dt);

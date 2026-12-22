@@ -701,7 +701,9 @@ const texW = (k, muzzle) => () => { const g = texGeo(k); if (!g) { loadTex(k); r
 W.voidedge = texW('voidedge', [0, 0, -1.15]);
 W.shadowreaper = texW('shadowreaper', [0, 0.1, -1.0]);
 // the Reaper Scythe: modeled in Blender (curved steel blade with a red edge, wrapped shaft, iron rings); the old shape shows while it loads
-{ const old = W.scythe; W.scythe = () => { const g = texGeo('bscythe'); if (!g) { loadTex('bscythe'); const b = old(); b.wait = 'bscythe'; return b; } return { parts: [done(g.clone(), { c: 0xffffff, m: [0.45, 0.36, 0] })], muzzle: [0, -0.3, -1.0], tex: 'bscythe' }; }; }
+// (the scythe is our own model)
+export const TOOLS = { M, H, pf, bl, la, br, sw, sp, to, rb, rng, both, ring, rail, slot, screw, grip, trig, muzzleHole, brake, scope, reddot, comb, shell, get LO() { return LO; } };
+export const addModels = (o) => Object.assign(W, o);
 export const hasModel = (k) => !!W[k];
 export function buildModel(k, light) { LO = !!light; try { return W[k](); } finally { LO = false; } }
 

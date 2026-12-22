@@ -244,9 +244,13 @@ class Stage:
                 if flat: N = np.repeat(unit(nn)[None], len(P), 0)
                 ps.append((P, N, st, st))
         s.chart(mat, ps, col, dens, glow)
-    def grid(s, P, mat, col, double=False, dens=0.6, flat=False, glow=0.0):
+    def grid(s, P, mat, col, double=False, dens=0.6, flat=False, glow=0.0, out=None):
         """smooth sheet from a grid of points [rows][cols]"""
-        P = np.array(P, float); r, c = P.shape[:2]; du = np.gradient(P, axis=1); dv = np.gradient(P, axis=0); N = np.cross(du, dv); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+        P = np.array(P, float); r, c = P.shape[:2]
+        if out is not None:   # turn it so its front looks toward 'out'
+            i, k = r // 2, c // 2; i, k = min(i, r - 2), min(k, c - 2); n0 = sum(np.cross(P[a, b + 1] - P[a, b], P[a + 1, b] - P[a, b]) for a in range(r - 1) for b in range(c - 1))
+            if n0 @ V(*out) < 0: P = P[::-1]
+        du = np.gradient(P, axis=1); dv = np.gradient(P, axis=0); N = np.cross(du, dv); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
         U = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[r // 2], axis=0), axis=1))]); W = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, c // 2], axis=0), axis=1))])
         for sg in ((1, -1) if double else (1,)):
             ps = []
@@ -335,7 +339,7 @@ def pack(rects, size, pad):
         sky = mg
     return out
 def layout(S, pad=2):
-    lit = [c for c in S.charts if c['mat'] != 'light' and c['layer'] == 'main']; dims = []
+    lit = [c for c in S.charts if c['mat'] not in ('light', 'lava') and c['layer'] == 'main']; dims = []
     for c in lit:
         a = np.concatenate([p[2] for p in c['polys']]); c['lo'] = a.min(0); c['dens'] *= MATD.get(c['mat'], 1); dims.append((a.max(0) - a.min(0)) * c['dens'])
     dims = np.array(dims); area = (dims[:, 0] * dims[:, 1]).sum(); hi = math.sqrt(S.lm ** 2 / area) * 1.02; lo = hi * 0.3; best = None
@@ -398,7 +402,9 @@ def blender_scene(S, world):
     im = bpy.data.images.new('light', S.lm, S.lm, float_buffer=True, alpha=False); im.colorspace_settings.name = 'Non-Color'; objs = {}
     def mat(name, glow):
         m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new('ShaderNodeOutputMaterial'); vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'col'
-        if name == 'light':
+        if name == 'lava':
+            e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (1.0, 0.22, 0.03, 1); e.inputs[1].default_value = 1.5; nt.links.new(e.outputs[0], o.inputs[0])
+        elif name == 'light':
             e = nt.nodes.new('ShaderNodeEmission'); at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'glow'; nt.links.new(vc.outputs[0], e.inputs[0]); nt.links.new(at.outputs['Fac'], e.inputs[1]); nt.links.new(e.outputs[0], o.inputs[0])
         elif name == 'glass':
             t = nt.nodes.new('ShaderNodeBsdfTransparent'); d = nt.nodes.new('ShaderNodeBsdfDiffuse'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = 0.25; nt.links.new(vc.outputs[0], d.inputs[0]); nt.links.new(t.outputs[0], mx.inputs[1]); nt.links.new(d.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], o.inputs[0])
@@ -406,7 +412,7 @@ def blender_scene(S, world):
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; uv = nt.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'lm'; nt.links.new(uv.outputs[0], t.inputs[0]); nt.nodes.active = t; t.select = True; return m
     mats = {}
     for grp in ('main', 'decal', 'light'):
-        cs = [c for c in S.charts if c['layer'] == 'main' and (c['mat'] if c['mat'] in ('decal', 'light') else 'main') == grp]
+        cs = [c for c in S.charts if c['layer'] == 'main' and (c['mat'] if c['mat'] in ('decal', 'light') else 'light' if c['mat'] == 'lava' else 'main') == grp]
         if not cs: continue
         vs, fs, ns, uv, cl, gl, mi, names = [], [], [], [], [], [], [], []; n = 0
         for c in cs:
