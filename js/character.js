@@ -325,6 +325,10 @@ export class Character {
     this.upper.rotation.z = damp(this.upper.rotation.z, -s * 0.05 * mv + this.flinch * 0.16 * this.swingDir + Math.sin(this.t * 0.7) * 0.03 * rest, 12, dt);
     this.upper.rotation.x = damp(this.upper.rotation.x, this.pitch * 0.12 + this.kick * 0.16 - ae * (st === 1 ? 0.34 : 0.16) - (thr >= 0 ? thr * 0.3 : 0) - (this.reloadT > 0 ? 0.07 : 0), 14, dt);
     this.torso.scale.y = 1 + Math.sin(this.t * 2.1) * 0.012;
+    // squash and stretch: the body stretches when it shoots up and squashes on a landing, then springs back
+    { const v = this.vis || 1, up = Math.max(0, Math.min(1, this.vel.y / 14)) * this.air, sq = this.landT * 0.16;
+      this.sqY = damp(this.sqY || 1, 1 + up * 0.09 - sq, 22, dt); const sx = 1 + (1 - this.sqY) * 0.55;
+      this.body.scale.set(v * sx, v * this.sqY, v * sx); }
     // legs
     const lp = s * amp * fwdK, lr = s * amp * 0.45 * sideK;
     const rising = this.vel.y > 1 ? 1 : 0, falling = this.vel.y < -3 ? 1 : 0;

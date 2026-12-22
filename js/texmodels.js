@@ -1,7 +1,7 @@
 // Weapons that use a finished 3D model with pictures on it (loaded from assets/w/<key>/), not one built from shapes
 import * as THREE from 'three';
-export const TEXW = { voidedge: 1, shadowreaper: 1, umbrasniper: 1 };
-const SKIN_OF = { umbrasniper: 'sniper' }; // skin models: also tell whoever shows that weapon
+export const TEXW = { voidedge: 1, shadowreaper: 1, umbrasniper: 1, bscythe: 1 };
+const SKIN_OF = { umbrasniper: 'sniper', bscythe: 'scythe' }; // skin models: also tell whoever shows that weapon
 const BASE = './assets/w/', V = '?v=1';
 const geo = {}, mats = {}, wait = {};
 export const texReady = (k) => !!geo[k];
