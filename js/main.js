@@ -1061,23 +1061,29 @@ function addDummies() {
 }
 // ---------------------------------------------------------------- the hub lobby: glowing pads you walk onto
 const PADS = [
-  { x: -15, z: 2, c: 0x2f9cff, t: '1v1 DUEL', go: () => padPlay('duel', 1) },
-  { x: -9, z: 2, c: 0x22d39a, t: '2v2 DUEL', go: () => padPlay('duel', 2) },
-  { x: -3, z: 2, c: 0x8a4bff, t: '3v3 DUEL', go: () => padPlay('duel', 3) },
-  { x: 3, z: 2, c: 0xff8a1f, t: 'FREE FOR ALL', go: () => padPlay('ffa') },
-  { x: 9, z: 2, c: 0xf0399f, t: 'GUN GAME', go: () => padPlay('gungame') },
-  { x: 15, z: 2, c: 0xffc21f, t: '🏆 RANKED', go: () => padPlay('duel', 1, true) },
-  { x: -21, z: -4.6, c: 0xff8a1f, t: 'WEAPONS', r: 2.4, go: () => { toMenu(); setTab('loadout'); } },
-  { x: 21, z: -4.6, c: 0xf0399f, t: 'SHOP', r: 2.4, go: () => { toMenu(); setTab('shop'); } },
-  { x: 0, z: -21.5, c: 0x7a5cff, t: 'TRAINING RANGE', r: 2.6, go: () => startRange(false) },
+  { x: -11, z: 24, c: 0x2f9cff, t: '1v1 DUEL', go: () => padPlay('duel', 1) },
+  { x: -11, z: 12, c: 0x22d39a, t: '2v2 DUEL', go: () => padPlay('duel', 2) },
+  { x: -11, z: 0, c: 0x8a4bff, t: '3v3 DUEL', go: () => padPlay('duel', 3) },
+  { x: -11, z: -12, c: 0xffc21f, t: '🏆 RANKED', go: () => padPlay('duel', 1, true) },
+  { x: -11, z: -24, c: 0x9aa6c4, t: '🔒 PRIVATE', go: () => { toMenu(); setTab('play'); const b = $('psOpen'); if (b) b.click(); } },
+  { x: 11, z: 24, c: 0xff8a1f, t: 'FREE FOR ALL', go: () => padPlay('ffa') },
+  { x: 11, z: 12, c: 0xf0399f, t: 'GUN GAME', go: () => padPlay('gungame') },
+  { x: 11, z: 0, c: 0xff3344, t: 'SNIPER ONLY', go: () => padPlay('sniper', 1) },
+  { x: 11, z: -12, c: 0x7ff3ff, t: '❄ SNOW BRAWL', go: () => padPlay('xmas') },
+  { x: 11, z: -24, c: 0xff6b6b, t: '🎁 GIFTS', go: () => { toMenu(); setTab('gift'); } },
+  { x: -8.4, z: 30, c: 0xff8a1f, t: 'WEAPONS', r: 1.5, go: () => { toMenu(); setTab('loadout'); } },
+  { x: 8.4, z: 30, c: 0xf0399f, t: 'SHOP', r: 1.5, go: () => { toMenu(); setTab('shop'); } },
+  { x: 0, z: -40.5, c: 0x7a5cff, t: 'TRAINING RANGE', r: 2.6, go: () => startRange(false) },
 ];
 function padLabel(text, col) {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
-  const g = cv.getContext('2d'); g.font = "64px 'Lilita One', Rubik, Arial"; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#0d1020'; g.strokeText(text, 256, 66); g.fillStyle = '#' + col.toString(16).padStart(6, '0'); g.fillText(text, 256, 66);
-  g.lineWidth = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(text, 256, 60);
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160;
+  const g = cv.getContext('2d'), hx = '#' + col.toString(16).padStart(6, '0');
+  g.fillStyle = 'rgba(8,11,20,.92)'; g.strokeStyle = hx; g.lineWidth = 10; g.beginPath(); g.roundRect(8, 8, 496, 144, 26); g.fill(); g.stroke();
+  g.font = "60px 'Lilita One', Rubik, Arial"; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#0d1020'; g.strokeText(text, 256, 84); g.fillStyle = hx; g.fillText(text, 256, 84);
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.fillText(text, 256, 79);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false, transparent: true }));
-  sp.scale.set(4.2, 1.05, 1); return sp;
+  sp.scale.set(4, 1.25, 1); return sp;
 }
 function addPads() {
   G.pads = PADS.map((d) => {
@@ -1092,7 +1098,7 @@ function addPads() {
     return { ...d, r, grp, ring, beam, fill, lab, t0: 0 };
   });
   $('rangeInfo').classList.remove('hidden'); document.body.classList.add('in-range');
-  $('rangeInfo').innerHTML = `🏟 <b>RIFT PLAZA</b> · walk onto a glowing pad to play · ${isTouch ? '⏸' : 'ESC'} to leave`;
+  $('rangeInfo').innerHTML = `🏟 <b>RIFT PLAZA</b> · walk down the runway and stand on a glowing pad to play · ${isTouch ? '⏸' : 'ESC'} to leave`;
 }
 function updatePads(dt) {
   const p = G.player; if (!p || !G.pads) return;
