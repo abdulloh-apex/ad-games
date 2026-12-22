@@ -29,7 +29,7 @@ import { Net } from './net.js';
 import { MM } from './matchmaking.js';
 import { filterText, openReport, initSafety } from './safety.js';
 import { DEFLECT, DASH } from './blade.js';
-import { SKILL, HITS, SlashFX, slashColor, swingLook } from './swordskill.js';
+import { SKILL, HITS, SlashFX, slashColor, swingLook, MOVES } from './swordskill.js';
 import { PlayerAura, setAuraRes } from './auras.js';
 import { pickBots, updateBots, seeded, BotChat } from './bots.js';
 import { Trails, skinFx } from './skinfx.js';
@@ -1436,12 +1436,15 @@ const weaponSlashColor = (c) => slashColor(c.weaponKey, skinFx(themeOf(c)));
 // every normal melee swing leaves a slash in the weapon's color, when the blade comes through
 function queueSwingSlash(c, w) {
   if (c.skillP >= 0) return;
+  c.mvN = (c.mvN || 0) + 1;
+  const mv = MOVES[w.key];
+  if (mv) { c.slashQ = mv.slashes(c.swingDir, c.mvN).map(([at, h]) => ({ t: w.swing * at, h })); return; }
   const now = performance.now(); if (now - (c.slashAt || 0) < 140) return; c.slashAt = now;
   const style = w.dual ? 0 : (((c.sway && c.sway.n) || 0) + 1) % 3;
-  c.slashQ = { t: w.swing * 0.22, h: swingLook(w, style, c.swingDir) };
+  c.slashQ = [{ t: w.swing * 0.22, h: swingLook(w, style, c.swingDir) }];
 }
 function skillTick(c, dt) {
-  if (c.slashQ && (c.slashQ.t -= dt) <= 0) { if (c.alive && c.weapon.type === 'melee') slashes.spawn(c, c.slashQ.h, weaponSlashColor(c)); c.slashQ = null; }
+  if (c.slashQ && c.slashQ.length) for (let i = c.slashQ.length - 1; i >= 0; i--) { const q = c.slashQ[i]; if ((q.t -= dt) <= 0) { if (c.alive && c.weapon.type === 'melee') slashes.spawn(c, q.h, weaponSlashColor(c)); c.slashQ.splice(i, 1); } }
   if (c.skillCd > 0) c.skillCd -= dt;
   if (!(c.skillP >= 0)) return;
   if (!c.alive || (!c.remote && c.weapon.type !== 'melee')) { c.skillP = -1; return; }
