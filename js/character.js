@@ -276,10 +276,13 @@ export class Character {
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const vf = -this.vel.x * sy - this.vel.z * cy, vr = this.vel.x * cy - this.vel.z * sy;
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    const ground = this.onGround && this.slideT <= 0;
-    this.moveAmt = damp(this.moveAmt, ground ? Math.min(1, hs / 7) : 0, 10, dt);
+    const onW = this.wallMode > 0, ground = (this.onGround || onW) && this.slideT <= 0;
+    const hsW = this.wallMode === 2 ? Math.max(hs, Math.abs(this.vel.y) * 1.2) : hs;
+    this.moveAmt = damp(this.moveAmt, ground ? Math.min(1, hsW / 7) : 0, 10, dt);
     this.sprintAmt = damp(this.sprintAmt, this.sprinting && hs > 6 ? 1 : 0, 8, dt);
-    this.air = damp(this.air, this.onGround ? 0 : 1, 10, dt);
+    this.air = damp(this.air, this.onGround || onW ? 0 : 1, 10, dt);
+    this.wLean = damp(this.wLean || 0, this.wallMode === 1 ? this.wallSide * 0.7 : 0, 9, dt);
+    this.wClimb = damp(this.wClimb || 0, this.wallMode === 2 ? 1 : 0, 10, dt);
     this.landT = damp(this.landT, 0, 7, dt);
     // weight: the body leans into speeding up, stopping and turning, and swings back like a spring
     const idt = 1 / Math.max(dt, 0.004), L = this.sway || (this.sway = { vf: 0, vr: 0, yaw: this.yaw, x: 0, z: 0, y: 0, dx: 0, dz: 0, dy: 0, idle: 0, fid: -1, next: 4 + Math.random() * 5, n: 0, was: 0, side: 1 });
@@ -293,7 +296,7 @@ export class Character {
     const fid = L.fid >= 0 ? Math.sin(Math.min(1, L.fid) * Math.PI) : 0, rest = Math.min(1, L.idle * 0.7);
     this.flinch = damp(this.flinch, 0, 10, dt);
     this.kick = damp(this.kick, 0, 14, dt);
-    this.walkPhase += hs * dt * 1.5;
+    this.walkPhase += hsW * dt * 1.5;
     const ph = this.walkPhase, s = Math.sin(ph), mv = this.moveAmt;
     const fwdK = hs > 0.5 ? Math.abs(vf) / hs : 1, sideK = hs > 0.5 ? vr / hs : 0;
     const amp = 0.8 * mv * (1 + 0.4 * this.sprintAmt);
@@ -310,8 +313,8 @@ export class Character {
     this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.34, 18, dt);
     this.body.position.x = damp(this.body.position.x, s * 0.045 * mv * (1 - slide) + Math.sin(this.t * 0.7) * 0.035 * rest, 12, dt);
     this.body.position.z = damp(this.body.position.z, slide * 0.3, 14, dt);
-    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.2 - (this.dashT > 0 ? 0.42 : 0) + this.flinch * 0.22 - this.landT * 0.22 + L.x, 12, dt);
-    this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv + s * 0.035 * mv + L.z - Math.sin(this.t * 0.7) * 0.02 * rest + slide * 0.14, 10, dt);
+    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.2 - (this.dashT > 0 ? 0.42 : 0) - this.wClimb * 0.35 + this.flinch * 0.22 - this.landT * 0.22 + L.x, 12, dt);
+    this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv + s * 0.035 * mv + L.z - Math.sin(this.t * 0.7) * 0.02 * rest + slide * 0.14 + this.wLean, 10, dt);
     this.body.rotation.y = this.emote ? this.body.rotation.y : this.hipYaw;
     // every melee swing is different: slash, overhead chop, thrust. The whole body goes into it
     const ww = this.weapon; if (this.attackT > L.was + 0.02) { L.n++; L.style = ww.dual ? 0 : L.n % 3; } L.was = this.attackT;

@@ -1842,6 +1842,7 @@ function impactFx(pos, wall) {
   fx.smoke(_e2, 1, { color: 0xbdb6aa, size: 0.18, grow: 2.6, life: 0.55, alpha: 0.4, rise: 0.4, speed: 0.6, spread: 0.02 });
 }
 const _e2 = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0), _v1 = new THREE.Vector3();
 function warmup() {
   try {
     const hidden = [];
@@ -2389,6 +2390,7 @@ function controlCharacter(c, inp, dt) {
   if (inp.reload) startReload(c);
   if (inp.qmelee && !(adm && adm.disarmT > 0)) quickMelee(c);
 
+  if (!(c.isPlayer && (G.cheats.fly || G.cheats.noclip)) && c.dashT <= 0) inp = wallMoves(c, inp, dt); else c.wallMode = 0;
   const hs = Math.hypot(c.vel.x, c.vel.z);
   // pressed slide or jump a moment too early (still in the air)? It is remembered until you land.
   // Pressed jump a moment too late (just ran off an edge)? It still works.
@@ -2483,6 +2485,11 @@ function controlCharacter(c, inp, dt) {
     c.onGround = false;
     if (c.isPlayer) Sound.play('boing', 0.6); else soundAt('boing', c.pos, 0.5);
   }
+  if (c.slamT && c.onGround) {
+    c.slamT = 0; c.landT = 1; _e2.set(c.pos.x, c.pos.y + 0.1, c.pos.z);
+    motion.ground(c.pos, 1.7); fx.emit(_e2, 26, { color: [0xff7a1d, 0xffc21a, 0xffffff], speed: 6, up: 2.5, life: 0.5, size: 0.14, grav: 6 }); fx.dust(_e2, DUST[world.def.floorM] || 0xcbbfa6, 12, 0.6);
+    if (c.isPlayer) { Sound.play('land', 0.9); G.shake = Math.max(G.shake, 0.02); vm.landed(25); } else soundAt('land', c.pos, 0.6);
+  } else if (c.slamT && c.wallMode) c.slamT = 0;
   if (!wasG && c.onGround && vy < -5) {
     c.landT = Math.min(1, -vy / 16);
     _e2.set(c.pos.x, c.pos.y + 0.1, c.pos.z);
@@ -2509,6 +2516,71 @@ function controlCharacter(c, inp, dt) {
     while (c.dagQ.length && c.dagQT >= c.dagQ[0]) { c.dagQ.shift(); throwDagger(c, c.dagQ.length ? 1 : -1); }
     if (!c.dagQ.length || c.weapon.key !== 'daggers') c.dagQ = null;
   }
+}
+
+// ---------------------------------------------------------------- wall run, wall climb, ground slam
+// the closest wall next to you (a box that covers your body's height, or the edge of the map)
+function wallNear(c, reach = 0.32) {
+  const p = c.pos, r = c.radius || 0.4, y0 = p.y + 0.5, y1 = p.y + 1.5;
+  let best = null, bd = r + reach;
+  for (const b of world.boxes) {
+    if (b.maxY < y1 || b.minY > y0 || b.maxY - b.minY < 1.4) continue;
+    const qx = Math.max(b.minX, Math.min(b.maxX, p.x)), qz = Math.max(b.minZ, Math.min(b.maxZ, p.z)), dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz);
+    if (d < 1e-4 || d >= bd) continue;
+    bd = d; best = { nx: dx / d, nz: dz / d, top: b.maxY, b };
+  }
+  const hx = world.W / 2, hz = world.D / 2, top = (world.def && world.def.wallH) || 10;
+  for (const [d, nx, nz] of [[hx - p.x, -1, 0], [p.x + hx, 1, 0], [hz - p.z, 0, -1], [p.z + hz, 0, 1]]) if (d < bd) { bd = d; best = { nx, nz, top, b: 'edge' + nx + nz }; }
+  return best;
+}
+function wallMoves(c, inp, dt) {
+  if (c.onGround) { c.wrT = 0; c.climbT = 0; c.climbDone = false; c.airT = 0; if (c.wallMode) c.wallMode = 0; return inp; }
+  c.airT = (c.airT || 0) + dt;
+  if (c.wrBanT > 0) c.wrBanT -= dt;
+  // ground slam: press slide in the air
+  if (inp.slidePress && c.airT > 0.22 && !c.slamT && c.vel.y < 9) {
+    c.slamT = 1; c.wallMode = 0; c.slideBuf = 0; c.vel.x *= 0.25; c.vel.z *= 0.25; c.vel.y = -30;
+    _e2.set(c.pos.x, c.pos.y + 1, c.pos.z); motion.burst(_e2, _up, 1.1, 2);
+    if (c.isPlayer) Sound.play('dash', 0.6); else soundAt('dash', c.pos, 0.5);
+    return { ...inp, slidePress: false };
+  }
+  if (c.slamT) return inp;
+  const wn = wallNear(c), fx0 = -Math.sin(c.yaw), fz0 = -Math.cos(c.yaw);
+  const was = c.wallMode || 0; c.wallMode = 0;
+  if (!wn || (c.wrBanT > 0 && wn.b === c.wrBan)) {
+    if (was === 2 && c.vel.y > 0) { c.vel.y = Math.max(c.vel.y, 7.5); c.vel.x += fx0 * 3; c.vel.z += fz0 * 3; c.climbDone = true; } // over the top: a vault
+    return inp;
+  }
+  const into = -(c.vel.x * wn.nx + c.vel.z * wn.nz), face = -(fx0 * wn.nx + fz0 * wn.nz);
+  const ax = c.vel.x + into * wn.nx, az = c.vel.z + into * wn.nz, along = Math.hypot(ax, az);
+  if (inp.jump && face > 0.62 && !c.climbDone && (c.climbT || 0) < 0.6 && wn.top - c.pos.y < 5) {
+    // run up the wall
+    c.climbT = (c.climbT || 0) + dt; c.wallMode = 2; c.wallN = wn;
+    c.vel.y = 8.2 + GRAVITY * dt; c.vel.x = -wn.nx * 1.5; c.vel.z = -wn.nz * 1.5;
+    if ((c.climbT || 0) >= 0.6) c.climbDone = true;
+  } else if (along > 5.2 && (c.wrT || 0) < 1.3 && c.vel.y < 7 && Math.abs(face) < 0.8) {
+    // run along the wall
+    if (!was) { c.wrT = 0; motion.burst(_e2.set(c.pos.x, c.pos.y + 1, c.pos.z), _v1.set(ax, 0, az), 0.8, 2); }
+    c.wrT = (c.wrT || 0) + dt; c.wallMode = 1; c.wallN = wn;
+    const sp = Math.max(along, 10.5) / along;
+    c.vel.x = ax * sp - wn.nx * 1.2; c.vel.z = az * sp - wn.nz * 1.2;
+    c.vel.y = Math.max(c.vel.y, -1.2 - c.wrT * 2.2) + GRAVITY * dt * (c.wrT < 0.9 ? 0.92 : 0.5);
+    c.wallSide = (wn.nx * Math.cos(c.yaw) - wn.nz * Math.sin(c.yaw)) > 0 ? -1 : 1; // which side the wall is on
+  }
+  if (c.wallMode) {
+    c.dustT = (c.dustT || 0) - dt;
+    if (c.dustT <= 0) { c.dustT = 0.05; _e2.set(c.pos.x - wn.nx * 0.35, c.pos.y + (c.wallMode === 2 ? 0.2 : 0.35), c.pos.z - wn.nz * 0.35); fx.dust(_e2, 0xd8d2c4, 1, 0.28); }
+    // jump off the wall
+    if (inp.jumpPressed && (c.wrT > 0.06 || c.climbT > 0.12)) {
+      const k = c.wallMode === 1 ? 1.05 : 0.4;
+      c.vel.set(c.vel.x * k + wn.nx * 7.5, 9, c.vel.z * k + wn.nz * 7.5);
+      c.wallMode = 0; c.wrT = 0; c.climbT = 0; c.climbDone = false; c.wrBan = wn.b; c.wrBanT = 0.45; c.jumpBuf = 0;
+      _e2.set(c.pos.x, c.pos.y + 1, c.pos.z); motion.burst(_e2, _v1.set(wn.nx, 0.4, wn.nz), 0.95, 3);
+      if (c.isPlayer) Sound.play('jump', 0.5); else soundAt('jump', c.pos, 0.4);
+      return { ...inp, jumpPressed: false, jump: false };
+    }
+  }
+  return inp;
 }
 
 function separate() {
