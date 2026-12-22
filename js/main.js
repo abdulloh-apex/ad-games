@@ -129,6 +129,7 @@ function keyDown(code, e) {
   if (G.state === 'match' && code === 'KeyB' && !G.paused) { e.preventDefault(); toggleEmoteMenu(); return; }
   if (G.state === 'match' && code === 'KeyM' && (!G.paused || G.loPick)) { e.preventDefault(); toggleLoadoutMenu(); return; }
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
+  if (G.state === 'match' && code === 'KeyY' && !G.paused && !e.repeat) { if (NET.ranked) hud.banner('FIRST PERSON ONLY', 'RANKED MATCHES', '#ffd23f', 0.8); else { G.tp = !G.tp; hud.banner(G.tp ? 'THIRD PERSON' : 'FIRST PERSON', 'PRESS Y TO SWITCH', '#7fe0ff', 0.7); } return; }
   if (G.state === 'match' && code === 'KeyH' && !G.paused && !e.repeat) { if (G.player && !startSkill(G.player) && G.player.alive) Sound.play('empty', 0.4); return; }
   if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { if (G.player && POWERS[G.player.weaponKey]) powerMode(G.player); else aurumMode(G.player); return; }
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
@@ -983,6 +984,7 @@ function endRound(winner, fromNet) {
   G.phaseT = 3.2;
   G.frozen = false;
   if (winner && !fromNet) G.score[winner]++;
+  if (winner === 'A' && !NET.on && G.player && G.player.alive) { G.slowT = 0.75; G.punch = (G.punch || 0) - 6; }
   if (NET.on && !fromNet) {
     const sc = {}; for (const k in NET.unmap) sc[NET.unmap[k]] = G.score[k] || 0;
     netEv('re', winner ? NET.unmap[winner] || null : null, sc.A || 0, sc.B || 0, G.round, sc);
@@ -2537,7 +2539,7 @@ function controlCharacter(c, inp, dt) {
     c.jumpBuf = c.coyote = 0;
     c.vel.y = c.isPlayer && G.cheats.jump ? 21 : 8.4;
     c.onGround = false;
-    if (c.slideT > 0) c.slideT = 0;
+    if (c.slideT > 0) { c.slideT = 0; const h = Math.hypot(c.vel.x, c.vel.z), k = h > 1 ? Math.min(h * 1.08, 17.5) / h : 1; c.vel.x *= k; c.vel.z *= k; c.launchT = Math.max(c.launchT || 0, 0.5); }
     if (c.isPlayer) Sound.play('jump', 0.4);
   }
   if (c.onGround && c.djUsed && c.djUsed.size) c.djUsed.clear();
@@ -3447,7 +3449,8 @@ function updateCamera(dt) {
     _f.set(p.pos.x, p.pos.y + 1.3, p.pos.z);
     _look(_f, dt, 12);
   } else if (p.alive) {
-    if (p.root.visible && !p.emote) p.root.visible = false;
+    const tp = G.tp && !NET.ranked && !p.emote;
+    if (p.root.visible !== tp && !p.emote) p.root.visible = tp;
     G.eyeOff = damp(G.eyeOff, p.eyeY, 16, dt);
     G.stepOff = damp(G.stepOff, 0, 14, dt);
     camera.position.set(p.pos.x, p.pos.y + G.eyeOff + G.stepOff, p.pos.z);
@@ -3456,6 +3459,12 @@ function updateCamera(dt) {
     G.roll = damp(G.roll || 0, tilt, p.wallMode === 1 ? 6 : 10, dt);
     camera.position.y += -Math.abs(Math.cos(p.walkPhase)) * 0.035 * p.moveAmt * (p.ads ? 0.2 : 1) - p.landT * 0.12;
     camera.rotation.set(clamp(p.pitch + G.recoilP + sx, -1.55, 1.55), p.yaw + G.recoilY + sy, G.roll + sz);
+    if (tp) { // over the shoulder: the camera sits behind and a bit to the right, and never goes through walls
+      camera.updateMatrixWorld();
+      _o.copy(camera.position); _d.set(0.55, 0.25, 3.1).applyQuaternion(camera.quaternion); const len = _d.length(); _d.divideScalar(len);
+      const hit = world.raycast(_o, _d, len); G.tpLen = damp(G.tpLen || len, hit ? Math.max(0.3, hit.t - 0.25) : len, hit ? 30 : 8, dt);
+      camera.position.addScaledVector(_d, G.tpLen);
+    }
     const adsK = p.ads ? w.adsFov || 1 : 1;
     const target = Settings.fov * adsK * (p.sprinting ? 1.07 : 1) * (p.slideT > 0 ? 1.1 : 1) * (p.dashT > 0 ? 1.14 : p.wallMode === 1 ? 1.08 : p.slamT ? 1.1 : 1);
     G.fovBase = damp(G.fovBase, target, p.dashT > 0 ? 18 : Math.abs(target - G.fovBase) > 8 ? 16 : 9, dt);
@@ -3570,8 +3579,10 @@ function autoQuality(now) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
+  // a short slow-motion moment when you win a round
+  const dt = G.slowT > 0 && G.state === 'match' ? rdt * 0.3 : rdt; if (G.slowT > 0) G.slowT -= rdt;
   if (!G.paused) world.update(dt);
   swingCharms(now / 1000);
   if (G.botChat && G.state === 'match' && !G.paused) G.botChat.update(dt);
@@ -3587,7 +3598,7 @@ function frame(now) {
   if (Settings.quality === 'high' && !G.noBloom) {
     try { getComposer().render(); } catch (e) { console.warn('bloom off', e); G.noBloom = true; renderer.clear(); renderer.render(scene, camera); }
   } else { renderer.clear(); renderer.render(scene, camera); }
-  if (!G.mvp && !SPEC.on && G.state === 'match' && G.player && G.player.alive) {
+  if (!G.mvp && !SPEC.on && G.state === 'match' && G.player && G.player.alive && !(G.tp && !NET.ranked && !G.player.emote)) {
     const p = G.player;
     const w = p.weapon;
     const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
