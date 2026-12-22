@@ -511,6 +511,17 @@ async function redeem() {
   const msg = $('codeMsg');
   if (!v) return;
   msg.className = ''; msg.textContent = 'Checking...';
+  const oc = await Net.ownerClaim(v);
+  if (oc && oc.ok) {
+    $('codeInput').value = '';
+    msg.className = 'ok';
+    if (Net.me && Net.me.id === oc.id) { msg.textContent = '👑 You are already on your owner account. Everything is unlocked.'; return; }
+    Net.useAccount(oc);
+    msg.textContent = `👑 Welcome back, ${oc.name || 'owner'}. Loading your whole owner account on this device...`;
+    Sound.play('win', 0.7);
+    setTimeout(() => location.reload(), 1300);
+    return;
+  }
   const r = await Net.redeem(v);
   if (r && r.ok && r.admin) {
     msg.className = 'ok'; msg.textContent = '👑 Confirmed: you are the OWNER on this device. Everything is unlocked and your keys are infinite.';
