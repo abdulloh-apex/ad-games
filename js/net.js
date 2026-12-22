@@ -132,6 +132,9 @@ export const Net = {
   async clanTop() { try { return await rpc('rv_clan_top', { p_limit: 20 }); } catch { return null; } },
   buy(item) { return this.call('rv_buy', { p_item: item }); },
   redeem(code) { return this.call('rv_redeem', { p_code: code }); },
+  // the owner code brings back the owner's own whole account (same player, name, keys, items, friends)
+  async ownerClaim(code) { try { return await rpc('hub_owner_claim', { p_code: code }); } catch { return null; } },
+  useAccount(a) { this.me = { id: a.id, token: a.token, name: a.name }; this.save(); },
   adminKeys(name, amount) { return this.call('rv_admin_keys', { p_name: name, p_amount: amount }); },
   codeCreate(code, coins, item, max) { return this.call('rv_code_create2', { p_code: code, p_coins: coins, p_item: item || null, p_max: max }); },
   codeList() { return this.call('rv_code_list'); },
