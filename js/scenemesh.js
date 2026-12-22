@@ -10,12 +10,12 @@ function material(i) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vGlow * 2.4;');
   };
-  if (i === 3) m.customProgramCacheKey = () => 'scenelight';
+  if (i === 3) { m.customProgramCacheKey = () => 'scenelight'; m.userData.light = true; }
   return m;
 }
-export function loadScene(name) {
+export function loadScene(name, v = 1) {
   if (cache[name]) return cache[name];
-  return (cache[name] = fetch('./assets/' + name + '/mesh.bin?v=1').then((r) => { if (!r.ok) throw new Error('scene'); return r.arrayBuffer(); }).then((buf) => {
+  return (cache[name] = fetch('./assets/' + name + '/mesh.bin?v=' + v).then((r) => { if (!r.ok) throw new Error('scene'); return r.arrayBuffer(); }).then((buf) => {
     const dv = new DataView(buf), n = dv.getUint32(0, true), nf = dv.getUint32(4, true), lo = [], hi = [];
     for (let i = 0; i < 3; i++) { lo.push(dv.getFloat32(8 + i * 4, true)); hi.push(dv.getFloat32(20 + i * 4, true)); }
     const pad = (x) => x + ((4 - (x % 4)) % 4);

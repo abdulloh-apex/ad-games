@@ -4,6 +4,7 @@ import { surfaceMaterial, waterMaterial } from './textures.js';
 import { DETAIL } from './detail.js';
 
 import { MAPS } from './maps.js';
+import { loadScene } from './scenemesh.js';
 export { MAPS };
 
 // ---------------------------------------------------------------- textures / geometry
@@ -267,7 +268,9 @@ export class World {
       );
     }
     const matOf = (b) => b.m || (def.mat && def.mat[b.c]) || def.propM || 'plastic';
-    for (const b of def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b), hidden: !!b.hidden });
+    const full = !!def.model; // a finished Blender model draws the whole map: the boxes are only for walking and shooting
+    if (full) for (const b of raw) b.hidden = true;
+    for (const b of def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b), hidden: full || !!b.hidden });
     const prisms = (def.prisms || []).map((p) => ({ ...p, x: p.x * S, z: p.z * S }));
     for (const p of prisms) { const h = p.r * 0.82; raw.push({ minX: p.x - h, maxX: p.x + h, minY: p.y, maxY: p.y + p.h, minZ: p.z - h, maxZ: p.z + h, c: p.c, m: matOf(p), hidden: true }); }
     this.boxes = raw;
@@ -288,12 +291,14 @@ export class World {
     // far-away scenery goes in its own meshes that skip the shadow pass (much faster)
     const gbFor = (m, far) => (builders[far ? m + '|far' : m] ||= new GeoBuilder(surfaceMaterial(m, this.renderer).userData.tile));
     for (const b of raw) if (!b.hidden) gbFor(b.m).box(b);
-    for (const p of [...prisms, ...(def.decoPrisms || []).map((q) => ({ ...q, x: q.x * S, z: q.z * S }))]) gbFor(matOf(p), p.far).prism(p.x, p.z, p.r, p.r1, p.y, p.y + p.h, p.c, p.sides, p.rot || 0);
-    for (const r of this.ramps) gbFor(r.m).ramp(r);
-    for (const d of def.deco || []) { const a = toAABB(sc(d)); a.m = matOf(d); gbFor(a.m, d.far).box(a); }
+    if (!full) for (const p of [...prisms, ...(def.decoPrisms || []).map((q) => ({ ...q, x: q.x * S, z: q.z * S }))]) gbFor(matOf(p), p.far).prism(p.x, p.z, p.r, p.r1, p.y, p.y + p.h, p.c, p.sides, p.rot || 0);
+    if (!full) for (const r of this.ramps) gbFor(r.m).ramp(r);
+    if (!full) for (const d of def.deco || []) { const a = toAABB(sc(d)); a.m = matOf(d); gbFor(a.m, d.far).box(a); }
     const sz = def.spawnZ * S, py = def.spawnY ?? (def.water ? 0.4 : 0);
-    gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
-    gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: -sz - 1.7, maxZ: -sz - 1.2, c: 0xe33b3b });
+    if (!full) {
+      gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
+      gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: -sz - 1.7, maxZ: -sz - 1.2, c: 0xe33b3b });
+    }
     for (const [key, gb] of Object.entries(builders)) {
       const far = key.endsWith('|far'), m = far ? key.slice(0, -4) : key;
       const mesh = new THREE.Mesh(gb.geometry(), surfaceMaterial(m, this.renderer));
@@ -321,7 +326,16 @@ export class World {
       this.group.add(m);
       this.meshes.push(m);
     }
-    if (def.glow && def.glow.length) {
+    if (this.model) { this.group.remove(this.model); this.model = null; }
+    if (full && def.model !== 'lobby') { // the lobby adds its own model
+      const want = id;
+      loadScene(def.model, def.modelV).then((g) => {
+        if (this.mapId !== want || !g) return;
+        for (const m of g.children) m.castShadow = !m.material.userData.light;
+        this.model = g; this.group.add(g);
+      }).catch(() => {});
+    }
+    if (!full && def.glow && def.glow.length) {
       const g2 = new GeoBuilder();
       for (const g of def.glow) g2.box(toAABB(sc(g)));
       const gm = new THREE.Mesh(g2.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
