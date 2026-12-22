@@ -3379,13 +3379,13 @@ function updateCamera(dt) {
     G.stepOff = damp(G.stepOff, 0, 14, dt);
     camera.position.set(p.pos.x, p.pos.y + G.eyeOff + G.stepOff, p.pos.z);
     const vr = p.vel.x * Math.cos(p.yaw) - p.vel.z * Math.sin(p.yaw);
-    const tilt = (p.slideT > 0 ? 0.06 : 0) - vr * 0.0025;
-    G.roll = damp(G.roll || 0, tilt, 10, dt);
+    const tilt = (p.slideT > 0 ? 0.06 : 0) - vr * 0.0025 + (p.wallMode === 1 ? (p.wallSide || 0) * 0.13 : 0);
+    G.roll = damp(G.roll || 0, tilt, p.wallMode === 1 ? 6 : 10, dt);
     camera.position.y += -Math.abs(Math.cos(p.walkPhase)) * 0.035 * p.moveAmt * (p.ads ? 0.2 : 1) - p.landT * 0.12;
     camera.rotation.set(clamp(p.pitch + G.recoilP + sx, -1.55, 1.55), p.yaw + G.recoilY + sy, G.roll + sz);
     const adsK = p.ads ? w.adsFov || 1 : 1;
-    const target = Settings.fov * adsK * (p.sprinting ? 1.07 : 1) * (p.slideT > 0 ? 1.1 : 1);
-    G.fovBase = damp(G.fovBase, target, 14, dt);
+    const target = Settings.fov * adsK * (p.sprinting ? 1.07 : 1) * (p.slideT > 0 ? 1.1 : 1) * (p.dashT > 0 ? 1.14 : p.wallMode === 1 ? 1.08 : p.slamT ? 1.1 : 1);
+    G.fovBase = damp(G.fovBase, target, p.dashT > 0 ? 18 : Math.abs(target - G.fovBase) > 8 ? 16 : 9, dt);
     const nf = G.fovBase + G.punch * adsK;
     if (Math.abs(nf - camera.fov) > 0.01) { camera.fov = nf; camera.updateProjectionMatrix(); }
   } else {
