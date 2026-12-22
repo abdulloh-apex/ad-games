@@ -1,0 +1,73 @@
+/* "Simulator" skin: chunky glossy buttons, bouncy pops, bold outlined titles. Loads after style.css. */
+:root{--sim-font:'Lilita One','Chakra Petch',system-ui,sans-serif;--sim-ink:#0d1020;--pop:cubic-bezier(.34,1.56,.64,1)}
+@keyframes simPop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.06);opacity:1}80%{transform:scale(.98)}100%{transform:scale(1)}}
+@keyframes simShine{0%{transform:translateX(-140%) skewX(-22deg)}55%,100%{transform:translateX(260%) skewX(-22deg)}}
+@keyframes simPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes simFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+/* every button: thick dark outline, glossy top, chunky bottom edge, springy press */
+body .btn,body .tabbar button{position:relative;overflow:hidden;isolation:isolate;font-family:var(--sim-font);font-weight:400;letter-spacing:.6px;color:#fff;
+  -webkit-text-stroke:3px var(--sim-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--sim-ink);
+  border:3px solid var(--sim-ink);border-radius:14px;--c1:#6aa8ff;--c2:#2f6bf0;--c3:#1c47b8;
+  background:linear-gradient(180deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%);
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 var(--sim-ink),0 9px 14px rgba(0,0,0,.35);
+  transition:transform .18s var(--pop),box-shadow .12s,filter .15s}
+body .btn::before,body .tabbar button::before{content:'';position:absolute;left:5px;right:5px;top:3px;height:42%;border-radius:10px 10px 18px 18px;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.08));z-index:-1;pointer-events:none}
+body .btn:hover,body .tabbar button:hover{transform:translateY(-2px) scale(1.05);filter:brightness(1.08) saturate(1.1);background:linear-gradient(180deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%)}
+body .btn:active,body .tabbar button:active{transform:translateY(4px) scale(.97);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.45),0 1px 0 var(--sim-ink),0 3px 6px rgba(0,0,0,.3)}
+body .btn.ghost{--c1:#8a96b8;--c2:#56607e;--c3:#3a425c}
+body .btn.danger,body .btn.ghost.danger,body .btn.red{--c1:#ff8a7a;--c2:#ee3b30;--c3:#b51d16}
+body .btn.small{border-radius:12px;-webkit-text-stroke:2.5px var(--sim-ink)}
+
+/* the menu tabs: one candy color each, the open one floats bigger */
+body .tabbar button{padding:11px 22px;font-size:18px}
+body .tabbar button:nth-child(1){--c1:#9dff6b;--c2:#42d12b;--c3:#22941a}
+body .tabbar button:nth-child(2){--c1:#ffc46b;--c2:#ff8a1f;--c3:#d25a0a}
+body .tabbar button:nth-child(3){--c1:#7ff3ff;--c2:#1fc4e8;--c3:#0c8aae}
+body .tabbar button:nth-child(4){--c1:#ff8fd6;--c2:#f0399f;--c3:#b51b73}
+body .tabbar button:nth-child(5){--c1:#ff8a8a;--c2:#ef3b4a;--c3:#b41d2a}
+body .tabbar button:nth-child(6){--c1:#c99bff;--c2:#8a4bff;--c3:#5d22cf}
+body .tabbar button:nth-child(7){--c1:#7fffd0;--c2:#18d197;--c3:#0b9268}
+body .tabbar button:nth-child(8){--c1:#9fc0ff;--c2:#4a7dff;--c3:#2a4fd0}
+body .tabbar button:nth-child(9){--c1:#fff59a;--c2:#ffd11f;--c3:#d69d00}
+body .tabbar button:nth-child(n+10){--c1:#b7c3e0;--c2:#6c7a9c;--c3:#465272}
+body .tabbar button.on{transform:translateY(-3px) scale(1.08);color:#fff;-webkit-text-stroke:3px var(--sim-ink);text-shadow:0 3px 0 var(--sim-ink);border-color:var(--sim-ink);
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.5),0 5px 0 var(--sim-ink),0 0 0 4px rgba(255,255,255,.9),0 12px 22px rgba(0,0,0,.4)}
+
+/* the big play buttons: gold, shining, gently pulsing */
+body .play-btn{--c1:#fff27a;--c2:#ffc21f;--c3:#e08a00;color:#fff;font-size:24px;animation:simPulse 1.8s ease-in-out infinite}
+body .play-btn::after{content:'';position:absolute;top:-10%;bottom:-10%;width:32%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:simShine 2.8s ease-in-out infinite;pointer-events:none;z-index:-1}
+body .play-btn#playBtn{font-size:38px;border-radius:18px;letter-spacing:2px;-webkit-text-stroke:4px var(--sim-ink);text-shadow:0 4px 0 var(--sim-ink)}
+body .play-btn:hover{animation-play-state:paused}
+
+/* panels and pop-up cards: thick rim, soft top light, bouncy entrance */
+body .panel{border:3px solid var(--sim-ink);border-radius:22px;background:linear-gradient(180deg,rgba(40,50,84,.94),rgba(18,22,40,.95));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.14),inset 0 0 0 2px rgba(120,150,255,.12),0 8px 0 rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.45)}
+body .panel h3{font-family:var(--sim-font);font-weight:400;font-size:20px;letter-spacing:1.5px;color:#fff;-webkit-text-stroke:3px var(--sim-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--sim-ink)}
+body .overlay .card{border:4px solid var(--sim-ink);border-radius:26px;background:linear-gradient(180deg,#2c3a66,#171d36 70%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.18),0 10px 0 rgba(0,0,0,.4),0 30px 70px rgba(0,0,0,.6);animation:simPop .42s var(--pop) both}
+body .overlay .card h2,body .overlay .card h3{font-family:var(--sim-font);font-weight:400;color:#fff;-webkit-text-stroke:3px var(--sim-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--sim-ink)}
+
+/* choice rows: chunky pills */
+body .seg,body .tabs{background:rgba(5,8,20,.55);border:3px solid var(--sim-ink);border-radius:16px;padding:5px;gap:6px}
+body .seg button,body .tabs button{font-family:var(--sim-font);font-weight:400;font-size:17px;border-radius:11px;border:2px solid transparent;transition:transform .16s var(--pop)}
+body .seg button:hover,body .tabs button:hover{transform:scale(1.05)}
+body .seg button.on{background:linear-gradient(180deg,#7fe0ff,#1f9cf0 55%,#156fc0);border-color:var(--sim-ink);-webkit-text-stroke:2.5px var(--sim-ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 var(--sim-ink);transform:translateY(-1px)}
+body .tabs button.on{background:linear-gradient(180deg,#fff27a,#ffc21f 55%,#e08a00);color:#fff;border-color:var(--sim-ink);-webkit-text-stroke:2.5px var(--sim-ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--sim-ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 var(--sim-ink)}
+
+/* shop cards and prices */
+body .rv-card{border-width:3px;border-radius:18px;transition:transform .2s var(--pop)}
+body .rv-card:hover{transform:translateY(-4px) rotate(-1deg) scale(1.04)}
+body .rv-price{font-family:var(--sim-font);font-weight:400;border:3px solid var(--sim-ink);border-radius:12px;-webkit-text-stroke:2.5px var(--sim-ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--sim-ink);
+  background:linear-gradient(180deg,#9dff6b,#42d12b 55%,#22941a);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 var(--sim-ink)}
+body .rv-price.own{background:linear-gradient(180deg,#b7c3e0,#6c7a9c 55%,#465272)}
+
+/* keys counter: a bouncy gold pill */
+body .coins{border:3px solid var(--sim-ink);border-radius:999px;background:linear-gradient(180deg,#3a4370,#1b2140);font-family:var(--sim-font);font-weight:400;font-size:24px;
+  -webkit-text-stroke:3px var(--sim-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--sim-ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 4px 0 var(--sim-ink);animation:simFloat 3s ease-in-out infinite}
+
+/* the in-game banner (rewards, kills, codes) pops in */
+#banner .big{font-family:var(--sim-font)!important;font-weight:400;-webkit-text-stroke:4px var(--sim-ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--sim-ink),0 0 26px rgba(255,210,60,.55)}
+
+@media (prefers-reduced-motion:reduce){body .play-btn,body .coins{animation:none}body .play-btn::after{display:none}}
