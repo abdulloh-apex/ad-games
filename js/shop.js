@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { showRankCard, lvlStar, rankBadge, rankInfo } from './rank.js';
 import { nameHTML } from './badge.js';
 import { Net } from './net.js';
+import { rewardPop } from './confetti.js';
 import { VBADGE } from './badge.js';
 import { Sound } from './audio.js';
 import { PlayerAura, setAuraRes } from './auras.js';
@@ -312,6 +313,7 @@ function shopCard(it, sub) {
       setCoins(r.coins, true);
       Sound.play(it.weapon && it.price >= 1000 ? 'keyskin' : it.weapon && it.price >= 300 ? 'reveal' : 'buy', 0.8);
       msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(it.id)}! It's equipped.`;
+      rewardPop('UNLOCKED!', itemName(it.id), it.price >= 1000 ? '#ffd21f' : '#7dff5a');
       renderAll();
     } else {
       msg.className = 'err';
@@ -866,8 +868,9 @@ function updateBuyBar() {
       if (it) { Equip.avatar[it.cat] = id; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') Equip.outfit = 'o_default'; } else if (id.startsWith('pa_')) Equip.paura = id; else Equip.outfit = id;
       saveEquip();
       setCoins(r.coins, true);
-      Sound.play(it.weapon && it.price >= 1000 ? 'keyskin' : it.weapon && it.price >= 300 ? 'reveal' : 'buy', 0.8);
+      Sound.play(it && it.weapon && it.price >= 1000 ? 'keyskin' : it && it.weapon && it.price >= 300 ? 'reveal' : 'buy', 0.8);
       msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(id)}!`;
+      rewardPop('UNLOCKED!', itemName(id), price >= 1000000 ? '#ffd21f' : '#b06bff');
       avTry = null; preview = null;
       renderAll();
       rebuildPreview();
