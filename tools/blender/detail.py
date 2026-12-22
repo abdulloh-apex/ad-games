@@ -1,4 +1,4 @@
-"""One small picture with six soft surface patterns, used by every map (assets/maps/detail-*.webp). 0.5 grey = no change."""
+"""Small pictures with soft surface patterns, used by every map (assets/maps/detail-*.webp). 0.5 grey = no change."""
 import numpy as np, os
 from PIL import Image
 N = 512; r = np.random.default_rng(3); out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'maps'); os.makedirs(out, exist_ok=True)
@@ -20,3 +20,10 @@ for i in range(P):
 gr = noise(1, 14, 1.0) * 0.6 + noise(30, 200, 0.4, 1.0, 0.28) * 0.75
 til = noise(1, 10, 1.3) * 0.32 + noise(60, 250, 0.0) * 0.16; e = np.minimum(np.minimum(X % N, N - 1 - X % N), np.minimum(Y % N, N - 1 - Y % N)); til = np.where(e < 3, -2.6, np.where(e < 7, til + 0.9, til))
 Image.fromarray((np.stack([norm(wood, 0.95), norm(gr, 0.95), norm(til, 0.95)], -1) * 255).astype('u1')).save(os.path.join(out, 'detail-b.webp'), quality=88, method=6)
+# C: smooth cloud noise, light net on water (two versions that are combined while they move)
+def net(seed, n):
+    q = np.random.default_rng(seed); P = q.random((n, 2)) * N; wx, wy = noise(1, 5, 1.0) * 9, noise(1, 5, 1.0) * 9; d1 = np.full((N, N), 1e9); d2 = d1.copy(); gx, gy = X + wx, Y + wy
+    for px, py in P: e = np.hypot(wrap(gx - px), wrap(gy - py)); m = e < d1; d2 = np.where(m, d1, np.minimum(d2, e)); d1 = np.where(m, e, d1)
+    k = (d2 - d1) / (N / math.sqrt(n)); return np.clip(1 - k / 0.42, 0, 1) ** 2.6
+import math
+Image.fromarray((np.stack([norm(noise(1, 7, 1.0), 0.95), net(1, 60), net(2, 46)], -1) * 255).astype('u1')).save(os.path.join(out, 'detail-c.webp'), quality=88, method=6)

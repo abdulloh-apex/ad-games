@@ -1,4 +1,5 @@
 import { NEW_MAPS, upgradeMaps } from './maps2.js';
+import { STAGED } from './staged.js';
 // Map definitions. Units: the player is 2.1 tall. Layouts are original, each with its own theme.
 // B: box (x,z centre; w,d size; h height; y bottom). R: ramp rising toward dir. P: solid prism/cylinder. K: decorative prism/cone.
 export const B = (x, z, w, d, h, c, y = 0, o = {}) => ({ x, z, w, d, h, c, y, ...o });
@@ -200,3 +201,4 @@ export const MAPS = {
 };
 Object.assign(MAPS, NEW_MAPS);
 upgradeMaps(MAPS);
+for (const k in STAGED) if (MAPS[k]) { const d = MAPS[k], old = {}; for (const f in STAGED[k]) old[f] = d[f]; Object.assign(d, STAGED[k], { old }); }

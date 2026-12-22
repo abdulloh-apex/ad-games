@@ -406,10 +406,11 @@ function pattern(style, color) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-let logoImg = null;
-function getLogo(cb) {
-  if (!logoImg) { logoImg = new Image(); logoImg.src = 'assets/logo-xmas.jpg'; }
-  if (logoImg.complete && logoImg.naturalWidth) cb(logoImg); else logoImg.addEventListener('load', () => cb(logoImg), { once: true });
+// the AD mark, only the shape: black on light cloth, white on dark cloth
+const logoImgs = {};
+function getLogo(dark, cb) {
+  const k = dark ? 'ad-white' : 'ad', im = (logoImgs[k] ||= Object.assign(new Image(), { src: `assets/brand/${k}.svg` }));
+  if (im.complete && im.naturalWidth) cb(im); else im.addEventListener('load', () => cb(im), { once: true });
 }
 // front-of-torso decals for some shirts
 function decal(style, color) {
@@ -432,11 +433,7 @@ function decal(style, color) {
     g.fillStyle = '#111'; g.beginPath(); g.moveTo(50, 14); g.lineTo(64, 20); g.lineTo(50, 26); g.fill(); g.beginPath(); g.moveTo(78, 14); g.lineTo(64, 20); g.lineTo(78, 26); g.fill();
     for (const y of [42, 62, 82]) { g.beginPath(); g.arc(64, y, 3, 0, Math.PI * 2); g.fill(); }
   } else if (style === 'logo') {
-    getLogo((img) => {
-      const s = 72; g.save(); g.beginPath(); g.roundRect(64 - s / 2, 26, s, s, 12); g.clip();
-      if (color === 0xf2f2f2) g.filter = 'invert(1)';
-      g.drawImage(img, 64 - s / 2, 26, s, s); g.restore(); t.needsUpdate = true;
-    });
+    getLogo(((color >> 16) & 255) * 0.3 + ((color >> 8) & 255) * 0.59 + (color & 255) * 0.11 < 120, (img) => { g.drawImage(img, 36, 38, 56, 29.5); t.needsUpdate = true; });
   } else return null;
   return t;
 }

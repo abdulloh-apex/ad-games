@@ -64,6 +64,9 @@ def banner(w, h, t, k, col, bg=0xf1f2f5):
     ls = t.split('|'); y = h * 0.52
     for q in ls: p.text(w / 2, y, q, round(w * (0.42 if len(q) < 4 else 0.3)), C(0x20242c), 'lilita', fit=w * 0.82); y += w * 0.34
     p.rect(w * 0.3, h * 0.44, w * 0.4, 5, col); return p.out()
+def ad(w=512, col=(255, 255, 255, 255)):   # the AD mark (assets/brand/ad.svg): only the shape, no background
+    import cairosvg, io; f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'brand', 'ad.svg'); m = Image.open(io.BytesIO(cairosvg.svg2png(url=f, output_width=w * 2))).convert('RGBA').split()[3]
+    m = m.resize((w, round(m.height * w / m.width)), Image.LANCZOS); im = Image.new('RGBA', m.size, col[:3] + (0,)); im.putalpha(m.point(lambda v: v * col[3] // 255)); return im
 def emblem(n=384, col=(245, 246, 250, 235)):
     p = Pic(n, n); c = n / 2; r = n * 0.47
     for i in range(6):   # a broken hexagon around our bolt

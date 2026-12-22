@@ -163,7 +163,7 @@ S.box(0, -34.2, 6.4, 5.4, 0.12, 0, 'metal', TRIM, 0.05, solid=True, bottom=False
 for a, b, w_, d_ in ((0, 2.46, 6.0, 0.14), (0, -2.46, 6.0, 0.14), (2.95, 0, 0.14, 4.8), (-2.95, 0, 0.14, 4.8)): strip(a, -34.2 + b, w_, d_, 0.09, ICE, 3.0)
 S.decal('emblem', (0, 0.14, -34.2), 3.4, col=0xdfe3ec, off=0.006); S.decal('haz', (0, 0.0, -31.1), 6.4, 0.3)
 # south: big sign behind the spawn
-S.image('logo', art.label('RIFT RUSH', 120, 0xf7f8fc, 'lilita', 16, None, 5, 0x20242c)); S.box(0, 39.55, 13, 0.6, 3.4, 4.2, 'metal', DARK, 0.12); S.box(0, 39.3, 12.4, 0.2, 2.8, 4.5, 'panel', 0x323846, 0.06); S.decal('logo', (0, 5.9, 39.2), 9.6, n=(0, 0, -1), up=(0, 1, 0), glow=0.9)
+S.image('logo', art.label('RIFT RUSH', 120, 0xf7f8fc, 'lilita', 16, None, 5, 0x20242c)); S.box(0, 39.55, 13, 0.6, 3.4, 4.2, 'metal', DARK, 0.12); S.box(0, 39.3, 12.4, 0.2, 2.8, 4.5, 'panel', 0x323846, 0.06); S.decal('logo', (0, 5.9, 39.2), 9.6, n=(0, 0, -1), up=(0, 1, 0), glow=0.9); S.image('ad', art.ad(384)); [S.decal('ad', (x_, 0.0, 13.6), 1.9, col=0x0c0d10) for x_ in (-7.6, 7.6)]   # our mark, small and black, on the light floor on both sides
 glow(0, 4.32, 39.2, 12.2, 0.09, 0.05, VIO, 3); glow(0, 7.42, 39.2, 12.2, 0.09, 0.05, GOLD, 3)
 for x in (-21.5, -17, 17, 21.5): S.image('po%d' % x, art.poster(230, 322, *{-21.5: ('duel', 'FIND A MATCH', 0x5a3bd0, 0x2a1b70), -17: ('rank', 'CLIMB THE RANKS', 0xe0982a, 0x8a4b10), 17: ('gun', 'GUN GAME', 0x2f7fe0, 0x123a7a), 21.5: ('snow', 'SNOW BRAWL', 0x37a7c9, 0x14506e)}[x])); S.box(x, 39.7, 3.1, 0.3, 4.2, 0.95, 'metal', DARK, 0.06); S.decal('po%d' % x, (x, 3.05, 39.54), 2.8, n=(0, 0, -1), up=(0, 1, 0), dens=0.7)
 
