@@ -310,7 +310,7 @@ export class Character {
     this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.34, 18, dt);
     this.body.position.x = damp(this.body.position.x, s * 0.045 * mv * (1 - slide) + Math.sin(this.t * 0.7) * 0.035 * rest, 12, dt);
     this.body.position.z = damp(this.body.position.z, slide * 0.3, 14, dt);
-    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.2 + this.flinch * 0.22 - this.landT * 0.22 + L.x, 12, dt);
+    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.2 - (this.dashT > 0 ? 0.42 : 0) + this.flinch * 0.22 - this.landT * 0.22 + L.x, 12, dt);
     this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv + s * 0.035 * mv + L.z - Math.sin(this.t * 0.7) * 0.02 * rest + slide * 0.14, 10, dt);
     this.body.rotation.y = this.emote ? this.body.rotation.y : this.hipYaw;
     // every melee swing is different: slash, overhead chop, thrust. The whole body goes into it

@@ -1,3 +1,4 @@
+import { MotionFX } from './motionfx.js';
 import * as THREE from 'three';
 import { makeGarden, growGarden } from './garden.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
@@ -66,6 +67,7 @@ scene.add(camera);
 const world = new World(scene, renderer);
 const fx = new FX(scene);
 const slashes = new SlashFX(scene);
+const motion = new MotionFX(scene);
 fx.camera = camera;
 const debris = new Debris(scene);
 debris.fx = fx;
@@ -1474,7 +1476,7 @@ function skillHit(c, h) {
     _o.set(c.pos.x, c.pos.y + 1.3, c.pos.z); _e.set(t.pos.x, t.pos.y + 1.2, t.pos.z);
     if (!world.clear(_o, _e)) continue;
     const dir = new THREE.Vector3(dx, 0, dz).normalize(), at = new THREE.Vector3(t.pos.x, t.pos.y + 1.3, t.pos.z);
-    c.stats.hits++; fx.hitPuff(at, false);
+    c.stats.hits++; fx.hitPuff(at, false); motion.impact(at, _o, weaponSlashColor(c));
     fx.emit(at, 10, { color: [0xff4f9a, 0xffffff], speed: 5, up: 1.5, life: 0.35, size: 0.07, grav: 6 });
     applyDamage(t, dmg, c, c.weaponKey, false, dir, at);
   }
@@ -1686,7 +1688,7 @@ function meleeHit(c) {
     const behind = -Math.sin(t.yaw) * dir.x - Math.cos(t.yaw) * dir.z > 0.35 || Math.cos(c.yaw - t.yaw) > 0.55;
     const at = new THREE.Vector3(t.pos.x, t.pos.y + 1.3, t.pos.z);
     c.stats.hits++;
-    fx.hitPuff(at, false);
+    fx.hitPuff(at, false); motion.impact(at, _o.set(c.pos.x, c.pos.y + 1.3, c.pos.z), weaponSlashColor(c));
     soundAt('stab', at, 1);
     const dmg = behind ? w.backstab || w.dmg * 1.5 : w.dmg;
     if (behind && w.backstab && c.isPlayer) { hud.banner('BACKSTAB!', '', '#ff4b4b', 0.6); Sound.play('head', 0.9); fx.emit(at, 16, { color: [0xff2b2b, 0xffffff], speed: 4, up: 2, life: 0.5, size: 0.09, grav: 8 }); }
@@ -2658,7 +2660,7 @@ function updateMatch(dt) {
     }
   }
   debris.update(dt);
-  fx.update(dt); slashes.update(dt);
+  fx.update(dt); slashes.update(dt); if (G.chars) for (const mc of G.chars) motion.watch(mc, dt); motion.update(dt);
   updateGardens(dt);
   G.bloom = Math.max(0, G.bloom - dt * 0.06);
   updateCamera(dt);
@@ -3395,7 +3397,7 @@ function updateMenu(dt) {
     camera.position.set(Math.sin(G.menuAngle) * S * 0.62, S * 0.36, Math.cos(G.menuAngle) * S * 0.62); camera.lookAt(0, 0, 0);
   }
   if (Math.abs(camera.fov - 60) > 0.01) { camera.fov = 60; camera.updateProjectionMatrix(); }
-  fx.update(dt); slashes.update(dt);
+  fx.update(dt); slashes.update(dt); if (G.chars) for (const mc of G.chars) motion.watch(mc, dt); motion.update(dt);
 }
 
 // ---------------------------------------------------------------- main loop
