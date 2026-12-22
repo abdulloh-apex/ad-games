@@ -10,11 +10,20 @@ export const CMDS = [
   { c: 'freeze', who: 1, d: 'Freeze' }, { c: 'unfreeze', who: 1, d: 'Stop freezing' }, { c: 'jail', who: 1, d: 'Put in a cage' }, { c: 'unjail', who: 1, d: 'Open the cage' },
   { c: 'kill', who: 1, d: 'Eliminate' }, { c: 'fling', who: 1, d: 'Throw into the air' }, { c: 'blind', who: 1, d: 'White screen' }, { c: 'slow', who: 1, d: 'Make slow' }, { c: 'disarm', who: 1, d: 'Cannot shoot' },
   { c: 'bring', who: 1, d: 'Bring to you' }, { c: 'goto', who: 1, d: 'Go to a player' }, { c: 'tiny', who: 1, d: 'Make small' }, { c: 'giant', who: 1, d: 'Make big' }, { c: 'free', who: 1, d: 'Undo everything' },
+  { c: 'moon', self: 'moon', d: 'Moon gravity, float high' }, { c: 'regen', self: 'regen', d: 'Heal back fast' }, { c: 'trail', self: 'trail', d: 'Rainbow trail behind you' },
+  { c: 'heal', who: 1, me: 1, d: 'Full health (/heal = you)' }, { c: 'stun', who: 1, d: 'Freeze for 3 seconds' }, { c: 'launch', who: 1, d: 'Rocket into the sky' }, { c: 'push', who: 1, d: 'Knock away from you' },
+  { c: 'spin', who: 1, d: 'Spin around (bots)' }, { c: 'swap', who: 1, d: 'Swap places (bots)' }, { c: 'sparkle', who: 1, d: 'Sparkles on them' },
+  { c: 'hp', act: 1, d: 'Set your health: /hp 250' }, { c: 'size', act: 1, d: 'Your size: /size 0.5 to 3' }, { c: 'gravity', act: 1, d: 'Your gravity: /gravity 0.3 to 2' },
+  { c: 'warp', act: 1, d: 'Go to a spot: /warp x y z' }, { c: 'pos', act: 1, d: 'Show where you are' }, { c: 'list', act: 1, d: 'Everyone in the match' },
+  { c: 'sky', act: 1, d: 'Sky: /sky night, sunset or day' }, { c: 'view', act: 1, d: 'First / third person' }, { c: 'slowmo', act: 1, d: 'Slow motion (offline)' },
+  { c: 'boom', act: 1, d: 'Firework blast in front of you' }, { c: 'confetti', act: 1, d: 'Confetti party' }, { c: 'party', act: 1, d: 'Confetti, trail and music' },
+  { c: 'announce', act: 1, d: 'Big message: /announce text' }, { c: 'clear', act: 1, d: 'Clear the chat' }, { c: 'nuke', act: 1, d: 'Eliminate every enemy' },
+  { c: 'killbots', act: 1, d: 'Eliminate every bot' }, { c: 'freezebots', act: 1, d: 'Freeze every bot' }, { c: 'score', act: 1, d: 'Set score (offline): /score 3 0' },
   { c: 'win', d: 'Win this match' }, { c: 'level', num: 1, d: 'Set star level: /level Name 50' }, { c: 'elo', num: 1, d: 'Set ELO: /elo Name 1400' }, { c: 'cmds', d: 'Open the AP list' },
 ];
-const ALIAS = { invisible: 'invis', vanish: 'invis', godmode: 'god', tp: 'goto', to: 'goto', small: 'tiny', big: 'giant', thaw: 'unfreeze', help: 'cmds', commands: 'cmds', admin: 'cmds', rank: 'elo', lvl: 'level' };
+const ALIAS = { invisible: 'invis', vanish: 'invis', godmode: 'god', tp: 'goto', to: 'goto', small: 'tiny', big: 'giant', thaw: 'unfreeze', help: 'cmds', commands: 'cmds', admin: 'cmds', rank: 'elo', lvl: 'level', health: 'hp', grav: 'gravity', night: 'sky', where: 'pos', players: 'list', yeet: 'launch', rocket: 'launch', knock: 'push', say: 'announce', shout: 'announce', fw: 'boom', firework: 'boom', tp3: 'view', slow2: 'slowmo', bigme: 'size' };
 export const CHAT_CMDS = [{ c: 'w', d: 'Message a friend: /w Name hello' }, { c: 'r', d: 'Answer the last friend' }];
-let x = null; // { admin(), others(), cheats(), setCheat(), adminCmd(), goTo(), win(), say(), openAP(), friends(), dm(), lastDm() }
+let x = null; // { act(), admin(), others(), cheats(), setCheat(), adminCmd(), goTo(), win(), say(), openAP(), friends(), dm(), lastDm() }
 export function initCommands(c) { x = c; }
 
 const close1 = (a, b) => { // one letter wrong, missing, extra or swapped
@@ -57,6 +66,8 @@ export function runCommand(text) {
     x.setCheat(c.self, on); x.say(`👑 ${c.c.toUpperCase()} ${on ? 'ON' : 'OFF'}`);
   } else if (c.c === 'off') { for (const y of CMDS) if (y.self) x.setCheat(y.self, false); x.say('👑 All your powers are OFF'); }
   else if (c.c === 'cmds') x.openAP();
+  else if (c.act) x.act(c.c, arg);
+  else if (c.me && (!arg || /^me$/i.test(arg))) x.act('healme', '');
   else if (c.c === 'win') { if (arg) return false; x.win(); }
   else if (c.num) {
     const m = /^(.*?)\s*(\d+)$/.exec(arg), who = m && (m[1].trim() || (Net.me && Net.me.name));
@@ -77,7 +88,7 @@ export function runCommand(text) {
 export function suggest(text) {
   if (!/^\//.test(text)) return [];
   const t = text.replace(/^\/+/, ''), sp = t.indexOf(' '), pool = [...(x.admin() ? CMDS : []), ...CHAT_CMDS];
-  if (sp < 0) return pool.filter((c) => c.c.startsWith(t.toLowerCase())).slice(0, 7).map((c) => ({ fill: `/${c.c}${c.who || c.num || c.c === 'w' || c.c === 'r' ? ' ' : ''}`, show: `/${c.c}`, d: c.d }));
+  if (sp < 0) return pool.filter((c) => c.c.startsWith(t.toLowerCase())).slice(0, 7).map((c) => ({ fill: `/${c.c}${c.who || c.num || c.c === 'w' || c.c === 'r' || (c.act && c.d.includes(':')) ? ' ' : ''}`, show: `/${c.c}`, d: c.d }));
   const word = t.slice(0, sp).toLowerCase(), q = t.slice(sp + 1).toLowerCase(), c = pool.find((y) => y.c === (ALIAS[word] || word));
   if (!c || !(c.who || c.num || c.c === 'w')) return [];
   const names = c.c === 'w' ? x.friends().map((f) => f.name) : [...(c.who ? ['all', 'enemies'] : []), ...x.others().filter((o) => c.who || o.remote).map((o) => o.name)];
