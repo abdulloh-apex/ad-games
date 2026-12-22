@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const TEXW = { voidedge: 1, shadowreaper: 1, umbrasniper: 1, bscythe: 1 };
 const SKIN_OF = { umbrasniper: 'sniper', bscythe: 'scythe' }; // skin models: also tell whoever shows that weapon
-const BASE = './assets/w/', V = '?v=2';
+const BASE = './assets/w/', V = '?v=3';
 const geo = {}, mats = {}, wait = {};
 export const texReady = (k) => !!geo[k];
 export const texGeo = (k) => geo[k] || null;
