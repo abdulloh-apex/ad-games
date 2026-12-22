@@ -1,6 +1,7 @@
 import { MotionFX } from './motionfx.js';
 import { loadScene } from './scenemesh.js';
 import { rewardPop, confetti } from './confetti.js';
+import { plazaContracts } from './quests.js';
 import * as THREE from 'three';
 import { makeGarden, growGarden } from './garden.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
@@ -3881,7 +3882,8 @@ $('plazaHud').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('plazaBack').addEventListener('click', () => { Sound.play('click', 0.6); startLobby(); });
 function plazaHudTick() {
   const on = lobby() && G.state === 'match' && !G.matchOver;
-  if (on !== G.plazaOn) { G.plazaOn = on; $('plazaHud').classList.toggle('hidden', !on); document.body.classList.toggle('in-plaza', on); }
+  if (on !== G.plazaOn) { G.plazaOn = on; $('plazaHud').classList.toggle('hidden', !on); document.body.classList.toggle('in-plaza', on); if (on) G.pzcAt = 0; }
+  if (on && performance.now() > (G.pzcAt || 0)) { G.pzcAt = performance.now() + 45000; plazaContracts($('plazaContracts'), rewardPop); }
   if (on) { const k = $('coinNum').textContent; if (k !== G.plazaKeys) { G.plazaKeys = k; $('plazaKeys').textContent = k; } $('plazaHint').classList.toggle('hidden', !!document.pointerLockElement || isTouch); }
 }
 window.__G = G;

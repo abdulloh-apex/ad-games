@@ -48,3 +48,31 @@ export async function showQuests() {
     ms.appendChild(d);
   }
 }
+
+// Rift Plaza: today's contracts in a small panel on top of the lobby
+let pzBusy = false;
+export async function plazaContracts(el, pop) {
+  if (!el || pzBusy) return;
+  pzBusy = true;
+  let r = null;
+  try { r = await Net.quests(); } catch {}
+  pzBusy = false;
+  if (!r || !r.ok) { el.innerHTML = '<div class="pzc-head"><b>📋 CONTRACTS</b></div><div class="pzc-off">Go online to get contracts.</div>'; return; }
+  const rows = [...(r.daily || []).map((q) => ({ ...q, p: 'd' })), ...(r.weekly || []).slice(0, 1).map((q) => ({ ...q, p: 'w' }))];
+  const ready = rows.filter((q) => !q.claimed && q.progress >= q.goal).length;
+  el.innerHTML = `<div class="pzc-head"><b>📋 CONTRACTS${ready ? ` <em>${ready}</em>` : ''}</b><small>new in ${left(r.day_ends)}</small></div>`;
+  for (const q of rows) {
+    const done = q.progress >= q.goal, d = document.createElement('div');
+    d.className = 'pzc-row' + (q.claimed ? ' claimed' : done ? ' done' : '') + (q.p === 'w' ? ' weekly' : '');
+    d.innerHTML = `<div class="pzc-t"><b>${q.p === 'w' ? '<i>WEEKLY</i> ' : ''}${esc(q.text)}</b><span class="pzc-bar"><b style="width:${Math.min(100, Math.round((q.progress / q.goal) * 100))}%"></b></span><small>${Math.min(q.progress, q.goal)} / ${q.goal}</small></div>
+      <button class="pzc-btn" ${q.claimed || !done ? 'disabled' : ''}>${q.claimed ? '✓' : done ? 'CLAIM' : ''}<span><i class="key"></i>${q.reward}</span></button>`;
+    const b = d.querySelector('button');
+    b.onclick = async () => {
+      b.disabled = true;
+      const x = await Net.claim(q.p, q.i);
+      if (x && x.ok) { ctx.onKeys(x.coins); if (pop) pop('CONTRACT DONE!', `+${q.reward} keys`, '#22b14c'); }
+      plazaContracts(el, pop);
+    };
+    el.appendChild(d);
+  }
+}
