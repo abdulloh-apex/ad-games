@@ -19,7 +19,7 @@ export const AVM = {
 };
 // part i of the file belongs to this pivot of the character, which sits on this joint
 const PARTS = [['upper', 'hip'], ['headPivot', 'neck'], ['armR', 'shR'], ['foreR', 'elR'], ['armL', 'shL'], ['foreL', 'elL'], ['legR', 'hpR'], ['shinR', 'knR'], ['legL', 'hpL'], ['shinL', 'knL'], ['body', null]];
-const BASE = './assets/a/', V = '?v=2';
+const BASE = './assets/a/', V = '?v=3';
 const geos = {}, wait = {}, mats = {};
 export const avReady = (k) => !!geos[k];
 const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
