@@ -1,4 +1,4 @@
-import { skillPose } from './swordskill.js';
+import { skillPose, MOVES } from './swordskill.js';
 import * as THREE from 'three';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
@@ -387,6 +387,10 @@ export class Character {
           lx = -0.35 * e; lz = -0.55 * e; // the other arm keeps the balance
         }
       }
+      // each melee weapon's own move
+      const mv0 = this.attackT > 0 && MOVES[w.key] ? MOVES[w.key].pose(1 - this.attackT / w.swing, this.swingDir, this.mvN || 0) : null;
+      if (mv0) { if (mv0.rx != null) rx = mv0.rx; if (mv0.ry != null) ry = mv0.ry; if (mv0.rz != null) rz = mv0.rz; if (mv0.eR != null) eR = mv0.eR; if (mv0.lx != null) lx = mv0.lx; if (mv0.ly != null) ly = mv0.ly; if (mv0.lz != null) lz = mv0.lz; if (mv0.eL != null) eL = mv0.eL; }
+      this.mvPose = mv0;
     } else if (w.type === 'heal') {
       rx = 1.2; ry = -0.45; lx = 1.0; ly = 0.4; eR = 0.5; eL = 0.6;
       if (this.healT > 0) { const k = Math.sin((1 - this.healT / w.use) * Math.PI); rx += k * 0.3; lx += k * 0.4; }
@@ -418,6 +422,10 @@ export class Character {
     this.hand.rotation.z = damp(this.hand.rotation.z, hz, 14, dt);
     const g = this.guns[this.weaponKey];
     if (g && g.userData.subs.barrels) g.userData.subs.barrels.rotation.z += this.spin * dt * 30;
+    if (this.mvPose && this.attackT > 0 && !this.emote && !(this.skillP >= 0)) {
+      const o = this.mvPose, po = this._po || (this._po = []), add = (ob, k, v) => { if (!v) return; ob[k] += v; po.push([ob, k, v]); };
+      add(this.body.rotation, 'y', o.spin || 0); add(this.body.rotation, 'x', o.lean || 0); add(this.body.position, 'y', (o.lift || 0) - (o.crouch || 0));
+    }
     if (this.skillP >= 0 && !this.emote) {
       const o = skillPose(this, this.skillP), po = this._po || (this._po = []), add = (ob, k, v) => { if (!v) return; ob[k] += v; po.push([ob, k, v]); };
       add(this.body.rotation, 'y', o.spin); add(this.body.rotation, 'x', o.lean); add(this.body.position, 'y', o.lift - o.crouch);
