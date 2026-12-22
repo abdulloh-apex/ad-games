@@ -255,18 +255,12 @@ export const NEW_MAPS = {
     deco: [B(0, 0, 3, 56, 0.02, 0x8a7350, 0, { m: 'concrete' }), B(0, 0, 64, 3, 0.02, 0x8a7350, 0, { m: 'concrete' })],
   }, both(merge(tank(12, 7, 1), bunker(-20, 10, 1), tower(-27, 21, 1), sandbags(0, 13, 9), sandbags(-12, 18, 6), sandbags(14, 18, 6), sandbags(-24, 2, 6, false), sandbags(24, 4, 6, false),
     tent(14, 23.5), crates(-9, 6), barrel(8, -2, 0x5d6b3d), barrel(9, -1, 0x5d6b3d), crater(-10, -4), crater(20, 5, 1.6), flag(-6, 25, 0x3c6fe0), wire(-16, 14, 8), crates(25, 12)))),
-  // the hub lobby: a sci-fi hangar modeled in Blender (assets/lobby). These boxes only block you; the model draws everything
+  // the hub lobby: a bright station hall made in Blender (tools/blender/lobby.py). Its walk shapes come from js/stages.js
   lobby: {
-    name: 'Rift Plaza', hidden: true, W: 33.6, D: 95.6, wallH: 10, spawnZ: 42, indoor: true, hideShell: true, scale: 1, clouds: 0, env: 0.45, model: 'lobby',
-    sky: [0x0d1020, 0x1c2240], sun: 0xe8ecff, floor: 0x1a1d24, wall: 0x4a5163, preview: 'linear-gradient(135deg,#1d212b,#4a5163)',
-    floorM: 'grid', wallM: 'metal', propM: 'metal', mat: {},
-    boxes: [
-      B(0, 0, 10, 94, 0.07, 0x101318, 0, { hidden: true }),
-      ...[-42, -30, -18, -6, 6, 18, 30, 42].flatMap((z) => [B(-16.5, z, 0.8, 1.2, 10, 0x8a93a8, 0, { hidden: true }), B(16.5, z, 0.8, 1.2, 10, 0x8a93a8, 0, { hidden: true })]),
-      ...[24, 12, 0, -12, -24].flatMap((z) => [B(-11, z, 4.4, 4.4, 0.26, 0x2a2f3b, 0, { hidden: true }), B(11, z, 4.4, 4.4, 0.26, 0x2a2f3b, 0, { hidden: true })]),
-      B(-12.5, 30, 5.2, 7.2, 1.2, 0x262b36, 0, { hidden: true }), B(12.5, 30, 5.2, 7.2, 1.2, 0x262b36, 0, { hidden: true }),
-      B(-5.6, -47.1, 1.6, 1.4, 9.5, 0x8a93a8, 0, { hidden: true }), B(5.6, -47.1, 1.6, 1.4, 9.5, 0x8a93a8, 0, { hidden: true }),
-    ],
+    name: 'Rift Plaza', hidden: true, stage: 'lobby', W: 52, D: 80, wallH: 13, spawnZ: 33.5, indoor: true, scale: 1, clouds: 0.55, boxes: null, floorExt: 0,
+    sky: [0x4d9df2, 0xd9ecff], sun: 0xfff1dc, floor: 0x7e838d, wall: 0x8b909a, preview: 'linear-gradient(135deg,#767b86,#c3c7ce)',
+    light: { sun: 1.9, hemi: 1.75, sky: 0xe8efff, ground: 0x8d8a96, fog: [0xd9ecff, 160, 600] }, sunPos: [-14, 40, 9.5], shade: 0.42, envAt: [0, 3.2, 10], envK: 0.9,
+    floorM: 'grid', wallM: 'metal', propM: 'metal', mat: {}, tick: (root, dt, t) => { const s = root.userData.layers.spin; if (s) { s.position.set(0, 4.35 + Math.sin(t * 1.1) * 0.16, -1); s.rotation.y = t * 0.45; } },
   },
   // training range: shoot dummies at 10 / 20 / 40 / 60 / 80 m, moving targets, and a movement course
   range: merge({

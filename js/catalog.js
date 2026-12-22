@@ -29,8 +29,8 @@ export const WEAPON_ITEMS = [
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
-  { id: 'o_nemesis', name: 'Hell Nemesis', price: 100000000000, keys: true, top: true, model: 'nemesis', skin: 0x1a0a2e, shirt: 0x0e0716, pants: 0x0a0510, credit: 'Model by Atahan.Danaci on Sketchfab, CC BY 4.0. Thank you!', desc: 'Full-body void warrior with a black void aura. Moves like every avatar.' },
-  { id: 'o_reaper', name: 'Grim Reaper', price: 10000000000, keys: true, top: true, model: 'reaper', skin: 0xe6dfcc, shirt: 0x16161b, pants: 0x16161b, credit: 'Model: SKARVEX // The Crimson Bonecleaver by Atahan3D on Sketchfab, CC BY 4.0. Edited: axe swapped for a back scythe. Thank you!', desc: 'Full-body Grim Reaper with a scythe on the back. The scythe is for looks only. Moves like every avatar.' },
+  { id: 'o_nemesis', name: 'Hell Nemesis', price: 100000000000, keys: true, top: true, aura: 'pa_nemesis', scale: 1.08, skin: 0x1d1530, shirt: 0x1b1626, pants: 0x17131f, look: { skin: 'sk_void', face: 'f_nemesis', hat: 'h_nemesis', shirt: 's_nemesis', pants: 'p_nemesis', back: 'b_nemesis', shoes: 'sh_shadow' }, desc: 'A block knight from the void: horned helm, spiked shoulders, a torn cloak and a black void aura.' },
+  { id: 'o_reaper', name: 'Grim Reaper', price: 10000000000, keys: true, top: true, scale: 1.04, skin: 0xe6dfcc, shirt: 0x16161b, pants: 0x16161b, look: { skin: 'sk_bone', face: 'f_skull', hat: 'h_hood', shirt: 's_robe', pants: 'p_robe', back: 'b_reaperscythe' }, desc: 'A block skeleton in a dark hood and robe, with a scythe on the back. The scythe is for looks only.' },
   { id: 'o_noob', name: 'Classic Noob', price: 150, skin: 0xf5cd30, shirt: 0x0d69ac, pants: 0x4b974b },
   { id: 'o_shadow', name: 'Shadow', price: 300, skin: 0x3a3a3a, shirt: 0x141414, pants: 0x1e1e1e },
   { id: 'o_lava', name: 'Lava', price: 400, skin: 0xff7a1a, shirt: 0x9b1c1c, pants: 0x2a0d0d },
@@ -140,7 +140,7 @@ export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0
 
 const KEY = 'rv_equip';
 export const Equip = Object.assign(
-  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, aura: 'none', paura: 'none', avatar: { ...AV_DEFAULT }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
+  { loadout: ['rifle', 'pistol', 'knife', 'grenade'], outfit: 'o_default', wrap: 'w_none', wraps: {}, skins: {}, aura: 'none', paura: 'none', avatar: { ...AV_DEFAULT, skin: 'sk_3', hair: 'hr_buzz_brown', shirt: 's_plain_indigo', pants: 'p_plain_charcoal' }, finisher: 'none', charm: 'none', emotes: ['em_wave'] },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
 export function saveEquip() { try { localStorage.setItem(KEY, JSON.stringify(Equip)); } catch {} window.dispatchEvent(new Event('rv-equip')); }

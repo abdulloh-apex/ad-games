@@ -1,5 +1,4 @@
 import { MotionFX } from './motionfx.js';
-import { loadScene } from './scenemesh.js';
 import { rewardPop, confetti } from './confetti.js';
 import { plazaContracts } from './quests.js';
 import * as THREE from 'three';
@@ -9,7 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { World, MAPS, moveBody, GRAVITY } from './world.js';
+import { World, MAPS, moveBody, GRAVITY, hullDist } from './world.js';
 import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
@@ -38,7 +37,6 @@ import { PlayerAura, setAuraRes } from './auras.js';
 import { pickBots, updateBots, seeded, BotChat } from './bots.js';
 import { Trails, skinFx } from './skinfx.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
-import { tickAvModels } from './avmodels.js';
 import { weaponThumb } from './tabicons.js';
 import { showRankCard, rankResult, rankInfo, rankBadge, lvlStar } from './rank.js';
 import { skinTheme } from './catalog.js';
@@ -1064,65 +1062,83 @@ function addDummies() {
   $('rangeInfo').classList.remove('hidden'); document.body.classList.add('in-range');
   $('rangeInfo').innerHTML = `🎯 <b>TRAINING RANGE</b> · ${isTouch ? 'tap 🔫' : 'press <b>M</b>'} to try ANY weapon · ${isTouch ? '⏸' : 'ESC'} to leave<br><span id="rangeHit">Shoot a dummy!</span>`;
 }
-// ---------------------------------------------------------------- the hub lobby: glowing pads you walk onto
-const PADS = [
-  { x: -11, z: 24, c: 0x2f9cff, t: '1v1 DUEL', go: () => padPlay('duel', 1) },
-  { x: -11, z: 12, c: 0x22d39a, t: '2v2 DUEL', go: () => padPlay('duel', 2) },
-  { x: -11, z: 0, c: 0x8a4bff, t: '3v3 DUEL', go: () => padPlay('duel', 3) },
-  { x: -11, z: -12, c: 0xffc21f, t: '🏆 RANKED', go: () => padPlay('duel', 1, true) },
-  { x: -11, z: -24, c: 0x9aa6c4, t: '🔒 PRIVATE', go: () => { toMenu(); setTab('play'); const b = $('psOpen'); if (b) b.click(); } },
-  { x: 11, z: 24, c: 0xff8a1f, t: 'FREE FOR ALL', go: () => padPlay('ffa') },
-  { x: 11, z: 12, c: 0xf0399f, t: 'GUN GAME', go: () => padPlay('gungame') },
-  { x: 11, z: 0, c: 0xff3344, t: 'SNIPER ONLY', go: () => padPlay('sniper', 1) },
-  { x: 11, z: -12, c: 0x7ff3ff, t: '❄ SNOW BRAWL', go: () => padPlay('xmas') },
-  { x: 11, z: -24, c: 0xff6b6b, t: '🎁 GIFTS', go: () => { toMenu(); setTab('gift'); } },
-  { x: -8.4, z: 30, c: 0xff8a1f, t: 'WEAPONS', r: 1.5, go: () => { toMenu(); setTab('loadout'); } },
-  { x: 8.4, z: 30, c: 0xf0399f, t: 'SHOP', r: 1.5, go: () => { toMenu(); setTab('shop'); } },
-  { x: 0, z: -40.5, c: 0x7a5cff, t: 'TRAINING RANGE', r: 2.6, go: () => startRange(false) },
+// ---------------------------------------------------------------- the hub lobby: pads you walk onto
+const VIO = 0x8a5cff, GLD = 0xf7b52c, PADS = [
+  { x: -20, z: 18, c: VIO, t: '1v1 DUEL', go: () => padPlay('duel', 1) },
+  { x: -20, z: 8.5, c: VIO, t: '2v2 DUEL', go: () => padPlay('duel', 2) },
+  { x: -20, z: -1, c: VIO, t: '3v3 DUEL', go: () => padPlay('duel', 3) },
+  { x: -20, z: -10.5, c: VIO, t: 'RANKED 1v1', go: () => padPlay('duel', 1, true) },
+  { x: -20, z: -20, c: VIO, t: 'PRIVATE SERVER', go: () => { toMenu(); setTab('play'); const b = $('psOpen'); if (b) b.click(); } },
+  { x: 20, z: 18, c: GLD, t: 'FREE FOR ALL', go: () => padPlay('ffa') },
+  { x: 20, z: 8.5, c: GLD, t: 'GUN GAME', go: () => padPlay('gungame') },
+  { x: 20, z: -1, c: GLD, t: 'SNIPER ONLY', go: () => padPlay('sniper', 1) },
+  { x: 20, z: -10.5, c: GLD, t: 'SNOW BRAWL', go: () => padPlay('xmas') },
+  { x: 20, z: -20, c: GLD, t: 'GIFTS', go: () => { toMenu(); setTab('gift'); } },
+  { x: -6.75, z: 28, c: VIO, t: 'WEAPONS', w: 2.9, go: () => { toMenu(); setTab('loadout'); } },
+  { x: 6.75, z: 28, c: GLD, t: 'SHOP', w: 2.9, go: () => { toMenu(); setTab('shop'); } },
+  { x: 0, z: -34.2, c: 0x9fd4ff, t: 'TRAINING RANGE', w: 5.7, d: 4.7, go: () => startRange(false) },
 ];
-function padLabel(text, col) {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160;
-  const g = cv.getContext('2d'), hx = '#' + col.toString(16).padStart(6, '0');
-  g.fillStyle = 'rgba(8,11,20,.92)'; g.strokeStyle = hx; g.lineWidth = 10; g.beginPath(); g.roundRect(8, 8, 496, 144, 26); g.fill(); g.stroke();
-  g.font = "60px 'Lilita One', Rubik, Arial"; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#0d1020'; g.strokeText(text, 256, 84); g.fillStyle = hx; g.fillText(text, 256, 84);
-  g.fillStyle = 'rgba(255,255,255,.3)'; g.fillText(text, 256, 79);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false, transparent: true }));
-  sp.scale.set(4, 1.25, 1); return sp;
+// a soft curtain of light around the edge of a pad, and a square that fills up while you stand on it
+let curtainTex = null;
+function curtain() {
+  if (curtainTex) return curtainTex;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 64, 0, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.18, 'rgba(255,255,255,.42)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+  return (curtainTex = new THREE.CanvasTexture(c));
 }
 function addPads() {
-  // the lobby itself is a finished model; it appears as soon as it has loaded
-  loadScene('lobby').then((g) => { if (!lobby() || !g) return; g.userData.keep = true; scene.add(g); rangeObjs.push(g); }).catch(() => {});
-  G.pads = PADS.map((d, i) => { d.bay = i < 10;
-    const r = d.r || 1.9, grp = new THREE.Group(); grp.position.set(d.x, 0, d.z);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.25, r + 0.4, 0.22, 40), new THREE.MeshStandardMaterial({ color: 0x1c2236, metalness: 0.4, roughness: 0.5 })); base.position.y = 0.11;
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.06, 40), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.85 })); top.position.y = 0.25;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.1, 0.07, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, 3.2, 32, 1, true), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.y = 1.85;
-    const fill = new THREE.Mesh(new THREE.RingGeometry(0, r, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.29; fill.scale.setScalar(0.001);
-    const lab = padLabel(d.t, d.c); lab.position.y = 3.9;
-    if (d.bay) { fill.position.y = 0.3; beam.position.y = 2.0; beam.material.opacity = 0.1; grp.add(beam, fill, lab); } else grp.add(base, top, ring, beam, fill, lab);
-    lab.position.y = d.bay ? 3.6 : 3.9; scene.add(grp); rangeObjs.push(grp);
-    return { ...d, r, grp, ring, beam, fill, lab, t0: 0 };
+  G.pads = PADS.map((d) => {
+    const w = d.w || 5.9, dp = d.d || w, grp = new THREE.Group(), y0 = d.w ? 0.13 : 0.22, pos = [], uv = [];
+    grp.position.set(d.x, y0, d.z);
+    const q = (ax, az, bx, bz) => { for (const [x, z, y] of [[ax, az, 0], [bx, bz, 0], [bx, bz, 1], [ax, az, 0], [bx, bz, 1], [ax, az, 1]]) { pos.push(x, y, z); uv.push(0.5, y); } }, X = w / 2 + 0.02, Z = dp / 2 + 0.02;
+    q(-X, -Z, X, -Z); q(X, -Z, X, Z); q(X, Z, -X, Z); q(-X, Z, -X, -Z);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const beam = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: d.c, map: curtain(), transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.5, dp - 0.5), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.03; fill.visible = false; fill.renderOrder = 2;
+    beam.renderOrder = 4; grp.add(beam, fill); scene.add(grp); rangeObjs.push(grp);
+    return { ...d, w, dp, grp, beam, fill, t0: 0 };
   });
   $('rangeInfo').classList.remove('hidden'); document.body.classList.add('in-range');
-  $('rangeInfo').innerHTML = `🏟 <b>RIFT PLAZA</b> · walk down the runway and stand on a glowing pad to play · ${isTouch ? '⏸' : 'ESC'} to leave`;
+  $('rangeInfo').innerHTML = ''; plazaBoard();
 }
 function updatePads(dt) {
   const p = G.player; if (!p || !G.pads) return;
-  const now = performance.now() / 1000;
+  const now = performance.now() / 1000; let at = null;
   for (const d of G.pads) {
-    const inside = p.alive && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < d.r && p.pos.y < 1.2;
+    const inside = p.alive && Math.abs(p.pos.x - d.x) < d.w / 2 && Math.abs(p.pos.z - d.z) < d.dp / 2 && p.pos.y < 1.2;
     d.t0 = inside ? d.t0 + dt : Math.max(0, d.t0 - dt * 3);
-    const k = Math.min(1, d.t0 / 1.1);
-    d.fill.scale.setScalar(Math.max(0.001, k));
-    if (!d.bay) d.ring.scale.setScalar(1 + Math.sin(now * 3 + d.x) * 0.04 + k * 0.08);
-    d.beam.material.opacity = 0.14 + Math.sin(now * 2 + d.x) * 0.04 + k * 0.25;
-    d.lab.position.y = (d.bay ? 3.6 : 3.9) + Math.sin(now * 1.6 + d.x) * 0.12;
+    const k = Math.min(1, d.t0 / 1.3), e = k * k * (3 - 2 * k), near = Math.max(0, 1 - Math.hypot(p.pos.x - d.x, p.pos.z - d.z) / 14);
+    if (inside) at = { d, k };
+    d.fill.visible = k > 0.01; if (d.fill.visible) { d.fill.scale.setScalar(Math.max(0.02, e)); d.fill.material.opacity = 0.35 + 0.25 * e; }
+    d.beam.scale.y = 0.55 + 0.35 * near + 1.5 * e + Math.sin(now * 1.8 + d.x + d.z) * 0.05;
+    d.beam.material.opacity = 0.16 + 0.2 * near + 0.45 * e;
     if (k >= 1 && !d.fired) { d.fired = true; Sound.play('win', 0.5); setTimeout(() => { if (lobby()) d.go(); }, 150); }
     if (!inside) d.fired = false;
   }
+  const el = $('padBar'); if (el) { el.classList.toggle('hidden', !at); if (at) { if (G.padAt !== at.d.t) { G.padAt = at.d.t; $('padName').textContent = at.d.t; el.style.setProperty('--pc', '#' + at.d.c.toString(16).padStart(6, '0')); } $('padFill').style.transform = `scaleX(${at.k.toFixed(3)})`; } else G.padAt = null; }
 }
+// the scoreboard cube over the Rift Core: real leaderboards (most wins on the front, best win streaks on the back)
+let boardTex = null, boardCv = null;
+function drawBoard(rows) {
+  if (!boardCv) { boardCv = document.createElement('canvas'); boardCv.width = 2048; boardCv.height = 472; boardTex = new THREE.CanvasTexture(boardCv); boardTex.flipY = false; boardTex.colorSpace = THREE.SRGBColorSpace; boardTex.anisotropy = 8; }
+  const g = boardCv.getContext('2d');
+  [['wins', 'MOST WINS', '#f7b52c', 'wins'], ['streak', 'BEST WIN STREAKS', '#a98bff', 'in a row']].forEach(([k, title, col, unit], i) => {
+    const X = i * 1024, r = rows && rows[k]; g.fillStyle = '#0e1626'; g.fillRect(X, 0, 1024, 472); g.fillStyle = '#17233b'; g.fillRect(X + 14, 14, 996, 82); g.fillStyle = col; g.fillRect(X + 14, 96, 996, 6);
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = "54px 'Lilita One', Rubik, Arial"; g.fillText(title, X + 42, 58); g.textAlign = 'right'; g.fillStyle = col; g.font = "800 30px Rubik, Arial"; g.fillText('TOP 5', X + 984, 58);
+    for (let n = 0; n < 5; n++) {
+      const y = 140 + n * 66, x = r && r[n]; g.fillStyle = n % 2 ? '#121d32' : '#16233b'; g.fillRect(X + 14, y - 29, 996, 58); g.textAlign = 'left'; g.font = "44px 'Lilita One', Rubik, Arial"; g.fillStyle = ['#ffd257', '#dfe6f3', '#e2995c', '#8fa3c7', '#8fa3c7'][n]; g.fillText(String(n + 1), X + 44, y + 2);
+      g.fillStyle = x ? '#f3f6ff' : '#4c5f85'; g.fillText(x ? String(x.name).slice(0, 18) : '- - -', X + 112, y + 2); if (x) { g.textAlign = 'right'; g.fillStyle = col; g.fillText(Number(x.value).toLocaleString(), X + 870, y + 2); g.font = "700 24px Rubik, Arial"; g.fillStyle = '#8fa3c7'; g.fillText(unit, X + 984, y + 4); }
+    }
+  });
+  boardTex.needsUpdate = true; if (world.stage && world.stage.userData.u.uBoard) world.stage.userData.u.uBoard.value = boardTex;
+}
+let boardAt = 0, boardRows = null;
+function plazaBoard() {
+  drawBoard(boardRows); (document.fonts && document.fonts.load ? document.fonts.load("44px 'Lilita One'").catch(() => {}) : Promise.resolve()).then(() => lobby() && drawBoard(boardRows));
+  if (performance.now() < boardAt) return; boardAt = performance.now() + 60000;
+  Promise.all([Net.board('wins'), Net.board('streak')]).then(([a, b]) => { if (a || b) { boardRows = { wins: a && a.rows, streak: b && b.rows }; if (lobby()) drawBoard(boardRows); } }).catch(() => {});
+}
+world.onStage = (id) => { if (id === 'lobby') drawBoard(boardRows); $('stageWait').classList.add('hidden'); };
 function padPlay(mode, n, ranked) {
   toMenu(); setTab('play');
   const b = document.querySelector(`#gameSeg [data-v="${mode}"]`); if (b) b.click();
@@ -2070,7 +2086,7 @@ function nadeHit(p) {
   for (const b of world.rayBoxes) {
     if (p.x + 0.09 > b.minX && p.x - 0.09 < b.maxX && p.y + 0.09 > b.minY && p.y - 0.09 < b.maxY && p.z + 0.09 > b.minZ && p.z - 0.09 < b.maxZ) return true;
   }
-  return false;
+  return world.hulls.length > 0 && world.hullHit(p, 0.09);
 }
 function updateNades(dt) {
   for (let i = G.nades.length - 1; i >= 0; i--) {
@@ -2610,6 +2626,11 @@ function wallNear(c, reach = 0.32) {
     if (d < 1e-4 || d >= bd) continue;
     bd = d; best = { nx: dx / d, nz: dz / d, top: b.maxY, b };
   }
+  for (const b of world.hulls) {
+    if (b.maxY < y1 || b.minY > y0 || b.maxY - b.minY < 1.4) continue;
+    const q = hullDist(b, p.x, p.z); if (q.d < 1e-4 || q.d >= bd) continue;
+    bd = q.d; best = { nx: q.nx, nz: q.nz, top: b.maxY, b };
+  }
   const hx = world.W / 2, hz = world.D / 2, top = (world.def && world.def.wallH) || 10;
   for (const [d, nx, nz] of [[hx - p.x, -1, 0], [p.x + hx, 1, 0], [hz - p.z, 0, -1], [p.z + hz, 0, 1]]) if (d < bd) { bd = d; best = { nx, nz, top, b: 'edge' + nx + nz }; }
   return best;
@@ -2758,7 +2779,7 @@ function updateMatch(dt) {
     G.phaseT -= dt;
     const n = Math.ceil(G.phaseT);
     if (n !== G.lastCount && n > 0 && n <= 3) { G.lastCount = n; if (G.phaseT < 2.2) { hud.banner(String(n), '', '#fff', 0.9); } Sound.play('beep', 0.5); }
-    if (G.phaseT <= 0) { G.phase = 'fight'; G.frozen = false; G.roundTime = 0; hud.banner('FIGHT!', '', '#ffd23f', 0.8); Sound.play('go', 0.5); }
+    if (G.phaseT <= 0) { G.phase = 'fight'; G.frozen = false; G.roundTime = 0; !lobby() && hud.banner('FIGHT!', '', '#ffd23f', 0.8); Sound.play('go', 0.5); }
   } else if (G.phase === 'fight' && range()) {
     updateRange(dt);
   } else if (G.phase === 'fight' && ffa()) {
@@ -3658,7 +3679,7 @@ function frame(now) {
   swingCharms(now / 1000);
   if (G.botChat && G.state === 'match' && !G.paused) G.botChat.update(dt);
   if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf);
-  updateAuras(now / 1000, dt); tickAvModels(dt);
+  updateAuras(now / 1000, dt);
   if (G.state === 'match') setAuraRes(renderer.domElement.height);
   plazaHudTick();
   if (G.myAura && G.player) { const p = G.player, r = G.myAura.root; r.visible = G.state === 'match' && p.alive && !p.emote && !invisMe(); if (r.visible) { r.position.copy(p.pos); r.scale.setScalar(p.size); if (!G.paused) G.myAura.update(dt); } }
@@ -3879,6 +3900,7 @@ Net.init().then((me) => {
 // Rift Plaza HUD: the menu buttons sit on top of the lobby, like a Roblox game
 function plazaOpen(tab) { if (document.pointerLockElement) document.exitPointerLock(); toMenu(); setTab(tab); }
 $('plazaHud').addEventListener('click', (e) => { const b = e.target.closest('[data-pt]'); if (!b) return; Sound.play('click', 0.6); if (b.dataset.pt === 'gear') { plazaOpen('play'); $('gearBtn').click(); } else if (b.dataset.pt === 'games') { plazaOpen('play'); $('hubBtn').click(); } else plazaOpen(b.dataset.pt); });
+$('pzContracts').addEventListener('click', () => { Sound.play('click', 0.6); $('plazaContracts').classList.toggle('open'); });
 $('plazaBack').addEventListener('click', () => { Sound.play('click', 0.6); startLobby(); });
 function plazaHudTick() {
   const on = lobby() && G.state === 'match' && !G.matchOver;
