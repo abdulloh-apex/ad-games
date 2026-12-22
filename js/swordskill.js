@@ -49,6 +49,19 @@ function arcGeo(sweep, r0, r1, seg = 40) {
   return g;
 }
 const geoCache = {};
+// each melee weapon's slash color (a skin with its own trail color wins)
+const WCOL = { knife: 0x8fe3ff, katana: 0xff4f9a, scythe: 0xb07bff, crownblade: 0xffc23a, daggers: 0x4fffc6, fists: 0xffa24f, chainsaw: 0xff6a2a, axe: 0xff3b3b, shadowreaper: 0x8a3cff, voidedge: 0x6a5cff, bugnet: 0x7fff6a };
+export function slashColor(key, fx) {
+  if (fx && fx.ribbon && !fx.quiet) { const [r, g, b] = fx.ribbon; return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255); }
+  return WCOL[key] || 0xff4f9a;
+}
+// the slash for a normal swing. style 0 = side slash, 1 = overhead chop, 2 = thrust
+export function swingLook(w, style, dir) {
+  const big = w.long ? 1.2 : w.key === 'fists' ? 0.7 : w.key === 'axe' || w.key === 'scythe' ? 1.25 : 1;
+  if (style === 1) return { roll: 1.45 * dir, y: 1.2, r: 1.35 * big, sweep: 2.0, dir, ahead: 0.1, life: 0.3, small: true };
+  if (style === 2) return { roll: 0.35 * dir, y: 1.25, r: 1.75 * big, sweep: 1.2, dir, ahead: 0.25, life: 0.26, small: true };
+  return { roll: -0.6 * dir, y: 1.3, r: 1.4 * big, sweep: 2.4, dir, ahead: 0.05, life: 0.32, small: true };
+}
 // all slashes in the scene
 export class SlashFX {
   constructor(scene) { this.scene = scene; this.list = []; }
@@ -60,7 +73,9 @@ export class SlashFX {
     root.rotation.order = 'YZX'; root.rotation.set(0, fy, h.roll);
     const layers = [];
     // a few copies a bit apart make the thick, many-lined look; the white one is the hot core
-    for (const [s, col, op, off] of [[1, color, 1, 0], [0.93, 0xffd2ea, 0.75, 0.05], [1.07, color, 0.55, -0.07], [0.86, 0xffffff, 0.5, 0.1]]) {
+    const light = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.65).getHex();
+    const L = h.small ? [[1, color, 1, 0], [0.9, light, 0.7, 0.05], [0.82, 0xffffff, 0.4, 0.09]] : [[1, color, 1, 0], [0.93, light, 0.75, 0.05], [1.07, color, 0.55, -0.07], [0.86, 0xffffff, 0.5, 0.1]];
+    for (const [s, col, op, off] of L) {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: slashTex(), color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       m.scale.set(h.r * s * (h.dir < 0 ? -1 : 1), 1, h.r * s);
       // the arc starts behind you and sweeps across the front
@@ -68,7 +83,7 @@ export class SlashFX {
       m.renderOrder = 22; root.add(m); layers.push({ m, op });
     }
     this.scene.add(root);
-    this.list.push({ root, layers, t: 0, life: h.slam ? 0.55 : 0.42, grow: h.around ? 0.25 : 0.12 });
+    this.list.push({ root, layers, t: 0, life: h.life || (h.slam ? 0.55 : 0.42), grow: h.around ? 0.25 : 0.12 });
   }
   update(dt) {
     for (let i = this.list.length - 1; i >= 0; i--) {
