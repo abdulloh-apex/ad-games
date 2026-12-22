@@ -151,7 +151,7 @@ export class Character {
     this.hand.position.set(0, -0.38, -0.02);
     this.foreR.add(this.hand);
     this.buildGuns();
-    if (!this.paura && av.model && AVM[av.model]) this.paura = { id: AVM[av.model].aura };
+    if (!this.paura && av.model && AVM[av.model] && AVM[av.model].aura) this.paura = { id: AVM[av.model].aura };
     if (this.paura) { this.fxAura = new PlayerAura(this.paura.id); root.add(this.fxAura.root); }
     // some avatars stand taller than everyone; the hit boxes follow the body you see
     this.vis = (av.model && AVM[av.model] && AVM[av.model].scale) || 1;

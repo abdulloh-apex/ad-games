@@ -10,6 +10,12 @@ export const AVM = {
     scale: 1.18, // a bit taller and bigger than everyone else
     coat: [1.0, 0.16, 0.92], // the coat burns magenta at the bottom and the edges
   },
+  reaper: {
+    // Grim Reaper: a full-body model with a scythe worn on the back (looks only)
+    J: { hip: [0.0, 0.87, 0.1], neck: [-0.02, 1.37, 0.15], shR: [0.28, 1.45, 0.12], elR: [0.28, 1.153, 0.12], fiR: [0.28, 0.842, 0.073], shL: [-0.3, 1.43, 0.15], elL: [-0.3, 1.046, 0.15], fiL: [-0.3, 0.742, 0.104], hpR: [0.14, 0.85, 0.15], knR: [0.14, 0.424, 0.15], hpL: [-0.12, 0.85, 0.05], knL: [-0.12, 0.495, 0.05] },
+    scale: 1.06,
+    lazy: true, // only loads when someone wears it
+  },
 };
 // part i of the file belongs to this pivot of the character, which sits on this joint
 const PARTS = [['upper', 'hip'], ['headPivot', 'neck'], ['armR', 'shR'], ['foreR', 'elR'], ['armL', 'shL'], ['foreL', 'elL'], ['legR', 'hpR'], ['shinR', 'knR'], ['legL', 'hpL'], ['shinL', 'knL'], ['body', null]];
@@ -106,4 +112,4 @@ export function wearAvModel(ch, k) {
   ch.head = by('headPivot');
   if (ch.hitFx) { for (const m of ch.hitFx.meshes) m.removeFromParent(); ch.hitFx = null; }
 }
-if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location) for (const k in AVM) loadAvModel(k);
+if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location) for (const k in AVM) if (!AVM[k].lazy) loadAvModel(k);
