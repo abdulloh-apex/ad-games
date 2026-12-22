@@ -255,27 +255,38 @@ export const NEW_MAPS = {
     deco: [B(0, 0, 3, 56, 0.02, 0x8a7350, 0, { m: 'concrete' }), B(0, 0, 64, 3, 0.02, 0x8a7350, 0, { m: 'concrete' })],
   }, both(merge(tank(12, 7, 1), bunker(-20, 10, 1), tower(-27, 21, 1), sandbags(0, 13, 9), sandbags(-12, 18, 6), sandbags(14, 18, 6), sandbags(-24, 2, 6, false), sandbags(24, 4, 6, false),
     tent(14, 23.5), crates(-9, 6), barrel(8, -2, 0x5d6b3d), barrel(9, -1, 0x5d6b3d), crater(-10, -4), crater(20, 5, 1.6), flag(-6, 25, 0x3c6fe0), wire(-16, 14, 8), crates(25, 12)))),
-  // the hub lobby: walk onto a glowing pad to play, the stalls open the weapons and the shop, the gate goes to the range
+  // the hub lobby: a sci-fi hangar with a long runway, glowing play pads on both sides, stalls at the entrance and the range gate at the far end
   lobby: merge({
-    name: 'Rift Plaza', hidden: true, W: 60, D: 60, wallH: 6, spawnZ: 24, scale: 1, clouds: 0.7,
-    sky: [0x6aa8ff, 0xffe9f6], sun: 0xfff2dc, floor: 0x9ea6b8, wall: 0x5d6a88, preview: 'linear-gradient(135deg,#9ea6b8,#5d6a88)',
-    floorM: 'grid', wallM: 'concrete', propM: 'concrete', mat: {},
+    name: 'Rift Plaza', hidden: true, W: 34, D: 96, wallH: 10, spawnZ: 42, indoor: true, scale: 1, clouds: 0, env: 0.35,
+    sky: [0x0d1020, 0x1c2240], sun: 0xe8ecff, floor: 0x1d212b, wall: 0x3b4152, preview: 'linear-gradient(135deg,#1d212b,#3b4152)',
+    floorM: 'grid', wallM: 'metal', propM: 'metal', mat: {},
     boxes: [
-      // weapons stall (left) and shop stall (right): counters, posts and roofs
-      ...[[-21, 0xff8a1f], [21, 0xf0399f]].flatMap(([x, c]) => [B(x, -8, 9, 2.2, 1.15, 0x3a3f52, 0, { m: 'metal' }), B(x - 4.2, -10, 0.5, 0.5, 4.2, 0x2a2e3c, 0, { m: 'metal' }), B(x + 4.2, -10, 0.5, 0.5, 4.2, 0x2a2e3c, 0, { m: 'metal' }), B(x - 4.2, -6, 0.5, 0.5, 4.2, 0x2a2e3c, 0, { m: 'metal' }), B(x + 4.2, -6, 0.5, 0.5, 4.2, 0x2a2e3c, 0, { m: 'metal' })]),
-      // range gate (back): two towers and a beam
-      B(-4.5, -24, 2, 2, 7, 0x2c3350, 0, { m: 'concrete' }), B(4.5, -24, 2, 2, 7, 0x2c3350, 0, { m: 'concrete' }), B(0, -24, 11, 2, 1.4, 0x2c3350, 7, { m: 'concrete' }),
-      // fountain in the middle
-      B(0, 12, 6, 6, 0.7, 0x8f98b0, 0, { m: 'concrete' }),
+      // range gate at the far end: two towers and a beam
+      B(-5, -44, 2.4, 2.4, 9, 0x2a2f3d, 0, { m: 'metal' }), B(5, -44, 2.4, 2.4, 9, 0x2a2f3d, 0, { m: 'metal' }), B(0, -44, 12.4, 2.4, 1.2, 0x2a2f3d, 8, { m: 'metal' }),
+      // stall counters at the entrance (weapons left, shop right)
+      B(-13, 30, 5, 7, 1.15, 0x2c3142, 0, { m: 'metal' }), B(13, 30, 5, 7, 1.15, 0x2c3142, 0, { m: 'metal' }),
+      // wall pillars between the pad bays
+      ...[-30, -18, -6, 6, 18].flatMap((z) => [B(-16.2, z, 1.6, 1.6, 10, 0x4a5163, 0, { m: 'metal' }), B(16.2, z, 1.6, 1.6, 10, 0x4a5163, 0, { m: 'metal' })]),
     ],
     deco: [
-      ...[[-21, 0xff8a1f], [21, 0xf0399f]].flatMap(([x, c]) => [B(x, -8, 10, 5.4, 0.5, c, 4.2, { m: 'plastic' }), B(x, -8, 10.4, 0.4, 0.9, c, 3.6, { m: 'plastic' })]),
-      // walkways
-      B(0, 0, 4, 52, 0.03, 0x4d5878, 0, { m: 'plastic' }), B(0, 2, 44, 3, 0.03, 0x4d5878, 0, { m: 'plastic' }),
-      B(0, 12, 3, 3, 1.8, 0xbfe6ff, 0.7, { m: 'plastic' }),
+      // the runway: dark strip with colored lane lines
+      B(0, 0, 9, 92, 0.02, 0x14171f, 0, { m: 'plastic' }),
+      // chevrons pointing down the runway
+      ...[34, 20, 8, -4, -16, -28].flatMap((z) => [B(-0.7, z, 1.8, 0.35, 0.035, 0xdfe6ff, 0, { m: 'plastic', ry: 0.6 }), B(0.7, z, 1.8, 0.35, 0.035, 0xdfe6ff, 0, { m: 'plastic', ry: -0.6 })]),
+      // wall panels behind each pad bay and screens above them
+      ...[-24, -12, 0, 12, 24].flatMap((z) => [B(-16.6, z, 0.4, 10, 6, 0x2c3140, 0, { m: 'metal' }), B(16.6, z, 0.4, 10, 6, 0x2c3140, 0, { m: 'metal' }), B(-16.3, z, 0.2, 7, 2.6, 0x0b0e16, 3.6, { m: 'plastic' }), B(16.3, z, 0.2, 7, 2.6, 0x0b0e16, 3.6, { m: 'plastic' })]),
+      // stall roofs
+      B(-13, 30, 6, 8, 0.4, 0xff8a1f, 4, { m: 'plastic' }), B(13, 30, 6, 8, 0.4, 0xf0399f, 4, { m: 'plastic' }),
+      // ceiling with light panels
+      B(0, 0, 34, 96, 0.4, 0x232836, 10, { m: 'metal' }),
     ],
-    glow: [B(0, -24, 7, 0.4, 6.4, 0x7a5cff, 0.1), B(-21, -8, 8.6, 0.2, 0.25, 0xffc46b, 1.15), B(21, -8, 8.6, 0.2, 0.25, 0xff8fd6, 1.15), B(0, 12, 1.2, 1.2, 0.6, 0x7ff3ff, 2.5)],
-  }, all([[-26, 26], [26, 26], [-26, -26], [26, -26], [-12, 26], [12, 26]], (x, z) => lamp(x, z)), scenery('mountains forest', 60, 60, { ground: 0x6cbf4a, seed: 33 })),
+    glow: [
+      ...[-36, -24, -12, 0, 12, 24, 36].map((z) => B(0, z, 10, 2.2, 0.1, 0xdfe8ff, 9.85)),
+      ...[-24, -12, 0, 12, 24].flatMap((z) => [B(-16.15, z, 0.1, 6.6, 0.12, 0x2f9cff, 3.5), B(16.15, z, 0.1, 6.6, 0.12, 0xff3344, 3.5)]),
+      B(-2.2, 0, 0.25, 92, 0.03, 0xff3344, 0.01), B(2.2, 0, 0.25, 92, 0.03, 0x2f9cff, 0.01), B(-4.6, 0, 0.18, 92, 0.03, 0xffc21f, 0.01), B(4.6, 0, 0.18, 92, 0.03, 0x8a4bff, 0.01),
+      B(0, -44.2, 9.6, 0.3, 7.6, 0x7a5cff, 0.2), B(-13, 26.4, 4.6, 0.2, 0.25, 0xffc46b, 1.15), B(13, 26.4, 4.6, 0.2, 0.25, 0xff8fd6, 1.15),
+    ],
+  }),
   // training range: shoot dummies at 10 / 20 / 40 / 60 / 80 m, moving targets, and a movement course
   range: merge({
     name: 'Training Range', hidden: true, W: 44, D: 100, wallH: 9, spawnZ: 44, scale: 1, clouds: 0.6,
