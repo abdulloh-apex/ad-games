@@ -837,7 +837,7 @@ function startMatch(online, rankedBots) {
   if (online && MAPS[online.map]) G.mapId = online.map;
   G.toWin = online && [3, 5, 7].includes(online.win) ? online.win : 5;
   if (!online && G.gameMode === 'xmas' && MAPS.iceberg) G.mapId = 'iceberg'; // Snow Brawl is always on the snowy map
-  world.load(range() ? 'range' : G.mapId);
+  world.load(lobby() ? 'lobby' : range() ? 'range' : G.mapId);
   const roster = pickBots(12);
   G.botChat = null;
   const me = (Net.me && Net.me.name) || 'You';
@@ -902,7 +902,7 @@ function startMatch(online, rankedBots) {
       G.bots.push(new Bot(c, skillFromLevel(skill, NET.ranked ? 'normal' : botDiff())));
       makeTag(c, team === 'A');
     };
-    if (range()) addDummies();
+    if (lobby()) addPads(); else if (range()) addDummies();
     else if (ffa()) for (let i = 0; i < 5; i++) addBot('B' + i);
     else {
       for (let i = 1; i < G.mode; i++) addBot('A');
@@ -1059,6 +1059,69 @@ function addDummies() {
   $('rangeInfo').classList.remove('hidden'); document.body.classList.add('in-range');
   $('rangeInfo').innerHTML = `🎯 <b>TRAINING RANGE</b> · ${isTouch ? 'tap 🔫' : 'press <b>M</b>'} to try ANY weapon · ${isTouch ? '⏸' : 'ESC'} to leave<br><span id="rangeHit">Shoot a dummy!</span>`;
 }
+// ---------------------------------------------------------------- the hub lobby: glowing pads you walk onto
+const PADS = [
+  { x: -15, z: 2, c: 0x2f9cff, t: '1v1 DUEL', go: () => padPlay('duel', 1) },
+  { x: -9, z: 2, c: 0x22d39a, t: '2v2 DUEL', go: () => padPlay('duel', 2) },
+  { x: -3, z: 2, c: 0x8a4bff, t: '3v3 DUEL', go: () => padPlay('duel', 3) },
+  { x: 3, z: 2, c: 0xff8a1f, t: 'FREE FOR ALL', go: () => padPlay('ffa') },
+  { x: 9, z: 2, c: 0xf0399f, t: 'GUN GAME', go: () => padPlay('gungame') },
+  { x: 15, z: 2, c: 0xffc21f, t: '🏆 RANKED', go: () => padPlay('duel', 1, true) },
+  { x: -21, z: -4.6, c: 0xff8a1f, t: 'WEAPONS', r: 2.4, go: () => { toMenu(); setTab('loadout'); } },
+  { x: 21, z: -4.6, c: 0xf0399f, t: 'SHOP', r: 2.4, go: () => { toMenu(); setTab('shop'); } },
+  { x: 0, z: -21.5, c: 0x7a5cff, t: 'TRAINING RANGE', r: 2.6, go: () => startRange(false) },
+];
+function padLabel(text, col) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+  const g = cv.getContext('2d'); g.font = "64px 'Lilita One', Rubik, Arial"; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#0d1020'; g.strokeText(text, 256, 66); g.fillStyle = '#' + col.toString(16).padStart(6, '0'); g.fillText(text, 256, 66);
+  g.lineWidth = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillText(text, 256, 60);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false, transparent: true }));
+  sp.scale.set(4.2, 1.05, 1); return sp;
+}
+function addPads() {
+  G.pads = PADS.map((d) => {
+    const r = d.r || 1.9, grp = new THREE.Group(); grp.position.set(d.x, 0, d.z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.25, r + 0.4, 0.22, 40), new THREE.MeshStandardMaterial({ color: 0x1c2236, metalness: 0.4, roughness: 0.5 })); base.position.y = 0.11;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.06, 40), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.85 })); top.position.y = 0.25;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.1, 0.07, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, 3.2, 32, 1, true), new THREE.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.y = 1.85;
+    const fill = new THREE.Mesh(new THREE.RingGeometry(0, r, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.29; fill.scale.setScalar(0.001);
+    const lab = padLabel(d.t, d.c); lab.position.y = 3.9;
+    grp.add(base, top, ring, beam, fill, lab); scene.add(grp); rangeObjs.push(grp);
+    return { ...d, r, grp, ring, beam, fill, lab, t0: 0 };
+  });
+  $('rangeInfo').classList.remove('hidden'); document.body.classList.add('in-range');
+  $('rangeInfo').innerHTML = `🏟 <b>RIFT PLAZA</b> · walk onto a glowing pad to play · ${isTouch ? '⏸' : 'ESC'} to leave`;
+}
+function updatePads(dt) {
+  const p = G.player; if (!p || !G.pads) return;
+  const now = performance.now() / 1000;
+  for (const d of G.pads) {
+    const inside = p.alive && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < d.r && p.pos.y < 1.2;
+    d.t0 = inside ? d.t0 + dt : Math.max(0, d.t0 - dt * 3);
+    const k = Math.min(1, d.t0 / 1.1);
+    d.fill.scale.setScalar(Math.max(0.001, k));
+    d.ring.scale.setScalar(1 + Math.sin(now * 3 + d.x) * 0.04 + k * 0.08);
+    d.beam.material.opacity = 0.14 + Math.sin(now * 2 + d.x) * 0.04 + k * 0.25;
+    d.lab.position.y = 3.9 + Math.sin(now * 1.6 + d.x) * 0.12;
+    if (k >= 1 && !d.fired) { d.fired = true; Sound.play('win', 0.5); setTimeout(() => { if (lobby()) d.go(); }, 150); }
+    if (!inside) d.fired = false;
+  }
+}
+function padPlay(mode, n, ranked) {
+  toMenu(); setTab('play');
+  const b = document.querySelector(`#gameSeg [data-v="${mode}"]`); if (b) b.click();
+  if (n) { const m = document.querySelector(`#modeSeg [data-v="${n}"]`); if (m) m.click(); }
+  if (mode === 'duel') { $('rankedChk').checked = !!ranked; $('rankedChk').onchange(); $('findBtn').onclick(); }
+  else startMatch();
+}
+function startLobby() {
+  G.prevMode = range() ? G.prevMode : G.gameMode;
+  G.gameMode = 'lobby';
+  startMatch();
+  G.phaseT = 0.4;
+}
 const homeSpawn = (c) => ({ x: c.home.x, y: c.home.y, z: c.home.z, yaw: c.home.yaw });
 let rangeTot = { dmg: 0, n: 0, t0: 0 };
 function rangeHit(t, amount, head, wkey) {
@@ -1072,6 +1135,7 @@ function rangeHit(t, amount, head, wkey) {
 }
 function updateRange(dt) {
   const p = G.player;
+  if (lobby()) updatePads(dt);
   for (const c of G.chars) {
     if (!c.alive && c.respawnT > 0) { c.respawnT -= dt; if (c.respawnT <= 0) respawn(c); }
     if (c.isDummy && c.alive) {
@@ -1090,10 +1154,10 @@ function clearRange() {
   rangeObjs.length = 0;
   $('rangeInfo').classList.add('hidden'); $('tutBox').classList.add('hidden'); document.body.classList.remove('in-range');
   G.tut = null;
-  if (G.gameMode === 'range') G.gameMode = G.prevMode || 'duel';
+  if (G.gameMode === 'range' || G.gameMode === 'lobby') G.gameMode = G.prevMode || 'duel';
 }
 function startRange(tutorial) {
-  G.prevMode = G.gameMode === 'range' ? G.prevMode : G.gameMode;
+  G.prevMode = range() ? G.prevMode : G.gameMode;
   G.gameMode = 'range';
   startMatch();
   G.phaseT = 1.2;
@@ -3154,7 +3218,8 @@ function emoteMenuOpen() { return !$('emoteMenu').classList.contains('hidden'); 
 // ---------------------------------------------------------------- change weapons between rounds (M)
 // you can open it any time in a match; it stays open as long as you want (but enemies can still hit you)
 const canPickLoadout = () => G.state === 'match' && !G.matchOver && G.gameMode !== 'gungame' && G.gameMode !== 'sniper';
-function range() { return G.gameMode === 'range'; }
+function range() { return G.gameMode === 'range' || G.gameMode === 'lobby'; }
+function lobby() { return G.gameMode === 'lobby'; }
 const betweenRounds = () => G.phase === 'roundEnd' || G.phase === 'countdown';
 function toggleLoadoutMenu(force) {
   const open = force !== undefined ? force : !G.loPick;
@@ -3645,6 +3710,7 @@ function initMenu() {
   $('resumeBtn').onclick = () => { if (isTouch) setPaused(false); else { $('pause').classList.add('hidden'); requestLock(); } };
   $('leaveBtn').onclick = () => { quitRanked(); toMenu(); };
   $('rangeBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(false); };
+  $('lobbyBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startLobby(); };
   $('tutBtn').onclick = () => { Sound.unlock(); Sound.play('click', 0.6); startRange(true); };
   try { if (!localStorage.getItem('rv_tut')) $('tutBtn').classList.add('new'); } catch {}
   const openSettings = () => { syncSettings(); $('settings').classList.remove('hidden'); };
