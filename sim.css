@@ -89,39 +89,35 @@ body .seg button{min-width:0}
 #apFind{width:100%;padding:8px 11px;border-radius:10px;border:2px solid rgba(255,178,31,.45);background:rgba(255,255,255,.06);color:#fff;font:600 14px 'Exo 2',sans-serif;outline:none}
 #apFind:focus{border-color:#ffb21f;background:rgba(255,255,255,.1)}
 /* Rift Plaza HUD: buttons on top of the lobby */
-#plazaHud{position:fixed;inset:0;pointer-events:none;z-index:12;font-family:'Lilita One','Exo 2',sans-serif}
+#plazaHud{position:fixed;inset:0;pointer-events:none;z-index:12;font-family:'Lilita One',Rubik,sans-serif}
 #plazaHud.hidden{display:none}
 #plazaHud button{pointer-events:auto;cursor:pointer;font-family:inherit}
-.pz-top{position:absolute;left:18px;top:14px;display:flex;align-items:center;gap:10px;padding:7px 16px 7px 8px;border-radius:16px;background:linear-gradient(180deg,rgba(24,30,46,.88),rgba(12,16,26,.88));border:2px solid rgba(255,255,255,.14);box-shadow:0 6px 0 rgba(0,0,0,.35)}
-.pz-top img{width:42px;height:42px;border-radius:10px}
-.pz-top b{display:block;color:#fff;font-size:22px;letter-spacing:.5px;line-height:1;text-shadow:0 2px 0 #1b2c55}
-.pz-top span{color:#9fc4ff;font:700 12px 'Exo 2',sans-serif}
-.pz-keys{position:absolute;right:18px;top:16px;display:flex;align-items:center;gap:8px;padding:6px 18px 6px 12px;border-radius:999px;background:linear-gradient(180deg,rgba(24,30,46,.92),rgba(12,16,26,.92));border:3px solid #ffc21f;box-shadow:0 5px 0 #8a5a00,0 8px 18px rgba(0,0,0,.35)}
-.pz-keys b{color:#ffd84a;text-shadow:0 2px 0 #5a3400;font-size:22px;line-height:1}
-.pz-keys .key{width:22px;height:22px}
-.pz-side{position:absolute;left:18px;top:50%;transform:translateY(-46%);display:grid;grid-template-columns:repeat(2,78px);gap:10px}
-.pz-b{width:78px;height:78px;border-radius:18px;border:3px solid rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;position:relative;overflow:hidden;transition:transform .12s;box-shadow:0 6px 0 var(--d),0 10px 18px rgba(0,0,0,.35);background:linear-gradient(180deg,var(--a),var(--b))}
-.pz-b::before{content:'';position:absolute;left:6px;right:6px;top:4px;height:38%;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0))}
-.pz-b i{font-style:normal;font-size:28px;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
-.pz-b span{font-size:13px;letter-spacing:.4px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
-.pz-b:hover{transform:translateY(-3px) scale(1.04)}
-.pz-b:active{transform:translateY(3px);box-shadow:0 2px 0 var(--d)}
-.pz-red{--a:#ff5a5f;--b:#e0222e;--d:#8e0f19}.pz-orange{--a:#ffa24a;--b:#f2711c;--d:#9a420a}.pz-blue{--a:#4fb2ff;--b:#1f7de6;--d:#0f4a96}
-.pz-pink{--a:#ff6fc4;--b:#e0379b;--d:#8a1a5c}.pz-gold{--a:#ffd84a;--b:#f0a81a;--d:#9c5a08}.pz-green{--a:#5fe07a;--b:#22b14c;--d:#11702c}
-.pz-teal{--a:#3fe0d0;--b:#14a8b8;--d:#0a6670}.pz-purple{--a:#a87bff;--b:#7442e6;--d:#41208f}
-.pz-corner{position:absolute;right:18px;top:74px;display:flex;gap:8px}
-.pz-s{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#3a4560,#232b3f);color:#fff;font-size:20px;box-shadow:0 4px 0 #11151f}
-.pz-hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:rgba(10,14,24,.72);color:#e6eeff;font:700 14px 'Exo 2',sans-serif;border:1px solid rgba(255,255,255,.15)}
+.pz-keys{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 20px 7px 12px;border-radius:12px;background:rgba(17,20,28,.86);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.pz-keys b{color:#fff;font-weight:400;font-size:24px;line-height:1}
+.pz-keys .key{width:26px;height:26px}
+.pz-corner{position:absolute;right:16px;top:14px;display:flex;gap:8px}
+.pz-s{width:44px;height:44px;padding:10px;border-radius:12px;border:0;background:rgba(17,20,28,.86);box-shadow:0 4px 14px rgba(0,0,0,.28);transition:background .15s}
+.pz-s svg,.pz-b svg{display:block;width:100%;height:100%}
+.pz-s:hover{background:#2d3444}
+.pz-dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px}
+.pz-b{position:relative;width:74px;height:78px;padding:9px 6px 6px;border:0;border-radius:14px;background:linear-gradient(180deg,rgba(43,49,64,.94),rgba(22,26,36,.94));box-shadow:0 5px 0 rgba(9,11,17,.9),0 10px 20px rgba(0,0,0,.3);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;transition:transform .14s cubic-bezier(.2,.8,.3,1.4),background .15s}
+.pz-b svg{width:42px;height:42px;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+.pz-b span{font-weight:400;font-size:12.5px;letter-spacing:.3px;line-height:1}
+.pz-b:hover{transform:translateY(-5px)}
+.pz-b:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(9,11,17,.9)}
+.pz-b em{position:absolute;right:-5px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#e4473f;color:#fff;font:400 14px/22px 'Lilita One',sans-serif;text-align:center}
+.pz-b em.hidden{display:none}
+.pz-play{width:104px;height:92px;background:linear-gradient(180deg,#57c84d,#2f9d35);box-shadow:0 6px 0 #1c6a23,0 12px 22px rgba(0,0,0,.32)}
+.pz-play svg{width:44px;height:44px}.pz-play span{font-size:21px}
+.pz-play:active{box-shadow:0 2px 0 #1c6a23}
+.pz-hint{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);padding:7px 16px;border-radius:10px;background:rgba(17,20,28,.8);color:#eef2fb;font:700 14px Rubik,sans-serif;white-space:nowrap}
 .pz-hint.hidden{display:none}
-body.in-plaza #hud .slots,body.in-plaza #rangeHit{opacity:.85}
-.plaza-tb{background:linear-gradient(180deg,#4fb2ff,#1f7de6)!important;color:#fff!important;border:3px solid rgba(255,255,255,.7)!important;box-shadow:0 5px 0 #0f4a96!important}
-@media (max-width:760px){.pz-side{grid-template-columns:repeat(2,60px);gap:7px}.pz-b{width:60px;height:60px;border-radius:14px}.pz-b i{font-size:21px}.pz-b span{font-size:10px}.pz-top b{font-size:17px}}
-body.in-plaza #rangeInfo{display:none}
-body.in-plaza #gameChat{left:200px}
-@media (max-width:760px){body.in-plaza #gameChat{left:150px}}
-@media (max-height:520px){.pz-side{top:70px;transform:none;grid-template-columns:repeat(4,48px);gap:6px}.pz-b{width:48px;height:48px;border-radius:12px}.pz-b span{display:none}.pz-b i{font-size:22px}.pz-top{padding:4px 12px 4px 6px}.pz-top img{width:30px;height:30px}.pz-top span{display:none}}
-/* Plaza contracts panel */
-.pzc{position:absolute;right:18px;top:128px;width:280px;pointer-events:auto;padding:10px 10px 6px;border-radius:16px;background:linear-gradient(180deg,rgba(24,30,46,.9),rgba(12,16,26,.9));border:2px solid rgba(255,255,255,.14);box-shadow:0 6px 0 rgba(0,0,0,.35)}
+#padBar:not(.hidden)~#plazaHud .pz-hint{display:none}
+body.in-plaza #hud #crosshair,body.in-plaza #slots,body.in-plaza #ammo,body.in-plaza #health,body.in-plaza #loHint,body.in-plaza #rangeInfo,body.in-plaza #pwrBox,body.in-plaza #tFire,body.in-plaza #tAim,body.in-plaza #tReload,body.in-plaza #tNade,body.in-plaza #tMelee,body.in-plaza #tWeapons{display:none!important}
+@media (max-width:1000px),(max-height:520px){.pz-b{width:52px;height:54px;padding:6px 3px 5px;border-radius:11px}.pz-b svg{width:30px;height:30px}.pz-b span{font-size:8.5px}.pz-play{width:70px;height:64px}.pz-play svg{width:32px;height:32px}.pz-play span{font-size:15px}.pz-dock{gap:5px;bottom:12px}.pz-hint{bottom:86px}.pz-keys b{font-size:19px}.pz-keys .key{width:20px;height:20px}#padBar{bottom:92px;min-width:210px}}
+@media (max-width:640px){.pz-dock{bottom:auto;top:64px;width:288px;flex-wrap:wrap;justify-content:center}.pz-play{order:-1;width:100%;height:46px;flex-direction:row;justify-content:center;gap:8px}.pz-play svg{width:24px;height:24px}.pzc{top:auto!important;bottom:220px}}
+.pzc{position:absolute;right:16px;top:70px;width:300px;pointer-events:auto;padding:12px 12px 7px;border-radius:14px;background:rgba(17,20,28,.9);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.pzc:not(.open){display:none}
 .pzc:empty{display:none}
 .pzc-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 8px}
 .pzc-head b{color:#fff;font-size:18px;letter-spacing:.4px}
@@ -144,4 +140,17 @@ body.in-plaza #gameChat{left:200px}
 .pzc-row.done .pzc-btn span{color:#fff}
 @keyframes pzcPulse{50%{transform:scale(1.07)}}
 @media (max-width:900px),(max-height:620px){.pzc{width:230px;top:120px}.pzc-row{padding:6px}.pzc-t b{font-size:12px}}
-@media (max-height:520px){.pzc{display:none}}
+@media (max-height:520px){.pzc.open{top:64px;width:270px;max-height:calc(100vh - 160px);overflow:auto}}
+@media (max-width:640px){body.in-plaza #tChat{top:250px}body.in-plaza #tEmote{top:312px}}
+
+/* ---- standing on a pad: name and a bar that fills ---- */
+#padBar{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:13;min-width:260px;padding:10px 16px 12px;border-radius:14px;background:rgba(17,20,28,.88);box-shadow:0 6px 18px rgba(0,0,0,.35);text-align:center;font-family:'Lilita One',Rubik,sans-serif;color:#fff;pointer-events:none}
+#padBar.hidden{display:none}
+#padBar b{display:block;font-weight:400;font-size:22px;letter-spacing:.4px;margin-bottom:7px}
+#padBar span{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+#padFill{display:block;height:100%;border-radius:99px;background:var(--pc,#8a5cff);transform-origin:left;transform:scaleX(0)}
+#stageWait{position:fixed;inset:0;z-index:11;display:grid;place-content:center;justify-items:center;gap:18px;background:#1b1f28;transition:opacity .35s}
+#stageWait.hidden{display:grid;opacity:0;pointer-events:none}
+#stageWait img{width:96px;height:96px;border-radius:22px}
+#stageWait i{width:180px;height:6px;border-radius:99px;background:linear-gradient(90deg,#8a5cff 0 40%,rgba(255,255,255,.14) 40%);background-size:220% 100%;animation:swait 1s linear infinite}
+@keyframes swait{from{background-position:120% 0}to{background-position:-100% 0}}

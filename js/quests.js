@@ -57,10 +57,11 @@ export async function plazaContracts(el, pop) {
   let r = null;
   try { r = await Net.quests(); } catch {}
   pzBusy = false;
-  if (!r || !r.ok) { el.innerHTML = '<div class="pzc-head"><b>📋 CONTRACTS</b></div><div class="pzc-off">Go online to get contracts.</div>'; return; }
+  if (!r || !r.ok) { el.innerHTML = '<div class="pzc-head"><b>CONTRACTS</b></div><div class="pzc-off">Go online to get contracts.</div>'; return; }
   const rows = [...(r.daily || []).map((q) => ({ ...q, p: 'd' })), ...(r.weekly || []).slice(0, 1).map((q) => ({ ...q, p: 'w' }))];
   const ready = rows.filter((q) => !q.claimed && q.progress >= q.goal).length;
-  el.innerHTML = `<div class="pzc-head"><b>📋 CONTRACTS${ready ? ` <em>${ready}</em>` : ''}</b><small>new in ${left(r.day_ends)}</small></div>`;
+  const bd = document.querySelector('#pzContracts em'); if (bd) { bd.textContent = ready; bd.classList.toggle('hidden', !ready); }
+  el.innerHTML = `<div class="pzc-head"><b>CONTRACTS${ready ? ` <em>${ready}</em>` : ''}</b><small>new in ${left(r.day_ends)}</small></div>`;
   for (const q of rows) {
     const done = q.progress >= q.goal, d = document.createElement('div');
     d.className = 'pzc-row' + (q.claimed ? ' claimed' : done ? ' done' : '') + (q.p === 'w' ? ' weekly' : '');

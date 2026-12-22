@@ -20,6 +20,7 @@ function snowTexture() {
   return snowTex;
 }
 const RED = 0xd42a2a, GREEN = 0x1f8a3c, GOLD = 0xffc23a;
+export function xmasClear(world) { if (world.xmas) { world.scene.remove(world.xmas); world.xmas.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); world.xmas = null; } }
 export function xmasDecor(world) {
   if (world.xmas) { world.scene.remove(world.xmas); world.xmas.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); world.xmas = null; }
   if (!on() || !world.def) return;

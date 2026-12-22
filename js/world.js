@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { xmasDecor, xmasTick } from './xmasmap.js';
+import { xmasDecor, xmasTick, xmasClear } from './xmasmap.js';
 import { surfaceMaterial, waterMaterial } from './textures.js';
 import { DETAIL } from './detail.js';
 
 import { MAPS } from './maps.js';
 import { loadScene } from './scenemesh.js';
+import { loadStage, stageEnv } from './stage.js';
+import { S as SHAPES } from './stages.js';
 export { MAPS };
 
 // ---------------------------------------------------------------- textures / geometry
@@ -42,6 +44,25 @@ function rampT(r, x, z) {
   return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 export function rampHeight(r, x, z) { return r.minY + r.h * rampT(r, x, z); }
+
+// a hull is an upright block over any outline without dents: turned walls, six-sided rocks, round towers
+function makeHull(a) {
+  const P = [], E = []; for (let i = 2; i < a.length; i += 2) P.push([a[i], a[i + 1]]);
+  const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]);
+  for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l; E.push({ nx, nz, d: nx * p[0] + nz * p[1], x: p[0], z: p[1], dx: dx / l, dz: dz / l, l }); }
+  return { E, minY: a[0], maxY: a[1], minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs), hull: true };
+}
+const _hd = { d: 0, nx: 0, nz: 0 };
+// how far a point is from the outline (below 0 = inside) and which way is out
+export function hullDist(h, x, z) {
+  let s = -Infinity, e = null; for (const k of h.E) { const v = k.nx * x + k.nz * z - k.d; if (v > s) { s = v; e = k; } }
+  if (s > 0) { // outside: the nearest point can be a corner
+    let bd = Infinity; for (const k of h.E) { const t = Math.max(0, Math.min(k.l, (x - k.x) * k.dx + (z - k.z) * k.dz)), qx = x - k.x - k.dx * t, qz = z - k.z - k.dz * t, d = Math.hypot(qx, qz); if (d < bd) { bd = d; _hd.nx = d > 1e-6 ? qx / d : k.nx; _hd.nz = d > 1e-6 ? qz / d : k.nz; } }
+    _hd.d = bd; return _hd;
+  }
+  _hd.d = s; _hd.nx = e.nx; _hd.nz = e.nz; return _hd;
+}
+const hullOver = (h, p, r, ht) => p.y + ht > h.minY && p.y < h.maxY && p.x + r > h.minX && p.x - r < h.maxX && p.z + r > h.minZ && p.z - r < h.maxZ && hullDist(h, p.x, p.z).d < r;
 
 class GeoBuilder {
   constructor(tile = TILE) { this.tile = tile; this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = []; }
@@ -137,6 +158,7 @@ function logoMaterial() {
   }
   return logoMat;
 }
+const B4 = (x, z, w, d, h, y) => ({ x, z, w, d, h, y, c: 0x888888, hidden: true });
 const toAABB = (b) => ({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minY: b.y, maxY: b.y + b.h, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, c: b.c, bounce: !!b.bounce, h: b.h, dir: b.dir });
 
 function skyMaterial() {
@@ -178,7 +200,7 @@ export class World {
     this.renderer = renderer;
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.boxes = []; this.ramps = []; this.rayBoxes = [];
+    this.boxes = []; this.ramps = []; this.rayBoxes = []; this.hulls = []; this.stage = null;
     this.def = null; this.mapId = null; this.quality = 'high';
     this.hemi = new THREE.HemisphereLight(0xdfefff, 0x6b6250, 1.15);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.6);
@@ -244,9 +266,13 @@ export class World {
     if (this.mapId === id) return;
     this.mapId = id;
     const def = (this.def = MAPS[id]);
+    const SH = def.stage && !def.stageOff ? SHAPES[def.stage] : null; // a finished map from Blender: its shapes come with it
+    if (SH && !def.boxesS) { def.boxesS = SH.boxes.map(([x, z, w, d, h, y]) => B4(x, z, w, d, h, y)); def.rampsS = SH.ramps.map(([x, z, w, d, h, y, dir]) => ({ ...B4(x, z, w, d, h, y), dir })); def.hullsS = SH.hulls.map(makeHull); }
+    this.hulls = SH ? def.hullsS : [];
+    if (this.stage) { this.group.remove(this.stage); this.stage = null; }
     for (const m of this.meshes || []) { this.group.remove(m); m.geometry.dispose(); }
     this.meshes = [];
-    const S = def.scale || 1;
+    const S = SH ? 1 : def.scale || 1;
     const sc = (b) => ({ ...b, x: b.x * S, z: b.z * S, w: b.w * S, d: b.d * S });
     const W = def.W * S, D = def.D * S, H = def.wallH, T = 2;
     this.W = W; this.D = D;
@@ -268,13 +294,13 @@ export class World {
       );
     }
     const matOf = (b) => b.m || (def.mat && def.mat[b.c]) || def.propM || 'plastic';
-    const full = !!def.model; // a finished Blender model draws the whole map: the boxes are only for walking and shooting
+    const full = !!def.model || !!SH; // a finished Blender model draws the whole map: the boxes are only for walking and shooting
     if (full) for (const b of raw) b.hidden = true;
-    for (const b of def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b), hidden: full || !!b.hidden });
-    const prisms = (def.prisms || []).map((p) => ({ ...p, x: p.x * S, z: p.z * S }));
+    for (const b of SH ? def.boxesS : def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b), hidden: full || !!b.hidden });
+    const prisms = ((!SH && def.prisms) || []).map((p) => ({ ...p, x: p.x * S, z: p.z * S }));
     for (const p of prisms) { const h = p.r * 0.82; raw.push({ minX: p.x - h, maxX: p.x + h, minY: p.y, maxY: p.y + p.h, minZ: p.z - h, maxZ: p.z + h, c: p.c, m: matOf(p), hidden: true }); }
     this.boxes = raw;
-    this.ramps = (def.ramps || []).map((r) => ({ ...toAABB(sc(r)), m: matOf(r) }));
+    this.ramps = ((SH ? def.rampsS : def.ramps) || []).map((r) => ({ ...toAABB(sc(r)), m: matOf(r) }));
     this.rayBoxes = [...raw];
     for (const r of this.ramps) {
       const N = 6, alongX = r.dir === '+x' || r.dir === '-x';
@@ -309,14 +335,14 @@ export class World {
     }
     // soft contact shadows (ambient occlusion) where objects meet the ground
     const ao = { pos: [], col: [] };
-    for (const b of raw) {
+    if (!SH) for (const b of raw) {
       if (b.minY < -0.5 || b.maxY - b.minY < 0.3 || (b.hidden && b.maxY - b.minY > 1.5 && def.lava)) continue;
       let y = null;
       if (Math.abs(b.minY) < 0.01) y = 0.015;
       else for (const s2 of raw) if (s2 !== b && Math.abs(s2.maxY - b.minY) < 0.01 && s2.minX < b.maxX && s2.maxX > b.minX && s2.minZ < b.maxZ && s2.maxZ > b.minZ) { y = b.minY + 0.015; break; }
       if (y !== null) aoRing(ao, b, y, Math.min(1.2, 0.35 + (b.maxY - b.minY) * 0.2), def.indoor ? 0.38 : 0.5);
     }
-    for (const r of this.ramps) aoRing(ao, r, 0.015, 0.5, 0.35);
+    if (!SH) for (const r of this.ramps) aoRing(ao, r, 0.015, 0.5, 0.35);
     if (ao.pos.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(ao.pos, 3));
@@ -327,7 +353,15 @@ export class World {
       this.meshes.push(m);
     }
     if (this.model) { this.group.remove(this.model); this.model = null; }
-    if (full && def.model !== 'lobby') { // the lobby adds its own model
+    if (SH) {
+      const want = id, D0 = def;
+      loadStage(def.stage, SH, { shade: def.shade, tick: def.tick }).then((g) => {
+        if (this.mapId !== want) return;
+        this.stage = g; this.group.add(g); if (g.userData.layers.xmas) g.userData.layers.xmas.visible = typeof window === 'undefined' || window.XMAS !== false;
+        if (def.envAt) { try { this.stageEnv = D0.envTex ||= stageEnv(g, this.renderer, def.envAt, def.openSky === false ? null : this.sky); this.scene.environment = this.stageEnv; this.scene.environmentIntensity = def.envK ?? 1; if (this.onEnv) this.onEnv(this.stageEnv, def); } catch (e) { console.warn('env', e); } }
+        if (this.onStage) this.onStage(id, g);
+      }).catch((e) => { console.warn('map model did not load, using the simple one', e); if (this.mapId === want && def.boxes) { def.stageOff = true; this.mapId = null; this.load(want); } });
+    } else if (full) {
       const want = id;
       loadScene(def.model, def.modelV).then((g) => {
         if (this.mapId !== want || !g) return;
@@ -343,7 +377,7 @@ export class World {
       this.meshes.push(gm);
     }
     this.water = null;
-    if (def.water || def.ocean) {
+    if (!SH && (def.water || def.ocean)) {
       const big = def.ocean ? 700 : 0;
       this.water = new THREE.Mesh(new THREE.PlaneGeometry(W + big, D + big), waterMaterial(this.renderer));
       if (big) this.water.material.normalMap.repeat.set(60, 60);
@@ -354,7 +388,7 @@ export class World {
       this.group.add(this.water);
       this.meshes.push(this.water);
     }
-    for (const lg of def.logos || []) {
+    for (const lg of (!SH && def.logos) || []) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(lg.w, lg.w), logoMaterial());
       m.position.set(lg.x * S, lg.y, lg.z * S);
       m.rotation.y = lg.ry || 0;
@@ -362,6 +396,7 @@ export class World {
       this.meshes.push(m);
     }
     const L = def.light || {};
+    if (def.sunPos) this.sun.position.set(...def.sunPos); else this.sun.position.set(18, 40, 14);
     const u = this.sky.material.uniforms;
     u.top.value.setHex(def.sky[0]);
     u.bottom.value.setHex(def.sky[1]);
@@ -388,12 +423,13 @@ export class World {
       B: [0, 3, -3].map((x) => ({ x, y: py, z: -sz, yaw: Math.PI })),
     };
     this.buildNav();
-    xmasDecor(this);
+    if (!SH) xmasDecor(this); else xmasClear(this);
     this.renderer.shadowMap.needsUpdate = true;
   }
   update(dt) {
     this.sky.material.uniforms.time.value += dt;
     xmasTick(this, dt);
+    if (this.stage) this.stage.userData.tick(dt);
     if (this.def && this.def.lava) { const lm = surfaceMaterial('lava', this.renderer); lm.map.offset.x += dt * 0.015; lm.map.offset.y += dt * 0.01; }
     if (this.water) { const nm = this.water.material.normalMap; nm.offset.x += dt * 0.02; nm.offset.y += dt * 0.012; }
   }
@@ -417,9 +453,27 @@ export class World {
       if (tmax < tmin || tmax < 0 || tmin < 0 || tmin >= best) continue;
       best = tmin; bn = ax; bs = sg;
     }
+    let hn = null;
+    for (const h of this.hulls) {
+      let t0 = 0, t1 = best, nx = 0, ny = 0, nz = 0, miss = false;
+      if (Math.abs(d.y) < 1e-9) { if (o.y < h.minY || o.y > h.maxY) continue; }
+      else { const a = (h.minY - o.y) / d.y, b = (h.maxY - o.y) / d.y, lo = Math.min(a, b), hi = Math.max(a, b); if (lo > t0) { t0 = lo; ny = a < b ? -1 : 1; } if (hi < t1) t1 = hi; }
+      if (t0 > t1) continue;
+      for (const k of h.E) {
+        const vn = k.nx * d.x + k.nz * d.z, ds = k.d - k.nx * o.x - k.nz * o.z;
+        if (Math.abs(vn) < 1e-9) { if (ds < 0) { miss = true; break; } continue; }
+        const t = ds / vn; if (vn < 0) { if (t > t0) { t0 = t; nx = k.nx; nz = k.nz; ny = 0; } } else if (t < t1) t1 = t;
+        if (t0 > t1) { miss = true; break; }
+      }
+      if (miss || t0 <= 0 || t0 >= best) continue;
+      best = t0; hn = { t: t0, nx, ny, nz };
+    }
+    if (hn) return hn;
     if (bn < 0) return null;
     return { t: best, nx: bn === 0 ? bs : 0, ny: bn === 1 ? bs : 0, nz: bn === 2 ? bs : 0 };
   }
+  // is this small thing inside a turned or round wall?
+  hullHit(p, r) { for (const h of this.hulls) if (p.y + r > h.minY && p.y - r < h.maxY && p.x + r > h.minX && p.x - r < h.maxX && p.z + r > h.minZ && p.z - r < h.maxZ && hullDist(h, p.x, p.z).d < r) return true; return false; }
   clear(a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
     if (len < 1e-4) return true;
@@ -440,7 +494,8 @@ export class World {
       const x0 = this.ox + i * CS, z0 = this.oz + j * CS;
       let bl = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1;
       if (!bl) for (const b of solids) if (x0 + CS + m > b.minX && x0 - m < b.maxX && z0 + CS + m > b.minZ && z0 - m < b.maxZ) { bl = true; break; }
-      if (!bl && def.lava) {
+      if (!bl) for (const h of this.hulls) if (h.maxY > 0.5 && h.minY <= 1.0 && x0 + CS + m > h.minX && x0 - m < h.maxX && z0 + CS + m > h.minZ && z0 - m < h.maxZ && hullDist(h, x0 + CS / 2, z0 + CS / 2).d < m + CS * 0.4) { bl = true; break; }
+      if (!bl && def.lava && !SHAPES[def.stage]) {
         const cx = x0 + CS / 2, cz = z0 + CS / 2;
         bl = !this.boxes.some((b) => b.maxY > 0.05 && b.maxY <= 0.5 && cx > b.minX + 0.3 && cx < b.maxX - 0.3 && cz > b.minZ + 0.3 && cz < b.maxZ - 0.3);
       }
@@ -539,9 +594,10 @@ const STEP = 0.45, RAMP_STEP = 0.75;
 function overlaps(b, p, r, h) {
   return p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ && p.y + h > b.minY && p.y < b.maxY;
 }
-function canStand(boxes, p, r, h, y) {
+function canStand(world, p, r, h, y) {
   const q = { x: p.x, y: y + 0.001, z: p.z };
-  for (const b of boxes) if (overlaps(b, q, r - 0.02, h)) return false;
+  for (const b of world.boxes) if (overlaps(b, q, r - 0.02, h)) return false;
+  for (const b of world.hulls) if (hullOver(b, q, r - 0.02, h)) return false;
   return true;
 }
 function rampBlocks(rp, p, r, h) {
@@ -557,12 +613,23 @@ function axisMove(c, world, k, dt, grounded) {
   for (const b of world.boxes) {
     if (!overlaps(b, p, r, h)) continue;
     const step = b.maxY - p.y;
-    if (grounded && step > 0 && step <= STEP && canStand(world.boxes, p, r, h, b.maxY)) { p.y = b.maxY; c.stepped = (c.stepped || 0) + step; continue; }
+    if (grounded && step > 0 && step <= STEP && canStand(world, p, r, h, b.maxY)) { p.y = b.maxY; c.stepped = (c.stepped || 0) + step; continue; }
     if (v[k] > 0) p[k] = b[mn] - r - 1e-4; else if (v[k] < 0) p[k] = b[mx] + r + 1e-4;
     else p[k] = p[k] < (b[mn] + b[mx]) / 2 ? b[mn] - r - 1e-4 : b[mx] + r + 1e-4;
     v[k] = 0;
   }
   for (const rp of world.ramps) if (rampBlocks(rp, p, r, h)) { p[k] = prev; v[k] = 0; break; }
+}
+// slide along turned and round walls, or step up on low ones
+function hullMove(c, world, grounded) {
+  const p = c.pos, v = c.vel, r = c.radius, h = c.curHeight || c.height;
+  for (let it = 0; it < 2; it++) for (const b of world.hulls) {
+    if (!hullOver(b, p, r, h)) continue;
+    const step = b.maxY - p.y, d = _hd.d, nx = _hd.nx, nz = _hd.nz;
+    if (step < 0.02) continue;
+    if (grounded && step <= STEP && canStand(world, p, r, h, b.maxY)) { p.y = b.maxY; c.stepped = (c.stepped || 0) + step; continue; }
+    p.x += nx * (r - d + 1e-4); p.z += nz * (r - d + 1e-4); const vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= nx * vn; v.z -= nz * vn; }
+  }
 }
 // invisible barrier: nobody can leave the map (over the walls) or fly into the sky
 export function moveBody(c, world, dt) {
@@ -580,6 +647,7 @@ function moveBodyRaw(c, world, dt) {
   c.groundBox = null;
   axisMove(c, world, 'x', dt, grounded);
   axisMove(c, world, 'z', dt, grounded);
+  if (world.hulls.length) hullMove(c, world, grounded);
   v.y -= GRAVITY * dt;
   if (v.y < -40) v.y = -40;
   p.y += v.y * dt;
@@ -589,6 +657,10 @@ function moveBodyRaw(c, world, dt) {
     if (v.y <= 0) { p.y = b.maxY; c.onGround = true; c.groundBox = b; }
     else p.y = b.minY - h - 1e-4;
     v.y = 0;
+  }
+  for (const b of world.hulls) {
+    if (!hullOver(b, p, r - 0.01, h)) continue;
+    if (v.y <= 0 && b.maxY - p.y < 0.9) { p.y = b.maxY; c.onGround = true; c.groundBox = b; v.y = 0; } else if (v.y > 0 && p.y + h - b.minY < 0.9) { p.y = b.minY - h - 1e-4; v.y = 0; }
   }
   for (const rp of world.ramps) {
     if (p.x < rp.minX || p.x > rp.maxX || p.z < rp.minZ || p.z > rp.maxZ) continue;
@@ -602,6 +674,7 @@ function moveBodyRaw(c, world, dt) {
     p.y -= 0.42;
     let land = -Infinity, gb = null;
     for (const b of world.boxes) if (overlaps(b, p, r, h) && b.maxY <= y0 + 1e-3 && b.maxY > land) { land = b.maxY; gb = b; }
+    for (const b of world.hulls) if (b.maxY <= y0 + 1e-3 && b.maxY > land && hullOver(b, p, r - 0.01, h)) { land = b.maxY; gb = b; }
     if (land > -Infinity) { p.y = land; c.onGround = true; c.groundBox = gb; v.y = 0; } else p.y = y0;
   }
 }

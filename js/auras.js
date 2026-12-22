@@ -23,7 +23,7 @@ function flames(T, o) {
     vertexShader: `varying vec2 p; varying float fd; void main(){ p=vec2(position.x*3.4,(position.y+.5)*${(o.h + 0.5).toFixed(2)}-.2); vec4 c=modelViewMatrix*vec4(0,0,0,1); float s=length(modelMatrix[1].xyz); fd=smoothstep(1.2*s,2.4*s,length(c.xyz));
       vec3 up=normalize((viewMatrix*vec4(0,1,0,0)).xyz), d=normalize(c.xyz), r=cross(d,up); r/=max(length(r),.05); gl_Position=projectionMatrix*vec4(c.xyz+(r*p.x+up*p.y+d*.3)*s,1.); }`,
     fragmentShader: `uniform float t; uniform vec3 c1,c2,c3; varying vec2 p; varying float fd; ${NOISE}
-      void main(){ float y=clamp(p.y,.25,1.75); float d=length(vec2(p.x*(1.-${(o.tp ?? 0.12).toFixed(2)}*p.y),p.y-y)); // how far from the body
+      void main(){ float y=clamp(p.y,.25,1.75); float d=length(vec2(p.x*(1.-(${(o.tp ?? 0.12).toFixed(2)})*p.y),p.y-y)); // how far from the body
         float up=max(p.y,0.); float n=fb(vec2(p.x*${o.f.toFixed(2)}+sin(p.y*2.+t)*.15,p.y*${(o.f * 0.62).toFixed(2)}-t*${o.sp.toFixed(2)}));
         float r=${o.r.toFixed(2)}+(n-.42)*(.5+up*${o.lick.toFixed(2)}); r=max(r,.06); float e=1.-ss(r*.45,r,d);
         float a=e*ss(-.18,.12,p.y)*(1.-ss(${(o.h - 0.75).toFixed(2)},${o.h.toFixed(2)},p.y)); ${o.ring ? 'a*=ss(.0,.4,1.-e)*1.8;' : ''}

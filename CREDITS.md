@@ -1,0 +1,17 @@
+# Credits
+
+Everything in Rift Rush is made for this game unless it is listed here. All names, maps, logos and characters are our own.
+
+## Made for Rift Rush
+- **Maps, signs and icons:** built with scripts in `tools/blender` (Blender 5.3, Cycles light baking). Each map has its own script, so it can be changed and built again.
+- **Characters, clothes, hats and weapons:** made in code (`js/body.js`, `js/avatar.js`, `js/models.js`).
+- **Sounds:** made in code (`js/audio.js`).
+
+## Used with thanks
+| What | Who | License |
+|---|---|---|
+| three.js, GLTFLoader and other add-ons (`lib/`) | three.js authors | MIT |
+| meshopt decoder (`lib/addons/libs`) | Arseny Kapoulkine | MIT |
+| Loading animation (`loader.js`) | Nawsome, uiverse.io | MIT |
+| Lilita One, Rubik, Exo 2, Chakra Petch (fonts) | Google Fonts authors | SIL Open Font License |
+| Shadow Reaper, Void Edge (weapon models, gift-only) | crazymagicknife on Sketchfab | CC BY 4.0. To be replaced by our own models |

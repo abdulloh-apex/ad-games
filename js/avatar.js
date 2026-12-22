@@ -306,6 +306,9 @@ for (const [k, n, p, c, d] of ANIM_PACKS) add({ id: 'an_' + k, cat: 'anim', name
 // Grim Reaper pieces: only worn through the 10B Grim Reaper outfit
 for (const it of [{ id: 'sk_bone', cat: 'skin', name: 'Bone', color: 0xe6dfcc }, { id: 'f_skull', cat: 'face', name: 'Skull', style: 'skull' }, { id: 'h_hood', cat: 'hat', name: 'Reaper Hood', style: 'hood', color: 0x111114 },
   { id: 's_robe', cat: 'shirt', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'p_robe', cat: 'pants', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'b_reaperscythe', cat: 'back', name: 'Reaper Scythe (looks only)', style: 'reaperscythe' }]) add({ price: 10000000000, keys: true, bundleOnly: true, ...it });
+// Hell Nemesis, rebuilt as a block knight: horned helm, spiked shoulders and a torn cloak that glows at the hem
+for (const it of [{ id: 'sk_void', cat: 'skin', name: 'Void', color: 0x1d1530 }, { id: 'f_nemesis', cat: 'face', name: 'Void Stare', style: 'nemesis' }, { id: 'h_nemesis', cat: 'hat', name: 'Nemesis Helm', style: 'nemesis' },
+  { id: 's_nemesis', cat: 'shirt', name: 'Nemesis Plate', style: 'nemplate', color: 0x1b1626 }, { id: 'p_nemesis', cat: 'pants', name: 'Nemesis Greaves', style: 'nemgreave', color: 0x17131f }, { id: 'b_nemesis', cat: 'back', name: 'Nemesis Cloak', style: 'nemesis' }]) add({ price: 10000000000, keys: true, bundleOnly: true, ...it });
 export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
 export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none', shoes: 'none', pet: 'none' };
 
@@ -331,6 +334,10 @@ function blobs(g, n, cols, count, r0, r1) {
 // new fabrics for the Dec 21 drop
 const rnd2 = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
 Object.assign(PAT2, {
+  nemplate(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); const P = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.fill(); };
+    for (const m of [0, 1]) { const X = (x) => (m ? 256 - x : x); P([[X(14), 18], [X(120), 40], [X(120), 118], [X(26), 96]], '#2c2440'); P([[X(26), 106], [X(120), 128], [X(120), 168], [X(38), 150]], '#251e36'); P([[X(38), 160], [X(120), 178], [X(120), 214], [X(48), 200]], '#2c2440'); P([[X(14), 18], [X(120), 40], [X(120), 46], [X(15), 25]], '#4a3d6b'); }
+    g.shadowColor = '#a24bff'; g.shadowBlur = 18; P([[128, 58], [146, 92], [128, 134], [110, 92]], '#b06bff'); g.shadowBlur = 0; P([[128, 70], [137, 92], [128, 116], [119, 92]], '#ecd8ff'); g.fillStyle = '#8a3cff'; g.fillRect(0, 232, 256, 6); },
+  nemgreave(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); for (const [y, h] of [[20, 74], [104, 40], [154, 78]]) { g.fillStyle = '#2c2440'; g.beginPath(); g.moveTo(26, y); g.lineTo(230, y); g.lineTo(206, y + h); g.lineTo(128, y + h + 12); g.lineTo(50, y + h); g.fill(); g.fillStyle = '#4a3d6b'; g.fillRect(26, y, 204, 5); } g.fillStyle = '#8a3cff'; g.fillRect(122, 112, 12, 30); },
   robe(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256);
     for (let x = 6; x < 256; x += 22 + rnd2() * 10) { const w = 6 + rnd2() * 6; g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - w, 0, w * 2, 256); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - w / 2, 0, w, 256); g.fillStyle = 'rgba(255,255,255,0.045)'; g.fillRect(x + w, 0, 3, 256); }
     g.fillStyle = '#050507'; g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 256; x += 16) g.lineTo(x, 236 + ((x / 16) % 2 ? 14 : 0)); g.lineTo(256, 256); g.fill();
@@ -362,9 +369,16 @@ Object.assign(PAT2, {
   ripped(c, g) { PAT2.jeans(c, g); g.fillStyle = '#efe6dc'; for (const [x, y] of [[70, 80], [180, 150], [90, 200]]) { g.beginPath(); g.ellipse(x, y, 26, 7, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; for (let k = -24; k < 26; k += 4) { g.beginPath(); g.moveTo(x + k, y - 6); g.lineTo(x + k, y + 6); g.stroke(); } } },
   joggers(c, g) { g.fillStyle = hex(c); g.fillRect(0, 0, 256, 256); g.fillStyle = '#f4f4f4'; g.fillRect(20, 0, 12, 256); g.fillRect(224, 0, 12, 256); g.fillStyle = shade(c, -0.15); g.fillRect(0, 226, 256, 30); },
 });
+// folds and light on cloth: lighter at the top, darker toward the seams, with a stitched hem
+function cloth(g, n) {
+  const l = g.createLinearGradient(0, 0, 0, n); l.addColorStop(0, 'rgba(255,255,255,.10)'); l.addColorStop(0.35, 'rgba(255,255,255,0)'); l.addColorStop(0.72, 'rgba(12,10,30,0)'); l.addColorStop(1, 'rgba(12,10,30,.20)'); g.fillStyle = l; g.fillRect(0, 0, n, n);
+  for (const [a, b] of [[0, 0.13], [1, 0.87]]) { const e = g.createLinearGradient(a * n, 0, b * n, 0); e.addColorStop(0, 'rgba(12,10,30,.15)'); e.addColorStop(1, 'rgba(12,10,30,0)'); g.fillStyle = e; g.fillRect(0, 0, n, n); }
+  g.save(); g.setLineDash([n * 0.03, n * 0.022]); g.lineWidth = n * 0.008; g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(0, n * 0.955); g.lineTo(n, n * 0.955); g.stroke(); g.restore();
+  g.fillStyle = 'rgba(12,10,30,.16)'; g.fillRect(0, n * 0.925, n, n * 0.008);
+}
 function pattern(style, color) {
-  if (PAT2[style]) { const [c2, g2] = cv2(); PAT2[style](color, g2); grain(g2, 256, 6); const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; return t2; }
-  const c = cv(), g = c.getContext('2d'), n = 128, base = hex(color);
+  if (PAT2[style]) { const [c2, g2] = cv2(); PAT2[style](color, g2); cloth(g2, 256); const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; return t2; }
+  const c = cv(256), g = c.getContext('2d'), n = 128, base = hex(color); g.scale(2, 2);
   g.fillStyle = base; g.fillRect(0, 0, n, n);
   switch (style) {
     case 'stripes': g.fillStyle = color === COL.White ? '#26282e' : '#f4f4f4'; for (let y = 0; y < n; y += 32) g.fillRect(0, y, n, 14); break;
@@ -387,8 +401,7 @@ function pattern(style, color) {
     case 'cargo': g.fillStyle = shade(color, -0.12); g.fillRect(30, 48, 68, 40); g.fillStyle = shade(color, -0.22); g.fillRect(30, 48, 68, 8); break;
     case 'stripe': g.fillStyle = '#ffffff'; g.fillRect(0, 0, 10, n); g.fillRect(n - 10, 0, 10, n); break;
   }
-  grain(g, n, 8);
-  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 0, n, 2); g.fillRect(0, n - 2, n, 2);
+  cloth(g, n);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -400,8 +413,8 @@ function getLogo(cb) {
 }
 // front-of-torso decals for some shirts
 function decal(style, color) {
-  if (DEC2[style]) { const c2 = cv(), g2 = c2.getContext('2d'); DEC2[style](color, g2); const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; return t2; }
-  const c = cv(), g = c.getContext('2d'), n = 128;
+  if (DEC2[style]) { const c2 = cv(384), g2 = c2.getContext('2d'); g2.scale(3, 3); DEC2[style](color, g2); const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; return t2; }
+  const c = cv(384), g = c.getContext('2d'), n = 128; g.scale(3, 3);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   if (style === 'hoodie') {
@@ -428,12 +441,20 @@ function decal(style, color) {
   return t;
 }
 function faceTexture(style, eye, glow, shadow) {
-  const c = cv(), g = c.getContext('2d');
-  const ink = '#111';
+  const c = cv(384), g = c.getContext('2d'); g.scale(3, 3);
+  const ink = '#1b1822';
   g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = 7; g.lineCap = 'round';
-  const eyes = (rx = 7, ry = 12, y = 50) => {
+  const brows = (y = 30, a = 0) => { g.save(); g.lineWidth = 4.2; g.strokeStyle = 'rgba(27,24,34,.78)'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(64 + s * 10.5, y + a); g.quadraticCurveTo(64 + s * 19, y - 4.5 - a * 0.3, 64 + s * 27.5, y + 0.5 - a); g.stroke(); } g.restore(); };
+  const eyes = (rx = 7.8, ry = 12.6, y = 50) => {
     const one = (x) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
-    if (eye == null) { one(46); one(82); return; }
+    if (eye == null) {
+      one(46); one(82);
+      for (const x of [46, 82]) { // a soft glow low in the eye, and two bright glints
+        g.save(); g.beginPath(); g.ellipse(x, y, rx * 0.86, ry * 0.9, 0, 0, Math.PI * 2); g.clip(); const q = g.createLinearGradient(0, y, 0, y + ry); q.addColorStop(0, 'rgba(96,86,140,0)'); q.addColorStop(1, 'rgba(116,104,170,.85)'); g.fillStyle = q; g.fillRect(x - rx, y, rx * 2, ry); g.restore();
+        g.save(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - rx * 0.28, y - ry * 0.42, rx * 0.36, ry * 0.27, -0.3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.75; g.beginPath(); g.arc(x + rx * 0.36, y + ry * 0.36, rx * 0.17, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+      return;
+    }
     if (shadow) {
       // black eyes with a violet rim, a bright violet pupil and a small glint
       g.save(); g.shadowColor = hex(eye); g.shadowBlur = 20; g.fillStyle = '#05000a'; one(46); one(82); one(46); one(82);
@@ -451,26 +472,27 @@ function faceTexture(style, eye, glow, shadow) {
   };
   const arc = (r, a0, a1, y = 64) => { g.beginPath(); g.arc(64, y, r, a0 * Math.PI, a1 * Math.PI); g.stroke(); };
   switch (style) {
-    case 'grin': eyes(); g.beginPath(); g.moveTo(34, 70); g.quadraticCurveTo(64, 110, 94, 70); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(44, 72, 40, 8); break;
+    case 'grin': eyes(); brows(); g.beginPath(); g.moveTo(34, 70); g.quadraticCurveTo(64, 110, 94, 70); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(44, 72, 40, 8); break;
     case 'happy': g.beginPath(); g.moveTo(36, 54); g.lineTo(46, 44); g.lineTo(56, 54); g.moveTo(72, 54); g.lineTo(82, 44); g.lineTo(92, 54); g.stroke(); arc(30, 0.15, 0.85, 62); break;
-    case 'wink': g.beginPath(); g.ellipse(46, 50, 7, 12, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(74, 52); g.lineTo(90, 50); g.stroke(); arc(28, 0.2, 0.8); break;
+    case 'wink': g.save(); g.beginPath(); g.rect(0, 0, 64, 128); g.clip(); eyes(); g.restore(); brows(); g.beginPath(); g.moveTo(74, 52); g.lineTo(90, 50); g.stroke(); arc(28, 0.2, 0.8); break;
     case 'smug': g.fillRect(36, 48, 20, 6); g.fillRect(72, 48, 20, 6); g.beginPath(); g.moveTo(48, 86); g.quadraticCurveTo(70, 92, 90, 76); g.stroke(); break;
     case 'angry': eyes(7, 10, 54); g.beginPath(); g.moveTo(32, 34); g.lineTo(56, 42); g.moveTo(96, 34); g.lineTo(72, 42); g.stroke(); arc(24, 1.2, 1.8, 104); break;
     case 'surprised': g.lineWidth = 5; g.beginPath(); g.arc(46, 50, 10, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(82, 50, 10, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.ellipse(64, 90, 9, 12, 0, 0, Math.PI * 2); g.fill(); break;
     case 'sleepy': g.beginPath(); g.moveTo(36, 52); g.lineTo(56, 52); g.moveTo(72, 52); g.lineTo(92, 52); g.stroke(); g.beginPath(); g.arc(64, 88, 6, 0, Math.PI * 2); g.fill(); g.font = '900 20px Arial'; g.fillText('z', 100, 30); g.font = '900 14px Arial'; g.fillText('z', 112, 18); break;
-    case 'tongue': eyes(); arc(28, 0.15, 0.85); g.fillStyle = '#e8577a'; g.beginPath(); g.ellipse(70, 94, 9, 11, 0, 0, Math.PI * 2); g.fill(); break;
+    case 'tongue': eyes(); brows(); arc(28, 0.15, 0.85); g.fillStyle = '#e8577a'; g.beginPath(); g.ellipse(70, 94, 9, 11, 0, 0, Math.PI * 2); g.fill(); break;
     case 'kawaii': eyes(9, 13); g.fillStyle = '#fff'; g.beginPath(); g.arc(49, 45, 4, 0, Math.PI * 2); g.arc(85, 45, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,120,150,0.6)'; g.beginPath(); g.ellipse(30, 72, 9, 5, 0, 0, Math.PI * 2); g.ellipse(98, 72, 9, 5, 0, 0, Math.PI * 2); g.fill(); g.lineWidth = 4; g.beginPath(); g.moveTo(56, 78); g.quadraticCurveTo(60, 84, 64, 78); g.quadraticCurveTo(68, 84, 72, 78); g.stroke(); break;
     case 'nervous': eyes(6, 10); arc(20, 1.15, 1.85, 104); g.fillStyle = '#5fb2ff'; g.beginPath(); g.moveTo(100, 30); g.quadraticCurveTo(110, 48, 100, 52); g.quadraticCurveTo(90, 48, 100, 30); g.fill(); break;
     case 'robot': g.fillRect(34, 40, 22, 16); g.fillRect(72, 40, 22, 16); g.fillStyle = '#3af'; g.fillRect(38, 44, 14, 8); g.fillRect(76, 44, 14, 8); g.fillStyle = ink; for (let x = 40; x <= 84; x += 11) g.fillRect(x, 78, 6, 14); break;
     case 'evil': g.fillStyle = '#e02020'; g.beginPath(); g.moveTo(34, 44); g.lineTo(58, 52); g.lineTo(36, 58); g.fill(); g.beginPath(); g.moveTo(94, 44); g.lineTo(70, 52); g.lineTo(92, 58); g.fill(); g.fillStyle = ink; g.beginPath(); g.moveTo(32, 72); g.quadraticCurveTo(64, 112, 96, 72); g.quadraticCurveTo(64, 92, 32, 72); g.fill(); g.fillStyle = '#fff'; for (let x = 42; x < 88; x += 10) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x + 5, 88); g.lineTo(x + 10, 80); g.fill(); } break;
     case 'cool': g.beginPath(); g.moveTo(32, 44); g.lineTo(58, 40); g.stroke(); eyes(7, 10, 54); g.beginPath(); g.moveTo(44, 84); g.quadraticCurveTo(66, 90, 88, 78); g.stroke(); break;
     case 'star': { const st = (x, y) => { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = (i / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); }; g.fillStyle = '#ffc61a'; st(46, 50); st(82, 50); g.fillStyle = ink; arc(28, 0.15, 0.85); break; }
+    case 'nemesis': g.shadowColor = '#b35cff'; g.shadowBlur = 16; g.fillStyle = '#d9a8ff'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(64 + s * 8, 58); g.lineTo(64 + s * 34, 42); g.lineTo(64 + s * 30, 58); g.lineTo(64 + s * 14, 62); g.fill(); } g.shadowBlur = 0; g.fillStyle = '#fff'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(64 + s * 14, 57); g.lineTo(64 + s * 30, 47); g.lineTo(64 + s * 27, 56); g.fill(); } break;
     case 'skull': g.fillStyle = '#0b0b0d'; for (const x of [44, 84]) { g.beginPath(); g.ellipse(x, 52, 15, 17, 0, 0, Math.PI * 2); g.fill(); }
       g.fillStyle = '#c62a3a'; g.shadowColor = '#ff3046'; g.shadowBlur = 10; for (const x of [44, 84]) { g.beginPath(); g.arc(x, 55, 3.2, 0, Math.PI * 2); g.fill(); } g.shadowBlur = 0;
       g.fillStyle = '#0b0b0d'; g.beginPath(); g.moveTo(64, 70); g.lineTo(57, 84); g.lineTo(71, 84); g.closePath(); g.fill();
       g.fillRect(40, 94, 48, 14); g.fillStyle = '#e6dfcc'; for (let x = 42; x < 88; x += 8) g.fillRect(x, 95, 6, 12);
       g.lineWidth = 2.5; g.strokeStyle = 'rgba(40,30,20,0.55)'; g.beginPath(); g.moveTo(98, 24); g.lineTo(92, 34); g.lineTo(96, 40); g.stroke(); break;
-    default: eyes(); arc(30, 0.2, 0.8);
+    default: eyes(); brows(); g.lineWidth = 5.6; g.beginPath(); g.moveTo(45, 79); g.quadraticCurveTo(64, 97, 83, 79); g.stroke(); g.lineWidth = 4; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(64 + s * 16.5, 80.5); g.lineTo(64 + s * 21.5, 76.5); g.stroke(); }
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -494,8 +516,12 @@ function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 
   if (g.attributes.uv) g.deleteAttribute('uv');
   return g;
 }
-const bx = (w, h, d, c, x, y, z, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz);
-const cy = (r0, r1, h, c, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.CylinderGeometry(r1, r0, h, seg), c, x, y, z, rx, ry, rz);
+const bx = (w, h, d, c, x, y, z, rx, ry, rz) => { const r = Math.min(0.028, Math.min(w, h, d) * 0.3); return part(new RoundedBoxGeometry(w, h, d, 1, r), c, x, y, z, rx, ry, rz); };
+const cy = (r0, r1, h, c, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => {
+  if (seg < 12 || h < 0.02 || Math.min(r0, r1) < 0.05) return part(new THREE.CylinderGeometry(r1, r0, h, seg), c, x, y, z, rx, ry, rz);
+  const b = Math.min(0.022, h * 0.3, r0 * 0.2), P = [[0, -h / 2], [r0 - b, -h / 2], [r0, -h / 2 + b], [r1, h / 2 - b], [r1 - b, h / 2], [0, h / 2]].map((p) => new THREE.Vector2(p[0], p[1])); // rounded edge
+  return part(new THREE.LatheGeometry(P, 24).toNonIndexed(), c, x, y, z, rx, ry, rz);
+};
 const sp = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => part(new THREE.SphereGeometry(r, 14, 10), c, x, y, z, 0, 0, 0, sx, sy, sz);
 const to = (R, r, c, x, y, z, rx = 0, ry = 0, rz = 0) => part(new THREE.TorusGeometry(R, r, 6, 20), c, x, y, z, rx, ry, rz);
 const cone = (r, h, c, x, y, z, rx = 0, ry = 0, rz = 0, seg = 12) => part(new THREE.ConeGeometry(r, h, seg), c, x, y, z, rx, ry, rz);
@@ -512,21 +538,17 @@ const shellCache = {};
 function cap(c, t = 0.03, front = 0.11, back = -0.1, side = front) {
   const key = [t, front, back, side].join();
   if (!shellCache[key]) {
-    const h = 0.25 + t, r = 0.15 + t, n = 26;
-    const g0 = new THREE.BoxGeometry(2 * h, 2 * h, 2 * h, n, n, n).toNonIndexed();
-    const pa = g0.attributes.position.array, na = new Float32Array(pa.length), P = [], N = [];
-    const v = new THREE.Vector3(), inner = new THREE.Vector3(), lim = h - r;
-    for (let i = 0; i < pa.length; i += 3) {
-      v.set(pa[i], pa[i + 1], pa[i + 2]);
-      inner.set(Math.max(-lim, Math.min(lim, v.x)), Math.max(-lim, Math.min(lim, v.y)), Math.max(-lim, Math.min(lim, v.z)));
-      v.sub(inner).normalize();
-      na[i] = v.x; na[i + 1] = v.y; na[i + 2] = v.z;
-      pa[i] = inner.x + v.x * r; pa[i + 1] = inner.y + v.y * r; pa[i + 2] = inner.z + v.z * r;
-    }
-    for (let i = 0; i < pa.length; i += 9) {
-      const x = (pa[i] + pa[i + 3] + pa[i + 6]) / 3, y = (pa[i + 1] + pa[i + 4] + pa[i + 7]) / 3, z = (pa[i + 2] + pa[i + 5] + pa[i + 8]) / 3;
-      const keep = y > -0.235 && (y >= front || (z > 0.03 && y >= back) || (Math.abs(x) > 0.21 && z > -0.13 && y >= side));
-      if (keep) for (let k = 0; k < 9; k++) { P.push(pa[i + k]); N.push(na[i + k]); }
+    const h = 0.25 + t, r = 0.15 + t, n = 12, lim = h - r;
+    const src = new THREE.BoxGeometry(2 * h, 2 * h, 2 * h, n, n, n).toNonIndexed().attributes.position.array, v = new THREE.Vector3(), inner = new THREE.Vector3(); let T = [];
+    for (let i = 0; i < src.length; i += 9) { const q = []; for (let k = 0; k < 9; k += 3) { v.set(src[i + k], src[i + k + 1], src[i + k + 2]); inner.set(Math.max(-lim, Math.min(lim, v.x)), Math.max(-lim, Math.min(lim, v.y)), Math.max(-lim, Math.min(lim, v.z))); v.sub(inner).normalize(); q.push([inner.x + v.x * r, inner.y + v.y * r, inner.z + v.z * r, v.x, v.y, v.z]); } T.push(q); }
+    const split = (ax, val) => { const O = []; for (const q of T) { const d = q.map((p) => p[ax] - val); if (Math.max(...d) <= 1e-5 || Math.min(...d) >= -1e-5) { O.push(q); continue; }
+      const A = [], B = []; for (let i = 0; i < 3; i++) { const p = q[i], e = q[(i + 1) % 3], a = d[i], c = d[(i + 1) % 3]; if (a >= 0) A.push(p); if (a <= 0) B.push(p); if (a * c < 0) { const m = a / (a - c), x = p.map((w, k) => w + (e[k] - w) * m); A.push(x); B.push(x); } }
+      for (const L of [A, B]) for (let i = 1; i + 1 < L.length; i++) O.push([L[0], L[i], L[i + 1]]); } T = O; };
+    split(1, front); split(1, back); split(1, side); split(1, -0.235); split(2, 0.03); split(2, -0.13); split(0, 0.21); split(0, -0.21);
+    const P = [], N = [];
+    for (const q of T) {
+      const x = (q[0][0] + q[1][0] + q[2][0]) / 3, y = (q[0][1] + q[1][1] + q[2][1]) / 3, z = (q[0][2] + q[1][2] + q[2][2]) / 3;
+      if (y > -0.235 && (y >= front || (z > 0.03 && y >= back) || (Math.abs(x) > 0.21 && z > -0.13 && y >= side))) for (const p of q) { P.push(p[0], p[1], p[2]); N.push(p[3], p[4], p[5]); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -608,6 +630,8 @@ function hatParts(s, c = 0xe03a3a) {
   const dk = new THREE.Color(c).offsetHSL(0, 0, -0.18).getHex();
   switch (s) {
     case 'headless': return [];
+    case 'nemesis': { const a = 0x2a2240, b = 0x1a1528, e = 0x5a4a86, v = 0xa24bff; return [rb(0.58, 0.3, 0.58, a, 0, 0.2, 0.01, 0, 0, 0, 0.11), rb(0.09, 0.5, 0.5, b, 0.275, -0.03, 0.05, 0, 0, 0, 0.04), rb(0.09, 0.5, 0.5, b, -0.275, -0.03, 0.05, 0, 0, 0, 0.04), rb(0.58, 0.54, 0.1, b, 0, -0.01, 0.27, 0, 0, 0, 0.05), rb(0.46, 0.17, 0.1, a, 0, -0.18, -0.265, 0.12, 0, 0, 0.04), rb(0.07, 0.34, 0.08, e, 0, 0.13, -0.3, 0, 0, 0, 0.03),
+      ...[1, -1].flatMap((s) => [rb(0.2, 0.05, 0.07, e, s * 0.13, 0.12, -0.285, 0, 0, s * 0.35, 0.02), rb(0.12, 0.12, 0.12, e, s * 0.29, 0.22, 0, 0, 0, 0, 0.04), cy(0.075, 0.055, 0.2, b, s * 0.38, 0.3, 0, 0, 0, s * -0.9, 12), cone(0.056, 0.34, b, s * 0.475, 0.5, 0, 0, 0, s * -0.12, 8), cone(0.03, 0.12, v, s * 0.495, 0.66, 0, 0, 0, s * -0.12, 8)]), cone(0.06, 0.26, a, 0, 0.44, -0.12, -0.35, PI / 4, 0, 4)]; }
     case 'cap': return [cy(0.29, 0.27, 0.13, c, 0, 0.3, 0), sp(0.27, c, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.24, c, 0, 0.25, -0.36), sp(0.025, dk, 0, 0.47, 0)];
     case 'backcap': return [cy(0.29, 0.27, 0.13, c, 0, 0.3, 0), sp(0.27, c, 0, 0.36, 0, 1, 0.4, 1), bx(0.46, 0.03, 0.24, c, 0, 0.27, 0.36), sp(0.025, dk, 0, 0.47, 0)];
     case 'beanie': return [cy(0.295, 0.28, 0.2, c, 0, 0.32, 0), sp(0.28, c, 0, 0.42, 0, 1, 0.55, 1), cy(0.305, 0.305, 0.08, dk, 0, 0.24, 0), sp(0.07, WHT, 0, 0.59, 0)];
@@ -619,8 +643,8 @@ function hatParts(s, c = 0xe03a3a) {
     case 'party': return [cone(0.17, 0.42, c, 0, 0.47, 0), sp(0.05, WHT, 0, 0.69, 0), cy(0.172, 0.172, 0.03, WHT, 0, 0.29, 0)];
     case 'crown': return [cy(0.27, 0.27, 0.1, GOLD, 0, 0.3, 0, 0, 0, 0, 10), ...[0, 1, 2, 3, 4].map((i) => cone(0.05, 0.16, GOLD, Math.cos((i / 5) * PI * 2) * 0.22, 0.42, Math.sin((i / 5) * PI * 2) * 0.22, 0, 0, 0, 4)), sp(0.035, 0xe03a3a, 0, 0.3, -0.27), sp(0.03, 0x2f7fe0, 0.2, 0.3, -0.18), sp(0.03, 0x34b04a, -0.2, 0.3, -0.18)];
     case 'viking': return [sp(0.3, SILV, 0, 0.12, 0, 1, 0.85, 1), cy(0.305, 0.305, 0.06, 0x8a6a3a, 0, 0.08, 0), cone(0.06, 0.3, WHT, 0.32, 0.3, 0, 0, 0, -0.9), cone(0.06, 0.3, WHT, -0.32, 0.3, 0, 0, 0, 0.9), bx(0.06, 0.2, 0.04, SILV, 0, 0.0, -0.3)];
-    case 'hood': { const d = 0x0a0a0c; return [bx(0.66, 0.1, 0.66, c, 0, 0.3, 0.03), bx(0.09, 0.66, 0.66, c, 0.31, 0.01, 0.03), bx(0.09, 0.66, 0.66, c, -0.31, 0.01, 0.03), bx(0.66, 0.66, 0.09, c, 0, 0.01, 0.32),
-      bx(0.6, 0.09, 0.16, c, 0, 0.27, -0.3, -0.25), bx(0.07, 0.5, 0.06, d, 0.27, 0.0, -0.29), bx(0.07, 0.5, 0.06, d, -0.27, 0.0, -0.29), bx(0.6, 0.5, 0.08, c, 0, -0.08, 0.36, 0.18), bx(0.82, 0.12, 0.62, c, 0, -0.29, 0.05)]; }
+    case 'hood': { const d = 0x08080a, l = 0x24242b; return [...cap(c, 0.075, 0.17, -0.232, -0.232), rb(0.5, 0.09, 0.15, l, 0, 0.255, -0.3, -0.3, 0, 0, 0.04), rb(0.06, 0.44, 0.1, l, 0.27, 0.0, -0.27, 0, 0, 0.05, 0.028), rb(0.06, 0.44, 0.1, l, -0.27, 0.0, -0.27, 0, 0, -0.05, 0.028),
+      cone(0.15, 0.36, c, 0, 0.22, 0.34, -1.05, PI / 4, 0, 4), rb(0.74, 0.13, 0.56, c, 0, -0.3, 0.04, 0, 0, 0, 0.055), rb(0.42, 0.1, 0.12, l, 0, -0.27, -0.26, 0.2, 0, 0, 0.04), bx(0.44, 0.05, 0.02, d, 0, 0.2, -0.262)]; }
     case 'knight': return [bx(0.58, 0.62, 0.58, SILV, 0, 0.03, 0), bx(0.42, 0.05, 0.02, DARK, 0, 0.06, -0.29), bx(0.06, 0.25, 0.02, DARK, 0, -0.08, -0.29), bx(0.06, 0.16, 0.36, 0xe03a3a, 0, 0.42, 0.04)];
     case 'wizard': return [cy(0.42, 0.42, 0.03, 0x5a3fb0, 0, 0.27, 0), cone(0.25, 0.7, 0x5a3fb0, 0, 0.62, 0.02, 0.12), sp(0.03, GOLD, 0.1, 0.5, -0.15), sp(0.025, GOLD, -0.08, 0.65, -0.08), sp(0.025, GOLD, 0.05, 0.38, -0.23)];
     case 'witch': return [cy(0.44, 0.44, 0.03, DARK, 0, 0.27, 0), cone(0.24, 0.72, DARK, 0, 0.63, 0.04, 0.2), cy(0.245, 0.245, 0.06, 0x8a4fd6, 0, 0.32, 0), bx(0.08, 0.06, 0.02, GOLD, 0, 0.32, -0.25)];
@@ -672,6 +696,10 @@ function torsoParts(s, c = 0xe03a3a) {
     case 'dragon': return [1, -1].flatMap((sx) => [bx(0.85, 0.07, 0.05, 0x1f6b3a, sx * 0.55, 0.42, 0.32, 0, 0, sx * 0.55), cone(0.45, 0.8, 0x2f8a4a, sx * 0.55, 0.05, 0.32, 0, 0, sx * 0.35, 3), cone(0.04, 0.12, WHT, sx * 0.9, 0.7, 0.32, 0, 0, sx * -0.4, 4)]);
     case 'butterfly': return [1, -1].flatMap((sx) => [part(new THREE.CircleGeometry(0.3, 12), 0xff7ab6, sx * 0.3, 0.2, 0.25, 0, 0, 0, 1, 1.2, 1), part(new THREE.CircleGeometry(0.2, 10), 0x5fb2ff, sx * 0.26, -0.2, 0.25)]);
     case 'jetpack': return [cy(0.12, 0.12, 0.6, SILV, 0.14, 0, 0.32), cy(0.12, 0.12, 0.6, SILV, -0.14, 0, 0.32), cone(0.12, 0.16, 0xe03a3a, 0.14, 0.38, 0.32), cone(0.12, 0.16, 0xe03a3a, -0.14, 0.38, 0.32), cy(0.07, 0.1, 0.1, DARK, 0.14, -0.35, 0.32), cy(0.07, 0.1, 0.1, DARK, -0.14, -0.35, 0.32)];
+    case 'nemesis': { const a = 0x2a2240, b = 0x17121f, v = 0xa24bff, w = 0xd7a4ff, out = []; // spiked shoulders and seven strips of torn cloak
+      for (const s of [1, -1]) out.push(rb(0.44, 0.16, 0.5, a, s * 0.56, 0.42, 0, 0, 0, s * -0.22, 0.06), rb(0.36, 0.1, 0.42, 0x4a3d6b, s * 0.58, 0.5, 0, 0, 0, s * -0.22, 0.04), cone(0.07, 0.24, b, s * 0.68, 0.6, 0.1, 0, 0, s * -0.5, 6), cone(0.06, 0.18, b, s * 0.6, 0.6, -0.12, 0, 0, s * -0.3, 6));
+      for (let i = 0; i < 7; i++) { const x = -0.33 + i * 0.11, L = [0.92, 1.08, 0.96, 1.16, 1.0, 1.1, 0.9][i]; out.push(rb(0.115, L, 0.035, i % 2 ? b : a, x * 1.12, 0.38 - L / 2, 0.29 + L * 0.1, -0.2, 0, x * -0.14, 0.012), rb(0.1, 0.1, 0.037, 0x6a35b8, x * 1.12 + x * 0.12, 0.43 - L, 0.29 + L * 0.195, -0.2, 0, x * -0.14, 0.012), cone(0.05, 0.13, i % 2 ? v : w, x * 1.27, 0.33 - L, 0.3 + L * 0.21, PI - 0.2, 0, 0, 4)); }
+      return out; }
     case 'reaperscythe': { const st = 0xc9ced6, wd = 0x2b211a, sh = new THREE.Shape();
       // a crescent blade: outer curve and a tighter inner curve meeting at a point
       sh.absarc(0, 0, 0.5, 0, PI * 0.62, false); sh.absarc(0.04, -0.06, 0.4, PI * 0.6, 0.12, true); sh.lineTo(0.5, 0);
@@ -794,10 +822,10 @@ const matCache = {};
 const M = (key, make) => (matCache[key] ||= make());
 export function resolveAvatar(av, bundle) {
   // a full-look bundle: its own hair, hat and clothes, worn like a normal avatar
-  const a = bundle && bundle.look ? { ...AV_DEFAULT, ...bundle.look } : { ...AV_DEFAULT, ...(av || {}) };
+  const a = bundle && bundle.look ? { ...AV_DEFAULT, ...bundle.look } : { ...AV_DEFAULT, ...(av || {}) }, ex = bundle && bundle.look ? { aura: bundle.aura, scale: bundle.scale } : {};
   if (bundle && bundle.look) bundle = null;
   const skinIt = AV_BY_ID[a.skin] || AV_BY_ID.sk_0;
-  const out = { acc: [] };
+  const out = { acc: [], ...ex };
   if (bundle && bundle.id && bundle.id !== 'o_default') {
     const o = { metal: bundle.metal, glow: bundle.glow };
     out.skinColor = bundle.skin;
@@ -806,12 +834,11 @@ export function resolveAvatar(av, bundle) {
     out.pantsMat = solid(bundle.pants, o);
     out.armMat = solid(bundle.skin, o);
     out.decalMat = null;
-    out.model = bundle.model || null;
   } else {
     out.skinColor = skinIt.color;
     out.skinOpt = {};
     const sh = AV_BY_ID[a.shirt] || AV_BY_ID.s_plain_blue, pa = AV_BY_ID[a.pants] || AV_BY_ID.p_plain_black;
-    out.shirtMat = M('s:' + sh.id, () => new THREE.MeshStandardMaterial({ map: pattern(sh.style, sh.color), roughness: 0.8 }));
+    out.shirtMat = M('s:' + sh.id, () => new THREE.MeshStandardMaterial({ map: pattern(sh.style, sh.color), roughness: 0.88 }));
     out.pantsMat = M('p:' + pa.id, () => new THREE.MeshStandardMaterial({ map: pattern(pa.style === 'camo' ? 'camoP' : pa.style === 'checker' ? 'checkerP' : pa.style, pa.color), roughness: 0.85 }));
     out.armMat = SKIN_ARMS.has(sh.style) ? solid(skinIt.color) : out.shirtMat;
     const dt = M('d:' + sh.id, () => { const t = decal(sh.style, sh.color); return t ? new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) : 'none'; });
@@ -833,7 +860,7 @@ export function resolveAvatar(av, bundle) {
   const an = AV_BY_ID[a.anim];
   if (an && an.cat === 'anim') out.anim = an.style;
   // the knight helmet and the reaper hood replace hair
-  if (a.hat === 'h_hood') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
+  if (a.hat === 'h_hood' || a.hat === 'h_nemesis') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   if (a.hat === 'h_knight') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   return out;
 }
