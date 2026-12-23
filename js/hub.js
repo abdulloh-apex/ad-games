@@ -1,5 +1,5 @@
 // AD GAMES home: a top bar with tabs, search, keys, notifications and your profile, plus the games.
-// Most buttons open the matching part of Rift Rush (shop, battle pass, avatar, friends...).
+// Avatar, shop, friends and settings open inside the hub; only Play goes into a game.
 import { Net } from './net.js';
 import { showPlayerCard } from './shop.js';
 import { charmThumb } from './tabicons.js';
@@ -18,7 +18,7 @@ const I = {
   men: '<svg class="hb-i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.500 20c0-4 3.300-6.500 7.500-6.500s7.500 2.500 7.500 6.500z"/><path d="M15.500 4.200a4 4 0 0 1 0 7.600M17.800 14.100c2.800.7 4.700 2.900 4.700 5.900h-3.700" /></svg>',
   back: '<svg class="hb-svg" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
 };
-const pic = (g) => `assets/thumbs/${g.id}.jpg?v=14`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
+const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798025988`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
 // likes, players and who is online: real numbers from the server
 let VOTES = { counts: {}, mine: {} }, STATS = null;
 const N = (id) => INFO.nums(id, STATS, VOTES.counts);
@@ -86,9 +86,8 @@ async function vote(game, v) {
 }
 
 // leave the hub and open a part of Rift Rush
-// account things (avatar, earn keys, friends, gift, clans, codes) open right here under the hub bar;
-// only Rift Rush's own parts (play, weapons, its shop) leave the hub
-const ACCT = ['avatar', 'admin'];
+// everything about you (avatar, shop, friends, gifts, clans, codes) opens right here under the hub bar; only a match leaves the hub
+const ACCT = ['avatar', 'shop', 'friends', 'loadout', 'quests', 'gift', 'clan', 'codes', 'admin'];
 function leaveSub() { hub.classList.remove('hb-sub'); document.body.classList.remove('hubview'); for (const b of hub.querySelectorAll('.hb-tabs [data-act]')) b.classList.remove('on'); }
 export function enter(tab) {
   $('hbDrawer').classList.add('hidden');
@@ -96,13 +95,15 @@ export function enter(tab) {
     hub.classList.remove('hidden'); hub.classList.add('hb-sub'); document.body.classList.add('hubview'); hub.scrollTop = 0;
     for (const b of hub.querySelectorAll('.hb-tabs [data-h]')) b.classList.remove('on');
     for (const b of hub.querySelectorAll('.hb-tabs [data-act]')) b.classList.toggle('on', b.dataset.act === tab);
-    const b = document.querySelector(`#tabbar [data-tab="${tab}"]`); if (b) b.click(); return;
+    document.body.dataset.sub = tab; dispatchEvent(new CustomEvent('ad-hub-tab', { detail: tab })); return;
   }
-  leaveSub(); sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden');
+  leaveSub(); sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden'); dispatchEvent(new CustomEvent('ad-hub-play'));
   const b = tab && document.querySelector(`#tabbar [data-tab="${tab}"]`); if (b) b.click();
 }
 // a friend's party invite or anything else that needs a match takes you into Rift Rush
-addEventListener('rv-tab', (e) => { if (document.body.classList.contains('hubview') && !ACCT.includes(e.detail)) { leaveSub(); sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden'); } });
+const toRift = () => { leaveSub(); sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden'); };
+addEventListener('rv-tab', (e) => { if (!document.body.classList.contains('hubview')) return; if (!ACCT.includes(e.detail)) toRift(); else { document.body.dataset.sub = e.detail; for (const b of hub.querySelectorAll('.hb-tabs [data-act]')) b.classList.toggle('on', b.dataset.act === e.detail); } });
+new MutationObserver(() => { if (document.body.classList.contains('hubview') && $('menu').classList.contains('hidden')) toRift(); }).observe($('menu'), { attributes: true, attributeFilter: ['class'] }); // a match began
 function page(p) {
   leaveSub();
   for (const s of hub.querySelectorAll('[data-page]')) s.hidden = s.dataset.page !== p;
@@ -173,7 +174,7 @@ export function initHub() {
     const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openGame(o.dataset.open); return; }
     const h = e.target.closest('[data-h]'); if (h) { page(h.dataset.h); $('hbDrawer').classList.add('hidden'); }
     const a = e.target.closest('[data-act]');
-    if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'settings') { enter(null); $('gearBtn').click(); } else if (t === 'home') page('home'); else enter(t); }
+    if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'settings') $('gearBtn').click(); else if (t === 'home') page('home'); else enter(t); }
   });
   $('hbClaim').onclick = claim;
   addEventListener('popstate', () => { const g = fromHash(); if (g) openGame(g, false); else if (openId) page('home'); });

@@ -1,189 +1,123 @@
-// Zone Royale: top-down battle royale. Drop in with 11 bots, grab loot, stay inside the shrinking zone, be the last one standing. Original game for AD GAMES.
-const cv = document.getElementById('c'), x = cv.getContext('2d'), $ = (i) => document.getElementById(i);
-const WORLD = 2600, NAMES = ['Blitz', 'Nova', 'Echo', 'Rook', 'Vex', 'Kaito', 'Juno', 'Ace', 'Pixel', 'Moss', 'Rift', 'Sage', 'Bolt', 'Dash', 'Onyx'];
-const GUNS = {
-  pistol: { n: 'Pistol', dmg: 18, rate: 0.32, spd: 900, spread: 0.04, mag: 12, rel: 1.0, col: '#c9d2ec', range: 650 },
-  smg: { n: 'SMG', dmg: 11, rate: 0.085, spd: 950, spread: 0.12, mag: 30, rel: 1.6, col: '#3ee08a', range: 600 },
-  shotgun: { n: 'Shotgun', dmg: 12, rate: 0.85, spd: 800, spread: 0.32, mag: 6, rel: 2.0, col: '#ffb21f', pel: 7, range: 380 },
-  rifle: { n: 'Rifle', dmg: 22, rate: 0.16, spd: 1150, spread: 0.05, mag: 25, rel: 1.8, col: '#2bc8ff', range: 900 },
-  sniper: { n: 'Sniper', dmg: 90, rate: 1.3, spd: 1900, spread: 0.0, mag: 4, rel: 2.4, col: '#ff3dd2', range: 1500 },
-};
-const RARE = { pistol: '#9aa6c8', smg: '#3ee08a', shotgun: '#2bc8ff', rifle: '#8b5cff', sniper: '#ffb21f' };
-const BOT = { easy: { aim: 0.35, react: 0.9, n: 9, acc: 0.5 }, normal: { aim: 0.18, react: 0.55, n: 11, acc: 0.75 }, hard: { aim: 0.09, react: 0.32, n: 13, acc: 0.9 }, insane: { aim: 0.04, react: 0.18, n: 15, acc: 1 } };
-const SKINS = { s_ninja: ['#1b1d2b', '#ff3d5a'], s_gold: ['#ffd23f', '#b8860b'], s_neon: ['#2bc8ff', '#ff3dd2'] };
-let W, H, ps, me, bullets, loot, walls, parts, zone, cam = { x: 0, y: 0 }, mouse = { x: 0, y: 0, down: false }, keys = {}, over = false, t0 = 0, time = 0, feed = [], shake = 0;
-let lvl = localStorage.adZoneBots in BOT ? localStorage.adZoneBots : 'normal';
-const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const OWN = (k) => window.ADOwner && window.ADOwner.has(k);
-function fit() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; x.setTransform(d, 0, 0, d, 0, 0); }
-function setLvl(v) { lvl = v; localStorage.adZoneBots = v; document.querySelectorAll('#botl button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
-document.getElementById('botl').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setLvl(b.dataset.v); start(); b.blur(); });
-function player(px, py, bot, name, col) { return { x: px, y: py, vx: 0, vy: 0, a: 0, hp: 100, sh: 0, gun: 'pistol', inv: { pistol: 12 }, ammo: 12, cd: 0, rl: 0, bot, name, col, alive: true, kills: 0, think: 0, tgt: null, goal: null, strafe: 1, hit: 0 }; }
-function solid(px, py) { for (const w of walls) if (px > w.x - 14 && px < w.x + w.w + 14 && py > w.y - 14 && py < w.y + w.h + 14) return w; return null; }
+// Zone Royale: land on Maple Island, find weapons, stay inside the zone, be the last one standing. Original game for AD GAMES.
+import { THREE, stage, Fig, Bits, UI, Snd, $, touch, busy, clamp, lerp, rnd, pick, damp, PI, sticks, btn, tex, std } from '../kit/kit.js';
+import { makeWeaponMesh } from '../js/weapons.js';
+import { buildMap, hit, wet, coast, SOLID, R0, MAP } from './map.js';
+const NAMES = ['Blitz', 'Nova', 'Echo', 'Rook', 'Vex', 'Kaito', 'Juno', 'Ace', 'Pixel', 'Moss', 'Rift', 'Sage', 'Bolt', 'Dash', 'Onyx'];
+const GUNS = { // damage, seconds between shots, bullet speed (m/s), spread, magazine, reload, range (m)
+  pistol: { n: 'Pistol', dmg: 18, rate: 0.32, spd: 34, spread: 0.04, mag: 12, rel: 1.0, range: 21, c: '#aab1bd', cam: 0.05 },
+  smg: { n: 'SMG', w: 'uzi', dmg: 11, rate: 0.085, spd: 36, spread: 0.12, mag: 30, rel: 1.6, range: 20, c: '#4fae4a', cam: 0.04 },
+  shotgun: { n: 'Shotgun', dmg: 12, rate: 0.85, spd: 32, spread: 0.3, mag: 6, rel: 2.0, pel: 7, range: 13, c: '#3f82d8', cam: 0.2 },
+  rifle: { n: 'Rifle', dmg: 22, rate: 0.16, spd: 44, spread: 0.05, mag: 25, rel: 1.8, range: 30, c: '#9a57d1', cam: 0.07 },
+  sniper: { n: 'Sniper', dmg: 90, rate: 1.3, spd: 70, spread: 0, mag: 4, rel: 2.4, range: 46, c: '#f0a81e', cam: 0.3 },
+}, ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'];
+const BOT = { easy: { aim: 0.35, react: 0.9, n: 9, acc: 0.5, dm: 0.5 }, normal: { aim: 0.2, react: 0.6, n: 11, acc: 0.7, dm: 0.7 }, hard: { aim: 0.09, react: 0.32, n: 13, acc: 0.9, dm: 0.9 }, insane: { aim: 0.04, react: 0.18, n: 15, acc: 1, dm: 1 } };
+const SKINS = { s_ninja: [0x23262f, 0xc62f3d], s_gold: [0xf4c21f, 0xb8860b], s_neon: [0x35b6e0, 0xe05aa8] };
+const ls = (k, v) => { try { if (v === undefined) return localStorage[k]; localStorage[k] = v; } catch {} }, OWN = (k) => window.ADOwner && window.ADOwner.has(k), T = THREE;
+const S = stage({ fov: 40, exposure: 0.9, env: 0.22 }), { scene, cam } = S; scene.fog = new T.Fog(0xa9d5ee, 90, 260); S.light({ hemi: 0.78, groundC: 0x6f8a4a, sun: 2.75, range: 27, dir: [14, 26, 9] }); const world = buildMap(scene), bits = new Bits(scene, 460), st = sticks(), keys = {}, mouse = { x: innerWidth / 2 + 150, y: innerHeight / 2 - 40, down: false };
+let ps = [], me, bul = [], loot = [], zone, over = false, time = 0, lvl = ls('adZoneBots') in BOT ? ls('adZoneBots') : 'normal', cx = 0, cz = 0, zoom = 0, hurtA = 0, hitA = 0;
+
+// ---- the zone: outside is stormy, the wall is a thin curtain of rain
+const ZU = { c: { value: new T.Vector3(0, 0, 60) }, t: { value: 0 } };
+const storm = new T.Mesh(new T.PlaneGeometry(420, 420), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: ZU, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: 'varying vec3 w;uniform vec3 c;uniform float t;void main(){float d=length(w.xz-c.xy)-c.z;if(d<0.)discard;float s=.5+.5*sin(w.x*.9+w.z*.5+t*2.);float e=smoothstep(.55,0.,d);gl_FragColor=vec4(mix(vec3(.17,.2,.42),vec3(.24,.28,.55),s*.5)+e*vec3(.7,.75,.8),mix(.5,.95,e));}' })); storm.rotation.x = -PI / 2; storm.position.y = 0.06; storm.renderOrder = 3; scene.add(storm);
+const wall = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 96, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: ZU, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform vec3 c;uniform float t;float h(float n){return fract(sin(n*91.7)*4371.3);}void main(){float k=floor(u.x*c.z*14.);float r=fract(u.y*.8+t*(.6+h(k))*1.2+h(k+3.));float l=step(.72,h(k+9.))*smoothstep(.75,1.,r);gl_FragColor=vec4(mix(vec3(.34,.4,.75),vec3(.85,.9,1.),l),(1.-u.y)*(1.-u.y)*(.42+l*.5));}' })); wall.renderOrder = 4; wall.frustumCulled = false; scene.add(wall);
+const nxt = new T.Mesh(new T.RingGeometry(0.992, 1, 120), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false })); nxt.rotation.x = -PI / 2; nxt.position.y = 0.09; scene.add(nxt);
+// ---- bullets, one draw call
+const bm = new T.InstancedMesh(new T.BoxGeometry(0.09, 0.09, 1), new T.MeshBasicMaterial({ color: 0xfff0b0 }), 240); bm.frustumCulled = false; bm.count = 0; scene.add(bm); const flash = Array.from({ length: 6 }, () => { const m = new T.Mesh(new T.IcosahedronGeometry(0.3, 0), new T.MeshBasicMaterial({ color: 0xffe08a })); m.visible = false; m.t = 0; scene.add(m); return m; }); let fi = 0;
+// ---- things to find
+const LG = {}; const lootMesh = (k) => { const g = new T.Group(), c = GUNS[k] ? GUNS[k].c : k === 'heal' ? '#e0483c' : '#35a3dd', base = new T.Mesh(LG.b ||= new T.CylinderGeometry(0.72, 0.78, 0.1, 24), (LG['m' + k] ||= std({ color: c, roughness: 0.6 }))); base.position.y = 0.05; base.receiveShadow = true; g.add(base); let it; if (GUNS[k]) { it = makeWeaponMesh(GUNS[k].w || k, { light: true }); it.scale.setScalar(k === 'pistol' ? 2.3 : 1.75); } else if (k === 'heal') { it = new T.Group(); const w = LG.w ||= std({ color: 0xf7f5ee }), r = LG.r ||= std({ color: 0xe0483c }); it.add(new T.Mesh(LG.k ||= new T.BoxGeometry(0.86, 0.6, 0.36), w), new T.Mesh(LG.h ||= new T.BoxGeometry(0.42, 0.14, 0.4), r), new T.Mesh(LG.v ||= new T.BoxGeometry(0.14, 0.42, 0.4), r), Object.assign(new T.Mesh(LG.t ||= new T.TorusGeometry(0.15, 0.045, 6, 12), r), {})); it.children[3].position.y = 0.36; } else { it = new T.Group(); const b = LG.sb ||= std({ color: 0x35a3dd, roughness: 0.25 }), d = LG.sd ||= std({ color: 0x23405a }); it.add(new T.Mesh(LG.s1 ||= new T.CylinderGeometry(0.3, 0.36, 0.62, 14), b), new T.Mesh(LG.s2 ||= new T.CylinderGeometry(0.16, 0.2, 0.24, 14), d), new T.Mesh(LG.s3 ||= new T.CylinderGeometry(0.38, 0.38, 0.1, 14), d)); it.children[1].position.y = 0.42; it.children[2].position.y = -0.28; } it.traverse((q) => { if (q.isMesh) q.castShadow = true; }); g.add(it); g.it = it; return g; };
+const addLoot = (x, z, k) => { const m = lootMesh(k); m.position.set(x, 0, z); scene.add(m); loot.push({ x, z, k, m, b: rnd(0, 6) }); }, dropLoot = (i) => { scene.remove(loot[i].m); loot.splice(i, 1); };
+
+// ---- names, health bars and the aim cross on one flat canvas over the picture
+const oc = $('tags'), ox = oc.getContext('2d'); S.onSize = (w, h) => { const d = Math.min(devicePixelRatio || 1, 2); oc.width = w * d; oc.height = h * d; ox.setTransform(d, 0, 0, d, 0, 0); }; S.onSize(innerWidth, innerHeight);
+// a roof or wall between the camera and this player hides the name too
+const hid = (p) => { for (const d of [0.8, 1.7, 2.6]) { const q = hit(p.x + (cam.position.x - p.x) * d / (cam.position.z - p.z), p.z + d); if (q && q.h > 1.4 + d * 1.35) return true; } return false; };
+function tags() {
+  ox.clearRect(0, 0, S.W, S.H); ox.textAlign = 'center'; ox.lineJoin = 'round'; for (const p of ps) { if (!p.alive || p.y > 1) continue; if (p !== me && (Math.hypot(p.x - cx, p.z - cz) > 34 || hid(p))) continue; const [a, b] = S.screen(p.x, 2.5, p.z), w = 46; ox.fillStyle = '#14171dcc'; ox.beginPath(); ox.roundRect(a - w / 2 - 2, b - 2, w + 4, p.sh > 0 ? 13 : 9, 4); ox.fill(); ox.fillStyle = p === me ? '#58c322' : '#e0483c'; ox.fillRect(a - w / 2, b, w * Math.max(0, p.hp) / 100, 5); if (p.sh > 0) { ox.fillStyle = '#4bb8ee'; ox.fillRect(a - w / 2, b + 6.5, w * p.sh / 100, 3); } ox.font = '700 13px Rubik,system-ui,sans-serif'; ox.lineWidth = 4; ox.strokeStyle = '#14171d'; ox.strokeText(p.name, a, b - 7); ox.fillStyle = p === me ? '#ffd84d' : '#fff'; ox.fillText(p.name, a, b - 7); }
+  if (me.alive && !touch && !over) { const { x, y } = mouse, k = me.rl > 0 ? 1 - me.rl / GUNS[me.gun].rel : 1; ox.lineWidth = 5; ox.strokeStyle = '#14171d99'; for (let q = 0; q < 2; q++) { ox.beginPath(); ox.arc(x, y, 12, -PI / 2, -PI / 2 + k * PI * 2); ox.stroke(); ox.beginPath(); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ox.moveTo(x + i * 8, y + j * 8); ox.lineTo(x + i * 18, y + j * 18); } if (k === 1) ox.stroke(); ox.lineWidth = 2.4; ox.strokeStyle = hitA > 0 ? '#ff6a55' : '#fff'; } }
+  if (hurtA > 0.01) { const g = ox.createRadialGradient(S.W / 2, S.H / 2, S.H * 0.35, S.W / 2, S.H / 2, S.W * 0.62); g.addColorStop(0, 'rgba(200,30,20,0)'); g.addColorStop(1, `rgba(200,30,20,${hurtA * 0.6})`); ox.fillStyle = g; ox.fillRect(0, 0, S.W, S.H); }
+}
+// ---- small map: the same painted ground, with roofs on it
+const mm = $('map'), mx = mm.getContext('2d'), base = document.createElement('canvas'); base.width = base.height = 300; { const g = base.getContext('2d'), k = 300 / 132, X = (v) => (v + 66) * k; g.fillStyle = '#3f9cc0'; g.fillRect(0, 0, 300, 300); g.save(); g.beginPath(); for (let i = 0; i < 90; i++) { const a = i / 90 * PI * 2, r = coast(a); g.lineTo(X(Math.cos(a) * r), X(Math.sin(a) * r)); } g.clip(); g.drawImage(MAP, 0, 0, 300, 300); for (const s of SOLID) { if (s.r) { if (s.r > 0.5) { g.fillStyle = '#8b8f94'; g.beginPath(); g.arc(X(s.x), X(s.z), s.r * k, 0, 7); g.fill(); } else if (s.r > 0.3) { g.fillStyle = '#3f7434'; g.beginPath(); g.arc(X(s.x), X(s.z), 3, 0, 7); g.fill(); } } else if (s.h > 1.4) { g.fillStyle = s.roof ? '#b4513f' : '#74777d'; g.fillRect(X(s.x - s.w / 2), X(s.z - s.d / 2), s.w * k, s.d * k); } } g.restore(); }
+function map() { const w = mm.width, k = w / 132, X = (v) => (v + 66) * k; mx.drawImage(base, 0, 0, w, w); mx.save(); mx.beginPath(); mx.rect(0, 0, w, w); mx.moveTo(X(zone.x) + zone.r * k, X(zone.z)); mx.arc(X(zone.x), X(zone.z), zone.r * k, 0, 7, true); mx.fillStyle = 'rgba(38,46,110,.62)'; mx.fill('evenodd'); mx.restore(); mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.setLineDash([5, 4]); mx.beginPath(); mx.arc(X(zone.tx), X(zone.tz), zone.tr * k, 0, 7); mx.stroke(); mx.setLineDash([]); mx.save(); mx.translate(X(me.x), X(me.z)); mx.rotate(me.a + PI / 2); mx.beginPath(); mx.moveTo(0, -10); mx.lineTo(7, 7); mx.lineTo(0, 3); mx.lineTo(-7, 7); mx.closePath(); mx.fillStyle = '#ffd84d'; mx.strokeStyle = '#14171d'; mx.lineWidth = 3; mx.stroke(); mx.fill(); mx.restore(); }
+
+// ---- rules
+function player(x, z, bot, name) { const f = new Fig(bot ? 'bot' : 'me', { scale: 0.86 }); scene.add(f.root); const p = { x, z, y: rnd(18, 26), vx: 0, vz: 0, a: rnd(0, 6), hp: 100, sh: 0, gun: '', ammo: 12, bag: null, cd: 0, rl: 0, bot, name, alive: true, kills: 0, think: rnd(0, 1), tgt: null, goal: null, strafe: 1, calm: rnd(5, 9), f, dead: 0, sx: x, sz: z, stuck: 0 }; hold(p, 'pistol', 12); return p; }
+function hold(p, k, ammo) { p.gun = k; p.ammo = ammo ?? GUNS[k].mag; p.rl = 0; const g = makeWeaponMesh(GUNS[k].w || k, { light: true }); p.f.give(g, { y: -0.74 }); }
+function dress() { const s = window.ADStore && SKINS[window.ADStore.skin()]; if (!me) return; const g = me.gun, a = me.ammo; scene.remove(me.f.root); me.f = new Fig('me', { scale: 0.86 }); if (s) me.f.tint(...s); me.f.ghost(0xffd84d); scene.add(me.f.root); hold(me, g, a); }
+addEventListener('ad-store', dress);
+const spot = (m = 1) => { for (;;) { const a = rnd(0, PI * 2), r = Math.sqrt(Math.random()) * (R0 - 7), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!hit(x, z, m) && !wet(x, z, 4)) return { x, z }; } };
 function start() {
-  ps = []; bullets = []; loot = []; parts = []; walls = []; feed = []; over = false; time = 0;
-  for (let i = 0; i < 70; i++) { const w = rnd(60, 220), h = rnd(30, 60), v = Math.random() < 0.5; walls.push({ x: rnd(100, WORLD - 300), y: rnd(100, WORLD - 300), w: v ? h : w, h: v ? w : h, c: ['#2a3148', '#30293f', '#243a3a'][i % 3] }); }
-  for (let i = 0; i < 26; i++) walls.push({ x: rnd(80, WORLD - 120), y: rnd(80, WORLD - 120), w: 46, h: 46, c: '#3a2f22', crate: true });
-  const spot = () => { let p; do p = { x: rnd(150, WORLD - 150), y: rnd(150, WORLD - 150) }; while (solid(p.x, p.y)); return p; };
-  const s0 = spot(); me = player(s0.x, s0.y, false, 'You', '#3ee08a'); ps.push(me);
-  for (let i = 0; i < BOT[lvl].n; i++) { const s = spot(); ps.push(player(s.x, s.y, true, NAMES[i % NAMES.length], `hsl(${i * 33} 75% 60%)`)); }
-  const kinds = ['smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'sniper', 'heal', 'heal', 'shield', 'shield'];
-  for (let i = 0; i < 70; i++) { const s = spot(); loot.push({ x: s.x, y: s.y, k: kinds[i % kinds.length], b: rnd(0, 6) }); }
-  zone = { x: WORLD / 2 + rnd(-300, 300), y: WORLD / 2 + rnd(-300, 300), r: WORLD * 0.78, tr: WORLD * 0.78, tx: 0, ty: 0, phase: 0, wait: 25, dmg: 2 };
-  zone.tx = zone.x; zone.ty = zone.y; cam.x = me.x; cam.y = me.y;
-  $('over').classList.add('hidden'); hud();
+  for (const p of ps) scene.remove(p.f.root); for (const o of loot) scene.remove(o.m); ps = []; bul = []; loot = []; over = false; time = 0; zoom = 0; $('feed').textContent = ''; const s0 = spot(1.4); me = player(s0.x, s0.z, false, 'You'); ps.push(me); dress(); for (let i = 0; i < BOT[lvl].n; i++) { let s; do s = spot(1.2); while (ps.some((q) => Math.hypot(s.x - q.x, s.z - q.z) < (q === me ? 24 : 13))); ps.push(player(s.x, s.z, true, NAMES[i % NAMES.length])); }
+  const kinds = ['smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'sniper', 'heal', 'heal', 'shield', 'shield']; for (let i = 0; i < 66; i++) { const s = spot(1.1); addLoot(s.x, s.z, kinds[i % kinds.length]); }
+  zone = { x: rnd(-8, 8), z: rnd(-8, 8), r: 74, tr: 74, tx: 0, tz: 0, phase: 0, wait: 25, dmg: 2, moving: false }; zone.tx = zone.x; zone.tz = zone.z; cx = me.x; cz = me.z; $('over').classList.add('hidden'); hud(true); UI.say('Land and loot', `${ps.length} players, one winner`);
 }
-function nextZone() { zone.phase++; const nr = Math.max(60, zone.r * 0.55); const a = rnd(0, 6.28), d = rnd(0, zone.r - nr); zone.tx = zone.x + Math.cos(a) * d; zone.ty = zone.y + Math.sin(a) * d; zone.tr = nr; zone.wait = Math.max(8, 22 - zone.phase * 3); zone.dmg = 2 + zone.phase * 2; zone.moving = true; }
-function say(t) { feed.unshift({ t, l: 5 }); feed.length = Math.min(feed.length, 5); }
+function nextZone() { zone.phase++; const nr = Math.max(2.4, zone.r * 0.58), a = rnd(0, 6.28), d = Math.min(zone.r - nr, 26) * Math.random(); let tx = zone.x + Math.cos(a) * d, tz = zone.z + Math.sin(a) * d; const l = Math.hypot(tx, tz); if (l > 36) { tx *= 36 / l; tz *= 36 / l; } zone.tx = tx; zone.tz = tz; zone.tr = nr; zone.wait = Math.max(8, 22 - zone.phase * 3); zone.dmg = 2 + zone.phase * 2; zone.moving = true; if (me.alive) { UI.say('The zone is closing'); Snd.tone(330, 0.5, { type: 'triangle', to: 220, vol: 0.2 }); } }
+function say(html) { const e = document.createElement('div'); e.innerHTML = html; $('feed').prepend(e); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => e.remove(), 5200); }
+const near = (p) => Math.max(0, 1 - Math.hypot(p.x - cx, p.z - cz) / 34);
+function shotSnd(k, v) { if (v < 0.05) return; const N = (a, o) => Snd.noise(a, { ...o, vol: o.vol * v }), B = (f, d, o) => Snd.tone(f, d, { ...o, vol: o.vol * v }); if (k === 'sniper') { N(0.5, { f: 1500, to: 180, q: 0.4, vol: 0.7 }); B(150, 0.3, { to: 40, vol: 0.5 }); } else if (k === 'shotgun') { N(0.32, { f: 900, to: 160, q: 0.4, vol: 0.7 }); B(120, 0.2, { to: 42, vol: 0.5 }); } else if (k === 'smg') { N(0.09, { f: 2300, to: 700, q: 0.6, vol: 0.3 }); B(200, 0.06, { to: 90, vol: 0.18 }); } else if (k === 'rifle') { N(0.15, { f: 1700, to: 380, q: 0.5, vol: 0.42 }); B(170, 0.1, { to: 60, vol: 0.28 }); } else { N(0.13, { f: 1900, to: 500, q: 0.6, vol: 0.34 }); B(210, 0.08, { to: 80, vol: 0.2 }); } }
 function fire(p, ang) {
-  const g = GUNS[p.gun]; if (p.cd > 0 || p.rl > 0) return;
-  if (p.ammo <= 0 && !(p === me && OWN('ammo'))) { p.rl = g.rel; return; }
-  p.cd = g.rate * (p === me && OWN('rapid') ? 0.35 : 1); if (!(p === me && OWN('ammo'))) p.ammo--;
-  for (let i = 0; i < (g.pel || 1); i++) { const sp = ang + rnd(-g.spread, g.spread) + (p.bot ? rnd(-BOT[lvl].aim, BOT[lvl].aim) : 0); bullets.push({ x: p.x + Math.cos(ang) * 22, y: p.y + Math.sin(ang) * 22, vx: Math.cos(sp) * g.spd, vy: Math.sin(sp) * g.spd, d: g.dmg, o: p, l: g.range / g.spd, c: g.col }); }
-  if (p === me) shake = Math.max(shake, p.gun === 'sniper' ? 8 : p.gun === 'shotgun' ? 6 : 2);
-  for (let i = 0; i < 4; i++) parts.push({ x: p.x + Math.cos(ang) * 24, y: p.y + Math.sin(ang) * 24, vx: Math.cos(ang + rnd(-0.6, 0.6)) * rnd(60, 200), vy: Math.sin(ang + rnd(-0.6, 0.6)) * rnd(60, 200), l: 0.18, c: '#ffe08a', r: 3 });
+  const g = GUNS[p.gun]; if (p.cd > 0 || p.rl > 0 || p.y > 0) return; if (p.ammo <= 0 && !(p === me && OWN('ammo'))) { reload(p); return; } p.cd = g.rate * (p === me && OWN('rapid') ? 0.35 : 1); if (!(p === me && OWN('ammo'))) p.ammo--;
+  const mx0 = p.x + Math.cos(ang) * 1.25, mz0 = p.z + Math.sin(ang) * 1.25; for (let i = 0; i < (g.pel || 1); i++) { const a = ang + rnd(-g.spread, g.spread) + (p.bot ? rnd(-BOT[lvl].aim, BOT[lvl].aim) : 0); bul.push({ x: p.x + Math.cos(ang) * 0.6, z: p.z + Math.sin(ang) * 0.6, vx: Math.cos(a) * g.spd, vz: Math.sin(a) * g.spd, a, d: g.dmg, o: p, l: g.range / g.spd, k: p.gun, t: 0 }); }
+  const f = flash[fi++ % 6]; f.position.set(mx0, 1.25, mz0); f.scale.setScalar(p.gun === 'sniper' || p.gun === 'shotgun' ? 1.5 : 1); f.rotation.set(rnd(0, 3), rnd(0, 3), 0); f.t = 0.045; f.visible = true; p.kick = 0.12; bits.add(p.x + Math.cos(ang) * 0.7, 1.3, p.z + Math.sin(ang) * 0.7, { c: 0xe0b64a, size: 0.09, v: 1.4, up: 3.2, life: 0.6 }); if (p === me) S.shake = Math.max(S.shake, g.cam); shotSnd(p.gun, p === me ? 0.8 : near(p) * 0.5); if (p.ammo <= 0 && !p.bot && !OWN('ammo')) reload(p);
 }
+function reload(p) { if (p.rl > 0 || p.ammo >= GUNS[p.gun].mag) return; p.rl = GUNS[p.gun].rel; if (p === me) { Snd.noise(0.06, { f: 2600, vol: 0.16 }); Snd.noise(0.05, { f: 1800, vol: 0.18, at: 0.3 }); Snd.noise(0.06, { f: 3000, vol: 0.18, at: p.rl - 0.1 }); } }
 function hurt(p, d, by) {
-  if (!p.alive) return; if (p === me && OWN('god')) return;
-  p.hit = 0.15; const s = Math.min(p.sh, d); p.sh -= s; p.hp -= d - s;
-  for (let i = 0; i < 5; i++) parts.push({ x: p.x, y: p.y, vx: rnd(-150, 150), vy: rnd(-150, 150), l: 0.3, c: s ? '#2bc8ff' : '#ffffff', r: 3 });
-  if (p.hp <= 0) {
-    p.alive = false; if (by) by.kills++;
-    for (let i = 0; i < 26; i++) parts.push({ x: p.x, y: p.y, vx: rnd(-260, 260), vy: rnd(-260, 260), l: rnd(0.4, 0.9), c: p.col, r: rnd(3, 6) });
-    if (p.gun !== 'pistol') loot.push({ x: p.x, y: p.y, k: p.gun, b: 0 });
-    loot.push({ x: p.x + 20, y: p.y, k: 'heal', b: 0 });
-    say(by ? `${by.name} eliminated ${p.name}` : `${p.name} was caught by the zone`);
-    if (p === me) end(false); else if (ps.filter((q) => q.alive).length === 1 && me.alive) end(true);
-  }
+  if (!p.alive || p.y > 0) return; if (p === me && OWN('god')) return; if (p === me && by) d *= BOT[lvl].dm; const s = Math.min(p.sh, d); p.sh -= s; p.hp -= d - s; p.hitT = 0.12; p.calm = 0; bits.burst(by ? 5 : 2, p.x, 1.3, p.z, { c: s ? [0x4bb8ee, 0xbfe6fa] : [0xffffff, 0xffd84d], size: 0.13, v: 3.4, up: 3, life: 0.45 });
+  if (p === me) { hurtA = Math.min(1, hurtA + d / 45); Snd.tone(190, 0.12, { to: 90, vol: 0.3 }); } else if (by === me) { hitA = 0.14; UI.float(S, p.x, 2.3, p.z, Math.round(d), s ? '' : 'gold'); Snd.tone(1250, 0.05, { vol: 0.12 }); }
+  if (p.hp <= 0) { p.alive = false; p.dead = 0.001; if (by) by.kills++; bits.burst(22, p.x, 1, p.z, { c: [0xffffff, 0xffd84d, 0xe0483c], size: 0.2, v: 5, up: 6, life: 0.9 }); if (p.gun !== 'pistol') addLoot(p.x, p.z, p.gun); addLoot(p.x + 0.9, p.z + 0.3, p.sh > 0 || Math.random() < 0.4 ? 'shield' : 'heal');
+    say(by ? `<b class="${by === me ? 'me' : ''}">${by.name}</b> beat <b class="${p === me ? 'me' : ''}">${p.name}</b>` : `<b class="${p === me ? 'me' : ''}">${p.name}</b> got lost in the storm`); if (by === me) { UI.say('Eliminated ' + p.name, `${ps.filter((q) => q.alive).length} left`); Snd.play('perfect'); UI.pop('kills'); } UI.pop('alive'); if (p === me) end(false); else if (ps.filter((q) => q.alive).length === 1 && me.alive) end(true); }
 }
 function end(win) {
-  over = true; const place = ps.filter((q) => q.alive).length + (win ? 0 : 1);
-  const best = +localStorage.adZoneBest || 99; if (place < best) localStorage.adZoneBest = place;
-  if (win) { window.ADStore && window.ADStore.celebrate(); }
-  window.ADParty && window.ADParty.report({ score: me.kills * 100 + (13 - place) * 10, status: win ? 'Won with ' + me.kills + ' eliminations' : 'Place #' + place, done: true });
-  setTimeout(() => { $('ovT').textContent = win ? '#1 · LAST ONE STANDING' : 'ELIMINATED'; $('ov').textContent = `Place #${place} of ${ps.length} · ${me.kills} eliminations`; $('over').classList.remove('hidden'); }, 900);
+  if (over) return; over = true; const place = ps.filter((q) => q.alive).length + (win ? 0 : 1), old = +ls('adZoneBest') || 99; if (place < old) ls('adZoneBest', place); if (win) { me.f.won = 1; window.ADStore && window.ADStore.celebrate(); } window.ADParty && window.ADParty.report({ score: me.kills * 100 + (13 - place) * 10, status: win ? 'Won with ' + me.kills + ' eliminations' : 'Place #' + place, done: true }); Snd.play(win ? 'win' : 'lose'); const n = ps.length, k = me.kills, t = Math.floor(time);
+  setTimeout(() => { if (!over) return; UI.over(win ? 'Last one standing' : 'Knocked out', win ? `You won against ${n - 1} players.` : `You finished in place ${place} of ${n}.`, [['#' + place, 'your place'], [k, k === 1 ? 'elimination' : 'eliminations'], [`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, 'time']], start); }, win ? 2200 : 1300);
 }
-function move(p, ix, iy, dt, sp) {
-  const l = Math.hypot(ix, iy) || 1; p.vx += ((ix / l) * sp - p.vx) * Math.min(1, dt * 12); p.vy += ((iy / l) * sp - p.vy) * Math.min(1, dt * 12);
-  if (!ix && !iy) { p.vx *= 0.8; p.vy *= 0.8; }
-  const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt, noclip = p === me && OWN('ghost');
-  if (noclip || !solid(nx, p.y)) p.x = clamp(nx, 20, WORLD - 20); else p.vx = 0;
-  if (noclip || !solid(p.x, ny)) p.y = clamp(ny, 20, WORLD - 20); else p.vy = 0;
+function move(p, ix, iz, dt, sp) { const l = Math.hypot(ix, iz) || 1, q = l > 1 ? 1 / l : 1; p.vx = damp(p.vx, ix * q * sp, 12, dt); p.vz = damp(p.vz, iz * q * sp, 12, dt); const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt, free = p === me && OWN('ghost'), m = 0.42; if (free || (!hit(nx, p.z, m) && !wet(nx, p.z, 0.8))) p.x = nx; else p.vx = 0; if (free || (!hit(p.x, nz, m) && !wet(p.x, nz, 0.8))) p.z = nz; else p.vz = 0; const w = hit(p.x, p.z, 0.3); if (w && !free) { const a = Math.atan2(p.z - w.z, p.x - w.x); p.x += Math.cos(a) * dt * 5; p.z += Math.sin(a) * dt * 5; } }
+function grab(p, want) {
+  for (let i = loot.length - 1; i >= 0; i--) { const o = loot[i]; if ((o.x - p.x) ** 2 + (o.z - p.z) ** 2 > 1.7) continue;
+    if (o.k === 'heal') { if (p.hp >= 100) continue; p.hp = Math.min(100, p.hp + 50); } else if (o.k === 'shield') { if (p.sh >= 100) continue; p.sh = Math.min(100, p.sh + 50); }
+    else if (p.bot) { if (ORDER.indexOf(o.k) <= ORDER.indexOf(p.gun)) continue; hold(p, o.k); } else { if (o.k === p.gun || (p.bag && p.bag.k === o.k)) { if (!want) continue; p.ammo = GUNS[p.gun].mag; } else if (p.gun === 'pistol' || (!p.bag && want)) { if (p.gun !== 'pistol') p.bag = { k: p.gun, a: p.ammo }; hold(p, o.k); } else { if (!want) continue; const old = p.gun; dropLoot(i); addLoot(p.x, p.z, old); hold(p, o.k); Snd.play('ui'); Snd.tone(520, 0.08, { vol: 0.14 }); say(`You took the <b class="me">${GUNS[p.gun].n}</b>`); return; } }
+    if (p === me) { say(GUNS[o.k] ? `You took the <b class="me">${GUNS[o.k].n}</b>` : o.k === 'heal' ? 'Medkit: health +50' : 'Shield +50'); if (GUNS[o.k]) { Snd.tone(520, 0.08, { vol: 0.16 }); Snd.tone(780, 0.1, { vol: 0.14, at: 0.07 }); } else { Snd.tone(660, 0.1, { vol: 0.16 }); Snd.tone(990, 0.16, { vol: 0.14, at: 0.08 }); } bits.burst(8, o.x, 0.6, o.z, { c: GUNS[o.k] ? GUNS[o.k].c : o.k === 'heal' ? 0x58c322 : 0x4bb8ee, size: 0.12, v: 2.4, up: 5, life: 0.6 }); }
+    dropLoot(i); break; }
 }
-function pick(p) {
-  for (let i = loot.length - 1; i >= 0; i--) { const o = loot[i]; if (Math.hypot(o.x - p.x, o.y - p.y) > 30) continue;
-    if (o.k === 'heal') { if (p.hp >= 100) continue; p.hp = Math.min(100, p.hp + 50); }
-    else if (o.k === 'shield') { if (p.sh >= 100) continue; p.sh = Math.min(100, p.sh + 50); }
-    else { const better = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper']; if (p.bot && better.indexOf(o.k) <= better.indexOf(p.gun)) continue; if (!p.bot && !p.wantPick) continue; p.gun = o.k; p.ammo = GUNS[o.k].mag; p.rl = 0; }
-    if (p === me) say('Picked up ' + (GUNS[o.k] ? GUNS[o.k].n : o.k === 'heal' ? 'a medkit' : 'a shield'));
-    loot.splice(i, 1); break; }
-}
-function los(a, b) { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / 30); for (let i = 1; i < n; i++) { const t = i / n; if (solid(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false; } return true; }
+function swap() { if (!me.alive || !me.bag) return; const b = me.bag; me.bag = { k: me.gun, a: me.ammo }; hold(me, b.k, b.a); Snd.noise(0.06, { f: 2200, vol: 0.14 }); }
+function los(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.9); for (let i = 1; i < n; i++) { const t = i / n; if (hit(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0, 1.2)) return false; } return true; }
 function bot(p, dt) {
-  const B = BOT[lvl]; p.think -= dt;
-  if (p.think <= 0) { p.think = B.react * rnd(0.7, 1.3); p.strafe = Math.random() < 0.5 ? -1 : 1;
-    let best = null, bd = 1e9; for (const q of ps) if (q !== p && q.alive) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 700 && d < bd && los(p, q)) { bd = d; best = q; } } p.tgt = best;
-    const outside = Math.hypot(p.x - zone.x, p.y - zone.y) > zone.r * 0.85;
-    if (outside) p.goal = { x: zone.x, y: zone.y };
-    else if (!best || p.hp < 35) { let lb = null, ld = 1e9; for (const o of loot) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < ld && d < 900) { ld = d; lb = o; } } p.goal = lb || { x: zone.x + rnd(-zone.r / 2, zone.r / 2), y: zone.y + rnd(-zone.r / 2, zone.r / 2) }; }
-  }
-  let ix = 0, iy = 0;
-  if (p.tgt && p.tgt.alive) { const d = Math.hypot(p.tgt.x - p.x, p.tgt.y - p.y), a = Math.atan2(p.tgt.y - p.y, p.tgt.x - p.x); p.a = a;
-    const want = GUNS[p.gun].range * 0.55; const fwd = d > want ? 1 : d < want * 0.6 ? -1 : 0;
-    ix = Math.cos(a) * fwd + Math.cos(a + 1.57) * p.strafe * 0.8; iy = Math.sin(a) * fwd + Math.sin(a + 1.57) * p.strafe * 0.8;
-    if (d < GUNS[p.gun].range && Math.random() < B.acc) fire(p, a); }
-  else if (p.goal) { const a = Math.atan2(p.goal.y - p.y, p.goal.x - p.x); p.a = a; ix = Math.cos(a); iy = Math.sin(a); if (Math.hypot(p.goal.x - p.x, p.goal.y - p.y) < 30) p.goal = null; }
-  if (solid(p.x + ix * 30, p.y + iy * 30)) { const t = ix; ix = -iy * p.strafe; iy = t * p.strafe; }
-  move(p, ix, iy, dt, 215); pick(p);
+  const B = BOT[lvl]; p.think -= dt; p.calm -= dt; if (p.think <= 0) { p.think = B.react * rnd(0.7, 1.3); if (Math.random() < 0.5) p.strafe *= -1; let best = null, bd = p.calm > 0 ? 6 : p.gun === 'sniper' ? 27 : 20; for (const q of ps) if (q !== p && q.alive && q.y <= 0) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd && los(p, q)) { bd = d; best = q; } } p.tgt = best; const far = Math.hypot(p.x - zone.x, p.z - zone.z) > zone.r * 0.86 || (zone.moving && Math.hypot(p.x - zone.tx, p.z - zone.tz) > zone.tr * 0.9);
+    if (far) p.goal = { x: zone.tx + rnd(-1, 1) * zone.tr * 0.4, z: zone.tz + rnd(-1, 1) * zone.tr * 0.4 }; else if (!best || p.hp < 35) { let lb = null, ld = 32; for (const o of loot) { const d = Math.hypot(o.x - p.x, o.z - p.z), use = GUNS[o.k] ? ORDER.indexOf(o.k) > ORDER.indexOf(p.gun) : o.k === 'heal' ? p.hp < 80 : p.sh < 80; if (use && d < ld && Math.hypot(o.x - zone.x, o.z - zone.z) < zone.r) { ld = d; lb = o; } } p.goal = lb || (p.goal && Math.random() < 0.8 ? p.goal : { x: zone.x + rnd(-0.7, 0.7) * zone.r, z: zone.z + rnd(-0.7, 0.7) * zone.r }); }
+    // nothing moved: walk around the thing in the way
+    if (Math.hypot(p.x - p.sx, p.z - p.sz) < 0.5 && !p.tgt) p.stuck = 0.7; p.sx = p.x; p.sz = p.z; }
+  let ix = 0, iz = 0; if (p.tgt && p.tgt.alive) { const d = Math.hypot(p.tgt.x - p.x, p.tgt.z - p.z), a = Math.atan2(p.tgt.z - p.z, p.tgt.x - p.x); let t = a - p.a; t = Math.atan2(Math.sin(t), Math.cos(t)); p.a += t * Math.min(1, dt * 11); const want = GUNS[p.gun].range * 0.55, fw = d > want ? 1 : d < want * 0.6 ? -1 : 0; ix = Math.cos(a) * fw - Math.sin(a) * p.strafe * 0.8; iz = Math.sin(a) * fw + Math.cos(a) * p.strafe * 0.8; if (d < GUNS[p.gun].range && Math.abs(t) < 0.3 && Math.random() < B.acc) fire(p, p.a); }
+  else if (p.goal) { const a = Math.atan2(p.goal.z - p.z, p.goal.x - p.x); let t = a - p.a; t = Math.atan2(Math.sin(t), Math.cos(t)); p.a += t * Math.min(1, dt * 7); ix = Math.cos(a); iz = Math.sin(a); if (Math.hypot(p.goal.x - p.x, p.goal.z - p.z) < 1) p.goal = null; if (p.ammo < GUNS[p.gun].mag * 0.4) reload(p); }
+  if (p.stuck > 0) { p.stuck -= dt; const t = ix; ix = -iz * p.strafe + ix * 0.2; iz = t * p.strafe + iz * 0.2; } else if ((ix || iz) && hit(p.x + ix * 1.1, p.z + iz * 1.1, 0.35)) { const t = ix; ix = -iz * p.strafe; iz = t * p.strafe; if (hit(p.x + ix * 0.9, p.z + iz * 0.9, 0.35)) p.strafe *= -1; } move(p, ix, iz, dt, 6.6); grab(p, false);
 }
-function step(dt) {
-  time += dt;
-  if (zone.moving) { const k = Math.min(1, dt * 0.25); zone.x += (zone.tx - zone.x) * k; zone.y += (zone.ty - zone.y) * k; zone.r += (zone.tr - zone.r) * k; if (Math.abs(zone.r - zone.tr) < 3) { zone.moving = false; } }
-  else { zone.wait -= dt; if (zone.wait <= 0) nextZone(); }
-  for (const p of ps) { if (!p.alive) continue; p.cd -= dt; p.hit -= dt; if (p.rl > 0) { p.rl -= dt; if (p.rl <= 0) p.ammo = GUNS[p.gun].mag; }
-    if (Math.hypot(p.x - zone.x, p.y - zone.y) > zone.r) { p.zt = (p.zt || 0) + dt; if (p.zt > 0.5) { p.zt = 0; hurt(p, zone.dmg, null); } } }
-  if (me.alive) {
-    const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), iy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
-    me.a = Math.atan2(mouse.y - H / 2, mouse.x - W / 2);
-    if (OWN('aim')) { let b = null, bd = 1e9; for (const q of ps) if (q !== me && q.alive) { const d = Math.hypot(q.x - me.x, q.y - me.y); if (d < bd && d < 900) { bd = d; b = q; } } if (b) me.a = Math.atan2(b.y - me.y, b.x - me.x); }
-    move(me, ix, iy, dt, OWN('speed') ? 420 : 250); me.wantPick = !!keys.e; pick(me); me.wantPick = false;
-    if (mouse.down) fire(me, me.a);
-    if (keys.r && me.rl <= 0 && me.ammo < GUNS[me.gun].mag) me.rl = GUNS[me.gun].rel;
-  }
-  for (const p of ps) if (p.alive && p.bot) bot(p, dt);
-  for (let i = bullets.length - 1; i >= 0; i--) { const b = bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.l -= dt; let kill = b.l <= 0;
-    const w = solid(b.x, b.y); if (w && !kill) { kill = true; for (let k = 0; k < 3; k++) parts.push({ x: b.x, y: b.y, vx: rnd(-90, 90), vy: rnd(-90, 90), l: 0.25, c: '#8f9bb3', r: 2 }); }
-    if (!kill) for (const p of ps) if (p !== b.o && p.alive && Math.hypot(p.x - b.x, p.y - b.y) < 18) { hurt(p, b.d, b.o); kill = true; break; }
-    if (kill) bullets.splice(i, 1); }
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.l -= dt; } parts = parts.filter((p) => p.l > 0);
-  for (const f of feed) f.l -= dt; feed = feed.filter((f) => f.l > 0);
-  const f = me.alive ? me : (ps.find((q) => q.alive) || me); cam.x += (f.x - cam.x) * 0.12; cam.y += (f.y - cam.y) * 0.12; shake *= 0.85;
-  hud();
+function aimMe(dt) {
+  if (touch) { const r = st.r, l = st.l; if (r.on && Math.hypot(r.x, r.y) > 0.25) { let a = Math.atan2(r.y, r.x), b = null, bd = 0.3; for (const q of ps) if (q !== me && q.alive) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d > 24) continue; let t = Math.atan2(q.z - me.z, q.x - me.x) - a; t = Math.abs(Math.atan2(Math.sin(t), Math.cos(t))); if (t < bd) { bd = t; b = q; } } me.a = b ? Math.atan2(b.z - me.z, b.x - me.x) : a; mouse.down = Math.hypot(r.x, r.y) > 0.62; } else { mouse.down = false; if (Math.hypot(l.x, l.y) > 0.2) me.a = Math.atan2(l.y, l.x); } }
+  else { const g = S.ground(mouse.x, mouse.y, 1.2); me.a = Math.atan2(g.z - me.z, g.x - me.x); } if (OWN('aim')) { let b = null, bd = 30; for (const q of ps) if (q !== me && q.alive) { const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; b = q; } } if (b) me.a = Math.atan2(b.z - me.z, b.x - me.x); }
 }
-function hud() { $('alive').textContent = ps.filter((q) => q.alive).length; $('kills').textContent = me.kills; }
-function drawPlayer(p) {
-  const sk = p === me && window.ADStore && SKINS[window.ADStore.skin()], c1 = sk ? sk[0] : p.col, c2 = sk ? sk[1] : 'rgba(0,0,0,.35)';
-  x.save(); x.translate(p.x, p.y);
-  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(0, 6, 18, 10, 0, 0, 7); x.fill();
-  x.rotate(p.a);
-  x.fillStyle = '#1a1d29'; x.fillRect(8, -4, GUNS[p.gun].n === 'Sniper' ? 36 : p.gun === 'shotgun' ? 28 : 24, 8);
-  x.fillStyle = GUNS[p.gun].col; x.fillRect(14, -2, 10, 4);
-  x.fillStyle = p.hit > 0 ? '#fff' : c1; x.beginPath(); x.arc(0, 0, 16, 0, 7); x.fill();
-  x.lineWidth = 3; x.strokeStyle = c2; x.stroke();
-  x.fillStyle = '#fff'; x.beginPath(); x.arc(6, -6, 4, 0, 7); x.arc(6, 6, 4, 0, 7); x.fill(); x.fillStyle = '#111'; x.beginPath(); x.arc(8, -6, 2, 0, 7); x.arc(8, 6, 2, 0, 7); x.fill();
-  x.restore();
-  x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(p.x - 20, p.y - 30, 40, 5); x.fillStyle = '#3ee08a'; x.fillRect(p.x - 20, p.y - 30, 40 * p.hp / 100, 5); if (p.sh > 0) { x.fillStyle = '#2bc8ff'; x.fillRect(p.x - 20, p.y - 35, 40 * p.sh / 100, 3); }
-  x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '700 11px -apple-system,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(p.name, p.x, p.y - 40);
+function sim(dt) {
+  time += dt; if (zone.moving) { const k = Math.min(1, dt * 0.25); zone.x += (zone.tx - zone.x) * k; zone.z += (zone.tz - zone.z) * k; zone.r += (zone.tr - zone.r) * k; if (Math.abs(zone.r - zone.tr) < 0.25) zone.moving = false; } else { zone.wait -= dt; if (zone.wait <= 0) nextZone(); }
+  for (const p of ps) { if (!p.alive) continue; if (p.y > 0) { p.y -= dt * 15; if (p.y <= 0) { p.y = 0; bits.burst(9, p.x, 0.2, p.z, { c: [0xd8cfa8, 0xf0ead2], size: 0.18, v: 4, up: 2.4, life: 0.5 }); if (p === me) { S.shake = 0.2; Snd.play('land'); } } continue; } p.cd -= dt; if (p.rl > 0) { p.rl -= dt; if (p.rl <= 0) p.ammo = GUNS[p.gun].mag; } if (Math.hypot(p.x - zone.x, p.z - zone.z) > zone.r) { p.zt = (p.zt || 0) + dt; if (p.zt > 0.5) { p.zt = 0; hurt(p, zone.dmg, null); } } }
+  if (me.alive) { const l = st.l, ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + l.x, iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + l.y; aimMe(dt); if (me.y <= 0) { move(me, ix, iz, dt, OWN('speed') ? 13 : 7.7); grab(me, !!keys.e); keys.e = false; if (mouse.down) fire(me, me.a); if (keys.r) reload(me); } }
+  for (const p of ps) if (p.alive && p.bot && p.y <= 0) bot(p, dt);
+  for (let i = bul.length - 1; i >= 0; i--) { const b = bul[i]; b.t += dt; b.l -= dt; let kill = b.l <= 0; const n = Math.ceil(Math.hypot(b.vx, b.vz) * dt / 0.5); for (let q = 0; q < n && !kill; q++) { b.x += b.vx * dt / n; b.z += b.vz * dt / n; const w = hit(b.x, b.z, 0, 1.2); if (w) { kill = true; bits.burst(3, b.x, 1.2, b.z, { c: [0xd8d2c4, 0xa79f8c], size: 0.11, v: 2.4, up: 2.4, life: 0.4 }); if (near(b) > 0.5) Snd.noise(0.04, { f: 3200, vol: 0.04 }); } else for (const p of ps) if (p !== b.o && p.alive && p.y <= 0 && (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 0.52) { hurt(p, b.d, b.o); kill = true; break; } } if (kill) bul.splice(i, 1); }
 }
-function draw() {
-  x.fillStyle = '#16202a'; x.fillRect(0, 0, W, H);
-  x.save(); x.translate(W / 2 - cam.x + rnd(-shake, shake), H / 2 - cam.y + rnd(-shake, shake));
-  // ground: grass tiles with soft variation
-  const t0x = Math.floor((cam.x - W / 2) / 80) * 80, t0y = Math.floor((cam.y - H / 2) / 80) * 80;
-  for (let ty = t0y; ty < cam.y + H / 2 + 80; ty += 80) for (let tx = t0x; tx < cam.x + W / 2 + 80; tx += 80) { const v = ((tx * 7 + ty * 13) / 80) % 3; x.fillStyle = v < 1 ? '#1f3a2c' : v < 2 ? '#21402f' : '#1c3529'; x.fillRect(tx, ty, 80, 80); }
-  x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 4; x.strokeRect(0, 0, WORLD, WORLD);
-  for (const w of walls) { if (w.x > cam.x + W / 2 || w.x + w.w < cam.x - W / 2 || w.y > cam.y + H / 2 || w.y + w.h < cam.y - H / 2) continue;
-    x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(w.x + 6, w.y + 8, w.w, w.h);
-    x.fillStyle = w.c; x.beginPath(); x.roundRect(w.x, w.y, w.w, w.h, w.crate ? 6 : 8); x.fill();
-    x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(w.x + 3, w.y + 3, w.w - 6, 5);
-    if (w.crate) { x.strokeStyle = '#5a4630'; x.lineWidth = 3; x.beginPath(); x.moveTo(w.x + 6, w.y + 6); x.lineTo(w.x + w.w - 6, w.y + w.h - 6); x.moveTo(w.x + w.w - 6, w.y + 6); x.lineTo(w.x + 6, w.y + w.h - 6); x.stroke(); } }
-  for (const o of loot) { const b = Math.sin(time * 3 + o.b) * 3, col = RARE[o.k] || (o.k === 'heal' ? '#ff5a7a' : '#2bc8ff');
-    x.fillStyle = col; x.globalAlpha = 0.25; x.beginPath(); x.arc(o.x, o.y, 22, 0, 7); x.fill(); x.globalAlpha = 1;
-    x.fillStyle = '#10131c'; x.beginPath(); x.roundRect(o.x - 13, o.y - 13 + b, 26, 26, 7); x.fill(); x.strokeStyle = col; x.lineWidth = 2.5; x.stroke();
-    x.fillStyle = col; if (o.k === 'heal') { x.fillRect(o.x - 2.5, o.y - 8 + b, 5, 16); x.fillRect(o.x - 8, o.y - 2.5 + b, 16, 5); } else if (o.k === 'shield') { x.beginPath(); x.moveTo(o.x, o.y - 8 + b); x.lineTo(o.x + 7, o.y - 4 + b); x.lineTo(o.x + 5, o.y + 5 + b); x.lineTo(o.x, o.y + 9 + b); x.lineTo(o.x - 5, o.y + 5 + b); x.lineTo(o.x - 7, o.y - 4 + b); x.fill(); } else { x.fillRect(o.x - 8, o.y - 2 + b, 16, 5); x.fillRect(o.x - 8, o.y + 1 + b, 5, 6); } }
-  for (const b of bullets) { x.strokeStyle = b.c; x.lineWidth = 3; x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * 0.02, b.y - b.vy * 0.02); x.stroke(); }
-  for (const p of ps) if (p.alive) drawPlayer(p);
-  for (const p of parts) { x.globalAlpha = clamp(p.l * 3, 0, 1); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); } x.globalAlpha = 1;
-  // the storm: everything outside the circle
-  x.save(); x.beginPath(); x.rect(cam.x - W, cam.y - H, W * 2, H * 2); x.moveTo(zone.x + zone.r, zone.y); x.arc(zone.x, zone.y, zone.r, 0, Math.PI * 2, true); x.fillStyle = 'rgba(120,40,220,.32)'; x.fill('evenodd'); x.restore();
-  x.strokeStyle = '#c38aff'; x.lineWidth = 4; x.setLineDash([16, 10]); x.lineDashOffset = -time * 30; x.beginPath(); x.arc(zone.x, zone.y, zone.r, 0, 7); x.stroke(); x.setLineDash([]);
-  if (zone.moving || zone.wait < 10) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; x.beginPath(); x.arc(zone.tx, zone.ty, zone.tr, 0, 7); x.stroke(); }
-  x.restore();
-  // crosshair
-  if (me.alive) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(mouse.x, mouse.y, 10, 0, 7); x.moveTo(mouse.x - 16, mouse.y); x.lineTo(mouse.x - 6, mouse.y); x.moveTo(mouse.x + 6, mouse.y); x.lineTo(mouse.x + 16, mouse.y); x.stroke(); }
-  // minimap
-  const M = 150, mx = W - M - 18, my = H - M - 18, k = M / WORLD;
-  x.fillStyle = 'rgba(10,12,20,.75)'; x.beginPath(); x.roundRect(mx - 6, my - 6, M + 12, M + 12, 14); x.fill();
-  x.fillStyle = 'rgba(120,40,220,.35)'; x.fillRect(mx, my, M, M); x.save(); x.beginPath(); x.rect(mx, my, M, M); x.clip(); x.beginPath(); x.arc(mx + zone.x * k, my + zone.y * k, zone.r * k, 0, 7); x.clip(); x.fillStyle = '#1f3a2c'; x.fillRect(mx, my, M, M); x.restore();
-  x.save(); x.beginPath(); x.rect(mx, my, M, M); x.clip(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.arc(mx + zone.tx * k, my + zone.ty * k, zone.tr * k, 0, 7); x.stroke(); x.restore();
-  x.fillStyle = '#3ee08a'; x.beginPath(); x.arc(mx + me.x * k, my + me.y * k, 4, 0, 7); x.fill();
-  // weapon + health bars
-  const g = GUNS[me.gun], bx = 18, by = H - 92;
-  x.fillStyle = 'rgba(10,12,20,.75)'; x.beginPath(); x.roundRect(W / 2 - 170, H - 74, 340, 58, 16); x.fill();
-  x.font = '900 18px -apple-system,system-ui,sans-serif'; x.textAlign = 'left'; x.fillStyle = RARE[me.gun]; x.fillText(g.n.toUpperCase(), W / 2 - 152, H - 39);
-  x.textAlign = 'right'; x.fillStyle = '#fff'; x.fillText(me.rl > 0 ? 'RELOADING' : (OWN('ammo') ? '∞' : me.ammo) + ' / ' + g.mag, W / 2 + 152, H - 39);
-  x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(W / 2 - 152, H - 30, 304, 6); x.fillStyle = '#3ee08a'; x.fillRect(W / 2 - 152, H - 30, 304 * Math.max(0, me.hp) / 100, 6); x.fillStyle = '#2bc8ff'; x.fillRect(W / 2 - 152, H - 22, 304 * me.sh / 100, 3);
-  // zone timer + feed
-  x.textAlign = 'center'; x.font = '800 13px -apple-system,system-ui,sans-serif'; x.fillStyle = '#d7c2ff';
-  x.fillText(zone.moving ? 'THE ZONE IS CLOSING' : `ZONE CLOSES IN ${Math.ceil(zone.wait)}s`, W / 2, 92);
-  x.textAlign = 'right'; x.font = '600 13px -apple-system,system-ui,sans-serif'; feed.forEach((f, i) => { x.globalAlpha = Math.min(1, f.l); x.fillStyle = '#e9eef7'; x.fillText(f.t, W - 20, 100 + i * 20); }); x.globalAlpha = 1;
-  if (!me.alive || Math.hypot(me.x - zone.x, me.y - zone.y) <= zone.r) return; x.fillStyle = '#ff8ad8'; x.font = '900 16px -apple-system,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('GET INSIDE THE ZONE!', W / 2, 118);
+let hs = {}; const setT = (id, v) => { if (hs[id] !== v) { hs[id] = v; $(id).textContent = v; } }, setW = (id, v) => { v = Math.round(clamp(v, 0, 100)); if (hs[id] !== v) { hs[id] = v; $(id).style.width = v + '%'; } };
+function hud(all) { if (all) hs = {}; const g = GUNS[me.gun]; setT('alive', ps.filter((q) => q.alive).length); setT('kills', me.kills); setT('gunN', g.n); setT('ammo', me.rl > 0 ? 'Reloading' : (OWN('ammo') ? '∞' : me.ammo) + ' / ' + g.mag); setT('bagN', me.bag ? GUNS[me.bag.k].n : 'Empty'); if (hs.gc !== g.c) { hs.gc = g.c; $('gunC').style.background = g.c; } setW('hpB', me.hp); setW('shB', me.sh); setT('hpN', Math.max(0, Math.ceil(me.hp))); const out = me.alive && Math.hypot(me.x - zone.x, me.z - zone.z) > zone.r; setT('zt', out ? 'You are in the storm. Run inside!' : zone.moving ? 'The zone is closing' : `Zone closes in ${Math.ceil(zone.wait)} s`); if (hs.zo !== out) { hs.zo = out; $('zt').classList.toggle('bad', out); }
+  let t = ''; if (me.alive) for (const o of loot) if (GUNS[o.k] && o.k !== me.gun && (o.x - me.x) ** 2 + (o.z - me.z) ** 2 < 1.7) t = GUNS[o.k].n; if (hs.tk !== t) { hs.tk = t; $('take').classList.toggle('hidden', !t); $('takeN').textContent = 'Take ' + t; } }
+
+const M4 = new T.Matrix4(), Q = new T.Quaternion(), E3 = new T.Euler(), P3 = new T.Vector3(), S3 = new T.Vector3(); let mt = 0;
+function look(dt) {
+  for (const p of ps) { const f = p.f; if (!p.alive) { if (p.dead > 0) { p.dead += dt; f.root.rotation.x = 0; f.body.rotation.x = Math.min(1.5, p.dead * 5); f.body.position.y = -Math.max(0, p.dead - 0.9) * 1.5; if (p.dead > 2) { f.root.visible = false; p.dead = 0; } } continue; } f.root.visible = p.y < 24; f.root.position.set(p.x, p.y, p.z); const sp = Math.hypot(p.vx, p.vz), win = f.won; f.update(dt, p.y > 0 ? 0 : sp, win ? 'cheer' : p.y > 0 ? 'fall' : 'aim'); if (p.kick > 0) { p.kick -= dt; f.arms[1].rotation.x += p.kick * 1.8; } const y = -p.a - PI / 2; let d = y - f.root.rotation.y; f.root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (p === me ? 1 : 0.4); f.root.scale.setScalar(0.86 * (p.hitT > 0 ? 1.06 : 1)); if (p.hitT > 0) p.hitT -= dt; }
+  for (const o of loot) { const v = Math.abs(o.x - cx) < 30 && Math.abs(o.z - cz) < 26; o.m.visible = v; if (v) { o.m.it.position.y = 0.95 + Math.sin(S.t * 2.6 + o.b) * 0.09; o.m.it.rotation.y = S.t * 1.3 + o.b; } } nxt.visible = zone.tr < zone.r - 0.3; nxt.position.x = zone.tx; nxt.position.z = zone.tz; nxt.scale.set(zone.tr, zone.tr, 1); ZU.c.value.set(zone.x, zone.z, zone.r); ZU.t.value = S.t; wall.position.set(zone.x, 3.2, zone.z); wall.scale.set(zone.r, 6.4, zone.r);
+  bm.count = Math.min(240, bul.length); for (let i = 0; i < bm.count; i++) { const b = bul[i], l = Math.min(b.k === 'sniper' ? 5 : 1.7, b.t * Math.hypot(b.vx, b.vz)) + 0.1; bm.setMatrixAt(i, M4.compose(P3.set(b.x - Math.cos(b.a) * l / 2, 1.25, b.z - Math.sin(b.a) * l / 2), Q.setFromEuler(E3.set(0, -b.a + PI / 2, 0)), S3.set(b.k === 'sniper' ? 1.5 : 1, 1, l))); } bm.instanceMatrix.needsUpdate = true; for (const f of flash) if (f.visible) { f.t -= dt; if (f.t <= 0) f.visible = false; }
+  bits.update(dt); world.update(S.t); hurtA *= Math.exp(-dt * 3.2); hitA -= dt; const v = me.alive ? me : ps.find((q) => q.alive) || me, tall = S.H > S.W; let ax = 0, az = 0; if (me.alive && !touch) { ax = clamp((mouse.x / S.W - 0.5) * 8, -4, 4); az = clamp((mouse.y / S.H - 0.5) * 6, -3, 3); } else if (me.alive) { ax = Math.cos(me.a) * 1.6; az = Math.sin(me.a) * 1.6; } cx = damp(cx, v.x + ax, me.alive ? 8 : 2.5, dt); cz = damp(cz, v.z + az, me.alive ? 8 : 2.5, dt); zoom = damp(zoom, busy() ? 0.35 : 1, 1.7, dt); const k = lerp(0.72, 1, zoom) * (tall ? 1.02 : 1); cam.position.set(cx, 21.5 * k, cz + 13.6 * k); cam.lookAt(cx, 0.4, cz - 0.6); S.follow(cx, cz - 2);
+  hud(); tags(); mt -= dt; if (mt <= 0) { mt = 0.12; map(); }
 }
-function frame(t) { const dt = Math.min(0.04, (t - t0) / 1000 || 0.016); t0 = t; if (!over && !document.getElementById('adSplash')) step(dt); else { for (const p of parts) p.l -= dt; parts = parts.filter((p) => p.l > 0); } draw(); requestAnimationFrame(frame); }
-addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-cv.addEventListener('pointerdown', (e) => { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; }); addEventListener('pointerup', () => { mouse.down = false; });
-addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
-addEventListener('ad-owner-once', (e) => { if (e.detail === 'win' && !over) for (const p of ps) if (p !== me && p.alive) hurt(p, 9999, me); if (e.detail === 'gun' && me.alive) { me.gun = 'sniper'; me.ammo = 4; } });
-$('again').onclick = start; addEventListener('resize', fit); fit(); setLvl(lvl); start(); mouse.x = W / 2 + 120; mouse.y = H / 2;
-if (/demo/.test(location.search)) { me.gun = 'rifle'; me.sh = 50; const b = ps[1]; b.x = me.x + 260; b.y = me.y - 60; b.hp = 60; zone.r = 700; zone.x = me.x + 200; zone.y = me.y; zone.tr = 400; zone.tx = me.x + 100; zone.ty = me.y + 50; zone.wait = 6; for (let i = 0; i < 6; i++) bullets.push({ x: me.x + 40 + i * 35, y: me.y - i * 8, vx: 900, vy: -200, d: 0, o: me, l: 0.5, c: '#2bc8ff' }); loot.push({ x: me.x - 80, y: me.y + 60, k: 'sniper', b: 0 }, { x: me.x - 30, y: me.y + 90, k: 'heal', b: 1 }); feed = [{ t: 'Nova eliminated Rook', l: 5 }, { t: 'You picked up a Rifle', l: 5 }]; }
-requestAnimationFrame(frame);
+function setLvl(v) { lvl = v; ls('adZoneBots', v); document.querySelectorAll('#botl button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+$('botl').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setLvl(b.dataset.v); start(); b.blur(); }); $('take').addEventListener('pointerdown', (e) => { e.preventDefault(); keys.e = true; }); $('bag').addEventListener('pointerdown', (e) => { e.preventDefault(); swap(); });
+addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }); S.canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; }); addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') mouse.down = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (e.repeat && k === 'e') return; keys[k] = true; if ((k === 'q' || k === '1' || k === '2') && !e.repeat) swap(); if (k.startsWith('arrow') || k === ' ') e.preventDefault(); if (time > 6) $('help').classList.add('off'); }); addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (k !== 'e') keys[k] = false; });
+addEventListener('ad-owner-once', (e) => { if (e.detail === 'win' && !over) { for (const p of ps) p.y = 0; for (const p of ps) if (p !== me && p.alive) hurt(p, 9999, me); } if (e.detail === 'gun' && me.alive) hold(me, 'sniper'); }); if (touch) { btn('Reload', 'zr', () => reload(me)); $('help').remove(); } setLvl(lvl); start();
+if (/demo/.test(location.search)) { for (const p of ps) p.y = 0; const q = /demo=(\w+)/.exec(location.search), at = { farm: [-20, -30], town: [4, 12], harbour: [34, 34.6], ruins: [38, -31], forest: [-33, 40] }[q && q[1]] || [4, 12]; me.x = cx = at[0]; me.z = cz = at[1]; hold(me, 'rifle'); me.sh = 50; zoom = 1; const b = ps[1], c = ps[2]; b.x = me.x + 7; b.z = me.z - 5; b.hp = 60; c.x = me.x - 8; c.z = me.z + 3; hold(b, 'shotgun'); zone.r = 26; zone.x = me.x - 9; zone.z = me.z; zone.tr = 14; zone.tx = me.x - 4; zone.tz = me.z + 1; zone.wait = 6; addLoot(me.x - 3, me.z + 2.4, 'sniper'); addLoot(me.x - 1, me.z + 3.6, 'heal'); addLoot(me.x + 2.6, me.z + 2.6, 'shield'); }
+window.__Z = { get ps() { return ps; }, get me() { return me; }, get zone() { return zone; }, get loot() { return loot; }, keys, mouse, st, hold, start, sim, get over() { return over; }, get time() { return time; } };
+S.run((dt) => { if (!over && !busy()) sim(dt); else if (over) { const m = me.alive; for (const b of bul) { b.x += b.vx * dt; b.z += b.vz * dt; b.l -= dt; b.t += dt; } bul = bul.filter((b) => b.l > 0); if (!m && ps.some((q) => q.alive)) for (const p of ps) if (p.alive && p.bot && p.y <= 0) { p.cd -= dt; p.vx *= 0.9; p.vz *= 0.9; } } look(dt); });

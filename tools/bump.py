@@ -19,3 +19,17 @@ def page(name, own, files, assets):
 page('chameleon', 'chameleon', ['chameleon/' + f for f in ('figure', 'maps', 'shapes', 'audio', 'net')], r'style\.css|main\.js')
 SP = ['sports/' + f[:-3] for f in sorted(os.listdir(os.path.join(R, 'sports'))) if f.endswith('.js')] + ['chameleon/net']
 for g in ('soccer', 'volley', 'hoops', 'penalty', 'pong', 'hockey'): page(g, 'sports', SP, r'[a-z]+\.css|[a-z]+\.js')
+# the smaller 3D games built on kit/: they share the kit, the avatars and the weapons
+KIT = ['kit/kit', 'hubkit', 'sports/scenes', 'sports/sound', 'chameleon/net']
+for g in sorted(os.listdir(R)):
+    q = os.path.join(R, g, 'index.html')
+    if os.path.isdir(os.path.join(R, g)) and os.path.exists(q) and 'kit/kit.css' in open(q, encoding='utf8').read():
+        page(g, '(?:kit|' + g + ')', KIT + [g + '/' + f[:-3] for f in sorted(os.listdir(os.path.join(R, g))) if f.endswith('.js')], r'[a-z]+\.css|[a-z0-9]+\.js')
+# the files every game loads (start screen, loader, store, party, owner tools, back button) and the cover pictures
+for g in sorted(os.listdir(R)):
+    q = os.path.join(R, g, 'index.html')
+    if os.path.exists(q):
+        c = open(q, encoding='utf8').read(); n = re.sub(r'((?:splash|loader|backbtn)\.js\?v=|(?:party|gamestore|owner)\.js\?g=[a-z]+&(?:amp;)?v=)\d+', r'\g<1>' + v, c)
+        if n != c: open(q, 'w', encoding='utf8').write(n)
+for f in ('js/hub.js', 'splash.js'):
+    q = os.path.join(R, f); c = open(q, encoding='utf8').read(); open(q, 'w', encoding='utf8').write(re.sub(r'(\.jpg\?v=)\d+', r'\g<1>' + v, c))
