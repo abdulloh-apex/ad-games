@@ -1,0 +1,7 @@
+-- the official server of AD Games with its first channels
+insert into public.ch_servers (name, icon, color, about, owner, official) select 'AD Games', '1f3ae', '#f4c21f', 'All players of AD Games', (select player_id from public.rv_admin limit 1), true where not exists (select 1 from public.ch_servers where official);
+insert into public.ch_rooms (server_id, name, topic, cat, kind, slow, pos) select s.id, r.n, r.t, r.c, r.k, r.w, r.p from public.ch_servers s, (values
+  ('news', 'What is new in AD Games', 'Start', 'news', 0, 1), ('welcome', 'Say hello and tell us your favourite game', 'Start', 'text', 5, 2),
+  ('general', 'Talk about anything, be kind', 'Talk', 'text', 0, 3), ('find-players', 'Press the plus and invite others to a game', 'Talk', 'text', 0, 4), ('show-off', 'Your best scores, skins and levels', 'Talk', 'text', 0, 5), ('memes', 'Stickers and emojis welcome', 'Talk', 'text', 0, 6),
+  ('help', 'Ask when you are stuck', 'Help', 'text', 0, 7), ('ideas', 'What should we build next?', 'Help', 'text', 10, 8)) r(n, t, c, k, w, p) where s.official and not exists (select 1 from public.ch_rooms z where z.server_id = s.id);
+select public.ch_put(r.id, null, 'system', case r.name when 'news' then 'Welcome to the new AD Games chat. News comes here first.' else 'Welcome to #' || r.name || '. Be kind, and never share your address, school or phone number.' end, null, null, null) from public.ch_rooms r join public.ch_servers s on s.id = r.server_id and s.official where r.last_id = 0;
