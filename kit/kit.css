@@ -21,6 +21,7 @@ button{font:inherit;border:0;cursor:pointer}#c{position:fixed;inset:0;width:100%
 .k-tb{position:fixed;z-index:5;width:74px;height:74px;border-radius:50%;background:rgba(20,23,29,.55);color:#fff;font-weight:800;font-size:15px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.6);touch-action:none}.k-tb.dn{background:#fff;color:var(--ink)}
 .k-no{position:fixed;inset:0;display:grid;place-items:center;font-weight:700}
 @media (max-width:760px){.k-n div{min-width:56px;padding:5px 10px 6px}.k-n b{font-size:19px}.k-n small{font-size:11.5px}.k-bar{gap:7px;left:8px;right:8px;top:8px}#mute{display:none}.k-hint{padding:0 70px;font-size:13px}.k-seg button{padding:0 9px;font-size:13px}.adback span{display:none}.adback{padding:0 6px!important}}
+@media (max-width:600px){#kBig{padding:0 18px;font-size:clamp(30px,11vw,56px);-webkit-text-stroke-width:7px}#kBig small{font-size:16px}}
 @media (max-height:480px){.k-hint{display:none}#kBig{top:18%}#over .card{padding:16px 18px}#over h2{font-size:28px}.main,.alt{min-height:46px}}
 @media (max-width:760px),(max-height:480px){.k-seg:not(.open) button:not(.on){display:none}.k-seg:not(.open) button.on:after{content:"";display:inline-block;margin-left:7px;border:4px solid transparent;border-top-color:currentColor;transform:translateY(2px)}.k-seg.open{position:relative;z-index:9;flex-direction:column;margin-bottom:-120px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
