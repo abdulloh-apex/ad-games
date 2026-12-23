@@ -132,7 +132,7 @@ class Stage:
         for on, y, ny, src, ring in ((top, y1, up, In, True), (bottom, y0, -up, P, False)):
             if not on: continue
             ps = []; q = np.array([d3(p, y) for p in src]); st = np.stack([q[:, 0], -q[:, 2] * ny[1]], 1)
-            if np.cross(q[1] - q[0], q[2] - q[1]) @ ny < 0: q, st = q[::-1], st[::-1]
+            if sum(np.cross(q[i] - q[0], q[(i + 1) % n] - q[0]) @ ny for i in range(1, n - 1)) < 0: q, st = q[::-1], st[::-1]
             ps.append((q, np.repeat(ny[None], n, 0), st, st))
             if ring and b > 0.001:
                 for i in range(n):
@@ -262,12 +262,13 @@ class Stage:
                     if flat: n = np.repeat(unit(nn * (1 if nn @ (N[id_[0]] * sg) > 0 else -1))[None], 4, 0)
                     ps.append((q, n, st, st))
             s.chart(mat, ps, col, dens, glow)
-    def puff(s, x, z, w, d, h, y=0.0, col=0x888888, r=0.35, bulge=0.12, ribs=(0, 0), rot=0.0, solid=False, mat='vinyl', n=9, dens=None, rib=0.09, bottom=False, tilt=None):
+    def puff(s, x, z, w, d, h, y=0.0, col=0x888888, r=0.35, bulge=0.12, ribs=(0, 0), rot=0.0, solid=False, mat='vinyl', n=9, dens=None, rib=0.09, bottom=False, tilt=None, lite=False):
         """blown-up shape: soft corners, a round belly and, with ribs=(along x, along z), welded air tubes"""
         hx, hy, hz = w / 2, h / 2, d / 2; r = min(r, hx * 0.98, hy * 0.98, hz * 0.98); ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot)); R = np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
         if tilt is not None: t_ = math.radians(tilt); R = R @ np.array([[1, 0, 0], [0, math.cos(t_), -math.sin(t_)], [0, math.sin(t_), math.cos(t_)]])
         H = V(hx, hy, hz)
         def line(L, k, m):   # points across a face: dense at the round corners and at the welds
+            if lite: return np.array([-L, -L + r * 0.75, L - r * 0.75, L])
             e = [-L, -L + r * 0.3, -L + r]; q = np.linspace(-L + r, L - r, max(2, (k * 4 + 1) if k else m)); return np.unique(np.round(np.concatenate([e, q, [L - r, L - r * 0.3, L]]), 5))
         def surf(ax, sg):
             u, v = [a for a in (0, 1, 2) if a != ax]; kr = {0: ribs[0], 2: ribs[1], 1: 0}; U, W = line(H[u], kr[u], 4), line(H[v], kr[v], 4); P = np.zeros((len(W), len(U), 3))

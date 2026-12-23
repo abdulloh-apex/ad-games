@@ -499,7 +499,7 @@ const hud = {
     const nm = (c) => (c.owner ? '👑 ' : '') + esc(c.name) + (c.verified ? ' ' + VBADGE : '');
     el.innerHTML = killer && killer !== victim
       ? `<span class="${tc(killer)}">${nm(killer)}</span><span class="w">${WEAPONS[wkey] ? WEAPONS[wkey].short : '⚡'}${head ? ' <span class="hs">HS</span>' : ''}</span><span class="${tc(victim)}">${nm(victim)}</span>`
-      : `<span class="${tc(victim)}">${nm(victim)}</span><span class="w">${wkey === 'lava' ? 'LAVA' : wkey === 'admin' ? '⚡' : 'SELF'}</span>`;
+      : `<span class="${tc(victim)}">${nm(victim)}</span><span class="w">${wkey === 'lava' ? 'LAVA' : wkey === 'out' ? 'LEFT THE MAP' : wkey === 'admin' ? '⚡' : 'SELF'}</span>`;
     kf.prepend(el);
     while (kf.children.length > 5) kf.lastChild.remove();
     setTimeout(() => el.remove(), 5500);
@@ -902,10 +902,10 @@ function startMatch(online, rankedBots) {
       // one of the 200 regulars: always the same look and level (around 20). They play like an average player
       // (a bit softer while you are new, and in ranked they get harder when your rank goes up)
       const b = roster.pop(), level = b.level, skill = Math.max(Math.min(level * 2.2, (Profile.level || 0) + 18), NET.ranked ? Math.min(150, ((Profile.rp || 0) / 3600) * 110) : 0);
-      const c = botChar(b.name, team, () => botLoadout(Math.max(level, skill)));
+      const df = NET.ranked ? 'normal' : botDiff(), c = botChar(b.name, team, () => botLoadout(Math.max(level, skill), df));
       c.level = level; c.botP = b;
       G.chars.push(c);
-      G.bots.push(new Bot(c, skillFromLevel(skill, NET.ranked ? 'normal' : botDiff())));
+      const bt = new Bot(c, skillFromLevel(skill, df)); c.iq = bt.d.iq; bt.kit = () => botLoadout(Math.max(level, skill), df); G.bots.push(bt);
       makeTag(c, team === 'A');
     };
     if (lobby()) addPads(); else if (range()) addDummies();
@@ -918,7 +918,7 @@ function startMatch(online, rankedBots) {
     if (G.gameMode === 'sniper') for (const c of G.chars) c.setLoadout(SNIPER_LO);
   }
   for (const c of G.chars) scene.add(c.root);
-  if (!online && !range()) { const bc = G.botChat = new BotChat((n, t) => addPartyChat(n, t, false, 0, 'gameChatLog'), (x) => G.botChat === x && (G.state === 'match' || G.state === 'results'), () => G.chars); setTimeout(() => { if (G.botChat === bc) { bc.event('start', null, 0.85); setTimeout(() => { if (G.botChat === bc) { bc.last = -1e9; bc.event('start', null, 0.5); } }, 2500); } }, 900); }
+  if (!online && !range()) { const bc = G.botChat = new BotChat((n, t) => addPartyChat(n, t, false, 0, 'gameChatLog'), (x) => G.botChat === x && (G.state === 'match' || G.state === 'results'), () => G.chars, () => ({ map: world.def && world.def.name, score: G.score, gun: G.player && G.player.weaponKey })); setTimeout(() => { if (G.botChat === bc) { bc.event('start', null, 0.85); setTimeout(() => { if (G.botChat === bc) { bc.last = -1e9; bc.event('start', null, 0.5); } }, 2500); } }, 900); }
   G.score = { A: 0, B: 0, C: 0 };
   G.round = 0;
   G.matchOver = false;
@@ -964,6 +964,8 @@ function nextRound() {
   G.killer = null;
   for (const c of G.chars) c.emote = null;
   closeEmoteMenu();
+  // they try other weapons between rounds, like players do
+  if (!NET.on && G.round > 1 && G.gameMode !== 'gungame' && G.gameMode !== 'sniper') for (const b of G.bots) if (b.kit && Math.random() < 0.55) { b.c.setLoadout(b.kit()); b.c.power = null; }
   for (const b of G.bots) b.reset();
   const p = G.player;
   vm.setWeapon(p.weaponKey);
@@ -1311,7 +1313,22 @@ function ffaWin(w) {
   Sound.play(me ? 'win' : 'lose', 0.9);
 }
 
+// outside the map: a warning with a countdown, then you are out (and the others win the round)
+const OUT_TIME = 5;
+function outTick(dt) {
+  const el = $('outWarn'), p = G.player, gone = []; let show = 0;
+  if (G.phase === 'fight' && world.def && world.def.open) for (const c of G.chars) {
+    if (c.remote || !c.alive) { c.outT = 0; continue; }
+    if (!world.isOut(c.pos)) { c.outT = 0; continue; }
+    const was = Math.ceil(OUT_TIME - (c.outT || 0)); c.outT = (c.outT || 0) + dt; const now = Math.ceil(OUT_TIME - c.outT);
+    if (c.isPlayer) { show = Math.max(1, now); if (now !== was || c.outT <= dt * 1.5) Sound.play('beep', 0.9); }
+    if (c.outT >= OUT_TIME) { c.outT = 0; if (c.isPlayer) show = 0; gone.push(c); }
+  }
+  if (gone.length) { G.holdEnd = true; for (const c of gone) applyDamage(c, 99999, null, 'out', false, null, null); G.holdEnd = false; checkRoundEnd(); } // everybody who is out at the same moment counts together (nobody left = draw)
+  if (el) { const on = show > 0 && p && p.alive; el.classList.toggle('hidden', !on); if (on && el.dataset.n !== String(show)) { el.dataset.n = show; el.querySelector('b').textContent = show; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } }
+}
 function checkRoundEnd() {
+  if (G.holdEnd) return;
   if (G.phase !== 'fight' || ffa() || range()) return;
   if (NET.on && !Online.isHost) return;
   // the round ends when one team (or nobody) is left standing
@@ -2309,7 +2326,7 @@ function spawnRocket(c, pos, dir, w) {
 // rockets and shots that fly out of the map (into the sky or over the walls) just fizzle: they can't blow up on
 // something invisible up there and hurt anyone
 function outOfMap(p) {
-  const top = ((world.def && world.def.wallH) || 10) + 12, mx = (world.W || 60) / 2 + 4, mz = (world.D || 60) / 2 + 4;
+  const top = ((world.def && world.def.wallH) || 10) + 12, far = world.def && world.def.open ? 40 : 4, mx = (world.W || 60) / 2 + far, mz = (world.D || 60) / 2 + far;
   return p.y > top || Math.abs(p.x) > mx || Math.abs(p.z) > mz;
 }
 function updateRockets(dt) {
@@ -2675,7 +2692,7 @@ function wallNear(c, reach = 0.32) {
     const q = hullDist(b, p.x, p.z); if (q.d < 1e-4 || q.d >= bd) continue;
     bd = q.d; best = { nx: q.nx, nz: q.nz, top: b.maxY, b };
   }
-  if (world.def && world.def.round) return best;
+  if (world.def && (world.def.round || world.def.open)) return best;
   const hx = world.W / 2, hz = world.D / 2, top = (world.def && world.def.wallH) || 10;
   for (const [d, nx, nz] of [[hx - p.x, -1, 0], [p.x + hx, 1, 0], [hz - p.z, 0, -1], [p.z + hz, 0, 1]]) if (d < bd) { bd = d; best = { nx, nz, top, b: 'edge' + nx + nz }; }
   return best;
@@ -2847,6 +2864,7 @@ function updateMatch(dt) {
   const pin = G.paused ? { ...IDLE } : playerInput();
   if (G.usePower) { G.usePower = false; if (p && p.alive && !G.paused) PW.use(p, pin); }
   // physics with sub steps for stability
+  outTick(dt);
   const steps = dt > 1 / 50 ? 2 : 1, h = dt / steps;
   const botInputs = G.bots.map((b) => b.think(dt, G));
   for (let s = 0; s < steps; s++) {
@@ -3052,7 +3070,7 @@ function netEvent(c, e) {
     case 'k': {
       if (e[6] !== G.round || !c.alive) break;
       const killer = e[1] === Online.myId ? G.player : e[1] === c.remote ? c : NET.remotes.get(e[1]) || NET.bots.get(e[1]) || null;
-      const wk = WEAPONS[e[2]] || e[2] === 'lava' || e[2] === 'admin' ? e[2] : c.weaponKey;
+      const wk = WEAPONS[e[2]] || e[2] === 'lava' || e[2] === 'out' || e[2] === 'admin' ? e[2] : c.weaponKey;
       kill(c, killer, wk, !!e[3], new THREE.Vector3(+e[4] || 0, 0, +e[5] || 0));
       break;
     }

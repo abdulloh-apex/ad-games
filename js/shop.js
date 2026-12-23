@@ -941,6 +941,7 @@ async function renderGift() {
   grid.className = 'shop-grid rv-grid';
   section(grid, `🎁 GIFT TO ${esc(giftTo.name.toUpperCase())}`, `${list.length} item${list.length === 1 ? '' : 's'} they don't have`);
   if (!list.length) { const d = document.createElement('div'); d.className = 'gift-empty'; d.innerHTML = `✅<b>${esc(giftTo.name)} has everything here!</b><span>Try another category.</span>`; grid.appendChild(d); return; }
+  giftAllButton(grid, list);
   for (const it of list) {
     const [rname, rcls] = rarity(it.price), c = document.createElement('div');
     c.className = `rv-card ${rcls}`;
@@ -968,12 +969,33 @@ async function renderGift() {
     grid.appendChild(c);
   }
 }
+// one button that sends everything in this tab that your friend does not have yet
+let giftRun = null;
+function giftAllButton(grid, list) {
+  const sum = list.reduce((a, x) => a + x.price, 0), name = GIFT_CATS.find(([k]) => k === giftCat)[1].toUpperCase(), can = Profile.admin || Profile.coins >= sum, b = document.createElement('button');
+  b.className = 'gift-all' + (can ? '' : ' no'); const base = `🎁 GIFT ALL ${name} <small>${list.length} items · ${KEY}${fmtPrice(sum)}</small>`; b.innerHTML = base; let armed = 0;
+  b.onclick = async () => {
+    if (giftRun) { giftRun.stop = true; b.textContent = 'STOPPING...'; return; }
+    if (!can) { giftMsg(`You need ${fmtPrice(sum - Profile.coins)} more keys 🔑 to gift everything here.`, 'err'); Sound.play('empty', 0.6); return; }
+    if (performance.now() - armed > 4000) { armed = performance.now(); b.classList.add('arm'); b.innerHTML = `TAP AGAIN TO SEND ALL ${list.length} TO ${esc(giftTo.name.toUpperCase())} <small>${KEY}${fmtPrice(sum)}</small>`; setTimeout(() => { if (!giftRun && b.isConnected && performance.now() - armed > 3900) { b.classList.remove('arm'); b.innerHTML = base; } }, 4000); return; }
+    const run = (giftRun = { stop: false }), to = { ...giftTo }; let n = 0, err = ''; grid.classList.add('sending');
+    for (const it of list) {
+      if (run.stop) break;
+      b.innerHTML = `SENDING ${n + 1} / ${list.length} <small>tap to stop</small>`;
+      let x = await Net.gift(to.id, it.id); if (!x || (!x.ok && x.error === 'offline')) { await new Promise((r) => setTimeout(r, 900)); x = await Net.gift(to.id, it.id); }
+      if (x && x.ok) { n++; giftOwned && giftOwned.add(it.id); setCoins(x.coins, true); } else if (x && x.error === 'owned') { giftOwned && giftOwned.add(it.id); } else { err = { coins: 'You ran out of keys.', friend: 'You can only gift friends.', banned: 'You are banned right now.' }[x && x.error] || 'The connection stopped.'; break; }
+    }
+    giftRun = null; grid.classList.remove('sending'); Sound.play(n ? 'buy' : 'empty', 0.8); giftMsg(`🎁 Sent <b>${n} item${n === 1 ? '' : 's'}</b> to ${esc(to.name)}!${err ? ' ' + err : ''}`, err ? 'err' : 'ok'); renderGift();
+  };
+  grid.appendChild(b);
+}
 // a gift a friend sent you: show it, then load your new items
 let giftQueue = [];
 async function checkGifts() {
   const r = await Net.giftsNew();
   if (!r || !r.ok || !r.rows || !r.rows.length) return;
-  giftQueue.push(...r.rows);
+  // many gifts at once (a friend used Gift all): one message instead of a hundred
+  const by = {}; for (const g of r.rows) (by[g.from] ||= []).push(g); for (const f in by) { const l = by[f]; if (l.length > 4) giftQueue.push({ ...l[l.length - 1], many: l.length }); else giftQueue.push(...l); }
   const p = await Net.profile();
   if (p && p.ok) { setOwned(p.owned); renderAll(); }
   showGiftToast();
@@ -993,7 +1015,7 @@ function showGiftToast() {
   if (!el) { el = document.createElement('div'); el.id = 'giftToast'; el.className = 'overlay hidden'; document.body.appendChild(el); }
   if (!giftQueue.length) { el.classList.add('hidden'); return; }
   const g = giftQueue.shift(), it = itemById(g.item) || { id: g.item, price: 1 };
-  el.innerHTML = `<div class="gift-pop"><div class="gift-box">🎁</div><small>YOU GOT A GIFT!</small><b>${esc(g.from)}</b><span>sent you</span><div class="gift-item ${rarity(it.price)[1]}"></div><em>${esc(itemName(it.id))}</em>${g.msg ? `<p class="gift-note">“${esc(g.msg)}”<br><small>from ${esc(g.from)}</small></p>` : ''}<div class="gift-where">Find it in <b>${esc(giftWhere(it.id)[0])}</b></div><div class="row gap2"><button class="btn" id="giftGo">SHOW ME</button><button class="btn play-btn" id="giftOk">THANKS!</button></div></div>`;
+  el.innerHTML = `<div class="gift-pop"><div class="gift-box">🎁</div><small>YOU GOT A GIFT!</small><b>${esc(g.from)}</b><span>sent you</span><div class="gift-item ${rarity(it.price)[1]}"></div><em>${g.many ? `${g.many} ITEMS!` : esc(itemName(it.id))}</em>${g.msg ? `<p class="gift-note">“${esc(g.msg)}”<br><small>from ${esc(g.from)}</small></p>` : ''}<div class="gift-where">Find it in <b>${esc(giftWhere(it.id)[0])}</b></div><div class="row gap2"><button class="btn" id="giftGo">SHOW ME</button><button class="btn play-btn" id="giftOk">THANKS!</button></div></div>`;
   el.querySelector('.gift-item').appendChild(itemVisual(it));
   el.classList.remove('hidden');
   Sound.play('buy', 0.8);

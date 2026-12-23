@@ -1,10 +1,8 @@
 import * as THREE from 'three';
-import { xmasDecor, xmasTick, xmasClear } from './xmasmap.js';
-import { surfaceMaterial, waterMaterial } from './textures.js';
+import { surfaceMaterial } from './textures.js';
 import { DETAIL } from './detail.js';
 
 import { MAPS } from './maps.js';
-import { loadScene } from './scenemesh.js';
 import { loadStage, stageEnv } from './stage.js';
 import { S as SHAPES } from './stages.js';
 export { MAPS };
@@ -137,27 +135,6 @@ class GeoBuilder {
 }
 
 // dark-to-clear strips around a footprint
-function aoRing(ao, b, y, w, a) {
-  const x0 = b.minX, x1 = b.maxX, z0 = b.minZ, z1 = b.maxZ;
-  const q = (p, al) => { for (const i of [0, 1, 2, 0, 2, 3]) { ao.pos.push(p[i][0], y, p[i][1]); ao.col.push(0, 0, 0, al[i]); } };
-  q([[x0, z1], [x1, z1], [x1, z1 + w], [x0, z1 + w]], [a, a, 0, 0]);
-  q([[x1, z0], [x0, z0], [x0, z0 - w], [x1, z0 - w]], [a, a, 0, 0]);
-  q([[x1, z1], [x1, z0], [x1 + w, z0], [x1 + w, z1]], [a, a, 0, 0]);
-  q([[x0, z0], [x0, z1], [x0 - w, z1], [x0 - w, z0]], [a, a, 0, 0]);
-  q([[x1, z1], [x1 + w, z1], [x1 + w, z1 + w], [x1, z1 + w]], [a, 0, 0, 0]);
-  q([[x0, z1], [x0, z1 + w], [x0 - w, z1 + w], [x0 - w, z1]], [a, 0, 0, 0]);
-  q([[x1, z0], [x1, z0 - w], [x1 + w, z0 - w], [x1 + w, z0]], [a, 0, 0, 0]);
-  q([[x0, z0], [x0 - w, z0], [x0 - w, z0 - w], [x0, z0 - w]], [a, 0, 0, 0]);
-}
-let logoMat = null;
-function logoMaterial() {
-  if (!logoMat) {
-    const t = new THREE.TextureLoader().load('assets/brand/ad.png');
-    t.colorSpace = THREE.SRGBColorSpace;
-    logoMat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
-  }
-  return logoMat;
-}
 const B4 = (x, z, w, d, h, y) => ({ x, z, w, d, h, y, c: 0x888888, hidden: true });
 const toAABB = (b) => ({ minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minY: b.y, maxY: b.y + b.h, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2, c: b.c, bounce: !!b.bounce, h: b.h, dir: b.dir });
 
@@ -262,46 +239,51 @@ export class World {
     this.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   }
 
+  // simple blocks for the shapes that are not boxes (only when the real model could not load)
+  plainHulls(hulls) {
+    const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c);
+    for (const h of hulls) { const P = h.E.map((e) => [e.x, e.z]), n = P.length; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], q = (p, y) => [p[0], y, p[1]]; tri(q(a, h.minY), q(b, h.maxY), q(b, h.minY)); tri(q(a, h.minY), q(a, h.maxY), q(b, h.maxY)); if (i > 1) tri(q(P[0], h.maxY), q(a, h.maxY), q(P[i - 1], h.maxY)); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xd8dfea, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; this.group.add(m); this.meshes.push(m);
+  }
+  // outside of an open map?
+  isOut(p) { const d = this.def; if (!d || !d.open) return false; const k = d.pad ?? 1.4; return p.y < -2.5 || (d.round ? Math.hypot(p.x, p.z) > d.round + 1.2 : Math.abs(p.x) > this.W / 2 + k || Math.abs(p.z) > this.D / 2 + k); }
   load(id) {
     if (this.mapId === id) return;
     this.mapId = id;
     const def = (this.def = MAPS[id]);
-    const SH = def.stage && !def.stageOff ? SHAPES[def.stage] : null; // a finished map from Blender: its shapes come with it
-    if (SH && !def.boxesS) { def.boxesS = SH.boxes.map(([x, z, w, d, h, y, f]) => ({ ...B4(x, z, w, d, h, y), bounce: f === 'b' })); def.rampsS = SH.ramps.map(([x, z, w, d, h, y, dir]) => ({ ...B4(x, z, w, d, h, y), dir })); def.hullsS = SH.hulls.map(makeHull); }
-    this.hulls = SH ? def.hullsS : []; this.pwHulls = false;
+    const SH = SHAPES[def.stage]; // a finished map from Blender: its shapes come with it
+    if (!def.boxesS) { def.boxesS = SH.boxes.filter((b) => !(def.open && b[4] >= 12 && Math.min(b[2], b[3]) <= 2 && Math.max(b[2], b[3]) >= 44)).map(([x, z, w, d, h, y, f]) => ({ ...B4(x, z, w, d, h, y), bounce: f === 'b' })); def.rampsS = SH.ramps.map(([x, z, w, d, h, y, dir]) => ({ ...B4(x, z, w, d, h, y), dir })); def.hullsS = SH.hulls.map(makeHull); }
+    this.hulls = def.hullsS; this.pwHulls = false;
     if (this.stage) { this.group.remove(this.stage); this.stage = null; }
     for (const m of this.meshes || []) { this.group.remove(m); m.geometry.dispose(); }
     this.meshes = [];
-    const S = SH ? 1 : def.scale || 1;
+    const S = 1;
     const sc = (b) => ({ ...b, x: b.x * S, z: b.z * S, w: b.w * S, d: b.d * S });
     const W = def.W * S, D = def.D * S, H = def.wallH, T = 2;
     this.W = W; this.D = D;
-    const fl = { m: def.floorM }, wl = { m: def.wallM, ...(def.hideShell ? { hidden: true } : {}) }; // hideShell: a finished model draws the walls
-    const raw = [
-      { minX: -W / 2 - (def.floorExt || 6), maxX: W / 2 + (def.floorExt || 6), minY: -1, maxY: 0, minZ: -D / 2 - (def.floorExt || 6), maxZ: D / 2 + (def.floorExt || 6), c: def.floor, ...fl },
-      { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2 - T, maxZ: -D / 2, c: def.wall, ...wl },
-      { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: D / 2, maxZ: D / 2 + T, c: def.wall, ...wl },
-      { minX: -W / 2 - T, maxX: -W / 2, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
-      { minX: W / 2, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
-    ];
-    if (def.round && SH) raw.length = 1;
-    else if (!def.indoor) {
-      const tc = 0xf2f2f2, e = 0.2, m = 'concrete';
-      raw.push(
-        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2 - T - e, maxZ: -D / 2 + e, c: tc, m },
-        { minX: -W / 2 - T - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: D / 2 - e, maxZ: D / 2 + T + e, c: tc, m },
-        { minX: -W / 2 - T - e, maxX: -W / 2 + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc, m },
-        { minX: W / 2 - e, maxX: W / 2 + T + e, minY: H, maxY: H + 0.4, minZ: -D / 2, maxZ: D / 2, c: tc, m },
-      );
+    const fl = { m: def.floorM }, wl = { m: def.wallM };
+    let raw;
+    if (def.open) { // no invisible walls: you can leave the map (main.js warns you and counts down)
+      const X = W / 2, Z = D / 2, F = 90, o = def.outY ?? 0, p = def.pad ?? 1.4, fb = (x0, x1, z0, z1, y) => ({ minX: x0, maxX: x1, minY: y - 1, maxY: y, minZ: z0, maxZ: z1, c: def.floor, ...fl });
+      raw = o === 0 ? [fb(-X - F, X + F, -Z - F, Z + F, 0)] : [fb(-X - p, X + p, -Z - p, Z + p, 0), fb(-X - F, -X - p, -Z - F, Z + F, o), fb(X + p, X + F, -Z - F, Z + F, o), fb(-X - p, X + p, -Z - F, -Z - p, o), fb(-X - p, X + p, Z + p, Z + F, o)];
+      const E = typeof def.edge === 'number' ? (def.edge ? [[X + 0.4, 0, 0.8, D + 1.6, def.edge], [-X - 0.4, 0, 0.8, D + 1.6, def.edge], [0, Z + 0.4, W, 0.8, def.edge], [0, -Z - 0.4, W, 0.8, def.edge]] : []) : def.edge || [];
+      for (const [x, z, w, d, h, y = 0] of E) raw.push({ minX: x - w / 2, maxX: x + w / 2, minY: y, maxY: y + h, minZ: z - d / 2, maxZ: z + d / 2, c: def.wall, ...wl });
+    } else {
+      raw = [
+        { minX: -W / 2 - (def.floorExt || 6), maxX: W / 2 + (def.floorExt || 6), minY: -1, maxY: 0, minZ: -D / 2 - (def.floorExt || 6), maxZ: D / 2 + (def.floorExt || 6), c: def.floor, ...fl },
+        { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2 - T, maxZ: -D / 2, c: def.wall, ...wl },
+        { minX: -W / 2 - T, maxX: W / 2 + T, minY: 0, maxY: H, minZ: D / 2, maxZ: D / 2 + T, c: def.wall, ...wl },
+        { minX: -W / 2 - T, maxX: -W / 2, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
+        { minX: W / 2, maxX: W / 2 + T, minY: 0, maxY: H, minZ: -D / 2, maxZ: D / 2, c: def.wall, ...wl },
+      ];
     }
     const matOf = (b) => b.m || (def.mat && def.mat[b.c]) || def.propM || 'plastic';
-    const full = !!def.model || !!SH; // a finished Blender model draws the whole map: the boxes are only for walking and shooting
+    const full = !def.plain; // the Blender model draws the whole map: the boxes are only for walking and shooting (plain: the model could not load, so draw the boxes)
     if (full) for (const b of raw) b.hidden = true;
-    for (const b of SH ? def.boxesS : def.boxes) raw.push({ ...toAABB(sc(b)), m: matOf(b), hidden: full || !!b.hidden });
-    const prisms = ((!SH && def.prisms) || []).map((p) => ({ ...p, x: p.x * S, z: p.z * S }));
-    for (const p of prisms) { const h = p.r * 0.82; raw.push({ minX: p.x - h, maxX: p.x + h, minY: p.y, maxY: p.y + p.h, minZ: p.z - h, maxZ: p.z + h, c: p.c, m: matOf(p), hidden: true }); }
+    for (const b of def.boxesS) raw.push({ ...toAABB(sc(b)), c: 0xe3e8f0, m: matOf(b), hidden: full });
     this.boxes = raw;
-    this.ramps = ((SH ? def.rampsS : def.ramps) || []).map((r) => ({ ...toAABB(sc(r)), m: matOf(r) }));
+    this.ramps = def.rampsS.map((r) => ({ ...toAABB(sc(r)), c: 0xcfd8e6, m: matOf(r) }));
     this.rayBoxes = [...raw];
     for (const r of this.ramps) {
       const N = 6, alongX = r.dir === '+x' || r.dir === '-x';
@@ -318,9 +300,8 @@ export class World {
     // far-away scenery goes in its own meshes that skip the shadow pass (much faster)
     const gbFor = (m, far) => (builders[far ? m + '|far' : m] ||= new GeoBuilder(surfaceMaterial(m, this.renderer).userData.tile));
     for (const b of raw) if (!b.hidden) gbFor(b.m).box(b);
-    if (!full) for (const p of [...prisms, ...(def.decoPrisms || []).map((q) => ({ ...q, x: q.x * S, z: q.z * S }))]) gbFor(matOf(p), p.far).prism(p.x, p.z, p.r, p.r1, p.y, p.y + p.h, p.c, p.sides, p.rot || 0);
     if (!full) for (const r of this.ramps) gbFor(r.m).ramp(r);
-    if (!full) for (const d of def.deco || []) { const a = toAABB(sc(d)); a.m = matOf(d); gbFor(a.m, d.far).box(a); }
+    if (!full) this.plainHulls(def.hullsS);
     const sz = def.spawnZ * S, py = def.spawnY ?? (def.water ? 0.4 : 0);
     if (!full) {
       gbFor('plastic').box({ minX: -5, maxX: 5, minY: py, maxY: py + 0.02, minZ: sz + 1.2, maxZ: sz + 1.7, c: 0x2f8fea });
@@ -334,68 +315,19 @@ export class World {
       this.group.add(mesh);
       this.meshes.push(mesh);
     }
-    // soft contact shadows (ambient occlusion) where objects meet the ground
-    const ao = { pos: [], col: [] };
-    if (!SH) for (const b of raw) {
-      if (b.minY < -0.5 || b.maxY - b.minY < 0.3 || (b.hidden && b.maxY - b.minY > 1.5 && def.lava)) continue;
-      let y = null;
-      if (Math.abs(b.minY) < 0.01) y = 0.015;
-      else for (const s2 of raw) if (s2 !== b && Math.abs(s2.maxY - b.minY) < 0.01 && s2.minX < b.maxX && s2.maxX > b.minX && s2.minZ < b.maxZ && s2.maxZ > b.minZ) { y = b.minY + 0.015; break; }
-      if (y !== null) aoRing(ao, b, y, Math.min(1.2, 0.35 + (b.maxY - b.minY) * 0.2), def.indoor ? 0.38 : 0.5);
-    }
-    if (!SH) for (const r of this.ramps) aoRing(ao, r, 0.015, 0.5, 0.35);
-    if (ao.pos.length) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(ao.pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(ao.col, 4));
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      m.renderOrder = 1;
-      this.group.add(m);
-      this.meshes.push(m);
-    }
-    if (this.model) { this.group.remove(this.model); this.model = null; }
-    if (SH) {
+    {
       const want = id, D0 = def;
       loadStage(def.stage, SH, { shade: def.shade, tick: def.tick }).then((g) => {
         if (this.mapId !== want) return;
         this.stage = g; this.group.add(g); if (g.userData.layers.xmas) g.userData.layers.xmas.visible = typeof window === 'undefined' || window.XMAS !== false;
         if (def.envAt) { try { this.stageEnv = D0.envTex ||= stageEnv(g, this.renderer, def.envAt, def.openSky === false ? null : this.sky); this.scene.environment = this.stageEnv; this.scene.environmentIntensity = def.envK ?? 1; if (this.onEnv) this.onEnv(this.stageEnv, def); } catch (e) { console.warn('env', e); } }
         if (this.onStage) this.onStage(id, g);
-      }).catch((e) => { console.warn('map model did not load, using the simple one', e); if (this.mapId === want && def.boxes) { if (def.old) Object.assign(def, def.old); def.stageOff = true; this.mapId = null; this.load(want); } });
-    } else if (full) {
-      const want = id;
-      loadScene(def.model, def.modelV).then((g) => {
-        if (this.mapId !== want || !g) return;
-        for (const m of g.children) m.castShadow = !m.material.userData.light;
-        this.model = g; this.group.add(g);
-      }).catch(() => {});
-    }
-    if (!full && def.glow && def.glow.length) {
-      const g2 = new GeoBuilder();
-      for (const g of def.glow) g2.box(toAABB(sc(g)));
-      const gm = new THREE.Mesh(g2.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
-      this.group.add(gm);
-      this.meshes.push(gm);
+      }).catch((e) => { // a slow or broken connection: try once more, then draw the plain shapes so you can still play
+        console.warn('map model did not load', e); if (this.mapId !== want) return;
+        if (!def.retry) { def.retry = true; setTimeout(() => { if (this.mapId === want) { this.mapId = null; this.load(want); } }, 1500); } else if (!def.plain) { def.plain = true; this.mapId = null; this.load(want); }
+      });
     }
     this.water = null;
-    if (!SH && (def.water || def.ocean)) {
-      const big = def.ocean ? 700 : 0;
-      this.water = new THREE.Mesh(new THREE.PlaneGeometry(W + big, D + big), waterMaterial(this.renderer));
-      if (big) this.water.material.normalMap.repeat.set(60, 60);
-      this.water.rotation.x = -Math.PI / 2;
-      this.water.position.y = def.water ? 0.16 : -0.35;
-      this.water.receiveShadow = true;
-      this.water.renderOrder = 2;
-      this.group.add(this.water);
-      this.meshes.push(this.water);
-    }
-    for (const lg of (!SH && def.logos) || []) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(lg.w * 0.8, lg.w * 0.42), logoMaterial());
-      m.position.set(lg.x * S, lg.y, lg.z * S);
-      m.rotation.y = lg.ry || 0;
-      this.group.add(m);
-      this.meshes.push(m);
-    }
     const L = def.light || {};
     if (def.sunPos) this.sun.position.set(...def.sunPos); else this.sun.position.set(18, 40, 14);
     const u = this.sky.material.uniforms;
@@ -424,12 +356,10 @@ export class World {
       B: [0, 3, -3].map((x) => ({ x, y: py, z: -sz, yaw: Math.PI })),
     };
     this.buildNav();
-    if (!SH) xmasDecor(this); else xmasClear(this);
     this.renderer.shadowMap.needsUpdate = true;
   }
   update(dt) {
     this.sky.material.uniforms.time.value += dt;
-    xmasTick(this, dt);
     if (this.stage) this.stage.userData.tick(dt);
     if (this.def && this.def.lava) { const lm = surfaceMaterial('lava', this.renderer); lm.map.offset.x += dt * 0.015; lm.map.offset.y += dt * 0.01; }
     if (this.water) { const nm = this.water.material.normalMap; nm.offset.x += dt * 0.02; nm.offset.y += dt * 0.012; }
@@ -490,20 +420,14 @@ export class World {
     this.ox = -this.W / 2; this.oz = -this.D / 2;
     const n = this.nx * this.nz, m = 0.42;
     this.blocked = new Uint8Array(n); this.hgt = null;
-    if (def.stage && !def.stageOff) { this.navHeights(n, m); this.g = new Float32Array(n); this.f = new Float32Array(n); this.came = new Int32Array(n); this.state = new Uint8Array(n); this.heap = new Int32Array(n * 8); return; }
-    const solids = [...this.boxes.filter((b) => b.maxY > 0.05 && b.minY <= 1.0 && !b.bounce && b.maxY - b.minY > 0.5), ...this.ramps];
-    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
-      const x0 = this.ox + i * CS, z0 = this.oz + j * CS;
-      let bl = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1 || (def.round && Math.hypot(x0 + CS / 2, z0 + CS / 2) > def.round - 0.9);
-      if (!bl) for (const b of solids) if (x0 + CS + m > b.minX && x0 - m < b.maxX && z0 + CS + m > b.minZ && z0 - m < b.maxZ) { bl = true; break; }
-      if (!bl) for (const h of this.hulls) if (h.maxY > 0.5 && h.minY <= 1.0 && x0 + CS + m > h.minX && x0 - m < h.maxX && z0 + CS + m > h.minZ && z0 - m < h.maxZ && hullDist(h, x0 + CS / 2, z0 + CS / 2).d < m + CS * 0.4) { bl = true; break; }
-      if (!bl && def.lava && !SHAPES[def.stage]) {
-        const cx = x0 + CS / 2, cz = z0 + CS / 2;
-        bl = !this.boxes.some((b) => b.maxY > 0.05 && b.maxY <= 0.5 && cx > b.minX + 0.3 && cx < b.maxX - 0.3 && cz > b.minZ + 0.3 && cz < b.maxZ - 0.3);
-      }
-      this.blocked[j * this.nx + i] = bl ? 1 : 0;
-    }
-    this.g = new Float32Array(n); this.f = new Float32Array(n); this.came = new Int32Array(n); this.state = new Uint8Array(n); this.heap = new Int32Array(n * 8);
+    this.navHeights(n, m); this.g = new Float32Array(n); this.f = new Float32Array(n); this.came = new Int32Array(n); this.state = new Uint8Array(n); this.heap = new Int32Array(n * 8);
+    // everywhere you can walk to from the two spawns: bots only pick goals in here
+    const R = (this.reach = new Uint8Array(n)), q = [], nx = this.nx, seen = [0, 1].map(() => new Uint8Array(n));
+    [def.spawnZ, -def.spawnZ].forEach((z, t) => {
+      const V = seen[t], s = this.nearestFree(this.cellOf(0, z)); if (s < 0) return; q.length = 0; q.push(s); V[s] = 1;
+      while (q.length) { const k = q.pop(), i = k % nx, j = (k / nx) | 0; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= this.nz) continue; const c = b * nx + a; if (!V[c] && !this.blocked[c] && this.stepOk(k, c)) { V[c] = 1; q.push(c); } } }
+    });
+    for (let i = 0; i < n; i++) R[i] = seen[0][i] | seen[1][i];
   }
   // finished maps: every cell knows how high its ground is, so bots use steps, ramps and low blocks
   navHeights(n, m) {
@@ -535,7 +459,7 @@ export class World {
   randomPoint() {
     for (let i = 0; i < 40; i++) {
       const x = this.ox + 2 + Math.random() * (this.W - 4), z = this.oz + 2 + Math.random() * (this.D - 4);
-      if (this.walkable(x, z)) return { x, z };
+      if (this.walkable(x, z) && this.reach[this.cellOf(x, z)]) return { x, z };
     }
     return { x: 0, z: 0 };
   }
@@ -559,7 +483,7 @@ export class World {
     return true;
   }
   findPath(sx, sz, tx, tz) {
-    const s = this.nearestFree(this.cellOf(sx, sz)), goal = this.nearestFree(this.cellOf(tx, tz));
+    const s = this.nearestFree(this.cellOf(sx, sz)); let goal = this.nearestFree(this.cellOf(tx, tz));
     if (s < 0 || goal < 0) return null;
     const nx = this.nx, g = this.g, f = this.f, came = this.came, st = this.state, heap = this.heap, CS = this.cs;
     st.fill(0);
@@ -573,12 +497,13 @@ export class World {
       return top;
     };
     g[s] = 0; f[s] = h(s); came[s] = -1; st[s] = 1; push(s);
-    let found = false, iter = 0;
+    let found = false, iter = 0, near = s, nh = h(s);
     while (hs > 0 && iter++ < 25000) {
       const k = pop();
       if (st[k] === 2) continue;
       st[k] = 2;
       if (k === goal) { found = true; break; }
+      const hk = h(k); if (hk < nh) { nh = hk; near = k; }
       const ki = k % nx, kj = (k / nx) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         if (!di && !dj) continue;
@@ -594,12 +519,12 @@ export class World {
         if (hs < heap.length - 1) push(nk);
       }
     }
-    if (!found) return null;
+    if (!found) { if (near === s) return null; goal = near; } // no way up there: go as close as you can
     const cells = [];
     for (let k = goal; k !== -1; k = came[k]) cells.push(k);
     cells.reverse();
     const pts = cells.map((k) => ({ x: this.ox + ((k % nx) + 0.5) * CS, z: this.oz + (((k / nx) | 0) + 0.5) * CS }));
-    if (this.walkable(tx, tz)) pts[pts.length - 1] = { x: tx, z: tz };
+    if (found && this.walkable(tx, tz)) pts[pts.length - 1] = { x: tx, z: tz };
     const out = [];
     let cur = { x: sx, z: sz }, i = 0;
     while (i < pts.length) {
@@ -658,6 +583,7 @@ function hullMove(c, world, grounded) {
 // invisible barrier: nobody can leave the map (over the walls) or fly into the sky
 export function moveBody(c, world, dt) {
   moveBodyRaw(c, world, dt);
+  if (world.def && world.def.open) { const t = (world.def.wallH || 10) + 14; if (c.pos.y > t) { c.pos.y = t; if (c.vel.y > 0) c.vel.y = 0; } if (c.pos.y < -60) { c.pos.y = -60; c.vel.y = 0; } return; }
   const r = c.radius || 0.4, hx = world.W / 2 - r - 0.05, hz = world.D / 2 - r - 0.05;
   if (c.pos.x > hx) { c.pos.x = hx; if (c.vel.x > 0) c.vel.x = 0; } else if (c.pos.x < -hx) { c.pos.x = -hx; if (c.vel.x < 0) c.vel.x = 0; }
   if (c.pos.z > hz) { c.pos.z = hz; if (c.vel.z > 0) c.vel.z = 0; } else if (c.pos.z < -hz) { c.pos.z = -hz; if (c.vel.z < 0) c.vel.z = 0; }

@@ -142,8 +142,8 @@ export function initArsenal(X) {
     if (c.quake) { c.quakeT += dt; if (!c.alive || w.alt !== 'quake') c.quake = 0; else { if (c.quakeT > 0.42 && !c.onGround) c.vel.y = Math.min(c.vel.y, -26); if (c.onGround && c.quakeT > 0.2) { c.quake = 0; const e = [c.pos.x, c.pos.y, c.pos.z].map(r2); if (c.isPlayer) { vm.landed(24); } DO.quake(c, e); ev(c, 'quake', ...e); } } }
     // bots use them too
     if (!c.isPlayer && w.alt && !(c.altCd > 0) && G.phase === 'fight' && (c.altThink = (c.altThink || 0) - dt) <= 0) {
-      c.altThink = 0.35 + Math.random() * 0.4; const t = X.nearest(c); if (!t) return; const d = t.pos.distanceTo(c.pos), see = sees(chest(c, 1.4), t);
-      const go = { fan: see && d < 9, air: see && d < 6, lunge: see && d < 7, vortex: see && d > 5 && d < 22, freeze: see && d < 24 && c.mags[w.key] >= 6, javelin: see && d > 5 && d < 24, whirl: see && d < 3.4, shove: see && d < 3, saw: see && d < 14, quake: see && d > 3 && d < 9, bricks: see && d > 7 && c.health < 55 }[w.alt]; if (go && Math.random() < 0.55) alt(c);
+      const iq = c.iq ?? 0.4; c.altThink = 0.15 + (1 - iq) * 0.3 + Math.random() * 0.4; const t = X.nearest(c); if (!t) return; const d = t.pos.distanceTo(c.pos), see = sees(chest(c, 1.4), t);
+      const go = { fan: see && d < 9, air: see && d < 6, lunge: see && d < 7, vortex: see && d > 5 && d < 22, freeze: see && d < 24 && c.mags[w.key] >= 6, javelin: see && d > 5 && d < 24, whirl: see && d < 3.4, shove: see && d < 3, saw: see && d < 14, quake: see && d > 3 && d < 9, bricks: see && d > 7 && c.health < 55 }[w.alt]; if (go && Math.random() < 0.3 + iq * 0.6) alt(c);
     }
   }
   function tick(dt) { T.value += dt; for (const c of G.chars) each(c, dt); tickHoles(dt); tickGates(dt); }
