@@ -538,9 +538,9 @@ export class ViewModel {
   }
   // special skins: light streams off the weapon while you run, and a ribbon follows every swing
   skinTrail(dt, u, s) {
-    const f = skinFx(u.theme) || (this.sig && this.sig.fx && this.sig.fx.ribbon ? null : BASE_FX); // every weapon leaves a trail; special skins a brighter one
+    const f = skinFx(u.theme, u.w.key) || (this.sig && this.sig.fx && this.sig.fx.ribbon ? null : BASE_FX); // every weapon leaves a trail; special skins a brighter one
     if (!f) { if (this.ribbon) this.ribbon.update(dt, null, null, 0, [0, 0, 0]); return; }
-    (this.ribbon ||= new Ribbon(this.scene, 0.34)).live(f.pal);
+    { const rb = (this.ribbon ||= new Ribbon(this.scene, 0.34)); rb.scaleD = 2.2; rb.live(f.pal, f.style || 0); }
     this.root.updateMatrixWorld(true);
     const curve = trailEnds(u.gun, _pv, _pvM, _pv2, 0), dim = f.dim || 1;
     const v = this.lastTip ? _pv2.distanceTo(this.lastTip) / Math.max(dt, 0.004) : 0; (this.lastTip ||= new THREE.Vector3()).copy(_pv2);
@@ -586,7 +586,7 @@ export class ViewModel {
   }
   // sparkle burst along the weapon (rarity colours)
   burst(u, n, speed) {
-    const cols = (skinFx(u.theme) || {}).sparks || (this.sig && this.sig.fx && this.sig.fx.sparks) || TIER_COL[Math.min(6, u.tier)] || TIER_COL[3];
+    const cols = (skinFx(u.theme, u.w.key) || {}).sparks || (this.sig && this.sig.fx && this.sig.fx.sparks) || TIER_COL[Math.min(6, u.tier)] || TIER_COL[3];
     u.gun.getWorldPosition(_pv); u.flash.getWorldPosition(_pv2);
     for (let i = 0; i < n; i++) {
       if (this.parts.length >= MAXP) this.parts.shift();

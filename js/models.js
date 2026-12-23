@@ -634,7 +634,7 @@ const K = {
 };
 
 // ---- ROYAL KEY set: every weapon is a golden key from an old treasure room: clover ring, rubies, a lock plate and teeth at the barrel
-const G = { c: 0xffca3a, m: [1, 0.2, 0] }, DG = { c: 0xa36d16, m: [1, 0.36, 0] }, RB = { c: 0xd0102c, m: [0.35, 0.05, 0] };
+const G = { c: 0xffca3a, m: [1, 0.2, 0] }, DG = { c: 0x16307a, m: [0.35, 0.1, 0] }, RB = { c: 0xd0102c, m: [0.35, 0.05, 0] };
 const kRing = (z, y, R = 0.026, r = 0.0075, n = 3, a0 = 0) => [...petal(n, (a) => to(R, r, G, 0, y + Math.sin(a + a0) * R * 1.12, z + Math.cos(a + a0) * R * 1.12, 0, H)), sp(R * 0.46, RB, 0, y, z, 0.75, 1, 1), ...both((s) => to(R * 0.46, r * 0.42, G, s * R * 0.22, y, z, 0, H)), ...petal(n, (a) => sp(r * 0.95, G, 0, y + Math.sin(a + a0) * R * 2.25, z + Math.cos(a + a0) * R * 2.25))];
 const kBit = (z, y, s = 1, w = 0.015) => pf([[0.004, 0.004], [0.004, -0.066], [-0.022, -0.07], [-0.024, -0.044], [-0.036, -0.044], [-0.038, -0.086], [-0.064, -0.086], [-0.066, -0.05], [-0.077, -0.05], [-0.079, -0.068], [-0.102, -0.062], [-0.104, 0.004]].map(([a, b]) => [z + a * s, y + b * s]), w, G, { b: 0.0032, r: 0.004, holes: [[[-0.05, -0.012], [-0.0595, -0.026], [-0.05, -0.04], [-0.0405, -0.026]].map(([a, b]) => [z + a * s, y + b * s])] });
 const kCol = (z, y, r) => la([[z - 0.012, r], [z - 0.008, r * 1.48], [z - 0.003, r * 1.2], [z + 0.003, r * 1.2], [z + 0.008, r * 1.48], [z + 0.012, r]], G, { y, keep: true, seg: 24, s: 0.4 });
@@ -898,7 +898,10 @@ Object.assign(K, {
 const BUGNET = { scythe: () => W.bugnet() };
 // Shadow Sniper: Abdulloh's own sci-fi sniper model (his upload; author not known yet), colored black and violet
 const UMBRA = { sniper: () => { const g = texGeo('umbrasniper'); if (!g) { loadTex('umbrasniper'); const b = W.sniper(); b.wait = 'umbrasniper'; return b; } return { parts: [done(g.clone(), { c: 0xffffff, m: [0.45, 0.36, 0] })], muzzle: [0, 0.042, -0.93], tex: 'umbrasniper' }; } };
-const setOf = (t, k) => (t === 'bugnet' ? BUGNET[k] : t === 'umbra' ? UMBRA[k] : t === 'royal' || t === 'keytana' || t === 'keythe' ? RK[k] : t === 'ice' || t === 'crystal' || t === 'diamond' || t === 'glass' ? IK[k] : K[t]);
+const GK = {}; // cut gems (gems.js)
+export const addGems = (o) => Object.assign(GK, o), addKeys = (o) => Object.assign(RK, o);
+export const KEYS = { kRing, kBit, kCol, kLock, kCurl, kCrown, kGrip, G, DG, RB };
+const setOf = (t, k) => (t === 'gem' ? GK[k] : t === 'bugnet' ? BUGNET[k] : t === 'umbra' ? UMBRA[k] : t === 'royal' || t === 'keytana' || t === 'keythe' ? RK[k] : t === 'ice' || t === 'crystal' || t === 'diamond' || t === 'glass' ? IK[k] : K[t]);
 export const hasSkinModel = (t, k) => !!setOf(t, k);
 // curved blades: the trail follows the blade (base, middle of the curve, tip), not a straight line to a point in the air
 const TRAILS = { 'knife:royal': [[0, 0.012, -0.05], [0, -0.0415, -0.198], [0, -0.135, -0.227]], 'knife:karambit': [[0, 0.012, -0.05], [0, -0.039, -0.189], [0, -0.129, -0.217]], 'knife:dragonfang': [[0, 0, -0.05], [0, 0.014, -0.193], [0, 0.055, -0.335]] };
