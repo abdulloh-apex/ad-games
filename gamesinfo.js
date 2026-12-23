@@ -86,9 +86,9 @@
     { id: 'vault', name: 'Vault Tap', kind: 'Clicker', cat: 'build', c: '#c98a12', who: ['Solo'], line: 'Unlock the vault, then every tap is a key',
       about: 'Open the big round door once and it stays open. Every tap on the key gives you one real key that works in all AD games, and the room fills with treasure as you tap.',
       how: [['Click', 'tap the key'], ['Space', 'tap the key']] },
-    { id: 'booths', name: 'Key Booths', kind: 'Social', cat: 'build', c: '#c2571a', who: ['Online'], line: 'Open a booth, give keys and get keys',
-      about: 'Write your own sign, choose a colour and a goal, and open your booth. Other players walk by and can give you keys. You can give some back.',
-      how: [['Click', 'open a booth or give keys']] },
+    { id: 'booths', name: 'Key Booths', kind: 'Social', cat: 'build', c: '#c2571a', who: ['Online'], line: 'A market square where you open a booth, get keys and give keys',
+      about: 'Walk around a market square with everybody who is online. Write your own sign, choose a goal and open your booth. Other players walk by and can give you real keys, and you can give some back.',
+      how: [['WASD', 'walk'], ['Click', 'walk there or give keys'], ['1 to 4', 'say something']] },
   ];
   const CATS = [['action', 'Action'], ['sports', 'Sports'], ['arcade', 'Arcade'], ['adventure', 'Racing and adventure'], ['puzzle', 'Puzzle'], ['table', 'Cards and board'], ['build', 'Build and earn']];
   // the numbers under a game: only what really happened, never made up

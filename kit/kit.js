@@ -31,10 +31,10 @@ export function stage(o = {}) {
 }
 
 // ---- people: the same avatars as in Rift Rush, with legs and arms that move
-const myLook = () => { try { return lookOf({ av: Equip.avatar, outfit: Equip.outfit }); } catch { return lookOf({ outfit: 'o_default' }); } };
+export const lookData = () => ({ av: Equip.avatar, outfit: Equip.outfit }); const myLook = () => { try { return lookOf({ av: Equip.avatar, outfit: Equip.outfit }); } catch { return lookOf({ outfit: 'o_default' }); } };
 export class Fig {
   constructor(look = 'bot', o = {}) {
-    let av; try { av = look === 'me' ? myLook() : look === 'bot' ? resolveAvatar(randomAvatar(), null) : lookOf({ outfit: look }); } catch { av = lookOf({ outfit: 'o_default' }); }
+    let av; try { av = look === 'me' ? myLook() : look === 'bot' ? resolveAvatar(randomAvatar(), null) : typeof look === 'object' ? lookOf(look) : lookOf({ outfit: look }); } catch { av = lookOf({ outfit: 'o_default' }); }
     const g = miniFigure(av), P = (x, y) => { const q = new THREE.Group(); q.position.set(x, y, 0); g.add(q); return q; }; this.root = new THREE.Group(); this.body = g; this.root.add(g); const near = (a, b) => Math.abs(a - b) < 0.02, L = [...g.children]; this.arms = {}; this.legs = {};
     for (const s of [1, -1]) { const a = P(s * 0.62, 1.62), h = P(s * 0.195, 0.86), k = new THREE.Group(); k.position.set(0, -0.43, 0); h.add(k); for (const m of L) { const { x, y } = m.position; if (near(x, s * 0.62) && near(y, 1.37)) { a.attach(m); m.rotation.z = 0; } else if (near(x, s * 0.195) && near(y, 0.6)) h.attach(m); else if (near(x, s * 0.195) && near(y, 0.27)) k.attach(m); } this.arms[s] = a; this.legs[s] = { h, k }; } this.head = L.find((m) => near(m.position.x, 0) && m.position.y > 1.7 && m.isMesh) || new THREE.Group();
     this.root.traverse((m) => { if (m.isMesh) { m.castShadow = o.shadow !== false; m.receiveShadow = false; } }); this.root.scale.setScalar(o.scale || 1); this.ph = Math.random() * 6; this.k = 0; this.pose = null; this.hold = null; this.cheer = 0;
