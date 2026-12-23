@@ -15,6 +15,7 @@ const POWERS = {
   dash: [['god', '🛡 No crashing', 'Spikes and walls do nothing, you fly through'], ['end', '🏁 Finish level', 'Complete the level you are playing', true]],
   word: [['answer', '💎 Solve this jewel', 'Fill in the answer now', true]],
   stack: [['perfect', '🎯 Always perfect', 'Every slab lands perfectly']],
+  archery: [['aim', '🎯 Auto aim', 'The sight finds the target by itself'], ['ammo', '♾ Endless arrows', 'You never run out'], ['wind', '🍃 No wind', 'The wind does nothing'], ['slow', '🐢 Slow time', 'Everything moves at half speed'], ['open', '🔓 Open all shots', 'Every trick shot is open'], ['win', '🏆 Win the cup', 'End the cup in first place now', true]],
   zone: [['god', '🛡 God mode', 'Bullets and the zone do nothing'], ['aim', '🎯 Auto aim', 'Your aim locks onto the closest player'], ['ammo', '♾ Endless ammo', 'Never reload'], ['rapid', '⚡ Rapid fire', 'Shoot three times faster'], ['speed', '👟 Super speed', 'Run much faster'], ['ghost', '👻 Walk through walls', 'Walls do not stop you'], ['gun', '🔫 Get a sniper', 'Get the best gun now', true], ['win', '🏆 Win the match', 'Eliminate every bot now', true]],
   hop: [['god', '🛡 Can not fall', 'You bounce back up and monsters pop'], ['jet', '🚀 Endless rocket', 'Fly up forever'], ['up', '⏫ Jump 500 higher', 'Skip ahead right now', true]],
   vault: [['auto', '👆 Auto tap', 'Taps the key 15 times a second (the fastest the server allows)']],
