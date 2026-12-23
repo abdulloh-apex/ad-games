@@ -90,3 +90,4 @@ html.ad-light .hub:not(.hb-sub) .hb-day b{color:#a56f00}html.ad-light .hub:not(.
 /* pages that open inside the hub: no way back to the Plaza here, and the settings window sits on top of the hub */
 body.hubview #menu#menu #tabbar .plaza-tb,body.hubview #menu#menu .rv-tabs .rv-x{display:none!important}body.hubview #menu#menu .tabbar{min-height:0;padding:0;margin:0}
 #settings.overlay{z-index:430}body.hubview #menu#menu #tab-friends{max-width:1120px;margin:0 auto;width:100%}body.hubview #menu#menu #tab-friends .panel{padding:22px;border-radius:18px;background:#22252d}
+body.hubview #menu#menu .tabbar{display:none}

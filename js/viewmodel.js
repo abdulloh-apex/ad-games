@@ -102,7 +102,7 @@ export class ViewModel {
     const av = outfit.av || null;
     const skin = av ? new THREE.MeshStandardMaterial({ color: av.skinColor, roughness: av.skinOpt.metal ? 0.3 : 0.55, metalness: av.skinOpt.metal ? 0.6 : 0, emissive: av.skinOpt.glow || 0 })
       : new THREE.MeshStandardMaterial({ color: outfit.skin, roughness: outfit.metal ? 0.3 : 0.55, metalness: outfit.metal ? 0.6 : 0, emissive: outfit.glow || 0 });
-    const sleeve = av ? av.armMat : skin;
+    const sleeve = av ? av.fpMat || av.armMat : skin;
     const handGeo = new RoundedBoxGeometry(0.13, 0.13, 0.13, 4, 0.034);
     const armGeo = new RoundedBoxGeometry(0.14, 0.14, 0.62, 4, 0.028).translate(0, 0, 0.37);
     const arm = (x, y, z, rx, ry) => {
