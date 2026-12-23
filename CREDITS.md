@@ -25,8 +25,8 @@ The game, the white figure, the paint tools and the map Maple Town (`tools/blend
 ## Crown Soccer, Crown Volley, Street Hoops, Penalty Kings, Table Tennis
 All models, places, textures, sounds, rules and bots are made for AD GAMES in code (folder `sports/`). The players use the same avatars as Rift Rush. Font: Rubik (SIL Open Font License).
 
-## Rift Kart, Crown Tycoon, Sky Rift Obby, Vault Tap, Key Booths, Bullseye Valley, Zone Royale, the seven small games and the shared game kit
-The ranges, the island, all bows, arrows, targets, props, sounds and rules (folders `kart/`, `tycoon/`, `obby/`, `vault/`, `booths/`, `archery/`, `zone/`, `kit/`, `store/` and the small games) are original and made for AD GAMES in code. The players are the avatars of Rift Rush. Font: Rubik (SIL Open Font License).
+## Rift Kart, Crown Tycoon, Sky Rift Obby, Vault Tap, Key Booths, Shadow Manor, Bullseye Valley, Zone Royale, the seven small games and the shared game kit
+The ranges, the island, all bows, arrows, targets, props, sounds and rules (folders `kart/`, `tycoon/`, `obby/`, `vault/`, `booths/`, `mystery/`, `archery/`, `zone/`, `kit/`, `store/` and the small games) are original and made for AD GAMES in code. The players are the avatars of Rift Rush. Font: Rubik (SIL Open Font License).
 
 ## Sign-in
 `lib/auth.min.js` is @supabase/auth-js 2.121.0 (MIT License, Supabase).

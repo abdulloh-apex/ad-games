@@ -36,7 +36,7 @@
       about: 'Three laps against seven other karts by the sea, in the snow, on the Silk Road and in a canyon. Hold a drift to charge a boost, do a trick over a jump, grab boxes. There is a Grand Prix with points and a Time Trial against your own ghost.',
       how: [['W S', 'gas and brake'], ['A D', 'steer'], ['Shift', 'drift, trick in the air'], ['E', 'use an item'], ['H', 'horn']] },
     { id: 'mystery', name: 'Shadow Manor', kind: 'Mystery', cat: 'adventure', c: '#5a3a86', who: ['Bots', 'Friends'], line: 'One of you is the Shade. Find out who',
-      about: 'Everybody gets a secret role. The Shade hunts, the Sheriff has one revolver, everybody else collects coins and tries to stay alive until the clock runs out.',
+      about: 'Eight people, three houses, one secret role for everybody. The Shade hunts, the Sheriff has the blaster, and everybody else collects coins. Every 8 coins tell you in which room the Shade is.',
       how: [['WASD', 'move'], ['Mouse', 'look and use'], ['Space', 'jump'], ['Shift', 'run'], ['E Q', 'dagger, throw it']] },
     { id: 'obby', name: 'Sky Rift Obby', kind: 'Obstacle course', cat: 'adventure', c: '#1f8fb8', who: ['Solo', 'Friends'], line: '100 stages over 10 worlds',
       about: 'Jump, climb and dodge through ten worlds, from sunny islands to the Crown Palace. Every checkpoint saves, so you can stop and come back any time.',
