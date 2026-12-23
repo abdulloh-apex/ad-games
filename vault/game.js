@@ -1,117 +1,64 @@
-// Vault Tap: unlock the vault once for 10,000,000 keys, then every tap on the golden key gives +1 real key. Original game for AD GAMES.
-import { Hub } from '../hubkit.js';
-const LB = { url: 'https://qcwrkqcoehmpftdwwkwj.supabase.co', key: 'sb_publishable_S1aFNRGCgsl8yxPbBEGd6g_g6iJyaj9' };
-const rpc = (fn, a) => fetch(LB.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: LB.key }, body: JSON.stringify(a || {}) }).then((r) => r.json());
-const $ = (i) => document.getElementById(i), cv = $('c'), x = cv.getContext('2d');
-const fmt = (n) => Math.floor(n).toLocaleString();
-const SK = { s_crystal: ['#e8fbff', '#7fd8ff', '#2a7fb8'], s_neon: ['#ffd1fb', '#ff3dd2', '#6a0f8a'], s_ruby: ['#ffd0d6', '#ff3d5a', '#7a0a1e'] };
-const OWN = (k) => window.ADOwner && window.ADOwner.has(k);
-let peek = false, W, H, keys = null, taps = 0, pend = 0, sending = false, open = false, press = 0, spin = 0, combo = 0, comboT = 0, pops = [], parts = [], coins = [], t = 0, last = performance.now(), autoT = 0, shake = 0;
-function fit() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); }
-addEventListener('resize', fit); fit();
-function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('show'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('show'), 2600); }
-const show = () => { $('keys').textContent = keys == null ? '…' : fmt(keys + pend); $('taps').textContent = fmt(taps); };
+// Vault Tap: open the big round door once, then every tap on the key gives one real key. Original game for AD GAMES.
+import { THREE, stage, Bits, UI, Snd, Hub, $, clamp, lerp, rnd, damp, PI, std, photo, storePics, blob } from '../kit/kit.js';
+import { KEYS, keyModel, ROOMS, roomModel, LIGHT, stand, doorModel, TREAS, treasure, SPARK } from './things.js';
+const T = THREE, LB = { url: 'https://qcwrkqcoehmpftdwwkwj.supabase.co', key: 'sb_publishable_S1aFNRGCgsl8yxPbBEGd6g_g6iJyaj9' }, rpc = (fn, a, o = {}) => fetch(LB.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: LB.key }, body: JSON.stringify(a || {}), ...o }).then((r) => r.json());
+const fmt = (n) => Math.floor(n).toLocaleString('en-US'), ST = () => window.ADStore, HAS = (k) => !!(ST() && ST().has && ST().has(k)), ON = (k) => (ST() && ST().on ? ST().on(k) : null), OWN = (k) => window.ADOwner && window.ADOwner.has(k), PRICE = 10000000;
+let keys = null, taps = 0, pend = 0, sending = false, open = false, peek = false, press = 0, spin = 0, spinV = 0, combo = 0, comboT = 0, autoT = 0, holdT = 0, held = null, door = 0, doorTo = 0, ready = false, shown = -1, played = 0;
 
-// ---------- sound ----------
-let ac;
-function ding(f = 880) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(f * 1.5, n + 0.06); g.gain.setValueAtTime(0.13, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.18); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + 0.2); } catch {} }
+const S = stage({ fov: 36, exposure: 1, env: 0.42, fovTall: 52 }), { scene, cam } = S; scene.background = new T.Color(0x17191f); S.light({ range: 13, dir: [4, 13, 11], hemi: 1.1, sun: 1.8 }); const lights = { h: scene.children.find((q) => q.isHemisphereLight), d: scene.children.find((q) => q.isDirectionalLight) };
+const bits = new Bits(scene, 460); let spark = ''; const D = doorModel(); D.g.position.z = 11; scene.add(D.g); const base = stand(); scene.add(base);
+// the key, the room and the sparks come from the store
+let roomO, roomId = '', keyO, keyId = ''; const kg = new T.Group(); scene.add(kg);
+function dress() {
+  const r = ON('room') || 'r_bank', k = ON('skin') || 's_classic', e = ON('spark') || 'e_coins'; if (r !== roomId) { roomId = r; if (roomO) scene.remove(roomO); roomO = roomModel(r); scene.add(roomO); const L = LIGHT[r] || LIGHT.r_bank; lights.h.intensity = L.hemi; lights.d.intensity = L.sun; lights.d.color.setHex(L.c); scene.background.setHex(L.bg); }
+  if (k !== keyId) { keyId = k; if (keyO) kg.remove(keyO); keyO = keyModel(k); keyO.scale.setScalar(1.12); kg.add(keyO); } if (e !== spark && SPARK[e]) { spark = e; bits.m.geometry = SPARK[e].geo(); } if (ready && open) tipL();
+}
+addEventListener('ad-store', dress);
+// a hill of coins around the stand: more taps, more coins
+const COINS = 900, coin = new T.InstancedMesh(new T.CylinderGeometry(0.2, 0.2, 0.05, 14), std({ roughness: 0.3, metalness: 0.5, envMapIntensity: 1.8 }), COINS), Mx = new T.Matrix4(), Qx = new T.Quaternion(), Ex = new T.Euler(), one = new T.Vector3(1, 1, 1), Px = new T.Vector3(); coin.castShadow = coin.receiveShadow = true; coin.count = 0; coin.frustumCulled = false; scene.add(coin);
+{ let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647), c = new T.Color(); for (let i = 0; i < COINS; i++) { const a = R() * PI * 2, lay = i / COINS, r = 1.95 + Math.pow(R(), 1.3) * (0.7 + lay * 2.1), h = 0.03 + Math.max(0, lay * 1.05 * (1 - (r - 1.9) / 2.9)) * R(); Ex.set((R() - 0.5) * (h > 0.05 ? 0.9 : 0.05), R() * 3, (R() - 0.5) * (h > 0.05 ? 0.9 : 0.05)); coin.setMatrixAt(i, Mx.compose(Px.set(Math.cos(a) * r, h, Math.sin(a) * r * 0.86), Qx.setFromEuler(Ex), one)); coin.setColorAt(i, c.setHex([0xf0b323, 0xe6a91f, 0xf5c542][i % 3])); } }
+const tre = []; function gifts(quiet) { TREAS.forEach(([n, name], i) => { if (taps < n || tre[i]) return; const g = treasure(i); g.userData.t = quiet ? 1 : 0; g.userData.s = g.scale.x; scene.add(g); tre[i] = g; if (!quiet) { UI.say(name, `${fmt(n)} taps`); Snd.play('win'); bits.burst(50, g.position.x, 1.6, g.position.z, { c: SPARK[spark].c, size: 0.2, v: 4, up: 8, life: 1.3 }); ST() && ST().celebrate(); } }); coin.count = Math.min(COINS, Math.floor(Math.pow(taps, 0.62) * 1.6)); }
+const fly = Array.from({ length: 14 }, () => { const m = new T.Mesh(coin.geometry, new T.MeshStandardMaterial({ color: 0xf0b323, roughness: 0.3, metalness: 0.5, envMapIntensity: 1.8 })); m.scale.setScalar(1.35); m.castShadow = true; m.visible = false; m.t = 0; scene.add(m); return m; }); let fi = 0;
 
-// ---------- account ----------
+// ---------- numbers and words
+function show() { UI.set('keys', keys == null ? '…' : fmt(keys + pend)); UI.set('taps', fmt(taps)); const i = TREAS.findIndex(([n]) => taps < n), a = i > 0 ? TREAS[i - 1][0] : 0; if (i < 0) { UI.set('gn', 'Every treasure is here'); $('gb').style.width = '100%'; UI.set('gc', fmt(taps)); } else { UI.set('gn', TREAS[i][1]); $('gb').style.width = ((taps - a) / (TREAS[i][0] - a)) * 100 + '%'; UI.set('gc', `${fmt(taps)} / ${fmt(TREAS[i][0])}`); } }
+const tipL = (t) => { const e = $('tip'); e.innerHTML = t || (peek && !open ? 'Only a look: these taps are not saved' : HAS('p_hold') ? 'Tap the key, or hold it' : 'Tap the key. Every tap is one real key'); };
+function lockScreen(msg) { doorTo = 0; $('lock').classList.remove('hidden'); document.body.classList.add('locked'); const b = $('unl'), short = PRICE - (keys || 0), p = clamp((keys || 0) / PRICE, 0, 1); b.disabled = keys == null; b.textContent = short > 0 && keys != null ? 'Open the vault' : 'Open the vault'; $('lb').style.width = p * 100 + '%'; $('need').textContent = msg || (short > 0 ? `You have ${fmt(keys || 0)} keys. ${fmt(short)} more to go.` : 'You have enough keys.'); }
+const enter = () => { $('lock').classList.add('hidden'); document.body.classList.remove('locked'); doorTo = 1; Snd.play('knock'); tipL(); };
+$('peek').onclick = () => { peek = true; taps = 0; pend = 0; $('back').classList.remove('hidden'); enter(); show(); }; $('back').onclick = () => { peek = false; taps = 0; for (const [i, g] of tre.entries()) if (g) { scene.remove(g); tre[i] = null; } coin.count = 0; $('back').classList.add('hidden'); lockScreen(); };
+
+// ---------- the account
 async function load() {
-  await Hub.keys();
-  const me = Hub.me;
-  if (!me) { $('lock').classList.remove('hidden'); $('unl').disabled = true; $('need').textContent = 'Could not reach the server. Try again in a moment.'; return; }
-  const r = await rpc('hub_unlocked', { p_id: me.id, p_token: me.token, p_game: 'vault' }).catch(() => null);
-  if (!r || !r.ok) { $('lock').classList.remove('hidden'); $('need').textContent = 'Could not reach the server.'; return; }
-  keys = r.coins; taps = r.total || 0; open = r.unlocked; show();
-  if (!open) lockScreen();
+  await Hub.keys(); const me = Hub.me, r = me && (await rpc('hub_unlocked', { p_id: me.id, p_token: me.token, p_game: 'vault' }).catch(() => null)); ready = true; if (!r || !r.ok) { lockScreen(me ? 'The server did not answer. Try again in a moment.' : 'Make a name in any AD game first.'); return; }
+  keys = r.coins; taps = r.total || 0; open = r.unlocked; if (open) { gifts(true); enter(); } else { taps = 0; lockScreen(); } show();
 }
-function lockScreen() {
-  $('lock').classList.remove('hidden');
-  const b = $('unl'), short = 10000000 - (keys || 0);
-  b.disabled = false; $('need').textContent = short > 0 ? `You have ${fmt(keys || 0)} keys. You need ${fmt(short)} more.` : 'You have enough keys.';
-}
-$('peek').onclick = () => { peek = true; $('lock').classList.add('hidden'); $('tip').textContent = 'Preview: these taps are not saved. Unlock the Vault to keep them'; $('tip').onclick = null; };
-$('tip').style.pointerEvents = 'auto'; $('tip').addEventListener('click', () => { if (peek && !open) { peek = false; lockScreen(); $('tip').textContent = 'Tap the golden key. Every tap is +1 key'; } });
-$('unl').onclick = async () => {
-  const me = Hub.me; if (!me) return;
-  $('unl').disabled = true; $('need').textContent = 'Opening…';
-  const r = await rpc('hub_unlock', { p_id: me.id, p_token: me.token, p_game: 'vault' }).catch(() => null);
-  if (r && r.ok) { keys = r.coins; open = true; $('lock').classList.add('hidden'); show(); burst(W / 2, H / 2, 80); toast('The Vault is open forever!'); try { window.ADStore && window.ADStore.celebrate(); } catch {} return; }
-  $('unl').disabled = false;
-  $('need').textContent = r && r.error === 'keys' ? `Not enough keys yet. You have ${fmt(r.coins)} of 10,000,000.` : 'Could not unlock right now. Try again.';
-};
-// taps are sent in small batches; the server adds them (up to 15 a second)
-async function flush() {
-  if (sending || !pend || !Hub.me) return;
-  sending = true; const n = Math.min(pend, 150); pend -= n;
-  const r = await rpc('hub_click', { p_id: Hub.me.id, p_token: Hub.me.token, p_n: n }).catch(() => null);
-  sending = false;
-  if (r && r.ok) { keys = r.coins; if (r.total) taps = r.total; if (r.added < n) pend = 0; }
-  else if (r && r.error === 'locked') { open = false; lockScreen(); }
-  else pend += n;
-  show();
-}
-setInterval(flush, 700);
-addEventListener('pagehide', () => { if (pend && Hub.me) navigator.sendBeacon && fetch(LB.url + '/rest/v1/rpc/hub_click', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: LB.key }, body: JSON.stringify({ p_id: Hub.me.id, p_token: Hub.me.token, p_n: Math.min(pend, 150) }) }); });
+$('unl').onclick = async () => { const me = Hub.me; if (!me) return; const b = $('unl'); b.disabled = true; $('need').textContent = 'Turning the wheel…'; const r = await rpc('hub_unlock', { p_id: me.id, p_token: me.token, p_game: 'vault' }).catch(() => null); if (r && r.ok) { keys = r.coins; open = true; peek = false; taps = 0; enter(); show(); setTimeout(() => { UI.say('It is yours', 'The vault stays open for you'); Snd.play('win'); ST() && ST().celebrate(); }, 1500); return; } b.disabled = false; if (r && r.coins != null) keys = r.coins; lockScreen(r && r.error === 'keys' ? null : 'That did not work. Try again.'); };
+// taps go to the server in small packs; the server allows 15 a second
+async function flush() { if (sending || !pend || !Hub.me || !open) return; sending = true; const n = Math.min(pend, 150); pend -= n; const r = await rpc('hub_click', { p_id: Hub.me.id, p_token: Hub.me.token, p_n: n }).catch(() => null); sending = false; if (r && r.ok) { keys = r.coins; if (r.total) taps = r.total + pend; if (r.added < n) pend = 0; } else if (r && r.error === 'locked') { open = false; lockScreen(); } else pend += n; show(); }
+setInterval(flush, 700); addEventListener('pagehide', () => { if (pend && open && Hub.me) rpc('hub_click', { p_id: Hub.me.id, p_token: Hub.me.token, p_n: Math.min(pend, 150) }, { keepalive: true }).catch(() => {}); });
 
-// ---------- tapping ----------
-const keyXY = () => ({ cx: W / 2, cy: H * 0.52, s: Math.min(W, H) * 0.28 });
-function tap(px, py, auto) {
-  if ((!open && !peek) || keys == null) return;
-  if (!open) { press = 1; spin += 0.25; combo++; comboT = 1.1; shake = 0.12; pops.push({ x: px, y: py - 10, v: 1, s: 1 }); for (let i = 0; i < 6; i++) parts.push({ x: px, y: py, vx: (Math.random() - 0.5) * 380, vy: -Math.random() * 380 - 60, l: 0.8, c: '#ffd666' }); ding(600); return; }
-  const { cx, cy, s } = keyXY();
-  if (!auto && Math.hypot(px - cx, py - cy) > s * 1.25) return;
-  pend++; taps++; press = 1; spin += 0.25; combo++; comboT = 1.1; shake = 0.12;
-  pops.push({ x: px + (Math.random() - 0.5) * 30, y: py - 10, v: 1, s: combo > 30 ? 1.3 : 1 });
-  for (let i = 0; i < 6; i++) parts.push({ x: px, y: py, vx: (Math.random() - 0.5) * 380, vy: -Math.random() * 380 - 60, l: 0.8, c: Math.random() < 0.5 ? '#ffd666' : '#fff4c8' });
-  if (Math.random() < 0.3) coins.push({ x: cx + (Math.random() - 0.5) * s, y: cy - s * 0.4, vy: -260 - Math.random() * 120, vx: (Math.random() - 0.5) * 200, r: Math.random() * 6, l: 1.4 });
-  if (!auto) ding(700 + Math.min(combo, 40) * 12);
-  if (taps % 1000 === 0) { toast(`${fmt(taps)} taps!`); try { window.ADStore && window.ADStore.celebrate(); } catch {} burst(cx, cy, 60); }
-  show();
+// ---------- tapping
+function tap(auto) {
+  if (door < 0.9 || (!open && !peek)) return; const v = !auto && HAS('p_two') ? 2 : 1; if (open) pend += v; taps += v; press = 1; spinV += auto ? 0.5 : 1.6; combo++; comboT = 1.1; const c = SPARK[spark].c; if (!auto || combo % 3 === 0) bits.burst(auto ? 2 : 5, rnd(-0.5, 0.5), 3.4 + rnd(-0.8, 0.9), 0.5, { c, size: 0.16, v: 7, up: 6.5, life: 0.75, drag: 2 });
+  const f = fly[fi++ % fly.length]; f.visible = true; f.t = 0; f.a = rnd(0, PI * 2); f.r = rnd(1.8, 3.4); f.w = rnd(5, 12); if (!auto) { UI.float(S, rnd(-1.4, 1.4), 4.6 + rnd(-0.4, 0.6), 0, `+${v}`, combo > 30 ? 'big' : ''); Snd.tone && Snd.tone(620 + Math.min(combo, 40) * 14, 0.09, { type: 'triangle', vol: 0.13 }); } gifts(); show(); if (combo === 30 || combo === 100) UI.say(combo === 30 ? 'Fast hands' : 'Unstoppable');
 }
-function burst(px, py, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 120 + Math.random() * 420; parts.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1.2, c: ['#ffd666', '#fff', '#ffb21f'][i % 3] }); } }
-cv.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(e.clientX, e.clientY); });
-addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) { const { cx, cy } = keyXY(); tap(cx, cy); } });
+const over = (e) => { const r = S.ray(e.clientX, e.clientY).ray; const p = Px.set(0, 3.2, 0); return r.distanceToPoint(p) < 2.1; }; const cv = $('c'); cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!over(e)) return; held = e.pointerId; holdT = -0.25; tap(); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => (held = null)); addEventListener('blur', () => (held = null));
+addEventListener('keydown', (e) => { if (e.code !== 'Space' || /INPUT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if (!e.repeat) { held = 'k'; holdT = -0.25; tap(); } }); addEventListener('keyup', (e) => e.code === 'Space' && (held = null));
 
-// ---------- drawing ----------
-function drawKey(cx, cy, s, sk) {
-  const [c0, c1, c2] = sk || ['#fff6d0', '#ffd23f', '#9a6a00'];
-  x.save(); x.translate(cx, cy); x.rotate(-0.6 + Math.sin(t * 1.4) * 0.05 + Math.sin(spin) * 0.03); const k = 1 - press * 0.12; x.scale(k, k);
-  const g = x.createLinearGradient(-s, -s, s, s); g.addColorStop(0, c0); g.addColorStop(0.45, c1); g.addColorStop(1, c2);
-  x.shadowColor = c1; x.shadowBlur = 40 + press * 30; x.fillStyle = g; x.strokeStyle = c2; x.lineWidth = s * 0.035;
-  // ring head
-  x.beginPath(); x.arc(-s * 0.55, 0, s * 0.42, 0, Math.PI * 2); x.moveTo(-s * 0.35, 0); x.arc(-s * 0.55, 0, s * 0.2, Math.PI * 2, 0, true); x.fill('evenodd'); x.shadowBlur = 0; x.stroke();
-  // shaft and teeth
-  x.beginPath(); x.roundRect(-s * 0.16, -s * 0.09, s * 1.12, s * 0.18, s * 0.05); x.fill(); x.stroke();
-  x.beginPath(); x.roundRect(s * 0.58, s * 0.05, s * 0.12, s * 0.26, s * 0.03); x.roundRect(s * 0.78, s * 0.05, s * 0.12, s * 0.2, s * 0.03); x.fill(); x.stroke();
-  // gem in the head
-  x.fillStyle = '#fff'; x.globalAlpha = 0.5 + Math.sin(t * 3) * 0.2; x.beginPath(); x.ellipse(-s * 0.68, -s * 0.22, s * 0.08, s * 0.04, -0.6, 0, 7); x.fill(); x.globalAlpha = 1;
-  x.restore();
-}
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-  press = Math.max(0, press - dt * 6); comboT -= dt; if (comboT <= 0) combo = 0; shake = Math.max(0, shake - dt);
-  if (open && OWN('auto')) { autoT += dt; while (autoT > 1 / 15) { autoT -= 1 / 15; const { cx, cy } = keyXY(); tap(cx, cy, true); } }
-  x.clearRect(0, 0, W, H);
-  const { cx, cy, s } = keyXY(), sk = window.ADStore && SK[window.ADStore.skin()];
-  const sx = (Math.random() - 0.5) * shake * 30, sy = (Math.random() - 0.5) * shake * 30;
-  // vault ring behind the key
-  x.save(); x.translate(cx + sx, cy + sy); x.rotate(t * 0.15);
-  for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(255,214,102,${0.12 - i * 0.03})`; x.lineWidth = 2; x.setLineDash([6 + i * 4, 10 + i * 6]); x.beginPath(); x.arc(0, 0, s * (1.3 + i * 0.28), 0, 7); x.stroke(); }
-  x.setLineDash([]); x.restore();
-  const glow = x.createRadialGradient(cx, cy, s * 0.2, cx, cy, s * 1.6); glow.addColorStop(0, `rgba(255,200,80,${0.22 + press * 0.25})`); glow.addColorStop(1, 'rgba(255,200,80,0)'); x.fillStyle = glow; x.fillRect(0, 0, W, H);
-  for (const c of coins) { c.l -= dt; c.vy += 700 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.r += dt * 8; x.save(); x.translate(c.x, c.y); x.scale(Math.cos(c.r), 1); x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(0, 0, 9, 0, 7); x.fill(); x.fillStyle = '#b8860b'; x.beginPath(); x.arc(0, 0, 5, 0, 7); x.fill(); x.restore(); }
-  coins = coins.filter((c) => c.l > 0);
-  drawKey(cx + sx, cy + sy, s, sk);
-  for (const p of parts) { p.l -= dt; p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; x.globalAlpha = Math.max(0, p.l); x.fillStyle = p.c; x.fillRect(p.x - 2, p.y - 2, 4, 4); }
-  x.globalAlpha = 1; parts = parts.filter((p) => p.l > 0);
-  x.textAlign = 'center'; x.font = '900 26px system-ui,sans-serif';
-  for (const p of pops) { p.v -= dt * 1.2; p.y -= 70 * dt; x.globalAlpha = Math.max(0, p.v); x.fillStyle = '#fff4c8'; x.strokeStyle = 'rgba(60,40,0,.6)'; x.lineWidth = 4; x.font = `900 ${Math.round(26 * p.s)}px system-ui,sans-serif`; x.strokeText('+1', p.x, p.y); x.fillText('+1', p.x, p.y); }
-  x.globalAlpha = 1; pops = pops.filter((p) => p.v > 0);
-  if (combo >= 10) { x.font = '900 22px system-ui,sans-serif'; x.fillStyle = '#ffd666'; x.fillText(`COMBO x${combo}`, cx, cy + s * 1.15); }
-  if (window.ADStore && window.ADStore.badge && window.ADStore.badge()) { x.font = '28px system-ui'; x.fillText(window.ADStore.badge(), cx, cy - s * 1.15); }
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-load();
+// a small robot arm stands next to the key when you own it
+let arm; { arm = new T.Group(); const w = std({ color: 0xf4f6f8, roughness: 0.4 }), d = std({ color: 0x3a3f4b, roughness: 0.5 }), y = std({ color: 0xf4c21f, roughness: 0.5 }), B = (g, m, p, x, yy, z) => { const q = new T.Mesh(g, m); q.position.set(x, yy, z); q.castShadow = true; p.add(q); return q; }; B(new T.CylinderGeometry(0.4, 0.5, 0.35, 18), d, arm, 0, 0.17, 0); const a = new T.Group(); a.position.y = 0.4; arm.add(a); B(new T.SphereGeometry(0.28, 14, 10), y, a, 0, 0, 0); B(new T.BoxGeometry(0.26, 1.7, 0.26), w, a, 0, 0.9, 0); const b = new T.Group(); b.position.y = 1.8; a.add(b); B(new T.SphereGeometry(0.24, 14, 10), y, b, 0, 0, 0); B(new T.BoxGeometry(0.2, 1.3, 0.2), w, b, 0, 0.65, 0); B(new T.BoxGeometry(0.4, 0.34, 0.34), d, b, 0, 1.4, 0); B(new T.CylinderGeometry(0.07, 0.09, 0.4, 10), y, b, 0, 1.7, 0); arm.a = a; arm.b = b; arm.position.set(2.35, 0, 1.1); arm.rotation.y = 0.45; a.rotation.z = 0.25; arm.visible = false; scene.add(arm); }
+
+dress(); const shadow = blob(1.1, 0.3); shadow.position.y = 1.2; scene.add(shadow); let hum = 0;
+S.run((dt, t) => {
+  door = clamp(door + (doorTo - door) * (1 - Math.exp(-dt * 2.2)) + Math.sign(doorTo - door) * dt * 0.06, 0, 1); const wq = clamp(door / 0.25, 0, 1), dq = clamp((door - 0.2) / 0.5, 0, 1); D.wheel.rotation.z = -wq * PI * 1.6; D.piv.rotation.y = -(1 - Math.pow(1 - dq, 2)) * 1.95; D.g.visible = door < 0.995;
+  const tall = S.H > S.W, k = clamp((door - 0.35) / 0.65, 0, 1), e = k * k * (3 - 2 * k), z0 = tall ? 27 : 22.5, z1 = tall ? 13 : 11.6, sx = tall ? 0 : lerp(door < 0.35 ? -2.6 : -2.6, 0, e); cam.position.set(sx * 0.4 + Math.sin(t * 0.25) * 0.25 * e, lerp(tall ? 3 : 3.6, 4.3, e), lerp(z0, z1, e)); cam.lookAt(sx, lerp(tall ? 1.4 : 3.3, tall ? 2.5 : 2.95, e), lerp(11, 0, e)); S.cover = door;
+  if (door > 0.9) { const auto = OWN('auto') ? 15 : HAS('p_robot') ? 3 : 0; if (auto && (open || peek)) { autoT += dt; while (autoT > 1 / auto) { autoT -= 1 / auto; tap(true); } } if (held != null && HAS('p_hold')) { holdT += dt; while (holdT > 0.125) { holdT -= 0.125; tap(); } } }
+  arm.visible = HAS('p_robot'); if (arm.visible) { const q = Math.max(0, Math.sin(autoT * 3 * PI)); arm.b.rotation.z = 0.75 + q * 0.32; arm.a.rotation.z = 0.12 + q * 0.12; }
+  press = Math.max(0, press - dt * 6); comboT -= dt; if (comboT <= 0) combo = 0; spinV = Math.min(9, spinV) * Math.exp(-dt * 1.7); spin += (0.55 + spinV) * dt; const q = 1 - press * 0.13; kg.scale.set(1 + press * 0.07, q, 1 + press * 0.07); kg.rotation.y = spin; kg.position.y = 3.2 + Math.sin(t * 1.6) * 0.1 - press * 0.12; shadow.material.opacity = 0.32 - Math.sin(t * 1.6) * 0.04;
+  for (const f of fly) if (f.visible) { f.t += dt * 1.7; const u = f.t, r = lerp(0.2, f.r, u); f.position.set(Math.cos(f.a) * r, 3.4 + u * 3.2 - u * u * 6.4, Math.sin(f.a) * r * 0.86 + 0.3); f.rotation.set(u * f.w, 0, u * f.w * 0.6); if (u > 1) f.visible = false; }
+  for (const g of tre) if (g) { if (g.userData.t < 1) { g.userData.t = Math.min(1, g.userData.t + dt * 1.6); const u = g.userData.t; g.scale.setScalar(g.userData.s * (u < 1 ? 1 - Math.pow(1 - u, 3) * Math.cos(u * 9) : 1)); } if (g.userData.spin) g.userData.spin.rotation.y = t * 0.6; }
+  if (roomO.userData.fl) roomO.userData.fl.forEach((f, i) => f.scale.set(1 + Math.sin(t * 11 + i) * 0.08, 1 + Math.sin(t * 9 + i * 2) * 0.16, 1)); bits.update(dt); const cb = $('cb'), on = combo >= 10; cb.classList.toggle('on', on); if (on) UI.set('cb', `${combo} in a row`);
+});
+window.__G = { S, D, dress, tap, enter, get taps() { return taps; }, set taps(v) { taps = v; }, get open() { return open; }, set open(v) { open = v; }, set peek(v) { peek = v; }, gifts, show, set door(v) { door = doorTo = v; }, set keys(v) { keys = v; }, lockScreen, tre, kg, set spin(v) { spin = v; }, set held(v) { held = v; }, get pend() { return pend; } };
+lockScreen('Looking for your keys…'); $('need').textContent = 'Looking for your keys…'; show(); load();
+storePics((x, w, h) => x.kind === 'skin' ? photo(keyModel(x.id), w, h, { yaw: 0.5, pitch: 0.12, roll: -0.35, fill: 0.86 }) : x.kind === 'room' ? photo(roomModel(x.id), w, h, { yaw: 0, pitch: 0.12, fill: 1.12 }) : x.kind === 'spark' ? (() => { const g = new T.Group(), s = SPARK[x.id], geo = s.geo(); for (let i = 0; i < 9; i++) { const m = new T.Mesh(geo, std({ color: s.c[i % s.c.length], roughness: 0.4 })), a = i * 2.4, r = 0.55 * Math.sqrt(i) * 1.25; m.position.set(Math.cos(a) * r * 1.3, Math.sin(a) * r, Math.sin(i * 3) * 0.6); m.rotation.set(x.id === 'e_coins' ? 1.2 + Math.sin(i) * 0.4 : Math.sin(i) * 0.4, Math.cos(i * 2) * 0.6, Math.sin(i * 5) * 0.5); m.scale.setScalar(0.62); g.add(m); } return photo(g, w, h, { fill: 0.82 }); })() : null);
