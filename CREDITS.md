@@ -21,3 +21,6 @@ All weapon skins (`js/skins2.js`, `js/gems.js`), trail effects (`js/skinfx.js`) 
 
 ## Crown Chameleon
 The game, the white figure, the paint tools and the map Maple Town (`tools/blender/town.py`, `town2.py`, `furnish.py`) are original and made for AD Games. Font: Rubik by Hubert and Fischer (SIL Open Font License). Online rooms use the Supabase Realtime client (MIT license).
+
+## Crown Soccer, Crown Volley, Street Hoops
+All models, places, textures, sounds, rules and bots are made for AD GAMES in code (folder `sports/`). The players use the same avatars as Rift Rush. Font: Rubik (SIL Open Font License).
