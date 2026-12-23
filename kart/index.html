@@ -2,52 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<base href="../">
 <title>Rift Kart · AD GAMES</title>
-<link rel="icon" href="../assets/logo-xmas.png">
-<link rel="stylesheet" href="kart.css?v=1">
-<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
-<script src="../loader.js?v=1798033142"></script>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="kit/kit.css?v=1798034422">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./hubkit.js":"./hubkit.js?v=1798034422","./js/account.js":"./js/account.js?v=1798034422","./js/adlook.js":"./js/adlook.js?v=1798034422","./js/admin.js":"./js/admin.js?v=1798034422","./js/anticheat.js":"./js/anticheat.js?v=1798034422","./js/arsenal.js":"./js/arsenal.js?v=1798034422","./js/audio.js":"./js/audio.js?v=1798034422","./js/auras.js":"./js/auras.js?v=1798034422","./js/avatar.js":"./js/avatar.js?v=1798034422","./js/badge.js":"./js/badge.js?v=1798034422","./js/battlepass.js":"./js/battlepass.js?v=1798034422","./js/binds.js":"./js/binds.js?v=1798034422","./js/blade.js":"./js/blade.js?v=1798034422","./js/blocks.js":"./js/blocks.js?v=1798034422","./js/body.js":"./js/body.js?v=1798034422","./js/bot.js":"./js/bot.js?v=1798034422","./js/bots.js":"./js/bots.js?v=1798034422","./js/catalog.js":"./js/catalog.js?v=1798034422","./js/character.js":"./js/character.js?v=1798034422","./js/commands.js":"./js/commands.js?v=1798034422","./js/confetti.js":"./js/confetti.js?v=1798034422","./js/detail.js":"./js/detail.js?v=1798034422","./js/dm.js":"./js/dm.js?v=1798034422","./js/draws.js":"./js/draws.js?v=1798034422","./js/emotes2.js":"./js/emotes2.js?v=1798034422","./js/extras.js":"./js/extras.js?v=1798034422","./js/feel.js":"./js/feel.js?v=1798034422","./js/finishers2.js":"./js/finishers2.js?v=1798034422","./js/friends.js":"./js/friends.js?v=1798034422","./js/fx.js":"./js/fx.js?v=1798034422","./js/gems.js":"./js/gems.js?v=1798034422","./js/gunaura.js":"./js/gunaura.js?v=1798034422","./js/hub.js":"./js/hub.js?v=1798034422","./js/items2.js":"./js/items2.js?v=1798034422","./js/locks.js":"./js/locks.js?v=1798034422","./js/looks.js":"./js/looks.js?v=1798034422","./js/main.js":"./js/main.js?v=1798034422","./js/maps.js":"./js/maps.js?v=1798034422","./js/matchmaking.js":"./js/matchmaking.js?v=1798034422","./js/models.js":"./js/models.js?v=1798034422","./js/models3.js":"./js/models3.js?v=1798034422","./js/motionfx.js":"./js/motionfx.js?v=1798034422","./js/net.js":"./js/net.js?v=1798034422","./js/online.js":"./js/online.js?v=1798034422","./js/powers.js":"./js/powers.js?v=1798034422","./js/prints.js":"./js/prints.js?v=1798034422","./js/quests.js":"./js/quests.js?v=1798034422","./js/rank.js":"./js/rank.js?v=1798034422","./js/ribbons.js":"./js/ribbons.js?v=1798034422","./js/safety.js":"./js/safety.js?v=1798034422","./js/sew.js":"./js/sew.js?v=1798034422","./js/sfx.js":"./js/sfx.js?v=1798034422","./js/shop.js":"./js/shop.js?v=1798034422","./js/sigs.js":"./js/sigs.js?v=1798034422","./js/skinfx.js":"./js/skinfx.js?v=1798034422","./js/skins2.js":"./js/skins2.js?v=1798034422","./js/stage.js":"./js/stage.js?v=1798034422","./js/staged.js":"./js/staged.js?v=1798034422","./js/stages.js":"./js/stages.js?v=1798034422","./js/swordskill.js":"./js/swordskill.js?v=1798034422","./js/tabicons.js":"./js/tabicons.js?v=1798034422","./js/tailor.js":"./js/tailor.js?v=1798034422","./js/texmodels.js":"./js/texmodels.js?v=1798034422","./js/textures.js":"./js/textures.js?v=1798034422","./js/trinkets.js":"./js/trinkets.js?v=1798034422","./js/util.js":"./js/util.js?v=1798034422","./js/viewmodel.js":"./js/viewmodel.js?v=1798034422","./js/wardrobe.js":"./js/wardrobe.js?v=1798034422","./js/weapons.js":"./js/weapons.js?v=1798034422","./js/world.js":"./js/world.js?v=1798034422","./kit/kit.js":"./kit/kit.js?v=1798034422","./sports/scenes.js":"./sports/scenes.js?v=1798034422","./sports/sound.js":"./sports/sound.js?v=1798034422","./chameleon/net.js":"./chameleon/net.js?v=1798034422","./kart/game.js":"./kart/game.js?v=1798034422","./kart/karts.js":"./kart/karts.js?v=1798034422","./kart/tracks.js":"./kart/tracks.js?v=1798034422"}}</script>
+<script src="loader.js?v=1798034422"></script>
+<style>:root{--main:#7a3fd0;--on:#fff}#hud{display:none}.play #hud{display:block}#hud>*{position:fixed;z-index:3;color:#fff}
+#pos{left:18px;top:66px;font-weight:900;line-height:.85;text-shadow:0 4px 0 rgba(20,23,29,.6);-webkit-text-stroke:10px #17191f;paint-order:stroke fill}#pos b{font-size:92px;letter-spacing:-.05em}#pos sup{font-size:34px;vertical-align:44px;margin-left:2px}
+#board{left:16px;top:164px;display:grid;gap:3px;width:158px;font-weight:600;font-size:14px}#board div{display:flex;align-items:center;gap:8px;height:27px;padding:0 9px;border-radius:8px;background:rgba(34,37,45,.86);white-space:nowrap;overflow:hidden}#board b{width:12px;font-weight:800;color:#a9b0bf}#board i{flex:none;width:11px;height:11px;border-radius:50%}#board .me{background:#f4c21f;color:#17130a}#board .me b{color:#17130a}
+#lap{left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:44px;padding:0 17px;border-radius:13px;background:#22252d;box-shadow:0 3px 0 rgba(0,0,0,.35);font-variant-numeric:tabular-nums}#lap b{font-weight:800;font-size:18px}#time{min-width:74px;font-weight:600;font-size:17px;color:#c4cad6}
+#slot{right:16px;top:68px;display:grid;place-items:center;width:92px;height:92px;border-radius:22px;background:#22252d;box-shadow:0 4px 0 rgba(0,0,0,.4),inset 0 0 0 4px #454b59;color:#fff}#slot>svg{width:54px;height:54px}#slot>b{position:absolute;right:-6px;bottom:-6px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;color:#17191f;font-weight:900;font-size:18px}#slot>i{position:absolute;left:-38px;bottom:0;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:#22252d;box-shadow:inset 0 0 0 3px #454b59}#slot>i svg{width:27px;height:27px}
+#slot.it-turbo,#slot.it-triple{background:#e07a1c;box-shadow:0 4px 0 #9c5010,inset 0 0 0 4px #ffc98a}#slot.it-rocket{background:#d8362c;box-shadow:0 4px 0 #8f1f18,inset 0 0 0 4px #f5a9a2}#slot.it-mine{background:#3a3f4b;box-shadow:0 4px 0 #17191f,inset 0 0 0 4px #8b919c}#slot.it-bubble{background:#2f8fc0;box-shadow:0 4px 0 #1c5f83,inset 0 0 0 4px #b8e2f5}#slot.it-cloud{background:#5b6475;box-shadow:0 4px 0 #373e4b,inset 0 0 0 4px #b9c1cf}
+#mb{right:14px;bottom:14px;width:210px}#mini{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+#speed{left:50%;bottom:16px;transform:translateX(-50%);width:210px;text-align:center;text-shadow:0 3px 0 rgba(20,23,29,.5)}#speed b{font-weight:900;font-size:46px;line-height:1;font-variant-numeric:tabular-nums;-webkit-text-stroke:7px #17191f;paint-order:stroke fill}#speed small{margin-left:6px;font-weight:700;font-size:15px}.dr{height:13px;margin-top:4px;padding:3px;border-radius:8px;background:#22252d}.dr i{display:block;height:100%;width:0;border-radius:5px;background:#fff}
+#slip{left:50%;bottom:148px;transform:translateX(-50%);padding:5px 13px;border-radius:9px;background:#3f9a4a;font-weight:800;font-size:15px;opacity:0;transition:opacity .2s}#slip.on{opacity:1}
+.solo #board,.solo #pos,.solo #slip{display:none}.kh{display:none}@media (pointer:fine){.play .kh{display:flex;animation:kho .6s 9s both}}@keyframes kho{to{opacity:0;visibility:hidden}}.kh{bottom:104px}#kBig{top:22%;font-size:clamp(34px,8vh,80px)}
+.play :is(#ads-btn,#adp-btn){display:none!important}body:not(.play) .k-tb,body:not(.play) .k-sticks{display:none}
+.kd{right:26px;bottom:calc(26px + env(safe-area-inset-bottom));width:96px;height:96px}.ki{right:34px;bottom:calc(136px + env(safe-area-inset-bottom));width:80px;height:80px;background:#e07a1c!important}.ki svg{width:42px;height:42px}.kb{right:136px;bottom:calc(26px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:14px}.kh2{right:128px;bottom:calc(104px + env(safe-area-inset-bottom));width:52px;height:52px;font-size:13px}
+.res{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:4px}.res li{display:flex;align-items:center;gap:10px;height:35px;padding:0 12px;border-radius:10px;background:#ece8dd;font-weight:600}.res b{width:18px;font-weight:900}.res i{width:13px;height:13px;border-radius:50%}.res span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.res small{font-size:14.5px;color:#5b626d;font-variant-numeric:tabular-nums}.res .me{background:#f4c21f}.res .me small{color:#4a3a06}#kg{display:none}#kg.on{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:8px;background:#58c322;color:#12300a;font-weight:800}
+@media (pointer:coarse){#speed{display:none}#slot{display:none}#mb{bottom:auto;top:60px;width:130px}#slip{bottom:auto;top:130px}}
+@media (max-width:760px){#pos b{font-size:64px}#pos sup{font-size:24px;vertical-align:30px}#board{display:none}#lap{left:134px;top:8px;transform:none;padding:0 11px;gap:8px}#lap b{font-size:16px}#time{font-size:15px;min-width:64px}#pos{top:70px;left:14px}#kBig{top:30%}}@media (max-height:480px){#board{display:none}#pos b{font-size:60px}#pos sup{vertical-align:28px;font-size:22px}#over .card{width:min(560px,100%)}.res{grid-template-columns:1fr 1fr}.res li{height:31px}}
+#menu{position:fixed;left:18px;top:76px;bottom:18px;z-index:4;width:min(500px,calc(100vw - 36px));overflow:auto;padding:22px;border-radius:20px;background:#22252d;color:#fff;scrollbar-width:thin;scrollbar-color:#454b59 transparent}#menu h1{margin:0;font-weight:900;font-size:34px;letter-spacing:-.03em;line-height:1}#menu h2{margin:18px 0 8px;font-weight:700;font-size:15.500px;color:#c4cad6}#rec{margin:6px 0 14px;color:#a9b0bf;min-height:20px}
+#modes{display:grid;gap:8px}#modes button{display:flex;align-items:center;gap:14px;padding:12px 14px;border:0;border-radius:15px;background:#2d313b;color:#fff;font-family:inherit;text-align:left;cursor:pointer}#modes svg{width:30px;height:30px;fill:#a9b0bf;flex:none}#modes b{display:block;font-weight:800;font-size:18px}#modes small{color:#a9b0bf;font-size:14px}#modes button:hover{background:#3a3f4b}#modes .on{background:#5b2fa8}#modes .on:hover{background:#6a3bbd}#modes .on svg{fill:#ffd21f}#modes .on small{color:#dccdf6}
+#maps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#maps button{padding:0 0 7px;border:0;border-radius:12px;background:#2d313b;color:#fff;font:600 13px/1.2 Rubik,sans-serif;overflow:hidden;cursor:pointer}#maps img{display:block;width:100%;height:auto;margin-bottom:6px}#maps .on{box-shadow:0 0 0 3px #f4c21f}
+#bots{display:flex;gap:6px;padding:5px;border-radius:13px;background:#17191f}#bots button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:#c4cad6;font:700 15px Rubik,sans-serif;cursor:pointer}#bots .on{background:#fff;color:#14161b}
+#lvs{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}#lvs button{display:grid;justify-items:center;gap:3px;padding:8px 0;border:0;border-radius:11px;background:#2d313b;color:#fff;font-family:inherit;cursor:pointer}#lvs b{font-weight:800;font-size:17px}#lvs button:hover:enabled{background:#3a3f4b}#lvs button:disabled{opacity:.38;cursor:default}#lvs .nx{background:#5b2fa8}#lvs span,.stars{display:flex;gap:3px}#lvs i{width:9px;height:9px;border-radius:50%;background:#4b515f}#lvs i.on{background:#ffd21f}
+.stars{justify-content:center;gap:10px;margin-bottom:12px}.stars i{width:44px;height:44px;background:#3b404b;clip-path:polygon(50% 0,63% 34%,100% 37%,72% 61%,81% 98%,50% 78%,19% 98%,28% 61%,0 37%,37% 34%)}.stars i.on{background:#ffd21f;animation:kin .4s backwards}.stars i:nth-child(2){animation-delay:.15s}.stars i:nth-child(3){animation-delay:.3s}
+#go{position:sticky;bottom:-2px;width:100%;min-height:56px;margin-top:18px;border:0;border-radius:15px;background:#f4c21f;color:#17130a;font:900 21px Rubik,sans-serif;box-shadow:0 4px 0 #a97f08,0 0 0 8px #22252d;cursor:pointer}#go:active{transform:translateY(3px);box-shadow:0 1px 0 #a97f08,0 0 0 8px #22252d}#sLv:not(.hidden)~#go{display:none}
+body:not(.play) #back{display:none}body:not(.play) :is(#ads-btn,#adp-btn){left:auto!important;right:16px}@media (max-width:760px),(max-height:480px){body:not(.play) #ads-btn{bottom:auto;top:8px;right:12px}body:not(.play) #adp-btn{bottom:auto;top:8px;right:64px}body:not(.play) #mute{display:none}}
+@media (max-width:760px){#menu{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:calc(100vh - 210px);padding:16px}#menu h1{font-size:27px}#maps{grid-template-columns:1fr 1fr}#maps button{font-size:14px}#info{left:10px;top:64px;padding:9px 11px;min-width:0}#tbl i{width:20px;height:20px;font-size:11.500px}#wd{top:64px;left:auto;right:10px;transform:none}#tm{top:112px;left:auto;right:16px;transform:none;font-size:38px}#ttl{font-size:15px}}
+@media (max-height:480px){#menu{top:60px;bottom:8px;width:min(560px,60vw);padding:14px}#menu h1{font-size:24px}#modes{grid-template-columns:repeat(3,1fr)}#modes button{flex-direction:column;gap:5px;padding:9px;text-align:center}#modes small{display:none}#modes b{font-size:14.500px}#modes svg{width:24px;height:24px}#info{top:60px}#tm{top:62px}#qv{bottom:8px}#qv s{height:32px}}#modes{grid-template-columns:repeat(3,1fr)}#modes button{flex-direction:column;gap:6px;padding:13px 8px;text-align:center}#modes small{display:none}#modes b{font-size:16px}#modes svg{width:32px;height:32px}@media (min-width:761px){#menu{bottom:auto;max-height:calc(100vh - 94px)}}@media (max-width:760px){#maps img{height:62px;object-fit:cover}#modes button{padding:9px 6px}#menu h2{margin:12px 0 6px}#go{margin-top:12px}}@media (max-height:480px){#modes button{flex-direction:row;padding:8px 10px;gap:8px;justify-content:center}#modes svg{width:20px;height:20px}#modes b{font-size:13.5px}#menu h2{margin:9px 0 5px}#go{min-height:44px;margin-top:10px;font-size:18px}#rec{margin:3px 0 8px;font-size:13.5px;min-height:0}#maps img{height:48px;object-fit:cover}}</style>
 </head>
-<body>
+<body data-game="kart">
 <canvas id="c"></canvas>
-<header id="bar"><a class="back" href="../">◆ GAMES</a><div class="logo">RIFT <i>KART</i></div><div class="keys">🔑 <b id="keys">—</b></div></header>
-<div id="hud" class="hidden">
-  <div id="pos"><b id="posN">1</b><sup id="posS">ST</sup><small id="posOf">/ 6</small></div>
-  <div id="lap">LAP <b id="lapN">1</b>/3<small id="time">0:00.00</small></div>
-  <canvas id="mini" width="220" height="160"></canvas>
-  <div id="item"><div class="slot" id="slot"></div><small>E · ITEM</small></div>
-  <div id="speed"><b id="spd">0</b><small>KM/H</small><div class="drift"><i id="dch"></i></div></div>
-  <div id="board"></div>
-</div>
-<div id="count"></div>
-<div id="note"></div>
-<div id="pad" class="hidden">
-  <div class="l"><button data-k="a">◀</button><button data-k="d">▶</button></div>
-  <div class="r"><button data-k="e">ITEM</button><button data-k="shift">DRIFT</button><button data-k="s">BRAKE</button><button data-k="w" class="gas">GAS</button></div>
-</div>
-<div id="menu" class="ov"><div class="box">
-  <div class="big">RIFT <i>KART</i></div>
-  <p class="sub">Drift for boosts. Grab rift boxes. Three laps.</p>
-  <label>TRACK</label>
-  <div class="seg" id="segT"><button data-v="neon" class="on">NEON RIFT</button><button data-v="frost">FROST RIFT</button></div>
-  <label>RIVALS</label>
-  <div class="seg" id="segD"><button data-v="easy">CHILL</button><button data-v="normal" class="on">FAST</button><button data-v="hard">PRO</button><button data-v="expert">RIFT</button></div>
-  <button id="go" class="play">RACE</button>
-  <details><summary>HOW TO DRIVE</summary><ul>
-    <li><b>W</b> gas, <b>S</b> brake, <b>A / D</b> steer.</li>
-    <li>Hold <b>SHIFT</b> (or SPACE) while turning to DRIFT. Hold it longer: blue, orange, then purple sparks. Let go for a boost.</li>
-    <li>Press gas right as GO appears for a rocket start. Too early and you stall.</li>
-    <li>Drive through rift boxes for items, <b>E</b> to use: BOOST, RIFT ROCKET (hits the kart ahead), MINE (drop behind).</li>
-    <li>Off the road you slow down. Stay behind a kart to catch its slipstream.</li>
-  </ul></details>
-  <p class="best" id="best"></p>
-</div></div>
-<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="res"></div><p class="sub gold" id="endK"></p><button id="again" class="play">RACE AGAIN</button><a class="link" href="../">BACK TO GAMES</a></div></div>
-<script type="module" src="kart.js?v=3"></script>
-<script src="../splash.js?v=1798033142" data-game="kart" data-genre="RACING|DRIFT" data-title="Rift Kart" data-tag="Drift, boost and race on neon tracks" data-c1="#ff2bd6" data-c2="#2bc8ff"></script>
-<script type="module" src="../party.js?g=kart&v=1798033142"></script>
-<script type="module" src="../gamestore.js?g=kart&v=1798033142"></script>
-<script type="module" src="../owner.js?g=kart&v=1798033142"></script>
+<div class="k-bar"><a class="gb" href="./">All games</a><button class="k-pill" id="back">Menu</button><span class="sp"></span><button class="k-pill" id="mute">Sound on</button></div>
+<div id="hud"><div id="pos"><b id="posN">1</b><sup id="posS">st</sup></div><div id="board"></div>
+<div id="lap"><b>Lap <span id="lapN">1</span>/3</b><span id="time">0:00.00</span></div><div id="slot"></div>
+<div id="mb"><canvas id="mini" width="420" height="320"></canvas></div>
+<div id="speed"><b id="spd">0</b><small>km/h</small><div class="dr"><i id="dch"></i></div></div><div id="slip">Slipstream</div></div>
+<div class="k-hint kh" id="help"><span><kbd>W</kbd>gas</span><span><kbd>A D</kbd>steer</span><span><kbd>Shift</kbd>drift, trick in the air</span><span><kbd>E</kbd>item</span><span><kbd>H</kbd>horn</span></div>
+<section id="menu"><h1>Rift Kart</h1><p id="rec"></p>
+<div id="modes"><button data-v="race"><svg viewBox="0 0 24 24"><path d="M4 2h2v2h14l-3 5 3 5H6v8H4zM8 6v3h3V6zm6 0v3h3V6zm-3 3v3h3V9z" fill-rule="evenodd"/></svg><span><b>Race</b><small>Three laps against seven others</small></span></button><button data-v="cup"><svg viewBox="0 0 24 24"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-3.5 3v2.5H17V21H7v-3.5h3.5V15A5 5 0 0 1 7 12a4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 1.7zm12 0v2.7A2 2 0 0 0 19 8V7z"/></svg><span><b>Grand Prix</b><small>All four worlds, points for every place</small></span></button><button data-v="time"><svg viewBox="0 0 24 24"><path d="M9 1h6v2.5h-1.8v1.6A8.5 8.5 0 1 1 3.5 13.5 8.5 8.5 0 0 1 10.8 5.1V3.5H9zM11 9v5.2l3.6 2.5 1.2-1.7-2.7-1.9V9z"/></svg><span><b>Time Trial</b><small>Alone against your own ghost</small></span></button></div>
+<div id="sMap"><h2>World</h2><div id="maps"><button data-v="neon"><img src="assets/kart/neon.jpg?v=1" alt="" width="320" height="180"><b>Maple Harbor</b></button><button data-v="frost"><img src="assets/kart/frost.jpg?v=1" alt="" width="320" height="180"><b>Frost Village</b></button><button data-v="silk"><img src="assets/kart/silk.jpg?v=1" alt="" width="320" height="180"><b>Silk Road</b></button><button data-v="dusk"><img src="assets/kart/dusk.jpg?v=1" alt="" width="320" height="180"><b>Sunset Canyon</b></button></div></div>
+<div id="sBots"><h2>Other racers</h2><div id="bots"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button><button data-v="expert">Insane</button></div></div>
+<button id="go">Race</button></section>
+<div id="over" class="hidden"></div>
+<script type="module" src="kart/game.js?v=1798034422"></script>
+<script src="splash.js?v=1798034422" data-game="kart"></script>
+<script type="module" src="backbtn.js?v=1798034422"></script>
+<script type="module" src="party.js?g=kart&v=1798034422"></script>
+<script type="module" src="gamestore.js?g=kart&v=1798034422"></script>
+<script type="module" src="owner.js?g=kart&v=1798034422"></script>
 </body>
 </html>
