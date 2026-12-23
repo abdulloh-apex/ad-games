@@ -165,6 +165,7 @@ export class Board {
       d.classList.toggle('mark', this.marks.has(sq));
       d.classList.toggle('hint', this.hintSqs.includes(sq));
       d.classList.toggle('adm', this.adminSq === sq);
+      d.classList.toggle('dan', !!this.dangerSqs && this.dangerSqs.includes(sq));
       const has = dotSet.has(sq);
       d.classList.toggle('dot', has && !this.pieces.has(sq));
       d.classList.toggle('cap', has && this.pieces.has(sq));
