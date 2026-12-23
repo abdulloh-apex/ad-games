@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { adHat, adShades, adPrint, adReady } from './adlook.js';
 
 // =====================================================================================
 // Avatar catalog: skins, faces, hair, hats, face accessories, neck, back, shirts, pants.
@@ -309,6 +310,10 @@ for (const it of [{ id: 'sk_bone', cat: 'skin', name: 'Bone', color: 0xe6dfcc },
 // Hell Nemesis, rebuilt as a block knight: horned helm, spiked shoulders and a torn cloak that glows at the hem
 for (const it of [{ id: 'sk_void', cat: 'skin', name: 'Void', color: 0x1d1530 }, { id: 'f_nemesis', cat: 'face', name: 'Void Stare', style: 'nemesis' }, { id: 'h_nemesis', cat: 'hat', name: 'Nemesis Helm', style: 'nemesis' },
   { id: 's_nemesis', cat: 'shirt', name: 'Nemesis Plate', style: 'nemplate', color: 0x1b1626 }, { id: 'p_nemesis', cat: 'pants', name: 'Nemesis Greaves', style: 'nemgreave', color: 0x17131f }, { id: 'b_nemesis', cat: 'back', name: 'Nemesis Cloak', style: 'nemesis' }]) add({ price: 10000000000, keys: true, bundleOnly: true, ...it });
+// Abdulloh's own avatar (js/adlook.js): every piece costs 999 trillion keys. He has them for free and can gift them
+for (const it of [{ id: 'h_ad', cat: 'hat', name: 'AD Hat', style: 'adhat', headless: true, desc: 'No head, the hat floats above the hoodie.' }, { id: 'fa_ad', cat: 'faceAcc', name: 'AD Sunglasses', style: 'adshades', floats: true, desc: 'They stay in the air, even with no head.' },
+  { id: 's_ad', cat: 'shirt', name: 'AD Hoodie', style: 'adhoodie', color: 0x14151a, desc: 'Black, with the AD logo and dark blue light.' }, { id: 'p_ad', cat: 'pants', name: 'AD Pants', style: 'plain', color: 0x0f1014, desc: 'Plain black.' },
+  { id: 'sh_ad', cat: 'shoes', name: 'AD Sneakers', style: 'kicks', color: 0x0c0d11, sole: 0x14245c, desc: 'Black with dark blue soles.' }]) add({ price: 999e12, keys: true, top: true, ad: true, ...it });
 export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
 export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none', shoes: 'none', pet: 'none' };
 
@@ -795,6 +800,8 @@ export function buildAccessory(id) {
   else if (it.cat === 'faceAcc') parts = faceAccParts(it.style);
   else if (it.cat === 'neck' || it.cat === 'back') { parts = torsoParts(it.style, it.color); slot = 'torso'; }
   else if (it.cat === 'pet') { parts = petParts(it.style); slot = 'pet'; }
+  if (it.style === 'adhat') return { mesh: adHat(), slot };
+  if (it.style === 'adshades') return { mesh: adShades(), slot };
   if (it.cat === 'eyeGlow') return { mesh: it.shadow ? shadowEyeMesh(it.color) : eyeGlowMesh(it.color), slot: 'head', glow: true };
   if (!parts.length && it.style !== 'halo') return null;
   const g = new THREE.Group();
@@ -817,29 +824,49 @@ export function buildAccessory(id) {
 // =====================================================================================
 const matCache = {};
 const M = (key, make) => (matCache[key] ||= make());
+// what a player changed on top of the bundle they wear: { b: bundle id, <slot>: item id or 'none' }
+export const mixOf = (av, bundle) => {
+  const m = av && av.mix, o = {};
+  if (bundle && bundle.id && bundle.id !== 'o_default' && m && typeof m === 'object' && m.b === bundle.id) for (const s of AV_SLOTS) if (typeof m[s] === 'string' && (m[s] === 'none' || (AV_BY_ID[m[s]] && AV_BY_ID[m[s]].cat === s))) o[s] = m[s];
+  return o;
+};
+function wearable(a) {
+  const sh = AV_BY_ID[a.shirt] || AV_BY_ID.s_plain_blue, pa = AV_BY_ID[a.pants] || AV_BY_ID.p_plain_black;
+  const ad = sh.style === 'adhoodie', dt = ad ? adPrint(false) : M('d:' + sh.id, () => { const t = decal(sh.style, sh.color); return t ? new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) : 'none'; });
+  return {
+    shirtMat: M('s:' + sh.id, () => new THREE.MeshStandardMaterial({ map: pattern(ad ? 'plain' : sh.style, sh.color), roughness: 0.88 })),
+    pantsMat: M('p:' + pa.id, () => new THREE.MeshStandardMaterial({ map: pattern(pa.style === 'camo' ? 'camoP' : pa.style === 'checker' ? 'checkerP' : pa.style, pa.color), roughness: 0.85 })),
+    decalMat: dt === 'none' ? null : dt, bareArms: SKIN_ARMS.has(sh.style), backMat: ad ? adPrint(true) : null, sleeve: ad,
+  };
+}
 export function resolveAvatar(av, bundle) {
-  // a full-look bundle: its own hair, hat and clothes, worn like a normal avatar
-  const a = bundle && bundle.look ? { ...AV_DEFAULT, ...bundle.look } : { ...AV_DEFAULT, ...(av || {}) }, ex = bundle && bundle.look ? { aura: bundle.aura, scale: bundle.scale } : {};
+  // a full-look bundle: its own hair, hat and clothes, worn like a normal avatar. av.mix holds the
+  // parts the player swapped on top of a bundle (another shirt, Headless, a new hat ...)
+  const mix = mixOf(av, bundle), own = av || {};
+  const a = bundle && bundle.look ? { ...AV_DEFAULT, pet: own.pet || 'none', anim: own.anim || AV_DEFAULT.anim, ...bundle.look, ...mix } : { ...AV_DEFAULT, ...own, ...mix }, ex = bundle && bundle.look ? { aura: bundle.aura, scale: bundle.scale } : {};
   if (bundle && bundle.look) bundle = null;
   const skinIt = AV_BY_ID[a.skin] || AV_BY_ID.sk_0;
   const out = { acc: [], ...ex };
   if (bundle && bundle.id && bundle.id !== 'o_default') {
     const o = { metal: bundle.metal, glow: bundle.glow };
-    out.skinColor = bundle.skin;
-    out.skinOpt = o;
-    out.shirtMat = solid(bundle.shirt, o);
-    out.pantsMat = solid(bundle.pants, o);
-    out.armMat = solid(bundle.skin, o);
-    out.decalMat = null;
+    const c = wearable(a);
+    out.skinColor = mix.skin ? skinIt.color : bundle.skin;
+    out.skinOpt = mix.skin ? {} : o;
+    out.shirtMat = mix.shirt ? c.shirtMat : solid(bundle.shirt, o);
+    out.pantsMat = mix.pants ? c.pantsMat : solid(bundle.pants, o);
+    out.armMat = mix.shirt && !c.bareArms ? c.shirtMat : solid(out.skinColor, out.skinOpt);
+    out.decalMat = mix.shirt ? c.decalMat : null;
+    if (mix.shirt) out.backMat = c.backMat, out.sleeve = c.sleeve;
   } else {
     out.skinColor = skinIt.color;
     out.skinOpt = {};
-    const sh = AV_BY_ID[a.shirt] || AV_BY_ID.s_plain_blue, pa = AV_BY_ID[a.pants] || AV_BY_ID.p_plain_black;
-    out.shirtMat = M('s:' + sh.id, () => new THREE.MeshStandardMaterial({ map: pattern(sh.style, sh.color), roughness: 0.88 }));
-    out.pantsMat = M('p:' + pa.id, () => new THREE.MeshStandardMaterial({ map: pattern(pa.style === 'camo' ? 'camoP' : pa.style === 'checker' ? 'checkerP' : pa.style, pa.color), roughness: 0.85 }));
-    out.armMat = SKIN_ARMS.has(sh.style) ? solid(skinIt.color) : out.shirtMat;
-    const dt = M('d:' + sh.id, () => { const t = decal(sh.style, sh.color); return t ? new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) : 'none'; });
-    out.decalMat = dt === 'none' ? null : dt;
+    const c = wearable(a);
+    out.shirtMat = c.shirtMat;
+    out.pantsMat = c.pantsMat;
+    out.armMat = c.bareArms ? solid(skinIt.color) : c.shirtMat;
+    out.decalMat = c.decalMat;
+    out.backMat = c.backMat;
+    out.sleeve = c.sleeve;
   }
   const fc = AV_BY_ID[a.face] || AV_BY_ID.f_smile, ey = AV_BY_ID[a.eyes], eg = AV_BY_ID[a.eyeGlow], col = eg ? eg.color : ey ? ey.color : null;
   out.faceMat = M('f:' + fc.id + ':' + (ey ? ey.id : '') + ':' + (eg ? eg.id : ''), () => {
@@ -847,8 +874,9 @@ export function resolveAvatar(av, bundle) {
     return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, ...(eg ? { emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.6 } : {}) });
   });
   for (const s of ['hair', 'hat', 'faceAcc', 'neck', 'back', 'eyeGlow']) if (a[s] && a[s] !== 'none') out.acc.push(a[s]);
-  // headless: no head, so nothing that sits on it either
-  if (a.hat === 'h_headless') { out.headless = true; out.acc = out.acc.filter((id) => { const c = AV_BY_ID[id] && AV_BY_ID[id].cat; return c !== 'hair' && c !== 'hat' && c !== 'faceAcc' && c !== 'eyeGlow'; }); }
+  // headless: no head, so nothing that sits on it either (only things that float stay)
+  if ((AV_BY_ID[a.hat] || {}).headless) out.headless = true;
+  if (a.hat === 'h_headless') { out.headless = true; out.acc = out.acc.filter((id) => { const it = AV_BY_ID[id], c = it && it.cat; return (it && it.floats) || (c !== 'hair' && c !== 'hat' && c !== 'faceAcc' && c !== 'eyeGlow'); }); }
   // shoes and pet
   const sh = AV_BY_ID[a.shoes];
   if (sh && sh.cat === 'shoes') { out.shoeMat = M('sh:' + sh.id, () => new THREE.MeshStandardMaterial({ color: sh.color, roughness: sh.style === 'gold' ? 0.3 : 0.55, metalness: sh.style === 'gold' ? 0.75 : 0, emissive: sh.glow || 0, emissiveIntensity: sh.glow ? 0.45 : 0 })); out.soleMat = solid(sh.sole != null ? sh.sole : 0xe9e9ec); }
@@ -867,7 +895,7 @@ function solid(color, o = {}) {
 export function randomAvatar() {
   const pick = (cat, chance = 1) => {
     if (Math.random() > chance) return 'none';
-    const l = AV_ITEMS.filter((i) => i.cat === cat);
+    const l = AV_ITEMS.filter((i) => i.cat === cat && !i.ad);
     return l[(Math.random() * l.length) | 0].id;
   };
   return { skin: pick('skin'), face: pick('face'), hair: pick('hair', 0.75), hat: pick('hat', 0.4), faceAcc: pick('faceAcc', 0.3), neck: pick('neck', 0.2), back: pick('back', 0.3), shirt: pick('shirt'), pants: pick('pants') };
@@ -894,14 +922,15 @@ export function drawFlatThumb(canvas, it) {
       g.fillStyle = hex(it.sole != null ? it.sole : 0xeeeeef); g.beginPath(); g.roundRect(dx + 4, 70, 42, 9, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,0.55)'; for (let k = 0; k < 3; k++) g.fillRect(dx + 14, (it.style === 'hightop' ? 36 : 50) + k * 6, 12, 2); };
     sh(2); sh(46); return; }
   if (it.cat === 'face') { g.fillStyle = '#f5cd30'; g.beginPath(); g.roundRect(10, 10, 76, 76, 16); g.fill(); g.drawImage(faceTexture(it.style).image, 10, 10, 76, 76); return; }
-  const tex = pattern(it.cat === 'pants' && it.style === 'camo' ? 'camoP' : it.style, it.color).image;
+  const tex = pattern(it.cat === 'pants' && it.style === 'camo' ? 'camoP' : it.style === 'adhoodie' ? 'plain' : it.style, it.color).image;
   g.save();
   g.beginPath();
   if (it.cat === 'shirt') { g.moveTo(26, 14); g.lineTo(70, 14); g.lineTo(90, 32); g.lineTo(78, 44); g.lineTo(70, 38); g.lineTo(70, 86); g.lineTo(26, 86); g.lineTo(26, 38); g.lineTo(18, 44); g.lineTo(6, 32); g.closePath(); }
   else { g.moveTo(24, 10); g.lineTo(72, 10); g.lineTo(76, 88); g.lineTo(52, 88); g.lineTo(48, 40); g.lineTo(44, 88); g.lineTo(20, 88); g.closePath(); }
   g.clip();
   g.drawImage(tex, 0, 0, 96, 96);
-  if (it.cat === 'shirt') { const d = decal(it.style, it.color); if (d) g.drawImage(d.image, 28, 16, 40, 40); }
+  if (it.style === 'adhoodie') { const im = adPrint(false).map.image, put = (n) => { g.drawImage(im, 22, 14, 52, 60); if (n && !adReady()) setTimeout(() => put(n - 1), 300); else if (n) g.drawImage(im, 22, 14, 52, 60); }; put(12); }
+  else if (it.cat === 'shirt') { const d = decal(it.style, it.color); if (d) g.drawImage(d.image, 28, 16, 40, 40); }
   g.restore();
 }
 // for the fabric preview page

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<base href="../">
+<title>Crown Chameleon · AD GAMES</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="chameleon/style.css?v=1797998044">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./hubkit.js":"./hubkit.js?v=1797998044","./js/adlook.js":"./js/adlook.js?v=1797998044","./js/admin.js":"./js/admin.js?v=1797998044","./js/anticheat.js":"./js/anticheat.js?v=1797998044","./js/arsenal.js":"./js/arsenal.js?v=1797998044","./js/audio.js":"./js/audio.js?v=1797998044","./js/auras.js":"./js/auras.js?v=1797998044","./js/avatar.js":"./js/avatar.js?v=1797998044","./js/badge.js":"./js/badge.js?v=1797998044","./js/battlepass.js":"./js/battlepass.js?v=1797998044","./js/binds.js":"./js/binds.js?v=1797998044","./js/blade.js":"./js/blade.js?v=1797998044","./js/body.js":"./js/body.js?v=1797998044","./js/bot.js":"./js/bot.js?v=1797998044","./js/bots.js":"./js/bots.js?v=1797998044","./js/catalog.js":"./js/catalog.js?v=1797998044","./js/character.js":"./js/character.js?v=1797998044","./js/commands.js":"./js/commands.js?v=1797998044","./js/confetti.js":"./js/confetti.js?v=1797998044","./js/detail.js":"./js/detail.js?v=1797998044","./js/dm.js":"./js/dm.js?v=1797998044","./js/draws.js":"./js/draws.js?v=1797998044","./js/emotes2.js":"./js/emotes2.js?v=1797998044","./js/extras.js":"./js/extras.js?v=1797998044","./js/feel.js":"./js/feel.js?v=1797998044","./js/finishers2.js":"./js/finishers2.js?v=1797998044","./js/friends.js":"./js/friends.js?v=1797998044","./js/fx.js":"./js/fx.js?v=1797998044","./js/gems.js":"./js/gems.js?v=1797998044","./js/gunaura.js":"./js/gunaura.js?v=1797998044","./js/hub.js":"./js/hub.js?v=1797998044","./js/items2.js":"./js/items2.js?v=1797998044","./js/main.js":"./js/main.js?v=1797998044","./js/maps.js":"./js/maps.js?v=1797998044","./js/matchmaking.js":"./js/matchmaking.js?v=1797998044","./js/models.js":"./js/models.js?v=1797998044","./js/models3.js":"./js/models3.js?v=1797998044","./js/motionfx.js":"./js/motionfx.js?v=1797998044","./js/net.js":"./js/net.js?v=1797998044","./js/online.js":"./js/online.js?v=1797998044","./js/powers.js":"./js/powers.js?v=1797998044","./js/quests.js":"./js/quests.js?v=1797998044","./js/rank.js":"./js/rank.js?v=1797998044","./js/ribbons.js":"./js/ribbons.js?v=1797998044","./js/safety.js":"./js/safety.js?v=1797998044","./js/sfx.js":"./js/sfx.js?v=1797998044","./js/shop.js":"./js/shop.js?v=1797998044","./js/sigs.js":"./js/sigs.js?v=1797998044","./js/skinfx.js":"./js/skinfx.js?v=1797998044","./js/skins2.js":"./js/skins2.js?v=1797998044","./js/stage.js":"./js/stage.js?v=1797998044","./js/staged.js":"./js/staged.js?v=1797998044","./js/stages.js":"./js/stages.js?v=1797998044","./js/swordskill.js":"./js/swordskill.js?v=1797998044","./js/tabicons.js":"./js/tabicons.js?v=1797998044","./js/texmodels.js":"./js/texmodels.js?v=1797998044","./js/textures.js":"./js/textures.js?v=1797998044","./js/util.js":"./js/util.js?v=1797998044","./js/viewmodel.js":"./js/viewmodel.js?v=1797998044","./js/weapons.js":"./js/weapons.js?v=1797998044","./js/world.js":"./js/world.js?v=1797998044","./chameleon/figure.js":"./chameleon/figure.js?v=1797998044","./chameleon/maps.js":"./chameleon/maps.js?v=1797998044","./chameleon/shapes.js":"./chameleon/shapes.js?v=1797998044","./chameleon/audio.js":"./chameleon/audio.js?v=1797998044","./chameleon/net.js":"./chameleon/net.js?v=1797998044"}}</script>
+<script src="loader.js?v=2"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"><b>Opening the map</b><i><s id="loadBar"></s></i></div>
+
+<section id="menu">
+  <header><a class="back" href="./">‹ Games</a><span class="keys">🔑 <b id="keys">0</b></span></header>
+  <div class="left">
+    <h1>Crown<br>Chameleon</h1>
+    <p>Everyone starts plain white. Find a spot, paint yourself to match it, and hold still.</p>
+    <div class="modes">
+      <button data-play="hide"><b>Hide</b><span>Paint yourself. Bots come looking.</span></button>
+      <button data-play="seek"><b>Seek</b><span>Find every painted hider.</span></button>
+      <button data-play="online"><b>Online</b><span>Real players, or a room with friends.</span></button>
+    </div>
+    <div class="opts">
+      <label>Rules<span class="seg" id="segRule"><button data-v="classic" class="on">Classic</button><button data-v="infect">Infection</button><button data-v="rush">Paint Rush</button></span></label>
+      <label>Bots<span class="seg" id="segBot"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button><button data-v="expert">Expert</button></span></label>
+      <p id="ruleTip"></p>
+    </div>
+  </div>
+  <div class="maps" id="maps"></div>
+  <button id="howBtn" class="ghost">How to play</button>
+</section>
+
+<section id="hud" class="hidden">
+  <div id="top"><div id="role"></div><div id="clock">0:00</div><div id="count"></div></div>
+  <div id="cross"></div>
+  <div id="feed"></div>
+  <div id="pings"></div>
+  <div id="big"><b></b><span></span></div>
+  <div id="meter" class="hidden"><span>Blend</span><i><s></s></i><b>0%</b></div>
+  <div id="shots" class="hidden"></div>
+  <div id="clickHint" class="hidden">Click the game to look around</div>
+  <div id="keysHelp"></div>
+  <div id="blind" class="hidden"><div><b>Count to <i id="blindN">20</i></b><span>The hiders are painting themselves</span></div></div>
+  <button id="pauseBtn" aria-label="Pause">II</button>
+</section>
+
+<section id="paint" class="hidden">
+  <div class="tools">
+    <button data-tool="brush" class="on"><svg viewBox="0 0 24 24"><path d="M20 3 9.5 13.5M7 21c-2 0-4-.6-4-.6s1.6-1 1.6-3A3.2 3.2 0 0 1 7.8 14 3.4 3.4 0 0 1 11 17.3C11 19.4 9.200 21 7 21z"/></svg>Brush<kbd>1</kbd></button>
+    <button data-tool="pick"><svg viewBox="0 0 24 24"><path d="M14 5.500 18.500 10M16 3.500a2.800 2.800 0 0 1 4.500 4L17 11l-4-4zM13 8 5 16l-1.500 4.500L8 19l8-8"/></svg>Picker<kbd>2</kbd></button>
+    <button data-tool="fill"><svg viewBox="0 0 24 24"><path d="M10 3 3 11.500 10.500 19 19 11 11 3.500M4 11.500h14M20.500 15s-1.800 2.300-1.800 3.700a1.800 1.800 0 0 0 3.600 0c0-1.400-1.800-3.700-1.800-3.700z"/></svg>Bucket<kbd>3</kbd></button>
+    <button data-tool="erase"><svg viewBox="0 0 24 24"><path d="m14 4 6 6-9.500 9.500H7L3.500 16zM9 9l6 6M12 19.500h8"/></svg>Eraser<kbd>4</kbd></button>
+    <button id="undoBtn"><svg viewBox="0 0 24 24"><path d="M8 5 3.500 9.500 8 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-4"/></svg>Undo<kbd>Z</kbd></button>
+  </div>
+  <div class="colors">
+    <div class="now"><i id="colNow"></i><div><b id="colHex">#FFFFFF</b><span id="colTip">Pick a colour from the map</span></div></div>
+    <canvas id="sv" width="220" height="130"></canvas>
+    <canvas id="hue" width="220" height="16"></canvas>
+    <div class="row" id="shades"></div>
+    <div class="grid" id="pal"></div>
+    <div class="row" id="recent"></div>
+    <label>Size<input id="size" type="range" min="1" max="100" value="38"></label>
+    <label>Soft edge<input id="soft" type="range" min="0" max="100" value="25"></label>
+    <label>Bucket fills<span class="seg" id="segFill"><button data-v="part">One part</button><button data-v="all" class="on">Whole body</button></span></label>
+  </div>
+  <div class="bottom"><span id="paintTip"></span><button id="doneBtn">Done <kbd>E</kbd></button></div>
+</section>
+
+<section id="poses" class="hidden"><div id="poseList"></div></section>
+
+<section id="online" class="ov hidden"><div class="card">
+  <button class="x" data-close>×</button><h2>Play online</h2>
+  <div id="onA"><button class="main" id="quickBtn">Quick play</button><p>Joins an open room. If there is none, it opens one and bots fill the empty places.</p>
+    <div class="two"><button id="makeBtn">Make a private room</button><span><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button id="joinBtn">Join</button></span></div></div>
+  <div id="onB" class="hidden"><div class="code"><span id="roomKind">Room code</span><b id="roomCode">----</b><button id="copyBtn">Copy invite</button></div>
+    <div class="two pickr hidden" id="hostPick"><select id="mapSel" aria-label="Map"></select><select id="ruleSel" aria-label="Rules"><option value="classic">Classic</option><option value="infect">Infection</option><option value="rush">Paint Rush</option></select></div><div id="roster"></div><p id="roomTip"></p>
+    <div class="two"><button class="main" id="startBtn">Start</button><button id="leaveBtn">Leave</button></div></div>
+  <p id="onMsg"></p>
+</div></section>
+
+<section id="how" class="ov hidden"><div class="card"><button class="x" data-close>×</button><h2>How to play</h2>
+  <ul><li><b>Move</b> WASD, <b>Run</b> Shift, <b>Jump</b> Space, look with the mouse.</li>
+  <li><b>E</b> opens your paint. <b>Picker</b>: click any wall, floor or object and you get its exact colour. Hold <b>Alt</b> to pick quickly while you brush.</li>
+  <li><b>Bucket</b> colours your whole body or one part at once. Then use the brush for lines, shadows and patterns.</li>
+  <li><b>Q</b> changes your pose. <b>R</b> sticks you to the wall next to you, and Space or C slides you up and down it. <b>Z / X</b> turn you.</li>
+  <li><b>Seekers</b> click to shoot. A wrong shot costs one ball, and balls come back slowly. <b>F</b> makes every hider whistle.</li>
+  <li><b>T</b> whistles to tease the seekers. Everyone whistles by themselves from time to time, so no spot is safe forever.</li></ul>
+</div></section>
+
+<section id="pause" class="ov hidden"><div class="card small"><h2>Paused</h2><button class="main" id="resumeBtn">Back to the game</button><label class="sl">Mouse speed<input id="sens" type="range" min="20" max="250" value="100"></label><label class="sl">Sound<input id="vol" type="range" min="0" max="100" value="80"></label><button id="quitBtn">Leave the round</button></div></section>
+
+<section id="end" class="hidden"><div class="card"><h2 id="endT"></h2><p id="endS"></p><div id="endL"></div><p id="endK"></p><div class="two"><button class="main" id="againBtn">Play again</button><button id="menuBtn">Menu</button></div></div></section>
+
+<div id="touch" class="hidden"><div class="stick" id="stick"><i></i></div><div class="tb"><button data-t="jump">Jump</button><button data-t="paint">Paint</button><button data-t="pose">Pose</button><button data-t="stick">Stick</button><button data-t="whistle">Whistle</button><button data-t="shoot" class="shoot">Shoot</button></div></div>
+<script type="module" src="chameleon/main.js?v=1797998044"></script>
+<script type="module" src="party.js?g=chameleon&v=3"></script>
+<script type="module" src="owner.js?g=chameleon&v=5"></script>
+</body>
+</html>

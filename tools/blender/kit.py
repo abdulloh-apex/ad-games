@@ -316,6 +316,16 @@ def earclip(P):
 # ---------------------------------------------------------------- light chart packing (rows of rectangles, sorted by height)
 def pack(rects, size, pad):
     """rects = [(w,h)...] in pixels; returns [(x,y,rot)] or None if they do not fit. Skyline packing"""
+    if len(rects) > 20000:   # very big maps: simple rows, tallest first (almost as tight, and fast)
+        R = np.array(rects, int); W = R.max(1) + pad; H = R.min(1) + pad; rot = R[:, 1] > R[:, 0]; o = np.lexsort((-W, -H)); out = [None] * len(rects); x = y = h = 0
+        gaps = []
+        for i in o:
+            w, k = int(W[i]), int(H[i])
+            if x + w > size: gaps.append([x, y, h]); x, y = 0, y + h; h = 0
+            if h == 0: h = k
+            if y + k > size: return None
+            out[i] = (x, y, bool(rot[i])); x += w
+        return out
     order = sorted(range(len(rects)), key=lambda i: (-min(rects[i]), -max(rects[i]))); sky = [(0, 0, size)]; out = [None] * len(rects)
     order = sorted(range(len(rects)), key=lambda i: -max(rects[i]) * 4 - min(rects[i]))
     for i in order:
@@ -490,7 +500,7 @@ def finish(S, light, scale=None):
     return dict(boxes=S.boxes, ramps=S.ramps, hulls=S.hulls, light=getattr(S, 'scale', 1), decal=bool(S.imgs), v=h.hexdigest()[:8])
 def save_def(S, extra):
     """adds this map's walk/shoot shapes to js/stages.js"""
-    f = os.path.join(ROOT, 'js', 'stages.js'); cur = {}
+    f = getattr(S, 'defs', None) or os.path.join(ROOT, 'js', 'stages.js'); cur = {}
     if os.path.exists(f):
         for ln in open(f):
             if ln.startswith('S.'): k, v = ln[2:].split(' = ', 1); cur[k] = v.rstrip().rstrip(';')

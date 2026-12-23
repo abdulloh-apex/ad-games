@@ -18,3 +18,6 @@ Everything in Rift Rush is made for this game unless it is listed here. All name
 
 ## Weapon skins, trails and sounds
 All weapon skins (`js/skins2.js`, `js/gems.js`), trail effects (`js/skinfx.js`) and weapon sounds (`js/sfx.js`) are original and made in code for this game.
+
+## Crown Chameleon
+The game, the white figure, the paint tools and the map Maple Town (`tools/blender/town.py`, `town2.py`, `furnish.py`) are original and made for AD Games. Font: Rubik by Hubert and Fischer (SIL Open Font License). Online rooms use the Supabase Realtime client (MIT license).
