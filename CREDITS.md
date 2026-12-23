@@ -27,3 +27,8 @@ All models, places, textures, sounds, rules and bots are made for AD GAMES in co
 
 ## Sign-in
 `lib/auth.min.js` is @supabase/auth-js 2.121.0 (MIT License, Supabase).
+
+## The trailer
+- Every picture is filmed in our own games with the scripts in `tools/ad`. The music and the sound effects are written in code there too.
+- The voice is Kokoro-82M (hexgrad), Apache License 2.0, run with kokoro-onnx (MIT).
+- The letters are Rubik (The Rubik Project Authors), SIL Open Font License 1.1.

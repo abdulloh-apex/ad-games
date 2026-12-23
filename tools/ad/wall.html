@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%;overflow:hidden;background:#f4c21f}canvas{display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/lib/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three';
+const P=innerHeight>innerWidth,W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({canvas:c,antialias:true});r.setSize(W,H,false);r.toneMapping=THREE.NoToneMapping;
+const sc=new THREE.Scene();sc.background=new THREE.Color(0xf4c21f);const cam=new THREE.PerspectiveCamera(30,W/H,.01,100);
+const ids=['blocks','booths','bricks','cards','chess','dash','domino','hop','judo','kart','merge','mystery','obby','penalty','pong','pool','slice','snake','stack','tycoon','vault','volley','word','zone','soccer','hoops'];
+const C=P?4:7,R=P?7:4,TW=1.6,TH=1.2,GX=.16,GY=.16,SX=TW+GX,SY=TH+GY,home=P?[1,3]:[2,1],rift=P?[2,2]:[4,2];
+const rr=(w,h,q)=>{const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+q,y);s.lineTo(x+w-q,y);s.quadraticCurveTo(x+w,y,x+w,y+q);s.lineTo(x+w,y+h-q);s.quadraticCurveTo(x+w,y+h,x+w-q,y+h);s.lineTo(x+q,y+h);s.quadraticCurveTo(x,y+h,x,y+h-q);s.lineTo(x,y+q);s.quadraticCurveTo(x,y,x+q,y);return s};
+const face=(rd)=>{const g=new THREE.ShapeGeometry(rr(TW,TH,rd),10),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/TW+.5,p.getY(i)/TH+.5);return g};
+const back=new THREE.ExtrudeGeometry(rr(TW,TH,.09),{depth:.09,bevelEnabled:false,curveSegments:10});
+const sh=document.createElement('canvas');sh.width=256;sh.height=192;{const x=sh.getContext('2d');x.filter='blur(13px)';x.fillStyle='rgba(74,44,0,.62)';x.beginPath();x.roundRect(34,30,188,132,14);x.fill()}const shT=new THREE.CanvasTexture(sh);
+const load=(u)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(u));i.src=u});
+// a 4:3 picture made from any shape: the middle keeps the whole frame, the rest is mirrored
+const tex=(img,fit)=>{const k=1280,c=document.createElement('canvas');c.width=k;c.height=k*.75;const x=c.getContext('2d'),ia=img.width/img.height;let w,h;if(fit==='cover'){const s=Math.max(c.width/img.width,c.height/img.height);w=img.width*s;h=img.height*s}else if(ia>4/3){w=c.width;h=w/ia}else{h=c.height;w=h*ia}const X=(c.width-w)/2,Y=(c.height-h)/2;if(fit!=='cover'){if(ia>4/3){x.filter='blur(6px)';x.drawImage(img,0,2,img.width,6,-20,-20,c.width+40,Y+30);x.drawImage(img,0,img.height-8,img.width,6,-20,Y+h-8,c.width+40,Y+40)}else{const q=Math.max(c.width/img.width,c.height/img.height)*1.06;x.filter='blur(34px)';x.drawImage(img,(c.width-img.width*q)/2,(c.height-img.height*q)/2,img.width*q,img.height*q)}x.filter='none'}x.drawImage(img,X,Y,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t};
+const T=[];const f=face(.09);let n=0;const q=[...ids];
+for(let y=0;y<R;y++)for(let x=0;x<C;x++){const isH=x===home[0]&&y===home[1],isR=x===rift[0]&&y===rift[1],id=isH?'chameleon':isR?'rift':q[(n++*11)%ids.length];const g=new THREE.Group();g.position.set((x-(C-1)/2)*SX,((R-1)/2-y)*SY,0);
+ const im=await load(isH?'/__film/home.jpg':isR?'/__film/rift.jpg':'/assets/thumbs/'+id+'.jpg');const m=new THREE.Mesh(f,new THREE.MeshBasicMaterial({map:tex(im,isH||isR?'':'cover')}));m.position.z=.102;const b=new THREE.Mesh(back,new THREE.MeshBasicMaterial({color:0x17140c}));const s=new THREE.Mesh(new THREE.PlaneGeometry(TW*1.36,TH*1.46),new THREE.MeshBasicMaterial({map:shT,transparent:true,depthWrite:false}));s.position.set(g.position.x+.05,g.position.y-.09,-.02);sc.add(s);
+ const pv=new THREE.Group();pv.add(b,m);g.add(pv);sc.add(g);T.push({g,pv,s,isH,isR,d:Math.hypot((x-home[0])*1.1,y-home[1]),rd:Math.hypot(x-rift[0],y-rift[1]),x,y,m})}
+const EZ=(x)=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},L=(a,b,k)=>a+(b-a)*k,bk=(x)=>{x=Math.max(0,Math.min(1,x));const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const Hm=T.find(t=>t.isH).g.position,Rf=T.find(t=>t.isR).g.position,tan=Math.tan(15*Math.PI/180);
+const dOf=(w,h)=>Math.max(h/2/tan,w/2/tan/(W/H)); const d0=(P?TH:TW/(16/9))/2/tan+.102, dW=P?dOf(C*SX+.45,1):dOf(C*SX+.75,1),OY=P?1.15:.72;
+window.__s2=(i,t)=>{ const k=EZ(t/1.55),e=1-Math.pow(1-k,1.6); const z=Math.exp(L(Math.log(d0),Math.log(dW),e)); let x=L(Hm.x,0,EZ(t/1.2)),y=L(Hm.y,OY,EZ(t/1.2)),zz=z-(t>1.5&&t<4.9?(t-1.5)*.16:0),tl=Math.sin(Math.min(1,Math.max(0,(t-1)/3.6))*Math.PI)*.10;
+ if(t>=4.85){const u=Math.min(1,(t-4.85)/1.13),q=u*u*u*(u*(6*u-15)+10); const zs=dW-(4.85-1.5)*.16; zz=Math.exp(L(Math.log(zs),Math.log(d0),q)); const c=EZ(u/.72); x=L(0,Rf.x,c);y=L(OY,Rf.y,c); tl*=1-c;}
+ cam.position.set(x+Math.sin(tl)*zz*.9,y+(P?0:-tl*.6),zz*Math.cos(tl)); cam.lookAt(x,y,0); cam.near=zz*.06;cam.far=zz*3+10;cam.updateProjectionMatrix(); cam.rotateZ((t<1.6?(1-k)*-.0:0)+tl*.12);
+ for(const o of T){ const a=o.isH?1:bk((t-.12-o.d*.13)/.46); o.pv.rotation.y=o.isH?0:(1-a)*-1.75*(o.x<home[0]?-1:1); const s=o.isH?1:Math.max(.001,Math.min(1,(t-.1-o.d*.13)/.14)); o.pv.scale.setScalar(s); o.s.material.opacity=o.isH?Math.min(1,t*3):Math.max(0,Math.min(1,a));
+  const w=t>2.1&&t<4.8?Math.max(0,Math.sin((t-2.1)*2.9-(o.x+o.y)*.42)*.9):0; o.pv.position.z=w*w*.16; const pop=t>4.2&&o.isR?EZ((t-4.2)/.3)*.0:0; o.pv.position.z+=pop; }
+ r.render(sc,cam); return r.domElement.toDataURL('image/jpeg',.93); };
+window.__ready=1;
+</script>
