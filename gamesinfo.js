@@ -30,7 +30,7 @@
       about: 'Everyone lands on Maple Island with only a pistol. Search the town, the farm, the harbour, the forest and the old ruins for better weapons, stay inside the closing zone, and be the last one standing.',
       how: [['WASD', 'move'], ['Mouse', 'aim and shoot'], ['E', 'take a weapon'], ['Q', 'swap weapons'], ['R', 'reload']] },
     { id: 'judo', name: 'Judo Clash', kind: 'Fighting', cat: 'action', c: '#c9302c', who: ['Bots'], line: 'Grip, break the balance, throw for ippon',
-      about: 'Real judo rules. Get a grip, pull or push until your opponent leans, then use the throw that fits. One clean throw is ippon and ends the fight. Win to earn the next belt.',
+      about: 'Real judo rules, with a referee and a crowd. Get a grip, pull or push until your opponent leans, then use the throw that fits. One clean throw is ippon and ends the fight. Win to earn the next belt, or try the cup.',
       how: [['A D', 'move'], ['J', 'grip'], ['U I O', 'throws'], ['K', 'break the grip or counter']] },
     { id: 'kart', name: 'Rift Kart', kind: 'Racing', cat: 'adventure', c: '#7a3fd0', who: ['Bots'], line: 'Drift, jump and boost through four worlds',
       about: 'Three laps against seven other karts by the sea, in the snow, on the Silk Road and in a canyon. Hold a drift to charge a boost, do a trick over a jump, grab boxes. There is a Grand Prix with points and a Time Trial against your own ghost.',
