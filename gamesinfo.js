@@ -42,7 +42,7 @@
       about: 'Jump, climb and dodge through ten worlds, from sunny islands to the Crown Palace. Every checkpoint saves, so you can stop and come back any time.',
       how: [['WASD', 'move'], ['Space', 'jump'], ['Shift', 'sprint'], ['V', 'change the camera'], ['R', 'back to the checkpoint']] },
     { id: 'dash', name: 'Crown Dash', kind: 'Rhythm platformer', cat: 'arcade', c: '#2b5bd7', who: ['Solo'], line: 'Jump to the beat and build your own levels',
-      about: 'One button, one beat, no brakes. Jump over spikes in time with the music, or open the editor, build a level yourself and share it with everybody.',
+      about: 'One button, one beat, no brakes. Ten levels from easy to very hard, seven worlds from castle hills to a Silk Road city, and an editor where you build a level yourself and share it with everybody.',
       how: [['Space', 'jump'], ['Click', 'jump'], ['Esc', 'pause'], ['Z', 'checkpoint in practice']] },
     { id: 'hop', name: 'Sky Hop', kind: 'Endless jumper', cat: 'arcade', c: '#3f9be0', who: ['Solo'], line: 'Bounce from island to island, as high as you can',
       about: 'You never stop bouncing. Steer onto the next island, grab coins and rockets, stay away from the purple ones, and see how high you get before you miss one.',

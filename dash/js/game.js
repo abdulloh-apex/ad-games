@@ -3,6 +3,7 @@ import { Sim, DT, timeAtX } from './engine.js?v=5';
 import { B, DEF, T, SPEEDS } from './objects.js';
 import { music, SONGS, PRACTICE_SONG } from './audio.js';
 import { S, save, prog } from './store.js';
+import { has, look, loadGuide } from './worlds.js';
 
 const $ = id => document.getElementById(id);
 const DTMS = DT * 1000;
@@ -33,6 +34,9 @@ export class Game {
   start(o) {
     this.o = o;
     this.level = o.level;
+    // helpers from the store. They are off while you check a level of your own
+    const fair = !o.verify && !o.fromEditor; this.help = { life: fair && has('p_life'), slow: has('p_slow'), check: has('p_check'), guide: o.official && has('p_guide') ? o.official.id : 0 }; if (this.help.guide) loadGuide();
+    const small = fair && has('p_soft') ? 0.72 : 1, H = (t, v) => { for (const k of ['x0', 'x1', 'y1']) DEF[t].hit[k] = v[k] * (k === 'y1' && v[k] < 0 ? 2 - small : small); }; H(T.SPIKE, { x0: -4, x1: 4, y1: 5 }); H(T.SMALL_SPIKE, { x0: -4, x1: 4, y1: -5 }); H(T.GROUND_SPIKES, { x0: -13, x1: 13, y1: -9 }); DEF[T.SAW].hit.r = 19 * (small < 1 ? 0.85 : 1); DEF[T.BIG_SAW].hit.r = 31 * (small < 1 ? 0.88 : 1); DEF[T.COIN].hit.r = (this.coinR ||= DEF[T.COIN].hit.r) * (fair && has('p_magnet') ? 2.6 : 1);
     this.sim = new Sim(o.level, { start: o.start || null }); this.sim.own = true;
     this.r.setLevel(o.level);
     this.practice = !!o.practice;
@@ -60,8 +64,8 @@ export class Game {
     $('pause').classList.add('hidden');
     $('complete').classList.add('hidden');
     $('pctWrap').classList.toggle('hidden', !S.showPercent);
-    $('pPractice').textContent = this.practice ? 'Normal Mode' : 'Practice Mode';
-    $('pExit').textContent = o.fromEditor ? 'Back to Editor' : 'Exit';
+    $('pPractice').textContent = this.practice ? 'Normal mode' : 'Practice mode';
+    $('pExit').textContent = o.fromEditor ? 'Back to the editor' : 'Exit';
     $('pTitle').textContent = o.title || this.level.name;
     this.updatePracticeUi();
     window.addEventListener('keydown', this.onKeyDown);
@@ -137,7 +141,7 @@ export class Game {
     this.r.trail.length = 0;
     this.r.parts.clear();
     this.deadT = 0;
-    this.clock = performance.now();
+    this.clock = performance.now(); this.lives = this.help.life && !this.practice ? 1 : 0; this.snaps = [];
     this.prev = { x: sim.p.x, y: sim.p.y };
     this.vis.angle = 0;
     if (this.practice) {
@@ -163,7 +167,7 @@ export class Game {
   setPractice(on) {
     this.practice = on;
     this.checkpoints = [];
-    $('pPractice').textContent = on ? 'Normal Mode' : 'Practice Mode';
+    $('pPractice').textContent = on ? 'Normal mode' : 'Practice mode';
     this.updatePracticeUi();
     this.recordAttemptEnd(false);
     this.attempt++;
@@ -235,12 +239,12 @@ export class Game {
 
   update(now, dt) {
     if (!this.active) return;
-    const sim = this.sim, p = sim.p;
+    const sim = this.sim, p = sim.p, DM = DTMS * (this.practice && this.help.slow ? 1.35 : 1);
     if (!this.paused && !this.finished && !p.dead && !p.done) {
-      if (now - this.clock > 250) this.clock = now - DTMS; // after a hitch, don't fast-forward
+      if (now - this.clock > 250) this.clock = now - DM; // after a hitch, don't fast-forward
       let steps = 0;
-      while (this.clock + DTMS <= now && steps < 120) {
-        const tEnd = this.clock + DTMS;
+      while (this.clock + DM <= now && steps < 120) {
+        const tEnd = this.clock + DM;
         let pressed = false, releaseAfter = false;
         while (this.queue.length && this.queue[0].t <= tEnd) {
           const e = this.queue.shift();
@@ -256,7 +260,8 @@ export class Game {
         this.handleEvents(wasGround);
         if (p.dead || p.done) break;
         // auto checkpoints in practice: every 2.5s on the ground
-        if (this.practice && S.autoCheck && p.ground && p.tick % 600 === 0) this.addCheckpoint();
+        if (this.practice && this.help.check ? p.tick % 280 === 0 : this.practice && S.autoCheck && p.ground && p.tick % 600 === 0) this.addCheckpoint();
+        if (this.lives && p.tick % 60 === 0) { this.snaps.push({ snap: sim.snapshot(), camY: this.camY }); if (this.snaps.length > 8) this.snaps.shift(); }
       }
       const pc = this.pct();
       if (pc > this.maxPct) this.maxPct = pc;
@@ -282,8 +287,8 @@ export class Game {
           for (let i = 0; i < 8; i++) r.parts.emit(e.x + (Math.random() - 0.5) * 24, e.y + 4, (Math.random() - 0.5) * 60, 120 + Math.random() * 160, 0.4, 3, DEF[e.t].col, 300); break;
         case 'portal': r.ring(e.x, e.y, DEF[e.t].col, 10, 70, 0.4, 3); break;
         case 'coin': {
-          for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28; r.parts.emit(e.x, e.y, Math.cos(a) * 200, Math.sin(a) * 200, 0.5, 4, '#ffcf33'); }
-          r.ring(e.x, e.y, '#ffcf33', 10, 50, 0.4, 4);
+          for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28; r.parts.emit(e.x, e.y, Math.cos(a) * 200, Math.sin(a) * 200, 0.5, 4, '#f4c21f'); }
+          r.ring(e.x, e.y, '#f4c21f', 10, 50, 0.4, 4);
           music.sfx('coin');
           break;
         }
@@ -296,6 +301,9 @@ export class Game {
   }
 
   onDie(e) {
+    if (this.lives && this.snaps.length > 4 && this.sim.p.x > 600) { // one crash does not count: back about one second
+      this.lives = 0; const c = this.snaps[this.snaps.length - 5]; this.r.explode(e.x, e.y, S.icon.c1, S.icon.c2); this.sim.restore(c.snap); const p = this.sim.p; p.dead = false; this.camY = c.camY; this.clock = performance.now() + 450; this.prev = { x: p.x, y: p.y }; this.queue.length = 0; this.held = this.keyHeld || this.pointers.size > 0; this.r.trail.length = 0; this.vis.angle = 0; music.play(SONGS[this.level.song % SONGS.length], timeAtX(this.level, p.x)); music.sfx('check'); this.app.toast('Second chance', 900, 'best'); return;
+    }
     this.r.explode(e.x, e.y, S.icon.c1, S.icon.c2);
     this.app.shake(0.25);
     music.sfx('die');
@@ -304,7 +312,7 @@ export class Game {
     const pc = this.pct();
     if (!this.o.fromEditor && this.pr) {
       const old = this.practice ? this.pr.p : this.pr.n;
-      if (pc > old && pc > 0) this.app.toast(`New Best! ${pc}%`, 1100, 'best');
+      if (pc > old && pc > 0) this.app.toast(`New best: ${pc}%`, 1100, 'best');
     }
     this.recordAttemptEnd(false);
   }
@@ -331,7 +339,7 @@ export class Game {
     const sim = this.sim, p = sim.p;
     music.stop();
     music.sfx('win');
-    for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, sp = 100 + Math.random() * 400; this.r.parts.emit(p.x + 200, p.y + 60, Math.cos(a) * sp, Math.sin(a) * sp, 1 + Math.random(), 5, ['#ffd93b', '#ff5fd2', '#38c8ff', '#7dff4d', '#fff'][i % 5], 250); }
+    for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, sp = 100 + Math.random() * 400; this.r.parts.emit(p.x + 200, p.y + 60, Math.cos(a) * sp, Math.sin(a) * sp, 1 + Math.random(), 5, ['#f4c21f', '#e57fb4', '#4aa3e8', '#7cc64a', '#fff'][i % 5], 250); }
     const coinsGot = this.coins.map(i => sim.used[i] ? 1 : 0);
     let newStars = 0, newCoins = 0;
     if (!this.o.fromEditor) {
@@ -348,13 +356,13 @@ export class Game {
     const secs = (performance.now() - this.runStart) / 1000;
     setTimeout(() => {
       if (!this.active) return;
-      $('cTitle').textContent = this.practice ? 'Practice Complete!' : 'Level Complete!';
+      $('cTitle').textContent = this.practice ? 'Practice complete' : 'Level complete';
       $('cStats').innerHTML = `<div><b>${this.attempt}</b><span>Attempts</span></div><div><b>${this.jumps}</b><span>Jumps</span></div><div><b>${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}</b><span>Time</span></div>`;
       $('cCoins').innerHTML = this.coins.length ? this.coins.map((ix, i) => `<i class="coin ${coinsGot[i] && !this.practice ? 'got' : ''}"></i>`).join('') : '';
       $('cReward').innerHTML = newStars ? `<span class="star">★</span> +${newStars} stars` : (newCoins ? `+${newCoins} coin${newCoins > 1 ? 's' : ''}` : '');
       if (newStars) music.sfx('star');
       $('cReplay').textContent = 'Replay';
-      $('cExit').textContent = this.o.fromEditor ? (this.o.verify ? 'Done' : 'Back to Editor') : 'Menu';
+      $('cExit').textContent = this.o.fromEditor ? (this.o.verify ? 'Done' : 'Back to the editor') : 'Menu';
       $('complete').classList.remove('hidden');
       if (this.o.onWin) this.o.onWin({ practice: this.practice, coins: coinsGot });
     }, 1100);
@@ -366,7 +374,7 @@ export class Game {
     const vh = this.viewH();
     let x = p.x, y = p.y;
     if (!p.dead && !this.paused && !this.finished && Math.abs(p.y - this.prev.y) < 40) {
-      const a = Math.min(1, (now - this.clock) / DTMS);
+      const a = Math.min(1, (now - this.clock) / DTMS / (this.practice && this.help.slow ? 1.35 : 1));
       x = this.prev.x + (p.x - this.prev.x) * Math.max(0, a);
       y = this.prev.y + (p.y - this.prev.y) * Math.max(0, a);
     }
@@ -404,7 +412,7 @@ export class Game {
       camX: camX + sh[0], camY: this.camY + sh[1], viewH: vh, px: x, dt: this.paused ? 0 : dt,
       time: now / 1000, pulse: this.paused ? 0 : music.pulse(), used: sim.used,
       player: { x, y, mode: p.mode, mini: p.mini, grav: p.grav, angle: v.angle, phase: v.phase, ground: p.ground, dead: p.dead, held: this.held, cf: p.cf, cc: p.cc, hidden: this.finished && this.winT > 0.35 },
-      icon: S.icon, attempt: this.attempt, attemptX: this.startX + 140,
+      icon: look(S.icon), guide: this.help.guide, attempt: this.attempt, attemptX: this.startX + 140,
       checkpoints: this.practice ? this.checkpoints : null,
       coinGhost: idx => this.practice || (this.pr && this.coins.indexOf(idx) >= 0 && this.pr.coins[this.coins.indexOf(idx)]),
     });

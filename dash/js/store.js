@@ -3,7 +3,7 @@ const KEY = 'cd_save_v1';
 const LKEY = 'cd_levels_v1';
 
 const defaults = () => ({
-  icon: { c1: '#7dff4d', c2: '#38c8ff', d: 0 },
+  icon: { c1: '#4aa3e8', c2: '#f4c21f', d: 0 },
   music: 0.8, sfx: 0.9,
   lowDetail: false, showPercent: true, autoCheck: false, showFps: false,
   progress: {},   // key -> { n: best normal %, p: best practice %, done, coins: [0,0,0], att, jumps }

@@ -45,34 +45,34 @@ def(T.GROUND_SPIKES, { name: 'Spike Row', kind: 'hazard', rot: true, hit: rect(-
 def(T.SAW, { name: 'Saw', kind: 'hazard', hit: circ(19), vr: 27 });
 def(T.BIG_SAW, { name: 'Big Saw', kind: 'hazard', hit: circ(31), vr: 43, w: 3, h: 3 });
 
-def(T.PAD_Y, { name: 'Yellow Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#ffd93b', v: 900 });
-def(T.PAD_P, { name: 'Pink Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#ff5fd2', v: 560 });
-def(T.PAD_R, { name: 'Red Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#ff4d4d', v: 1150 });
-def(T.PAD_B, { name: 'Blue Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#38c8ff', v: 520, flip: true });
+def(T.PAD_Y, { name: 'Yellow Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#f4c21f', v: 900 });
+def(T.PAD_P, { name: 'Pink Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#ec7fb8', v: 560 });
+def(T.PAD_R, { name: 'Red Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#e0483c', v: 1150 });
+def(T.PAD_B, { name: 'Blue Pad', kind: 'pad', rot: true, hit: rect(-13, -15, 13, -7), col: '#4aa3e8', v: 520, flip: true });
 
-def(T.ORB_Y, { name: 'Yellow Orb', kind: 'orb', hit: circ(21), col: '#ffd93b', v: 600 });
-def(T.ORB_P, { name: 'Pink Orb', kind: 'orb', hit: circ(21), col: '#ff5fd2', v: 440 });
-def(T.ORB_R, { name: 'Red Orb', kind: 'orb', hit: circ(21), col: '#ff4d4d', v: 840 });
-def(T.ORB_B, { name: 'Blue Orb', kind: 'orb', hit: circ(21), col: '#38c8ff', v: 260, flip: true });
-def(T.ORB_G, { name: 'Green Orb', kind: 'orb', hit: circ(21), col: '#4dff7a', v: 600, flip: true, jump: true });
-def(T.ORB_K, { name: 'Black Orb', kind: 'orb', hit: circ(21), col: '#20202a', v: -1300 });
+def(T.ORB_Y, { name: 'Yellow Orb', kind: 'orb', hit: circ(21), col: '#f4c21f', v: 600 });
+def(T.ORB_P, { name: 'Pink Orb', kind: 'orb', hit: circ(21), col: '#ec7fb8', v: 440 });
+def(T.ORB_R, { name: 'Red Orb', kind: 'orb', hit: circ(21), col: '#e0483c', v: 840 });
+def(T.ORB_B, { name: 'Blue Orb', kind: 'orb', hit: circ(21), col: '#4aa3e8', v: 260, flip: true });
+def(T.ORB_G, { name: 'Green Orb', kind: 'orb', hit: circ(21), col: '#63cc3c', v: 600, flip: true, jump: true });
+def(T.ORB_K, { name: 'Black Orb', kind: 'orb', hit: circ(21), col: '#22252d', v: -1300 });
 
 const portal = rect(-11, -50, 11, 50);
 const pdef = (t, name, col, eff) => def(t, { name, kind: 'portal', hit: portal, col, h: 3, eff });
-pdef(T.P_CUBE, 'Cube Portal', '#4dff7a', { mode: 0 });
-pdef(T.P_SHIP, 'Ship Portal', '#ff5fd2', { mode: 1 });
-pdef(T.P_BALL, 'Ball Portal', '#ff7a2e', { mode: 2 });
-pdef(T.P_UFO, 'UFO Portal', '#ffd93b', { mode: 3 });
-pdef(T.P_WAVE, 'Wave Portal', '#38c8ff', { mode: 4 });
+pdef(T.P_CUBE, 'Cube Portal', '#63cc3c', { mode: 0 });
+pdef(T.P_SHIP, 'Ship Portal', '#ec7fb8', { mode: 1 });
+pdef(T.P_BALL, 'Ball Portal', '#e8832c', { mode: 2 });
+pdef(T.P_UFO, 'UFO Portal', '#f4c21f', { mode: 3 });
+pdef(T.P_WAVE, 'Wave Portal', '#4aa3e8', { mode: 4 });
 pdef(T.P_ROBOT, 'Robot Portal', '#f2f2f2', { mode: 5 });
-pdef(T.P_SPIDER, 'Spider Portal', '#b15cff', { mode: 6 });
+pdef(T.P_SPIDER, 'Spider Portal', '#9a6ad8', { mode: 6 });
 pdef(T.P_SWING, 'Swing Portal', '#ffe9a8', { mode: 7 });
-pdef(T.G_NORMAL, 'Gravity Down', '#38c8ff', { grav: 1 });
-pdef(T.G_FLIP, 'Gravity Up', '#ffd93b', { grav: -1 });
-pdef(T.S_MINI, 'Mini Portal', '#ff5fd2', { mini: 1 });
-pdef(T.S_BIG, 'Big Portal', '#4dff7a', { mini: 0 });
+pdef(T.G_NORMAL, 'Gravity Down', '#4aa3e8', { grav: 1 });
+pdef(T.G_FLIP, 'Gravity Up', '#f4c21f', { grav: -1 });
+pdef(T.S_MINI, 'Mini Portal', '#ec7fb8', { mini: 1 });
+pdef(T.S_BIG, 'Big Portal', '#63cc3c', { mini: 0 });
 const sdef = (t, i, col) => def(t, { name: 'Speed ' + SPEED_NAMES[i], kind: 'portal', hit: rect(-14, -30, 14, 30), col, h: 2, eff: { speed: i } });
-sdef(T.SP_0, 0, '#ffb13b'); sdef(T.SP_1, 1, '#38c8ff'); sdef(T.SP_2, 2, '#4dff7a'); sdef(T.SP_3, 3, '#ff5fd2'); sdef(T.SP_4, 4, '#ff4d4d');
+sdef(T.SP_0, 0, '#eaa23a'); sdef(T.SP_1, 1, '#4aa3e8'); sdef(T.SP_2, 2, '#63cc3c'); sdef(T.SP_3, 3, '#ec7fb8'); sdef(T.SP_4, 4, '#e0483c');
 
 def(T.COIN, { name: 'Coin', kind: 'coin', hit: circ(18) });
 
