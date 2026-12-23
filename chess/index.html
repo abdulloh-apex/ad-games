@@ -5,13 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Crown Chess · Play chess online</title>
 <meta name="description" content="Play chess online against people or the computer, and solve chess puzzles. Free, no sign in.">
-<meta name="theme-color" content="#1b1a17">
+<meta name="theme-color" content="#17191f">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=2">
-<script src="../loader.js?v=1798051363"></script>
+<link rel="stylesheet" href="css/ad.css?v=1">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/addons/"}}</script>
+<script src="../loader.js?v=1798051952"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -52,8 +51,8 @@
     <a class="brand" href="#home" aria-label="Crown Chess home"><svg class="crn"><use href="#i-crown"/></svg><span>Crown <b>Chess</b></span></a>
     <nav class="snav">
       <a href="#home" data-nav="home"><svg><use href="#i-home"/></svg>Home</a>
-      <a href="#online" data-nav="online"><svg><use href="#i-bolt"/></svg>Play Online</a>
-      <a href="#computer" data-nav="computer"><svg><use href="#i-bot"/></svg>Play Computer</a>
+      <a href="#online" data-nav="online"><svg><use href="#i-bolt"/></svg>Play online</a>
+      <a href="#computer" data-nav="computer"><svg><use href="#i-bot"/></svg>Computer</a>
       <a href="#friends" data-nav="friends"><svg><use href="#i-users"/></svg>Friends<span class="nbadge hidden" data-badge></span></a>
       <a href="#puzzles" data-nav="puzzles"><svg><use href="#i-puzzle"/></svg>Puzzles</a>
       <a href="#shop" data-nav="shop"><svg><use href="#i-shop"/></svg>Shop<span class="coinmini" data-coins>0</span></a>
@@ -62,7 +61,7 @@
       <a href="#owner" data-nav="owner" class="ownerlink hidden"><svg><use href="#i-crown"/></svg>Owner</a>
     </nav>
     <button class="mechip" id="meChip" type="button" title="Change your name"><span class="av" id="meAv">P</span><span class="mt"><b id="meName">Joining…</b><small id="meRating">Rating 800</small></span></button>
-    <div class="credit"><img src="img/logo.webp" alt="AD logo"><i></i><span>MADE BY ABDULLOH</span></div>
+    <div class="credit"><img src="img/logo.webp" alt="AD logo"><i></i><span>Made by Abdulloh</span></div>
   </aside>
 
   <!-- top bar (phone) -->
@@ -91,8 +90,8 @@
         </div>
         <div class="resume hidden" id="resume"><span id="resumeTxt">You have a game going.</span><button class="btn green sm" id="resumeBtn" type="button">Continue</button></div>
         <div class="tiles">
-          <a class="tile big" href="#online"><svg><use href="#i-bolt"/></svg><div><b>Play Online</b><span>Play someone from anywhere</span></div></a>
-          <a class="tile" href="#computer"><svg><use href="#i-bot"/></svg><div><b>Play Computer</b><span>7 bots, from easy to super hard</span></div></a>
+          <a class="tile big" href="#online"><svg><use href="#i-bolt"/></svg><div><b>Play online</b><span>Play someone from anywhere</span></div></a>
+          <a class="tile" href="#computer"><svg><use href="#i-bot"/></svg><div><b>Play the computer</b><span>Seven players, from easy to very hard</span></div></a>
           <a class="tile" href="#friends"><svg><use href="#i-users"/></svg><div><b>Friends</b><span>Find friends and challenge them</span></div></a>
           <a class="tile" href="#puzzles"><svg><use href="#i-puzzle"/></svg><div><b>Puzzles</b><span>Find the best move</span></div></a>
           <a class="tile" href="#leaderboard"><svg><use href="#i-trophy"/></svg><div><b>Leaderboard</b><span>See the best players</span></div></a>
@@ -100,8 +99,8 @@
         <div class="daily card" id="dailyCard">
           <div class="mini" id="dailyMini"></div>
           <div class="dtxt">
-            <small><svg><use href="#i-cal"/></svg><span id="dailyDate">Daily Puzzle</span></small>
-            <h2>Daily Puzzle</h2>
+            <small><svg><use href="#i-cal"/></svg><span id="dailyDate">Daily puzzle</span></small>
+            <h2>Daily puzzle</h2>
             <p class="muted" id="dailyMsg">A new puzzle every day. Can you solve it?</p>
             <a class="btn green" href="#daily">Solve it</a>
           </div>
@@ -110,7 +109,7 @@
           <h3>Your recent online games</h3>
           <ul id="recentList"></ul>
         </div>
-        <div class="credit phone"><img src="img/logo.webp" alt="AD logo"><i></i><span>MADE BY ABDULLOH</span></div>
+        <div class="credit phone"><img src="img/logo.webp" alt="AD logo"><i></i><span>Made by Abdulloh</span></div>
       </div>
     </section>
 
@@ -123,6 +122,8 @@
           </div>
           <div class="bwrap" id="bwrap">
             <div id="board"></div>
+            <div id="judge" class="hidden"><i></i><b></b></div>
+            <button type="button" id="v3btn">Flat board</button>
             <div class="bubble hidden" id="bubble"></div>
             <div class="toast hidden" id="toast"></div>
           </div>
@@ -215,6 +216,7 @@
         <div class="card set">
           <div class="row"><div><b>Your name</b><small id="setName">…</small></div><button type="button" class="btn sm" id="setNameBtn">Change</button></div>
           <div class="row col"><b>Board</b><div class="themes" id="themes"></div></div>
+          <label class="row"><div><b>3D board</b><small>A real table with a player across from you</small></div><input type="checkbox" class="sw" id="opt3d"></label>
           <label class="row"><div><b>Sounds</b><small>Move and capture sounds</small></div><input type="checkbox" class="sw" id="optSound"></label>
           <label class="row"><div><b>Show legal moves</b><small>Dots where a piece can go</small></div><input type="checkbox" class="sw" id="optDots"></label>
           <label class="row"><div><b>Coordinates</b><small>Letters and numbers on the board</small></div><input type="checkbox" class="sw" id="optCoords"></label>
@@ -226,7 +228,7 @@
           <p class="muted">Crown Chess uses the same player name as Powder Rush and Crown Racers. Your games, puzzles and settings are saved in this browser.</p>
           <p class="muted small">Chess engine: Stockfish (GPL). Pieces: Colin M.L. Burnett (BSD). Rules: chess.js (BSD).</p>
         </div>
-        <div class="credit phone"><img src="img/logo.webp" alt="AD logo"><i></i><span>MADE BY ABDULLOH</span></div>
+        <div class="credit phone"><img src="img/logo.webp" alt="AD logo"><i></i><span>Made by Abdulloh</span></div>
       </div>
     </section>
   </main>
@@ -249,9 +251,9 @@
 
 <script src="vendor/supabase.js"></script>
 <script type="module" src="js/app.js?v=2"></script>
-<script src="../splash.js?v=1798051363" data-game="chess" data-genre="STRATEGY|ONLINE" data-title="Crown Chess" data-tag="Bots, puzzles and online games" data-c1="#f6c445" data-c2="#7c4dff"></script>
-<script type="module" src="../gamestore.js?g=chess&v=1798051363"></script>
-<script type="module" src="../owner.js?g=chess&v=1798051363"></script>
-<script type="module" src="../party.js?g=chess&v=1798051363"></script>
+<script src="../splash.js?v=1798051952" data-game="chess" data-genre="STRATEGY|ONLINE" data-title="Crown Chess" data-tag="Bots, puzzles and online games" data-c1="#f6c445" data-c2="#7c4dff"></script>
+<script type="module" src="../gamestore.js?g=chess&v=1798051952"></script>
+<script type="module" src="../owner.js?g=chess&v=1798051952"></script>
+<script type="module" src="../party.js?g=chess&v=1798051952"></script>
 </body>
 </html>

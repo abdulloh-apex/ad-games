@@ -19,7 +19,7 @@ const SKEY = 'cc_save_v1';
 const S = Object.assign({
   theme: 'green', sound: true, dots: true, coords: true, queen: false,
   beaten: [], botId: 'pip', botColor: 'w', tc: '5+0', friendTc: '10+0',
-  seen: [], plocal: 800, streak: 0, best: 0, daily: '', namePrompted: false, chat: true,
+  seen: [], plocal: 800, streak: 0, best: 0, daily: '', namePrompted: false, chat: true, v3: true,
 }, (() => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -65,6 +65,32 @@ const board = new Board($('board'), {
   autoQueen: () => S.queen,
   adminClick: sq => adminClick(sq),
 });
+// ---------------- the 3D table (the flat board stays one click away) ----------------
+const HAS = (k) => { try { return !!(window.ADStore && window.ADStore.has(k)); } catch (e) { return false; } };
+let V3 = null, V3P = null, noV3 = false;
+async function use3d(on) {
+  S.v3 = on; save(); const b = $('v3btn'); b.textContent = on ? 'Flat board' : '3D board'; if ($('opt3d')) $('opt3d').checked = on;
+  if (!on || noV3) { if (V3) V3.setOn(false); return; }
+  if (!V3) { V3P = V3P || import('./view3d.js').then((m) => { V3 = new m.View3(board, { still: new URLSearchParams(location.search).has('still') }); V3.danger = () => board.dangerSqs || []; window.__V3 = V3; }).catch((e) => { noV3 = true; console.warn('3D is not possible here', e); b.classList.add('hidden'); }); await V3P; }
+  if (V3) V3.setOn(S.v3);
+}
+window.__C = { get G() { return G; }, live: () => goLive(false), danger: () => danger() };
+const newRival = () => { if (V3) V3.rival(); };
+const pic3 = () => { import('./view3d.js').then((m) => window.ADStore && window.ADStore.pics(m.picture)).catch(() => {}); };
+if (window.ADStore) pic3(); else addEventListener('ad-store-ready', pic3, { once: true });
+addEventListener('ad-store', () => { board.paint(); judge(); });
+
+// helpers from the store: only against the computer and in puzzles, never against people
+const alone = () => G === CPU || G === PZ;
+function danger() {
+  board.dangerSqs = []; if (!G || !G.line || !alone() || !HAS('p_danger') || G.over) { board.paint(); return; }
+  try { const c = new Chess(G.line.fens[view]), me = G.my, op = me === 'w' ? 'b' : 'w'; for (const row of c.board()) for (const p of row) { if (!p || p.color !== me || p.type === 'k') continue; const at = c.attackers(p.square, op); if (!at.length) continue; const low = Math.min(...at.map((q) => VAL[c.get(q).type] || 9)); if (!c.attackers(p.square, me).length || low < VAL[p.type]) board.dangerSqs.push(p.square); } } catch (e) {}
+  board.paint();
+}
+let jT = 0; async function judge() {
+  const el = $('judge'), ok = G === CPU && HAS('p_judge') && G.line; el.classList.toggle('hidden', !ok); $('bwrap').classList.toggle('jd', !!ok); if (!ok) return; const t = ++jT, fen = G.line.fens[view];
+  if (!(G.canMove() || G.over)) return; try { const r = await engine.analyse(fen, { depth: 11 }); if (t !== jT || G !== CPU) return; const L = r.lines && r.lines[0]; if (!L) return; let v = L.mate != null ? (L.mate > 0 ? 99 : -99) : (L.cp || 0) / 100; if (fen.split(' ')[1] !== G.my) v = -v; const k = 50 + 50 * (2 / (1 + Math.exp(-0.45 * v)) - 1); el.firstElementChild.style.height = Math.max(3, Math.min(97, k)) + '%'; el.lastElementChild.textContent = Math.abs(v) > 90 ? 'Mate' : (v > 0 ? '+' : '') + v.toFixed(1); } catch (e) {}
+}
 board.showDots = S.dots;
 board.setCoords(S.coords);
 const engine = new Engine();
@@ -111,6 +137,7 @@ function showPosition(animate = true) {
   renderBars();
   renderAdmin();
   adminAuto();
+  danger(); judge();
 }
 
 function goLive(animate = true) { if (G && G.line) { view = G.line.ply; showPosition(animate); } }
@@ -558,7 +585,7 @@ const CPU = {
   },
 
   async start() {
-    SFX.unlock();
+    SFX.unlock(); newRival();
     const b = botById(S.botId);
     this.bot = b;
     this.my = S.botColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : S.botColor;
@@ -877,7 +904,7 @@ const NET = {
     let row = null;
     try { row = await On.getGame(id); } catch (e) {}
     if (!row) { toast('Could not load the game.'); return; }
-    this.row = null; this.line = new Line(); this.showMoves = true; this.clocks = true; flipped = false; ADM.sq = null;
+    newRival(); this.row = null; this.line = new Line(); this.showMoves = true; this.clocks = true; flipped = false; ADM.sq = null;
     this.my = row.white === On.net.me.id ? 'w' : 'b';
     this.mode = row.rated ? 'online' : 'friend';
     this.ended = 0;
@@ -1100,6 +1127,7 @@ const GHOST = {
   canMove() { return !this.over && !this.thinking && live() && this.line.chess.turn() === this.my; },
 
   start(tc) {
+    newRival();
     const [a, b] = tc.split('+');
     this.tc = tc; this.base = Number(a) * 60000; this.inc = Number(b || 0) * 1000;
     const r = Math.max(100, Math.round(stats.rating + Math.random() * 200 - 100));
@@ -1252,7 +1280,7 @@ const PZ = {
   },
 
   async load(p) {
-    this.p = p; this.step = 1; this.failed = false; this.over = false; this.busy = true; this.hinted = false;
+    this.p = p; this.step = 1; this.failed = false; this.second = false; this.over = false; this.busy = true; this.hinted = false;
     this.line = new Line(p.fen);
     const first = p.moves[0];
     this.my = this.line.chess.turn() === 'w' ? 'b' : 'w';
@@ -1328,7 +1356,7 @@ const PZ = {
       showPosition(true);
       this.busy = true; this.wrong = true;
       SFX.wrong();
-      if (!this.failed) this.fail();
+      if (!this.failed) { if (HAS('p_try') && !this.second) { this.second = true; toast('Second try: this one does not count', 1600); } else this.fail(); }
       this.render();
       await sleep(650);
       this.line.undo(); view = this.line.ply; this.busy = false;
@@ -1351,7 +1379,7 @@ const PZ = {
     if (this.daily) { if (!this.failed) { S.daily = todayKey(); save(); } this.render(); refreshDaily(); return; }
     if (!this.failed) {
       if (this.hinted) { this.fail(); }
-      else { S.streak++; S.best = Math.max(S.best, S.streak); this.record(true); }
+      else { S.streak++; if (S.streak % 10 === 0) S.saved = false; S.best = Math.max(S.best, S.streak); this.record(true); }
     }
     this.render();
   },
@@ -1360,7 +1388,7 @@ const PZ = {
     if (this.failed) return;
     this.failed = true;
     if (this.daily) return;
-    S.streak = 0;
+    if (HAS('p_streak') && S.streak > 1 && !S.saved) { S.saved = true; toast('Your row is saved, once', 1600); } else { S.streak = 0; S.saved = false; }
     this.record(false);
   },
 
@@ -1984,9 +2012,12 @@ function showBanned(r) {
 function renderSettings() {
   $('themes').innerHTML = Object.entries(THEMES).filter(([k]) => themeOK(k)).map(([k, [l, d]]) => `<button type="button" data-th="${k}" class="${S.theme === k ? 'on' : ''}" aria-label="${k} board"><i style="background:${l}"></i><i style="background:${d}"></i><i style="background:${d}"></i><i style="background:${l}"></i></button>`).join('');
   $('themes').querySelectorAll('[data-th]').forEach(b => b.onclick = () => { S.theme = b.dataset.th; save(); applyTheme(); renderSettings(); SFX.click(); });
-  $('optSound').checked = S.sound; $('optDots').checked = S.dots; $('optCoords').checked = S.coords; $('optQueen').checked = S.queen; $('optChat').checked = S.chat;
+  $('optSound').checked = S.sound; $('optDots').checked = S.dots; $('optCoords').checked = S.coords; $('optQueen').checked = S.queen; $('optChat').checked = S.chat; $('opt3d').checked = S.v3;
   updateMe();
 }
+$('opt3d').onchange = e => { use3d(e.target.checked); SFX.click(); };
+$('v3btn').onclick = () => { use3d(!S.v3); SFX.click(); };
+{ const b = $('v3btn'); b.textContent = S.v3 ? 'Flat board' : '3D board'; const io = new IntersectionObserver((L) => { if (L.some((q) => q.isIntersecting)) { io.disconnect(); use3d(S.v3); } }); io.observe($('board')); } // the 3D parts load when the board is really seen
 $('optSound').onchange = e => { S.sound = e.target.checked; setSound(S.sound); save(); SFX.click(); };
 $('optDots').onchange = e => { S.dots = e.target.checked; board.showDots = S.dots; save(); };
 $('optCoords').onchange = e => { S.coords = e.target.checked; board.setCoords(S.coords); save(); };
