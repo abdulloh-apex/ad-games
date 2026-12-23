@@ -15,6 +15,8 @@ export const GAMES = [
   { id: 'soccer', name: 'CROWN SOCCER', tag: 'SOCCER', desc: 'Jump, kick and head the ball. Quick matches, a cup and online play', art: 'rift', url: 'soccer/', fresh: true },
   { id: 'volley', name: 'CROWN VOLLEY', tag: 'VOLLEYBALL', desc: 'Pass, set and spike on the beach, 1v1 or 2v2', art: 'dash', url: 'volley/', fresh: true },
   { id: 'hoops', name: 'STREET HOOPS', tag: 'BASKETBALL', desc: 'Threes, dunks, steals and blocks', art: 'rift', url: 'hoops/', fresh: true },
+  { id: 'penalty', name: 'PENALTY KINGS', tag: 'SOCCER', desc: 'Curl it into the corner, then dive and save the next one', art: 'rift', url: 'penalty/', fresh: true },
+  { id: 'pong', name: 'TABLE TENNIS', tag: 'SPORT', desc: 'Your bat follows your hand. Fast hits, spin and long rallies', art: 'dash', url: 'pong/', fresh: true },
   { id: 'vault', name: 'VAULT TAP', tag: 'CLICKER', desc: 'Unlock the vault once, then every tap on the golden key is +1 key', art: 'chess', url: 'vault/' },
   { id: 'booths', name: 'KEY BOOTHS', tag: 'SOCIAL', desc: 'Open a booth with a sign. Players give you keys, you give back', art: 'cards', url: 'booths/' },
   { id: 'zone', name: 'ZONE ROYALE', tag: 'BATTLE ROYALE', desc: 'Loot, fight and stay inside the zone. Last one standing wins', art: 'rift', url: 'zone/' },

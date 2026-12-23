@@ -120,6 +120,7 @@ function hoops(scene, id) {
   scene.add(M.mesh()); const cr = crowd(scene, seats, shirts, { shadow: !hall }); upd.push(cr.update); const H = [hoop(scene, -1, HX, RY, RW), hoop(scene, 1, HX, RY, RW)]; upd.push((t, dt) => H.forEach((h) => h.update(t, dt)));
   return { update: (t, dt) => upd.forEach((f) => f(t, dt)), cheer: cr.cheer, net: (s, y, v) => H[s > 0 ? 1 : 0].swish(v), shake: (s, k) => H[s > 0 ? 1 : 0].shake(k), cam: { y: 4.5, z: 21, look: 2.95 }, dust: 0xb9a48a, env: hall ? 0.55 : 0.5 };
 }
+export { sky, clouds, crowd, boards, floodlight, lamps, lights, weather, Merge, noise, std, rr, pick, C };
 export const BUILD = { soccer, volley, hoops };
 export const ARENAS = { soccer: [['stadium', 'Crown Stadium'], ['night', 'Night Lights'], ['snow', 'Snow Cup']], volley: [['beach', 'Palm Beach'], ['sunset', 'Sunset Bay'], ['night', 'Beach Party']], hoops: [['street', 'Brick Street'], ['hall', 'City Hall'], ['sunset', 'Rooftop']] };
 
