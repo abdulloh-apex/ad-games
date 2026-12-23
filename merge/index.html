@@ -1,34 +1,26 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Gem Merge · AD GAMES</title><link rel="icon" href="../assets/favicon-xmas.png">
-<style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#070815;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
-body:before{content:'';position:fixed;inset:0;background:radial-gradient(60vmax 50vmax at 10% 0%,#3b1d8f66,transparent 60%),radial-gradient(60vmax 50vmax at 100% 100%,#0c6b9a66,transparent 60%);animation:bg 12s ease-in-out infinite alternate}
-@keyframes bg{to{filter:hue-rotate(60deg)}}
-header{position:relative;z-index:2;display:flex;align-items:center;gap:14px;padding:12px 18px}
-.gb{color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-.sc{margin-left:auto;display:flex;gap:10px}.sc div{padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.07);text-align:center;min-width:86px}.sc small{display:block;font-size:10px;letter-spacing:.18em;color:#9aa6c8;font-weight:800}.sc b{font-size:22px}
-#wrap{position:relative;z-index:1;display:grid;place-items:center;height:calc(100% - 80px);align-content:center;gap:16px}
-#board{--s:min(88vw,calc(100vh - 220px),520px);position:relative;width:var(--s);height:var(--s);border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 60px rgba(62,224,138,.08)}
-.slot,.tile{position:absolute;width:calc(var(--s)/4 - 14px);height:calc(var(--s)/4 - 14px);border-radius:18px}
-.slot{background:rgba(255,255,255,.05)}
-.tile{display:grid;place-items:center;transition:transform .13s ease-out;will-change:transform}
-.tile i{display:grid;place-items:center;width:100%;height:100%;border-radius:18px;font-style:normal;font-weight:900;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.5),inset 0 -6px 0 rgba(0,0,0,.18)}
-.tile i span{font-size:calc(var(--s)/11);line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}.tile i small{font-size:calc(var(--s)/34);opacity:.9;margin-top:-4px}
-.tile.new i{animation:pop .22s cubic-bezier(.2,1.4,.4,1)}.tile.merged i{animation:bump .25s ease}
-@keyframes bump{50%{transform:scale(1.18);filter:brightness(1.4)}}
-.tip{margin:0;color:#9aa6c8;font-size:14px}
-#over{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:rgba(5,6,15,.6);backdrop-filter:blur(8px)}#over.hidden{display:none}
-#over .card{text-align:center;padding:30px 40px;border-radius:26px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
-#over h2{margin:0;font-size:44px;font-weight:900}#over p{color:#c9d2ec}#over button{margin-top:10px;height:54px;padding:0 34px;border:0;border-radius:16px;font-size:20px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff3dd2,#2bc8ff);cursor:pointer}
-@keyframes pop{from{transform:scale(.6);opacity:0}}
-</style><script src="../loader.js?v=1798030335"></script>
-</head><body>
-<header><a class="gb" href="../">◆ GAMES</a><b style="font-size:20px;letter-spacing:.06em">GEM MERGE</b><div class="sc"><div><small>SCORE</small><b id="s">0</b></div><div><small>BEST</small><b id="hi">0</b></div></div></header>
-<div id="wrap"><div id="board"></div><p class="tip">Swipe or use the arrow keys. Two of the same gem merge into a bigger one.</p></div>
-<div id="over" class="hidden"><div class="card"><h2>BOARD FULL</h2><p id="ov"></p><button id="again">PLAY AGAIN</button></div></div>
-<script src="game.js"></script>
-<script src="../splash.js?v=1798030335" data-game="merge" data-title="Gem Merge" data-tag="Slide, merge and grow the crown gem" data-genre="PUZZLE|MERGE" data-c1="#3ee08a" data-c2="#ffd23f"></script>
-<script type="module" src="../party.js?g=merge&v=1798030335"></script>
-<script type="module" src="../gamestore.js?g=merge&v=1798030335"></script>
-<script type="module" src="../owner.js?g=merge&v=1798030335"></script>
-</body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<base href="../">
+<title>Gem Merge · AD GAMES</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="kit/kit.css?v=1798033142">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./hubkit.js":"./hubkit.js?v=1798033142","./js/account.js":"./js/account.js?v=1798033142","./js/adlook.js":"./js/adlook.js?v=1798033142","./js/admin.js":"./js/admin.js?v=1798033142","./js/anticheat.js":"./js/anticheat.js?v=1798033142","./js/arsenal.js":"./js/arsenal.js?v=1798033142","./js/audio.js":"./js/audio.js?v=1798033142","./js/auras.js":"./js/auras.js?v=1798033142","./js/avatar.js":"./js/avatar.js?v=1798033142","./js/badge.js":"./js/badge.js?v=1798033142","./js/battlepass.js":"./js/battlepass.js?v=1798033142","./js/binds.js":"./js/binds.js?v=1798033142","./js/blade.js":"./js/blade.js?v=1798033142","./js/blocks.js":"./js/blocks.js?v=1798033142","./js/body.js":"./js/body.js?v=1798033142","./js/bot.js":"./js/bot.js?v=1798033142","./js/bots.js":"./js/bots.js?v=1798033142","./js/catalog.js":"./js/catalog.js?v=1798033142","./js/character.js":"./js/character.js?v=1798033142","./js/commands.js":"./js/commands.js?v=1798033142","./js/confetti.js":"./js/confetti.js?v=1798033142","./js/detail.js":"./js/detail.js?v=1798033142","./js/dm.js":"./js/dm.js?v=1798033142","./js/draws.js":"./js/draws.js?v=1798033142","./js/emotes2.js":"./js/emotes2.js?v=1798033142","./js/extras.js":"./js/extras.js?v=1798033142","./js/feel.js":"./js/feel.js?v=1798033142","./js/finishers2.js":"./js/finishers2.js?v=1798033142","./js/friends.js":"./js/friends.js?v=1798033142","./js/fx.js":"./js/fx.js?v=1798033142","./js/gems.js":"./js/gems.js?v=1798033142","./js/gunaura.js":"./js/gunaura.js?v=1798033142","./js/hub.js":"./js/hub.js?v=1798033142","./js/items2.js":"./js/items2.js?v=1798033142","./js/locks.js":"./js/locks.js?v=1798033142","./js/looks.js":"./js/looks.js?v=1798033142","./js/main.js":"./js/main.js?v=1798033142","./js/maps.js":"./js/maps.js?v=1798033142","./js/matchmaking.js":"./js/matchmaking.js?v=1798033142","./js/models.js":"./js/models.js?v=1798033142","./js/models3.js":"./js/models3.js?v=1798033142","./js/motionfx.js":"./js/motionfx.js?v=1798033142","./js/net.js":"./js/net.js?v=1798033142","./js/online.js":"./js/online.js?v=1798033142","./js/powers.js":"./js/powers.js?v=1798033142","./js/prints.js":"./js/prints.js?v=1798033142","./js/quests.js":"./js/quests.js?v=1798033142","./js/rank.js":"./js/rank.js?v=1798033142","./js/ribbons.js":"./js/ribbons.js?v=1798033142","./js/safety.js":"./js/safety.js?v=1798033142","./js/sew.js":"./js/sew.js?v=1798033142","./js/sfx.js":"./js/sfx.js?v=1798033142","./js/shop.js":"./js/shop.js?v=1798033142","./js/sigs.js":"./js/sigs.js?v=1798033142","./js/skinfx.js":"./js/skinfx.js?v=1798033142","./js/skins2.js":"./js/skins2.js?v=1798033142","./js/stage.js":"./js/stage.js?v=1798033142","./js/staged.js":"./js/staged.js?v=1798033142","./js/stages.js":"./js/stages.js?v=1798033142","./js/swordskill.js":"./js/swordskill.js?v=1798033142","./js/tabicons.js":"./js/tabicons.js?v=1798033142","./js/tailor.js":"./js/tailor.js?v=1798033142","./js/texmodels.js":"./js/texmodels.js?v=1798033142","./js/textures.js":"./js/textures.js?v=1798033142","./js/trinkets.js":"./js/trinkets.js?v=1798033142","./js/util.js":"./js/util.js?v=1798033142","./js/viewmodel.js":"./js/viewmodel.js?v=1798033142","./js/wardrobe.js":"./js/wardrobe.js?v=1798033142","./js/weapons.js":"./js/weapons.js?v=1798033142","./js/world.js":"./js/world.js?v=1798033142","./kit/kit.js":"./kit/kit.js?v=1798033142","./sports/scenes.js":"./sports/scenes.js?v=1798033142","./sports/sound.js":"./sports/sound.js?v=1798033142","./chameleon/net.js":"./chameleon/net.js?v=1798033142","./merge/game.js":"./merge/game.js?v=1798033142"}}</script>
+<script src="loader.js?v=1798033142"></script>
+<style>:root{--main:#19917f;--on:#fff}.kh,.kt{display:none;animation:kho .6s 7s both}@media (pointer:fine){.kh{display:flex}}@media (pointer:coarse){.kt{display:flex}}@keyframes kho{to{opacity:0;visibility:hidden}}#kBig{top:9%;font-size:clamp(26px,5.6vh,50px)}#tl{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:center;gap:9px;pointer-events:none}#tl button{pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 9px 0 16px;border-radius:14px;background:#22252d;color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.4)}#tl button:hover:enabled{background:#2d313b}#tl i{display:grid;place-items:center;min-width:27px;height:27px;border-radius:8px;background:#f4c21f;color:#17130a;font:900 15px Rubik,sans-serif}#tl button:disabled{opacity:.5;cursor:default}#tl button:disabled i{background:#454b59;color:#a9b0bf}#tl .on{background:#d8463c}#tl button:focus-visible{outline:3px solid #f4c21f;outline-offset:2px}@media (min-width:761px) and (min-height:481px){#tl{left:18px;right:auto;bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column}#tl button{justify-content:space-between;min-width:158px}}@media (max-height:480px){#tl{left:12px;right:auto;bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column}#tl button{justify-content:space-between}}@media (max-width:760px) and (min-height:481px){#tl{bottom:calc(74px + env(safe-area-inset-bottom))}}</style>
+</head>
+<body data-game="merge">
+<canvas id="c"></canvas>
+<div class="k-bar"><a class="gb" href="./">All games</a><span class="sp"></span><button class="k-pill" id="mute">Sound on</button><div class="k-n"><div><small>Score</small><b id="s">0</b></div><div><small>Best</small><b id="hi">0</b></div></div></div>
+<div id="tl"></div><div class="k-hint kh" id="help"><span><kbd>Arrow keys</kbd>slide the gems</span></div><div class="k-hint kt" id="helpT"><span>Swipe to slide the gems</span></div>
+<div id="over" class="hidden"></div>
+<script type="module" src="merge/game.js?v=1798033142"></script>
+<script src="splash.js?v=1798033142" data-game="merge"></script>
+<script type="module" src="backbtn.js?v=1798033142"></script>
+<script type="module" src="party.js?g=merge&v=1798033142"></script>
+<script type="module" src="gamestore.js?g=merge&v=1798033142"></script>
+<script type="module" src="owner.js?g=merge&v=1798033142"></script>
+</body>
+</html>
