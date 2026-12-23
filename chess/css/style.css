@@ -530,3 +530,4 @@ body[data-pcs="abyss"] .pc[data-pc^="b"]{filter:drop-shadow(0 0 2px #6aa0ff) dro
 /* back to the AD GAMES hub */
 .gamesbtn { display: inline-flex; align-items: center; padding: 7px 12px; margin-right: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #f3d27a; font: 800 12px/1 system-ui, sans-serif; letter-spacing: 0.08em; text-decoration: none; white-space: nowrap; }
 .gamesbtn:hover { background: rgba(255, 255, 255, 0.16); }
+@media (min-width:761px){.side{padding-bottom:122px}} /* room for the Store and friends buttons */

@@ -10,7 +10,8 @@ const HUB = new URL('./', import.meta.url).href;
   .adback i svg{width:15px;height:15px}
   .adback:hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07)),rgba(12,14,24,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 24px rgba(43,200,255,.25)}
   .adback:hover i{transform:translateX(-3px)}.adback:active{transform:scale(.95)}
-  .adback.adback-float{position:fixed;top:12px;left:12px;z-index:2147480000}`;
+  .adback.adback-float{position:fixed;top:12px;left:12px;z-index:2147480000}
+  .adback{height:42px;padding:0 15px 0 6px;border:0;border-radius:13px;background:#22252d;font:700 14px/1 Rubik,system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:0;box-shadow:0 3px 0 rgba(0,0,0,.35);-webkit-backdrop-filter:none;backdrop-filter:none}.adback i{width:30px;height:30px;border-radius:9px;background:#fff;box-shadow:none}.adback i svg{stroke:#14161b}.adback:hover{background:#2d313b;box-shadow:0 3px 0 rgba(0,0,0,.35)}`;
   const icon = '<i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></i><span>All games</span>';
   const run = () => {
     if (!document.getElementById('adBackCss')) { const s = document.createElement('style'); s.id = 'adBackCss'; s.textContent = css; document.head.appendChild(s); }

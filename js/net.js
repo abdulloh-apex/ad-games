@@ -84,6 +84,8 @@ export const Net = {
   claim(period, i) { return this.call('rv_quest_claim', { p_period: period, p_i: i }); },
   flag(target, reason) { return this.call('rv_flag', { p_target: target, p_reason: reason }); },
   async adminIds() { if (!this._adm) { try { this._adm = new Set(await rpc('rv_admin_ids', {})); } catch { this._adm = new Set(); } } return this._adm; },
+  // how many people play which game: the same for everybody, no account needed
+  async stats() { try { return await rpc('hub_stats_get', {}); } catch { return null; } },
   async call(fn, extra = {}) {
     if (!this.me) return { ok: false, error: 'offline' };
     try { return await rpc(fn, { p_id: this.me.id, p_token: this.me.token, ...extra }); }

@@ -6,12 +6,12 @@
 */
 (() => {
   const TABS = [
-    { h: 'home', label: 'Home', color: '#2bc8ff', icon: '<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>' },
-    { h: 'charts', label: 'Charts', color: '#ffb21f', icon: '<path d="M5 20V11M12 20V5M19 20v-6"/>' },
-    { act: 'avatar', label: 'Avatar', color: '#ff3dd2', icon: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>' },
-    { h: 'earn', label: 'Keys', color: '#3ee08a', icon: '<circle cx="8.5" cy="12" r="3.8"/><path d="M12.3 12H20m-3 0v3m-2.5-3v2"/>' },
-    { h: 'chat', label: 'Chat', color: '#8b5cff', icon: '<path d="M5 6h14v10H10l-4 3v-3H5z"/>' },
-    { h: 'create', label: 'Create', color: '#ff7a3d', icon: '<path d="M12 5v14M5 12h14"/>' },
+    { h: 'home', label: 'Home', color: '#f4c21f', icon: '<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>' },
+    { h: 'charts', label: 'Charts', color: '#f4c21f', icon: '<path d="M5 20V11M12 20V5M19 20v-6"/>' },
+    { act: 'avatar', label: 'Avatar', color: '#f4c21f', icon: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>' },
+    { h: 'earn', label: 'Keys', color: '#f4c21f', icon: '<circle cx="8.5" cy="12" r="3.8"/><path d="M12.3 12H20m-3 0v3m-2.5-3v2"/>' },
+    { h: 'chat', label: 'Chat', color: '#f4c21f', icon: '<path d="M5 6h14v10H10l-4 3v-3H5z"/>' },
+    { h: 'create', label: 'Create', color: '#f4c21f', icon: '<path d="M12 5v14M5 12h14"/>' },
   ];
   const hub = document.getElementById('hub'); if (!hub) return;
   const css = `
@@ -21,7 +21,7 @@
 .hub.adf-on .hb-main{padding-bottom:104px}
 .adf-goo{position:absolute;inset:-60px 0 0;filter:url(#adfGoo);pointer-events:none}
 .adf-bar,.adf-bead{position:absolute;background:var(--adf-fill)}
-.adf{--adf-fill:rgba(30,34,48,.97);--adf-ink:#fff;--adf-dim:rgba(255,255,255,.4);--adf-rim:rgba(255,255,255,.14)}
+.adf{--adf-fill:#2a2e38;--adf-ink:#fff;--adf-dim:rgba(255,255,255,.4);--adf-rim:rgba(255,255,255,.14)}
 html.ad-light .adf{--adf-fill:rgba(255,255,255,.96);--adf-ink:#141a2a;--adf-dim:rgba(20,26,42,.42);--adf-rim:rgba(20,30,60,.12)}
 .adf-bar{left:0;right:0;bottom:0;height:74px;border-radius:37px}
 .adf-bead{left:0;top:30px;width:70px;height:70px;border-radius:50%;transform:translateX(calc(var(--adf-x) - 35px));transition:transform .9s cubic-bezier(.65,0,.35,1)}
