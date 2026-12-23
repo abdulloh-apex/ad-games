@@ -1,8 +1,9 @@
-// All sounds are synthesized with WebAudio (no files to load).
+// All sounds are made here with WebAudio (no files to load). Weapon sounds are real clips from sfx.js.
+import { hasSfx, clip, LOUD, ECHO, RELOAD } from './sfx.js';
 let ctx = null, master = null, noise = null, comp = null, echo = null, grit = null;
 let P = 1; // pitch of the sound being played
 // gunshots get a short echo, like outside between walls, and never sound exactly the same twice
-const GUNS = new Set(['rifle', 'pistol', 'burst', 'uzi', 'minigun', 'revolver', 'shotgun', 'sniper', 'rpg', 'doom', 'thunder', 'explode']);
+const GUNS = new Set(['doom', 'thunder']);
 let volume = 0.7;
 
 function init() {
@@ -82,35 +83,12 @@ function tone(dest, t, { type = 'sine', f0 = 440, f1 = null, dur = 0.12, peak = 
   o.stop(t + dur + 0.02);
 }
 
-// a gunshot in layers: sharp crack, noisy body, deep thump, and a long rolling tail
-function shot(d, t, { crack = 0.3, body = [2400, 200, 0.14, 0.9], thump = [120, 40, 0.2, 1], tail = [0.7, 0.2], mech = 0.08 }) {
-  const sat = ctx.createWaveShaper(); sat.curve = grit; sat.oversample = '2x';
-  const pre = ctx.createGain(); pre.gain.value = 1.25; pre.connect(sat).connect(d);
-  noiseHit(d, t, { type: 'bandpass', f0: 2300, f1: 1300, q: 0.7, dur: 0.028, att: 0.0008, peak: crack });
-  noiseHit(pre, t, { f0: body[0], f1: body[1], dur: body[2], att: 0.0015, peak: body[3] });
-  tone(pre, t, { f0: thump[0], f1: thump[1], dur: thump[2], att: 0.002, peak: thump[3] });
-  tone(pre, t, { type: 'triangle', f0: thump[0] * 0.5, f1: thump[1] * 0.6, dur: thump[2] * 1.2, att: 0.004, peak: thump[3] * 0.45 });
-  noiseHit(d, t + 0.02, { f0: 1100, f1: 110, q: 0.5, dur: tail[0], att: 0.04, peak: tail[1] });
-  if (mech) noiseHit(d, t + 0.035, { type: 'bandpass', f0: 1900, f1: 1500, q: 5, dur: 0.03, peak: mech });
-}
 const S = {
-  rifle(d, t) { shot(d, t, { crack: 0.32, body: [2400, 190, 0.15, 0.9], thump: [118, 38, 0.22, 1], tail: [0.75, 0.2] }); },
-  pistol(d, t) { shot(d, t, { crack: 0.3, body: [2700, 240, 0.12, 0.85], thump: [140, 45, 0.16, 0.85], tail: [0.55, 0.16] }); },
-  burst(d, t) { shot(d, t, { crack: 0.3, body: [2500, 210, 0.13, 0.85], thump: [125, 42, 0.19, 0.95], tail: [0.6, 0.17] }); },
-  uzi(d, t) { shot(d, t, { crack: 0.22, body: [2600, 300, 0.075, 0.7], thump: [150, 55, 0.09, 0.6], tail: [0.32, 0.09], mech: 0.05 }); },
-  minigun(d, t) { shot(d, t, { crack: 0.18, body: [2200, 260, 0.065, 0.6], thump: [120, 50, 0.08, 0.65], tail: [0.28, 0.07], mech: 0 }); },
-  revolver(d, t) { shot(d, t, { crack: 0.42, body: [2200, 120, 0.26, 1], thump: [96, 32, 0.36, 1], tail: [1.1, 0.28], mech: 0.1 }); },
-  shotgun(d, t) { shot(d, t, { crack: 0.4, body: [1800, 90, 0.32, 1], thump: [82, 28, 0.42, 1], tail: [1.2, 0.3], mech: 0 }); },
-  sniper(d, t) { shot(d, t, { crack: 0.55, body: [2600, 90, 0.34, 1], thump: [86, 26, 0.5, 1], tail: [1.6, 0.34], mech: 0 }); noiseHit(d, t + 0.09, { type: 'bandpass', f0: 600, f1: 220, q: 0.8, dur: 1.0, att: 0.08, peak: 0.16 }); },
-  rpg(d, t) { shot(d, t, { crack: 0.12, body: [1200, 120, 0.3, 0.6], thump: [70, 34, 0.35, 0.9], tail: [0.9, 0.18], mech: 0 }); noiseHit(d, t, { type: 'bandpass', f0: 500, f1: 1500, q: 0.8, dur: 0.5, att: 0.03, peak: 0.45 }); },
-  pump(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1800, f1: 1200, q: 3, dur: 0.06, peak: 0.45 }); noiseHit(d, t + 0.14, { type: 'bandpass', f0: 2400, f1: 1900, q: 3, dur: 0.06, peak: 0.5 }); },
-  bolt(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 2600, f1: 2000, q: 4, dur: 0.05, peak: 0.45 }); noiseHit(d, t + 0.22, { type: 'bandpass', f0: 3200, f1: 2600, q: 4, dur: 0.05, peak: 0.5 }); },
   spin(d, t) { tone(d, t, { type: 'sawtooth', f0: 60, f1: 220, dur: 0.5, att: 0.1, peak: 0.12 }); },
   heal(d, t) { [660, 880, 1100].forEach((f, i) => tone(d, t + i * 0.07, { type: 'sine', f0: f, dur: 0.2, peak: 0.25 })); },
   flash(d, t) { noiseHit(d, t, { f0: 8000, f1: 1500, dur: 0.25, peak: 1 }); tone(d, t + 0.05, { type: 'sine', f0: 3500, dur: 2.2, att: 0.05, peak: 0.12 }); },
   boing(d, t) { tone(d, t, { type: 'sine', f0: 180, f1: 620, dur: 0.35, peak: 0.45 }); },
   buy(d, t) { [523, 659, 784].forEach((f, i) => tone(d, t + i * 0.06, { type: 'triangle', f0: f, dur: 0.22, peak: 0.26 })); tone(d, t, { f0: 130, f1: 90, dur: 0.12, peak: 0.25 }); },
-  knife(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 380, f1: 1500, q: 1.3, dur: 0.2, att: 0.06, peak: 0.5 }); noiseHit(d, t + 0.03, { f0: 600, f1: 200, dur: 0.15, att: 0.05, peak: 0.18 }); },
   // katana: the blade starts spinning / a bullet hits the blade. scythe: dash
   blade(d, t) { for (let i = 0; i < 4; i++) noiseHit(d, t + i * 0.17, { type: 'bandpass', f0: 900, f1: 4200, q: 2.4, dur: 0.17, att: 0.06, peak: 0.42 - i * 0.07 }); tone(d, t, { type: 'triangle', f0: 1400, f1: 2600, dur: 0.5, peak: 0.07 }); },
   unlock(d, t) { for (const q of [0, 0.07]) { noiseHit(d, t + q, { type: 'bandpass', f0: 2600, f1: 1400, q: 3, dur: 0.035, peak: 0.6 }); tone(d, t + q, { type: 'square', f0: 900 - q * 2500, f1: 500, dur: 0.03, peak: 0.12 }); } for (const [f, q] of [[1568, 0.1], [2093, 0.16], [3136, 0.22]]) tone(d, t + q, { type: 'sine', f0: f, f1: f, dur: 0.4, peak: 0.13, att: 0.003 }); },
@@ -130,18 +108,13 @@ const S = {
   pturbo(d, t) { tone(d, t, { type: 'sawtooth', f0: 110, f1: 620, dur: 0.42, peak: 0.16 }); noiseHit(d, t, { type: 'bandpass', f0: 600, f1: 4200, q: 1, dur: 0.45, att: 0.06, peak: 0.45 }); },
   pready(d, t) { tone(d, t, { type: 'sine', f0: 784, dur: 0.1, peak: 0.24 }); tone(d, t + 0.08, { type: 'sine', f0: 1175, dur: 0.2, peak: 0.24 }); },
   dash(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 500, f1: 3000, q: 1, dur: 0.3, att: 0.04, peak: 0.7 }); tone(d, t, { type: 'sine', f0: 120, f1: 420, dur: 0.22, peak: 0.25 }); },
-  stab(d, t) { noiseHit(d, t, { f0: 900, f1: 120, dur: 0.1, peak: 0.8 }); tone(d, t, { f0: 110, f1: 45, dur: 0.12, peak: 0.7 }); },
-  throw(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 500, f1: 1800, q: 1.5, dur: 0.22, att: 0.06, peak: 0.35 }); },
   bounce(d, t) { tone(d, t, { type: 'triangle', f0: 520, f1: 300, dur: 0.06, peak: 0.25 }); },
-  explode(d, t) { const sat = ctx.createWaveShaper(); sat.curve = grit; const pre = ctx.createGain(); pre.gain.value = 1.4; pre.connect(sat).connect(d); noiseHit(pre, t, { f0: 1500, f1: 45, dur: 1.2, att: 0.004, peak: 1 }); tone(pre, t, { f0: 72, f1: 22, dur: 0.9, peak: 1 }); tone(pre, t, { type: 'triangle', f0: 44, f1: 20, dur: 1.1, peak: 0.6 }); noiseHit(d, t + 0.05, { f0: 700, f1: 60, q: 0.5, dur: 2.2, att: 0.12, peak: 0.3 }); },
   hit(d, t) { tone(d, t, { f0: 520, f1: 300, dur: 0.06, peak: 0.32 }); noiseHit(d, t, { f0: 1400, f1: 300, dur: 0.05, peak: 0.22 }); },
   head(d, t) { tone(d, t, { f0: 1180, dur: 0.26, peak: 0.24 }); tone(d, t, { f0: 1770, dur: 0.16, peak: 0.09 }); tone(d, t, { f0: 420, f1: 260, dur: 0.06, peak: 0.3 }); noiseHit(d, t, { type: 'bandpass', f0: 2600, f1: 1600, q: 2, dur: 0.03, peak: 0.2 }); },
   kill(d, t) { tone(d, t, { f0: 190, f1: 55, dur: 0.22, peak: 0.75 }); noiseHit(d, t, { f0: 1600, f1: 150, dur: 0.12, peak: 0.45 }); tone(d, t + 0.05, { type: 'triangle', f0: 523, dur: 0.22, peak: 0.22 }); tone(d, t + 0.12, { type: 'triangle', f0: 784, dur: 0.34, peak: 0.24 }); tone(d, t + 0.12, { f0: 1568, dur: 0.22, peak: 0.05 }); },
   hurt(d, t) { tone(d, t, { f0: 95, f1: 45, dur: 0.18, peak: 0.75 }); noiseHit(d, t, { f0: 700, f1: 150, dur: 0.12, peak: 0.4 }); },
   impact(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1500, f1: 700, q: 1.5, dur: 0.06, peak: 0.25 }); },
-  reload(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1800, f1: 1500, q: 4, dur: 0.04, peak: 0.4 }); noiseHit(d, t + 0.45, { type: 'bandpass', f0: 1300, f1: 1000, q: 3, dur: 0.06, peak: 0.45 }); tone(d, t + 0.45, { f0: 180, f1: 120, dur: 0.05, peak: 0.2 }); noiseHit(d, t + 0.9, { type: 'bandpass', f0: 2100, f1: 1700, q: 4, dur: 0.05, peak: 0.5 }); },
   empty(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1700, f1: 1400, q: 5, dur: 0.035, peak: 0.3 }); tone(d, t, { f0: 300, f1: 220, dur: 0.03, peak: 0.12 }); },
-  equip(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 1400, f1: 900, q: 2.5, dur: 0.08, peak: 0.32 }); noiseHit(d, t + 0.06, { type: 'bandpass', f0: 2000, f1: 1600, q: 4, dur: 0.03, peak: 0.2 }); },
   step(d, t) { noiseHit(d, t, { f0: 600, f1: 110, dur: 0.07, att: 0.004, peak: 0.25 }); },
   jump(d, t) { noiseHit(d, t, { f0: 700, f1: 200, dur: 0.08, peak: 0.25 }); },
   land(d, t) { noiseHit(d, t, { f0: 600, f1: 100, dur: 0.12, peak: 0.4 }); tone(d, t, { f0: 90, f1: 50, dur: 0.08, peak: 0.3 }); },
@@ -157,8 +130,6 @@ const S = {
   bass(d, t) { tone(d, t, { type: 'triangle', f0: 82, dur: 0.22, peak: 0.45 }); },
   click(d, t) { tone(d, t, { f0: 520, f1: 420, dur: 0.045, peak: 0.22 }); noiseHit(d, t, { type: 'bandpass', f0: 1800, f1: 1400, q: 3, dur: 0.02, peak: 0.1 }); },
   // ---- each new weapon gets its own sound
-  bow(d, t) { tone(d, t, { type: 'triangle', f0: 190, f1: 120, dur: 0.18, peak: 0.55 }); noiseHit(d, t, { type: 'bandpass', f0: 1400, f1: 500, q: 2, dur: 0.12, peak: 0.4 }); noiseHit(d, t + 0.02, { type: 'highpass', f0: 3000, f1: 2000, dur: 0.25, att: 0.02, peak: 0.15 }); },
-  crossbow(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 900, f1: 300, q: 2, dur: 0.1, peak: 0.8 }); tone(d, t, { type: 'square', f0: 240, f1: 120, dur: 0.08, peak: 0.25 }); },
   laser(d, t) { tone(d, t, { type: 'sawtooth', f0: 1100, f1: 220, dur: 0.14, peak: 0.2 }); tone(d, t, { f0: 500, f1: 110, dur: 0.12, peak: 0.35 }); tone(d, t, { f0: 90, f1: 45, dur: 0.1, peak: 0.35 }); },
   pop(d, t) { tone(d, t, { type: 'sine', f0: 420, f1: 160, dur: 0.07, peak: 0.6 }); noiseHit(d, t, { f0: 2500, f1: 600, dur: 0.05, peak: 0.4 }); },
   flame(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 700, f1: 500, q: 0.6, dur: 0.14, att: 0.02, peak: 0.35 }); noiseHit(d, t, { f0: 400, f1: 150, dur: 0.12, peak: 0.25 }); },
@@ -171,15 +142,12 @@ const S = {
   flare(d, t) { noiseHit(d, t, { f0: 2600, f1: 300, dur: 0.2, peak: 0.8 }); noiseHit(d, t + 0.05, { type: 'highpass', f0: 4000, f1: 2500, dur: 0.6, att: 0.05, peak: 0.15 }); },
   doom(d, t) { noiseHit(d, t, { f0: 1800, f1: 60, dur: 0.6, peak: 1 }); tone(d, t, { type: 'sawtooth', f0: 110, f1: 35, dur: 0.5, peak: 0.6 }); noiseHit(d, t, { type: 'bandpass', f0: 500, f1: 2600, q: 0.7, dur: 0.5, att: 0.03, peak: 0.6 }); },
   thunder(d, t) { noiseHit(d, t, { type: 'highpass', f0: 6000, f1: 1500, dur: 0.15, peak: 0.9 }); tone(d, t, { type: 'square', f0: 140, f1: 40, dur: 0.25, peak: 0.6 }); },
-  punch(d, t) { tone(d, t, { f0: 120, f1: 45, dur: 0.12, peak: 0.85 }); noiseHit(d, t, { f0: 800, f1: 140, dur: 0.08, peak: 0.55 }); },
   chainsaw(d, t) { tone(d, t, { type: 'sawtooth', f0: 95, f1: 140, dur: 0.25, att: 0.02, peak: 0.25 }); noiseHit(d, t, { type: 'bandpass', f0: 1600, f1: 900, q: 1, dur: 0.25, peak: 0.25 }); },
   heavy(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 400, f1: 1600, q: 1.2, dur: 0.28, att: 0.08, peak: 0.6 }); },
   horn(d, t) { [196, 247, 294].forEach((f) => tone(d, t, { type: 'sawtooth', f0: f, dur: 1.2, att: 0.08, peak: 0.12 })); },
   glass(d, t) { noiseHit(d, t, { type: 'highpass', f0: 5000, f1: 2500, dur: 0.3, peak: 0.6 }); [2400, 3100, 3900].forEach((f, i) => tone(d, t + i * 0.03, { type: 'sine', f0: f, dur: 0.12, peak: 0.12 })); },
   hiss(d, t) { noiseHit(d, t, { type: 'highpass', f0: 3500, f1: 2500, dur: 0.9, att: 0.1, peak: 0.25 }); },
   warp(d, t) { tone(d, t, { type: 'sine', f0: 200, f1: 1600, dur: 0.35, peak: 0.3 }); tone(d, t + 0.1, { type: 'triangle', f0: 1600, f1: 300, dur: 0.3, peak: 0.2 }); },
-  // David's Weapon: a quick bright laser zap with a soft low hum
-  sunzap(d, t) { tone(d, t, { type: 'triangle', f0: 1300, f1: 520, dur: 0.07, peak: 0.16 }); tone(d, t, { f0: 180, f1: 120, dur: 0.06, peak: 0.22 }); noiseHit(d, t, { type: 'bandpass', f0: 2400, f1: 1600, q: 1.5, dur: 0.04, peak: 0.12 }); },
   // a rare drop from a case
   reveal(d, t) { noiseHit(d, t, { type: 'bandpass', f0: 300, f1: 2400, q: 0.7, dur: 0.5, att: 0.3, peak: 0.35 }); tone(d, t + 0.45, { f0: 110, f1: 55, dur: 0.5, peak: 0.7 }); [523, 659, 784, 1046].forEach((f, i) => tone(d, t + 0.45 + i * 0.07, { type: 'triangle', f0: f, dur: 0.5, peak: 0.24 })); },
   // a key skin: a deep hit, a key turning in a lock, then a bright shimmer
@@ -208,12 +176,25 @@ export const Sound = {
     volume = v;
     if (master) master.gain.value = v;
   },
-  play(name, vol = 1, pan = 0, muffle = 0, pitch = 1) {
-    if (!ctx || ctx.state !== 'running' || vol < 0.01 || !S[name]) return;
+  // when = start later (seconds). A sound from sfx.js gives back its source, so it can be stopped
+  play(name, vol = 1, pan = 0, muffle = 0, pitch = 1, when = 0) {
+    if (!ctx || ctx.state !== 'running' || vol < 0.01) return null;
+    if (hasSfx(name)) {
+      const g = out(vol * (LOUD[name] || 0.7), pan, muffle), b = ctx.createBufferSource();
+      b.buffer = clip(ctx, name); b.playbackRate.value = Math.min(1.25, pitch) * (0.97 + Math.random() * 0.06); b.connect(g);
+      if (ECHO.has(name) && echo && vol > 0.12) { const s = ctx.createGain(); s.gain.value = muffle > 0.02 ? vol * 0.16 : 0.16; g.connect(s).connect(echo); }
+      b.start(ctx.currentTime + when); return b;
+    }
+    if (!S[name]) return null;
     const g = out(vol, pan, muffle), gun = GUNS.has(name);
     P = Math.min(1.12, pitch) * (gun ? 0.95 + Math.random() * 0.08 : 1);
     if (gun && echo && vol > 0.12) { const s = ctx.createGain(); s.gain.value = muffle > 0.02 ? vol * 0.22 : 0.22; g.connect(s).connect(echo); }
-    S[name](g, ctx.currentTime);
-    P = 1;
+    S[name](g, ctx.currentTime + when);
+    P = 1; return null;
   },
+  // a reload in steps that fit the animation: magazine out, magazine in, slide back. Stops when you switch weapons
+  reload(w, vol = 0.9) { this.stopReload(); this.steps = (RELOAD[w.rel] || [[0.5, 'shellin']]).map(([u, n]) => this.play(n, vol, 0, 0, 1, u * w.reload)); },
+  stopReload() { for (const b of this.steps || []) if (b) try { b.stop(); } catch {} this.steps = null; },
+  // make the sounds of a match before they are needed, a little at a time
+  warm(names) { const L = [...new Set(names)].filter(hasSfx), go = () => { if (!ctx) return; const k = L.pop(); if (!k) return; clip(ctx, k); setTimeout(go, 90); }; setTimeout(go, 300); },
 };

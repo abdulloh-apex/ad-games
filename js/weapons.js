@@ -10,6 +10,7 @@ import { gunShader, surfOf } from './detail.js';
 import { setModelTools, hasModel, buildModel, hasSkinModel, buildSkin } from './models.js';
 import './models3.js';
 import './skins2.js';
+import { hasSfx } from './sfx.js';
 import { TEXW, texReady, texMaterial } from './texmodels.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -82,7 +83,7 @@ export const WEAPONS = {
 const GONE = { doom: 'rpg', thunder: 'pistol', crownblade: 'katana', chasear: 'rifle', aurum: 'rifle', davidsun: 'energy', bloodrose: 'rifle' };
 export const realKey = (k) => (WEAPONS[k] ? k : GONE[k] || (/^aurum_/.test(k || '') ? 'rifle' : k));
 export const baseKey = (k) => (WEAPONS[k] && WEAPONS[k].base) || k;
-for (const k in WEAPONS) WEAPONS[k].key = k;
+for (const k in WEAPONS) { WEAPONS[k].key = k; if (hasSfx(k)) WEAPONS[k].snd = k; }
 
 const _col = new THREE.Color();
 function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
