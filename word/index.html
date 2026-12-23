@@ -2,70 +2,50 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<base href="../">
 <title>Word Crown · AD GAMES</title>
-<link rel="icon" href="../assets/logo-xmas.png">
-<link rel="stylesheet" href="word.css?v=4">
-<script src="../loader.js?v=1798050230"></script>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="kit/kit.css?v=1798050585">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./hubkit.js":"./hubkit.js?v=1798050585","./js/account.js":"./js/account.js?v=1798050585","./js/adlook.js":"./js/adlook.js?v=1798050585","./js/admin.js":"./js/admin.js?v=1798050585","./js/anticheat.js":"./js/anticheat.js?v=1798050585","./js/arsenal.js":"./js/arsenal.js?v=1798050585","./js/audio.js":"./js/audio.js?v=1798050585","./js/auras.js":"./js/auras.js?v=1798050585","./js/avatar.js":"./js/avatar.js?v=1798050585","./js/badge.js":"./js/badge.js?v=1798050585","./js/battlepass.js":"./js/battlepass.js?v=1798050585","./js/binds.js":"./js/binds.js?v=1798050585","./js/blade.js":"./js/blade.js?v=1798050585","./js/blocks.js":"./js/blocks.js?v=1798050585","./js/body.js":"./js/body.js?v=1798050585","./js/bot.js":"./js/bot.js?v=1798050585","./js/bots.js":"./js/bots.js?v=1798050585","./js/catalog.js":"./js/catalog.js?v=1798050585","./js/character.js":"./js/character.js?v=1798050585","./js/commands.js":"./js/commands.js?v=1798050585","./js/confetti.js":"./js/confetti.js?v=1798050585","./js/detail.js":"./js/detail.js?v=1798050585","./js/dm.js":"./js/dm.js?v=1798050585","./js/draws.js":"./js/draws.js?v=1798050585","./js/emotes2.js":"./js/emotes2.js?v=1798050585","./js/extras.js":"./js/extras.js?v=1798050585","./js/feel.js":"./js/feel.js?v=1798050585","./js/finishers2.js":"./js/finishers2.js?v=1798050585","./js/friends.js":"./js/friends.js?v=1798050585","./js/fx.js":"./js/fx.js?v=1798050585","./js/gems.js":"./js/gems.js?v=1798050585","./js/gunaura.js":"./js/gunaura.js?v=1798050585","./js/hub.js":"./js/hub.js?v=1798050585","./js/items2.js":"./js/items2.js?v=1798050585","./js/locks.js":"./js/locks.js?v=1798050585","./js/looks.js":"./js/looks.js?v=1798050585","./js/main.js":"./js/main.js?v=1798050585","./js/maps.js":"./js/maps.js?v=1798050585","./js/matchmaking.js":"./js/matchmaking.js?v=1798050585","./js/models.js":"./js/models.js?v=1798050585","./js/models3.js":"./js/models3.js?v=1798050585","./js/motionfx.js":"./js/motionfx.js?v=1798050585","./js/net.js":"./js/net.js?v=1798050585","./js/online.js":"./js/online.js?v=1798050585","./js/powers.js":"./js/powers.js?v=1798050585","./js/prints.js":"./js/prints.js?v=1798050585","./js/quests.js":"./js/quests.js?v=1798050585","./js/rank.js":"./js/rank.js?v=1798050585","./js/ribbons.js":"./js/ribbons.js?v=1798050585","./js/safety.js":"./js/safety.js?v=1798050585","./js/sew.js":"./js/sew.js?v=1798050585","./js/sfx.js":"./js/sfx.js?v=1798050585","./js/shop.js":"./js/shop.js?v=1798050585","./js/sigs.js":"./js/sigs.js?v=1798050585","./js/skinfx.js":"./js/skinfx.js?v=1798050585","./js/skins2.js":"./js/skins2.js?v=1798050585","./js/stage.js":"./js/stage.js?v=1798050585","./js/staged.js":"./js/staged.js?v=1798050585","./js/stages.js":"./js/stages.js?v=1798050585","./js/swordskill.js":"./js/swordskill.js?v=1798050585","./js/tabicons.js":"./js/tabicons.js?v=1798050585","./js/tailor.js":"./js/tailor.js?v=1798050585","./js/texmodels.js":"./js/texmodels.js?v=1798050585","./js/textures.js":"./js/textures.js?v=1798050585","./js/trinkets.js":"./js/trinkets.js?v=1798050585","./js/util.js":"./js/util.js?v=1798050585","./js/viewmodel.js":"./js/viewmodel.js?v=1798050585","./js/wardrobe.js":"./js/wardrobe.js?v=1798050585","./js/weapons.js":"./js/weapons.js?v=1798050585","./js/world.js":"./js/world.js?v=1798050585","./kit/kit.js":"./kit/kit.js?v=1798050585","./sports/scenes.js":"./sports/scenes.js?v=1798050585","./sports/sound.js":"./sports/sound.js?v=1798050585","./chameleon/net.js":"./chameleon/net.js?v=1798050585","./word/game.js":"./word/game.js?v=1798050585","./word/look.js":"./word/look.js?v=1798050585","./word/words.js":"./word/words.js?v=1798050585"}}</script>
+<script src="loader.js?v=1798050585"></script>
+<style>:root{--main:#8a4fc0;--on:#fff}.pn{position:fixed;left:18px;top:66px;z-index:4;width:min(420px,calc(100vw - 36px));padding:18px 20px;border-radius:18px;background:#17191f;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35)}.pn.hidden{display:none}.pn h2{margin:2px 0 4px;font-size:36px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}.pn p{margin:0;color:#c4cad6;font-size:17px;line-height:1.4}.pn .q{font-size:15px;color:#a9b0bf}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;font-size:15px}#step{display:flex;align-items:center;gap:8px}#step:before{content:"";width:13px;height:13px;border-radius:3px;background:var(--g);transform:rotate(45deg)}#tries{display:flex;gap:6px}#tries i{width:22px;height:9px;border-radius:5px;background:#58c322}#tries .u{background:#3a3f4b}
+#pick,#mean{margin-top:4px}#sent{margin-top:9px!important;padding:9px 12px;border-radius:11px;background:#22252d;font-size:16px!important}#hist{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}#hist:empty{display:none}#hist span{padding:4px 10px;border-radius:9px;background:#22252d;color:#8f97a8;font-weight:700;font-size:15.5px;letter-spacing:.06em}#hist b{color:#f4c21f}
+.tl{display:flex;gap:9px;margin-top:15px}.tl button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 12px;border-radius:12px;background:#2d313b;color:#fff;font-weight:800;font-size:15.5px;white-space:nowrap}.tl button:hover{background:#3a3f4b}.tl small{color:#a9b0bf;font-size:14px;font-weight:700}.tl .go{background:#f4c21f;color:#17130a;box-shadow:0 3px 0 #a8820c}.tl .go:hover{background:#ffd23a}#gain{font-weight:800;font-size:15px;color:#e58a80}#gain.ok{color:#7bd84a}#learn p b{color:#fff}#ex{margin-top:9px!important;padding:10px 13px;border-radius:11px;background:#22252d}#learn #ex b{color:#f4c21f}
+#pt{display:none;position:fixed;right:18px;top:64px;z-index:4;padding:9px 14px;border-radius:12px;background:#22252d;color:#a9b0bf;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.35)}#pt b{color:#fff;font-weight:900;font-size:17px}.play #pt{display:block}
+#kb{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:grid;gap:7px;width:min(620px,calc(100vw - 12px))}#kb.hidden{display:none}#kb>div{display:flex;justify-content:center;gap:6px}#kb button{flex:1;max-width:54px;height:48px;border-radius:10px;background:#22252d;color:#fff;font-weight:800;font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.4);padding:0}#kb button:hover{background:#2d313b}#kb button:active{transform:translateY(2px);box-shadow:none}#kb .w{max-width:86px;flex:1.6;font-size:15px;display:grid;place-items:center}#kb [data-k=enter]{background:#f4c21f;color:#17130a}#kb .gone{background:#4a4f5b;color:#7d8493;box-shadow:none;opacity:.72}
+#st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#st div{padding:10px 8px;border-radius:12px;background:#22252d;text-align:center}#st b{display:block;font-size:22px;font-weight:900;color:#fff}#st small{font-size:13.5px;color:#a9b0bf}#menu #prac{width:100%;min-height:50px;margin-top:10px;border-radius:14px;background:#2d313b;color:#fff;font-weight:800;font-size:17px}#menu #prac:hover{background:#3a3f4b}#menu #go:disabled{background:#2d313b;color:#a9b0bf;box-shadow:none;cursor:default}
+.wl{display:grid;gap:6px;margin:12px 0 16px}.wl div{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:7px 12px;border-radius:10px;background:rgba(0,0,0,.06);font-size:15.5px}.wl i{width:12px;height:12px;border-radius:3px;transform:rotate(45deg)}.wl b{font-weight:800}
+.play :is(#ads-btn,#adp-btn){display:none!important}
+#menu{position:fixed;left:18px;top:76px;bottom:18px;z-index:4;width:min(500px,calc(100vw - 36px));overflow:auto;padding:22px;border-radius:20px;background:#22252d;color:#fff;scrollbar-width:thin;scrollbar-color:#454b59 transparent}#menu h1{margin:0;font-weight:900;font-size:34px;letter-spacing:-.03em;line-height:1}#menu h2{margin:18px 0 8px;font-weight:700;font-size:15.500px;color:#c4cad6}#rec{margin:6px 0 14px;color:#a9b0bf;min-height:20px}
+
+
+
+
+
+#go{position:sticky;bottom:-2px;width:100%;min-height:56px;margin-top:18px;border:0;border-radius:15px;background:#f4c21f;color:#17130a;font:900 21px Rubik,sans-serif;box-shadow:0 4px 0 #a97f08,0 0 0 8px #22252d;cursor:pointer}#go:active{transform:translateY(3px);box-shadow:0 1px 0 #a97f08,0 0 0 8px #22252d}#sLv:not(.hidden)~#go{display:none}
+body:not(.play) #back{display:none}body:not(.play) :is(#ads-btn,#adp-btn){left:auto!important;right:16px}@media (max-width:760px),(max-height:480px){body:not(.play) #ads-btn{bottom:auto;top:8px;right:12px}body:not(.play) #adp-btn{bottom:auto;top:8px;right:64px}body:not(.play) #mute{display:none}}
+@media (max-width:760px){#menu{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:calc(100vh - 210px);padding:16px}#menu h1{font-size:27px}#info{left:10px;top:64px;padding:9px 11px;min-width:0}#tbl i{width:20px;height:20px;font-size:11.500px}#wd{top:64px;left:auto;right:10px;transform:none}#tm{top:112px;left:auto;right:16px;transform:none;font-size:38px}#ttl{font-size:15px}}
+@media (max-height:480px){#menu{top:60px;bottom:8px;width:min(560px,60vw);padding:14px}#menu h1{font-size:24px}#info{top:60px}#tm{top:62px}#qv{bottom:8px}#qv s{height:32px}}#menu{width:min(430px,calc(100vw - 36px))}#rec{font-size:16.5px;color:#c4cad6}details{margin-top:14px;color:#c4cad6}summary{cursor:pointer;font-weight:700;color:#fff}details p{margin:9px 0 0;font-size:15px}details b{color:#fff}@media (min-width:761px){#menu{bottom:auto;max-height:calc(100vh - 94px)}}
+@media (max-width:760px){.pn{left:10px;top:62px;width:calc(100vw - 20px);padding:13px 15px;border-radius:16px}.pn h2{font-size:29px}.pn p{font-size:15.5px}.top{margin-bottom:6px}.tl{margin-top:11px}.tl button{min-height:44px;font-size:15px}#pt{right:10px;top:10px;padding:11px 13px}#kb{gap:6px;bottom:calc(8px + env(safe-area-inset-bottom))}#kb>div{gap:4px}#kb button{height:50px;border-radius:8px}#menu{max-height:68vh}}
+@media (max-height:480px){.pn{top:52px;left:10px;width:300px;padding:10px 13px}.pn h2{font-size:23px}.pn p{font-size:14px;line-height:1.3}.pn .q{display:none}.tl{margin-top:8px}.tl button{min-height:38px;font-size:14px;padding:0 8px}#hist span{font-size:13.5px;padding:2px 8px}#kb{left:auto;right:10px;transform:none;width:calc(100vw - 340px);bottom:8px;gap:5px}#kb button{height:36px;font-size:15.5px}#kb .w{font-size:13.5px}#pt{top:52px;right:12px}}</style>
 </head>
-<body>
-<header id="bar"><a class="back" href="../">◆ GAMES</a><div class="logo">WORD <i>CROWN</i></div><div class="keys">🔑 <b id="keys">—</b></div></header>
-<main>
-  <div id="crownWrap">
-    <svg id="crown" viewBox="0 0 400 180">
-      <defs>
-        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#e2b04a"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
-        <linearGradient id="goldE" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a12"/><stop offset=".5" stop-color="#ffe3a0"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
-        <radialGradient id="shine" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></radialGradient>
-      </defs>
-      <path d="M40 150 L28 52 L110 104 L150 26 L200 92 L250 26 L290 104 L372 52 L360 150 Z" fill="url(#gold)" stroke="#5a3a08" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="38" y="140" width="324" height="30" rx="6" fill="url(#goldE)" stroke="#5a3a08" stroke-width="3"/>
-      <g fill="url(#gold)" stroke="#5a3a08" stroke-width="2"><circle cx="28" cy="50" r="9"/><circle cx="150" cy="24" r="9"/><circle cx="250" cy="24" r="9"/><circle cx="372" cy="50" r="9"/><circle cx="200" cy="90" r="7"/></g>
-      <g id="jewels"></g>
-    </svg>
-    <div id="pts"><b id="score">0</b><small>POINTS</small></div>
-  </div>
+<body data-game="word">
+<canvas id="c"></canvas>
+<div class="k-bar"><a class="gb" href="./">All games</a><button class="k-pill" id="back">Menu</button><span class="sp"></span><button class="k-pill" id="mute">Sound on</button></div>
 
-  <section id="card" class="hidden">
-    <div class="step" id="step">JEWEL 1 OF 5</div>
-    <div class="clue"><small>EVERYDAY WORD</small><b id="every">help</b></div>
-    <div class="mean"><small>MEANING</small><span id="mean"></span></div>
-    <div class="ask">FIND THE FORMAL WORD</div>
-    <div id="tiles"></div>
-    <div id="tries"></div>
-    <div id="hist"></div>
-    <div class="tools"><button id="hintBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg><span>HINT</span> <small>-15</small></button><button id="sayBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>HEAR MEANING</span></button></div>
-  </section>
-
-  <section id="learn" class="hidden">
-    <div class="lw" id="lw"></div>
-    <div class="lf" id="lf"></div>
-    <div class="ex" id="ex"></div>
-    <div class="lbtns"><button id="hear"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>HEAR IT</span></button><button id="next" class="go">NEXT JEWEL ▸</button></div>
-  </section>
-
-  <div id="kb" class="hidden"></div>
-</main>
-
-<div id="menu" class="ov"><div class="box">
-  <div class="big">WORD <i>CROWN</i></div>
-  <p class="sub">Five jewels a day. Each jewel is a formal English word. Find it from the everyday word and its meaning.</p>
-  <div class="stats"><div><b id="stStreak">0</b><small>DAY STREAK</small></div><div><b id="stLearn">0</b><small>WORDS LEARNED</small></div><div><b id="stBest">0</b><small>BEST CROWN</small></div></div>
-  <button id="daily" class="play">TODAY'S CROWN</button>
-  <button id="practice" class="play alt">PRACTICE</button>
-  <details><summary>HOW IT WORKS</summary><ul>
-    <li>You see a simple word like <b>help</b> and its meaning. Type the formal word: <b>assist</b>.</li>
-    <li>The first letter is given. Letters in the right place turn gold and stay.</li>
-    <li>Each wrong try shows one more letter. You get 4 tries.</li>
-    <li>Fewer tries, more points. Win 3 of 5 jewels to earn keys.</li>
-    <li>After each word, hear how to say it and see it in a sentence.</li>
-  </ul></details>
-</div></div>
-<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="endJ"></div><p class="sub" id="endS"></p><p class="sub gold" id="endK"></p><div id="endW"></div><button id="again" class="play">PRACTICE MORE</button><a class="link" href="../">BACK TO GAMES</a></div></div>
-<script type="module" src="word.js?v=2"></script>
-<script src="../splash.js?v=1798050230" data-game="word" data-genre="DAILY PUZZLE|ENGLISH" data-title="Word Crown" data-tag="Five formal English words a day" data-c1="#ffd24a" data-c2="#3ad1a0"></script>
-<script type="module" src="../party.js?g=word&v=1798050230"></script>
-<script type="module" src="../gamestore.js?g=word&v=1798050230"></script>
-<script type="module" src="../owner.js?g=word&v=1798050230"></script>
+<div id="pt"><b id="pts">0</b> points</div>
+<section id="card" class="pn hidden"><div class="top"><span id="step"></span><span id="tries"></span></div><p class="q">What is the formal word for</p><h2 id="every"></h2><p id="mean"></p><p id="sent" class="hidden"></p><div id="hist"></div><div class="tl"><button id="hintB"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-4 11.6c.8.7 1 1.4 1 2.4h6c0-1 .2-1.7 1-2.4a6.5 6.5 0 0 0-4-11.6z"/></svg>Hint <small id="hintP"></small></button><button id="sayB"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Hear it</button></div></section>
+<section id="learn" class="pn hidden"><span id="gain"></span><h2 id="lw"></h2><p id="lf"></p><p id="ex"></p><div class="tl"><button id="hear"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Hear it</button><button id="next" class="go"></button></div></section>
+<div id="kb" class="hidden"></div>
+<section id="menu"><h1>Word Crown</h1><p id="rec">Find five formal English words and fill the crown with jewels.</p><div id="st"><div><b id="stS">0</b><small>days in a row</small></div><div><b id="stL">0</b><small>words learned</small></div><div><b id="stB">0</b><small>best score</small></div></div><button id="go">Today's crown</button><button id="prac">Practice</button>
+<details><summary>How to play</summary><p>You see an everyday word like <b>help</b> and its meaning. Type the formal word: <b>assist</b>.</p><p>The first letter is there already. Letters in the right place turn gold and stay. After every wrong try you get one more letter. You have four tries.</p><p>Three good jewels win the crown, and then you wear it. There are five new words every day, and you can practise as much as you like.</p></details></section>
+<div id="over" class="hidden"></div>
+<script type="module" src="word/game.js?v=1798050585"></script>
+<script src="splash.js?v=1798050585" data-game="word"></script>
+<script type="module" src="backbtn.js?v=1798050585"></script>
+<script type="module" src="party.js?g=word&v=1798050585"></script>
+<script type="module" src="gamestore.js?g=word&v=1798050585"></script>
+<script type="module" src="owner.js?g=word&v=1798050585"></script>
 </body>
 </html>

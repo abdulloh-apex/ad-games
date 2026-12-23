@@ -66,7 +66,7 @@
       about: 'Every slide moves all the gems. Two of the same kind become the next one, all the way up to the crown. The board fills up fast, so think ahead.',
       how: [['Arrows', 'slide'], ['Finger', 'swipe']] },
     { id: 'word', name: 'Word Crown', kind: 'Daily word puzzle', cat: 'puzzle', c: '#8a3fb0', who: ['Solo'], line: 'Five formal English words a day',
-      about: 'You see an everyday word and have to find the formal one: help becomes assist. After each word you hear it and read it in a sentence. Five new words every day.',
+      about: 'You see an everyday word and find the formal one: help becomes assist. Every good word puts a jewel in your crown, and with three jewels you wear it. You hear every word and read it in a sentence. Five new words every day, more than 200 in all.',
       how: [['Keyboard', 'type the word'], ['Enter', 'check it']] },
     { id: 'chess', name: 'Crown Chess', kind: 'Strategy', cat: 'table', c: '#6b7f3a', who: ['Bots', 'Online', 'Friends'], line: 'Bots, puzzles and online games with a rating',
       about: 'Play somebody online, train against bots from easy to very hard, solve the daily puzzle and climb the rating list.',
