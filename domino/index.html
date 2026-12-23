@@ -2,52 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<base href="../">
 <title>Domino Duel · AD GAMES</title>
-<link rel="icon" href="../assets/logo-xmas.png">
-<link rel="stylesheet" href="domino.css?v=1">
-<script src="../loader.js?v=1798049087"></script>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="kit/kit.css?v=1798050230">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./hubkit.js":"./hubkit.js?v=1798050230","./js/account.js":"./js/account.js?v=1798050230","./js/adlook.js":"./js/adlook.js?v=1798050230","./js/admin.js":"./js/admin.js?v=1798050230","./js/anticheat.js":"./js/anticheat.js?v=1798050230","./js/arsenal.js":"./js/arsenal.js?v=1798050230","./js/audio.js":"./js/audio.js?v=1798050230","./js/auras.js":"./js/auras.js?v=1798050230","./js/avatar.js":"./js/avatar.js?v=1798050230","./js/badge.js":"./js/badge.js?v=1798050230","./js/battlepass.js":"./js/battlepass.js?v=1798050230","./js/binds.js":"./js/binds.js?v=1798050230","./js/blade.js":"./js/blade.js?v=1798050230","./js/blocks.js":"./js/blocks.js?v=1798050230","./js/body.js":"./js/body.js?v=1798050230","./js/bot.js":"./js/bot.js?v=1798050230","./js/bots.js":"./js/bots.js?v=1798050230","./js/catalog.js":"./js/catalog.js?v=1798050230","./js/character.js":"./js/character.js?v=1798050230","./js/commands.js":"./js/commands.js?v=1798050230","./js/confetti.js":"./js/confetti.js?v=1798050230","./js/detail.js":"./js/detail.js?v=1798050230","./js/dm.js":"./js/dm.js?v=1798050230","./js/draws.js":"./js/draws.js?v=1798050230","./js/emotes2.js":"./js/emotes2.js?v=1798050230","./js/extras.js":"./js/extras.js?v=1798050230","./js/feel.js":"./js/feel.js?v=1798050230","./js/finishers2.js":"./js/finishers2.js?v=1798050230","./js/friends.js":"./js/friends.js?v=1798050230","./js/fx.js":"./js/fx.js?v=1798050230","./js/gems.js":"./js/gems.js?v=1798050230","./js/gunaura.js":"./js/gunaura.js?v=1798050230","./js/hub.js":"./js/hub.js?v=1798050230","./js/items2.js":"./js/items2.js?v=1798050230","./js/locks.js":"./js/locks.js?v=1798050230","./js/looks.js":"./js/looks.js?v=1798050230","./js/main.js":"./js/main.js?v=1798050230","./js/maps.js":"./js/maps.js?v=1798050230","./js/matchmaking.js":"./js/matchmaking.js?v=1798050230","./js/models.js":"./js/models.js?v=1798050230","./js/models3.js":"./js/models3.js?v=1798050230","./js/motionfx.js":"./js/motionfx.js?v=1798050230","./js/net.js":"./js/net.js?v=1798050230","./js/online.js":"./js/online.js?v=1798050230","./js/powers.js":"./js/powers.js?v=1798050230","./js/prints.js":"./js/prints.js?v=1798050230","./js/quests.js":"./js/quests.js?v=1798050230","./js/rank.js":"./js/rank.js?v=1798050230","./js/ribbons.js":"./js/ribbons.js?v=1798050230","./js/safety.js":"./js/safety.js?v=1798050230","./js/sew.js":"./js/sew.js?v=1798050230","./js/sfx.js":"./js/sfx.js?v=1798050230","./js/shop.js":"./js/shop.js?v=1798050230","./js/sigs.js":"./js/sigs.js?v=1798050230","./js/skinfx.js":"./js/skinfx.js?v=1798050230","./js/skins2.js":"./js/skins2.js?v=1798050230","./js/stage.js":"./js/stage.js?v=1798050230","./js/staged.js":"./js/staged.js?v=1798050230","./js/stages.js":"./js/stages.js?v=1798050230","./js/swordskill.js":"./js/swordskill.js?v=1798050230","./js/tabicons.js":"./js/tabicons.js?v=1798050230","./js/tailor.js":"./js/tailor.js?v=1798050230","./js/texmodels.js":"./js/texmodels.js?v=1798050230","./js/textures.js":"./js/textures.js?v=1798050230","./js/trinkets.js":"./js/trinkets.js?v=1798050230","./js/util.js":"./js/util.js?v=1798050230","./js/viewmodel.js":"./js/viewmodel.js?v=1798050230","./js/wardrobe.js":"./js/wardrobe.js?v=1798050230","./js/weapons.js":"./js/weapons.js?v=1798050230","./js/world.js":"./js/world.js?v=1798050230","./kit/kit.js":"./kit/kit.js?v=1798050230","./sports/scenes.js":"./sports/scenes.js?v=1798050230","./sports/sound.js":"./sports/sound.js?v=1798050230","./chameleon/net.js":"./chameleon/net.js?v=1798050230","./domino/game.js":"./domino/game.js?v=1798050230","./domino/look.js":"./domino/look.js?v=1798050230"}}</script>
+<script src="loader.js?v=1798050230"></script>
+<style>:root{--main:#d9843a;--on:#fff}.pk{display:grid;gap:8px}.pk button{min-height:46px;padding:0 6px;border-radius:12px;background:#2d313b;color:#c4cad6;font-weight:800;font-size:15.5px}.pk button:hover{background:#3a3f4b}.pk .on{background:#fff;color:#14171d}.c3{grid-template-columns:repeat(3,1fr)}.tag{position:fixed;left:0;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;min-width:92px;padding:6px 13px 7px;border-radius:12px;background:#22252d;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}.tag b{font-weight:800;font-size:15.5px;line-height:1.2}.tag small{color:#a9b0bf;font-size:13.5px;font-weight:600;line-height:1.2}.tag.go{box-shadow:0 0 0 3px #f4c21f}.tag.one small{color:#f4c21f}.tag i{position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%) scale(.6);padding:7px 12px;border-radius:11px;background:#fff;color:#17191f;font:800 15px Rubik,sans-serif;opacity:0;transition:.16s}.tag i.on{opacity:1;transform:translateX(-50%)}
+#msg{position:fixed;left:50%;bottom:25vh;transform:translateX(-50%);z-index:4;padding:10px 18px;border-radius:13px;background:#f4c21f;color:#17130a;font-weight:800;font-size:16.5px;text-align:center;max-width:90vw;pointer-events:none}#msg:empty{display:none}body:not(.play) #msg{display:none}
+#me{position:fixed;left:18px;bottom:18px;z-index:3;display:none;gap:8px}.play #me{display:flex}#me span{padding:9px 14px;border-radius:12px;background:#22252d;color:#c4cad6;box-shadow:0 3px 0 rgba(0,0,0,.35);font-weight:700;font-size:15px}#me b{color:#fff;font-weight:900;font-size:17px;margin-left:3px}#me small{font-size:14px;color:#a9b0bf}#me u{text-decoration:none}#me .five{background:#f4c21f;color:#17130a}#me .five b{color:#17130a}
+#gains b{position:fixed;left:0;top:0;z-index:4;padding:2px 9px;border-radius:9px;background:#f4c21f;color:#17130a;font-weight:900;font-size:15px;pointer-events:none}.k-fl{font-size:34px!important}
+#act{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:5;display:flex;flex-direction:column;gap:9px;align-items:stretch}#act button{min-height:50px;padding:0 20px;border-radius:14px;background:#22252d;color:#fff;font-weight:800;font-size:16.5px;box-shadow:0 3px 0 rgba(0,0,0,.4)}#act button:hover{background:#2d313b}#act :is(#drawB,#passB){background:#f4c21f;color:#17130a;box-shadow:0 3px 0 #a8820c}
+#msg{bottom:calc(var(--hand,200px) + 12px)}.play :is(#ads-btn,#adp-btn){display:none!important}
+#menu{position:fixed;left:18px;top:76px;bottom:18px;z-index:4;width:min(500px,calc(100vw - 36px));overflow:auto;padding:22px;border-radius:20px;background:#22252d;color:#fff;scrollbar-width:thin;scrollbar-color:#454b59 transparent}#menu h1{margin:0;font-weight:900;font-size:34px;letter-spacing:-.03em;line-height:1}#menu h2{margin:18px 0 8px;font-weight:700;font-size:15.500px;color:#c4cad6}#rec{margin:6px 0 14px;color:#a9b0bf;min-height:20px}
+
+
+
+
+
+#go{position:sticky;bottom:-2px;width:100%;min-height:56px;margin-top:18px;border:0;border-radius:15px;background:#f4c21f;color:#17130a;font:900 21px Rubik,sans-serif;box-shadow:0 4px 0 #a97f08,0 0 0 8px #22252d;cursor:pointer}#go:active{transform:translateY(3px);box-shadow:0 1px 0 #a97f08,0 0 0 8px #22252d}#sLv:not(.hidden)~#go{display:none}
+body:not(.play) #back{display:none}body:not(.play) :is(#ads-btn,#adp-btn){left:auto!important;right:16px}@media (max-width:760px),(max-height:480px){body:not(.play) #ads-btn{bottom:auto;top:8px;right:12px}body:not(.play) #adp-btn{bottom:auto;top:8px;right:64px}body:not(.play) #mute{display:none}}
+@media (max-width:760px){#menu{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:calc(100vh - 210px);padding:16px}#menu h1{font-size:27px}#info{left:10px;top:64px;padding:9px 11px;min-width:0}#tbl i{width:20px;height:20px;font-size:11.500px}#wd{top:64px;left:auto;right:10px;transform:none}#tm{top:112px;left:auto;right:16px;transform:none;font-size:38px}#ttl{font-size:15px}}
+@media (max-height:480px){#menu{top:60px;bottom:8px;width:min(560px,60vw);padding:14px}#menu h1{font-size:24px}#info{top:60px}#tm{top:62px}#qv{bottom:8px}#qv s{height:32px}}#menu{width:min(430px,calc(100vw - 36px))}#rec{font-size:16.5px;color:#c4cad6}details{margin-top:14px;color:#c4cad6}summary{cursor:pointer;font-weight:700;color:#fff}details p{margin:9px 0 0;font-size:15px}details b{color:#fff}@media (min-width:761px){#menu{bottom:auto;max-height:calc(100vh - 94px)}}
+@media (max-width:760px){.tag{min-width:78px;padding:5px 9px 6px}.tag b{font-size:14.5px}#msg{font-size:15px;width:max-content}#me{left:auto;right:10px;top:10px;bottom:auto;gap:6px}#me span{padding:10px 11px;font-size:14.5px}#me b{font-size:16px}#menu{max-height:68vh}#act{left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));flex-direction:row;justify-content:center}#act button{min-height:46px;font-size:15.5px;padding:0 15px}}
+@media (max-height:480px){#msg{font-size:14px;padding:7px 14px}#me{left:12px;bottom:12px}#me span{padding:6px 11px}.tag{padding:3px 9px 4px;min-width:70px}.tag b{font-size:13.5px}.tag small{font-size:12.5px}#act{right:12px;bottom:12px;gap:7px}#act button{min-height:42px;font-size:15px;padding:0 14px}.pk button{min-height:38px}}</style>
 </head>
-<body>
-<div id="room"><div class="lamp"></div>
-  <div id="stage"><div id="fit"><div id="table">
-    <div class="rim"></div><div class="leather"><div class="crest">♛<b>DOMINO DUEL</b></div></div>
-    <div id="bone"></div>
-  </div></div></div>
-</div>
-<header id="bar">
-  <a class="back" href="../">◆ GAMES</a>
-  <div class="logo">DOMINO <i>DUEL</i></div>
-  <div class="keys">🔑 <b id="keys">—</b></div>
-  <button id="menuBtn" class="ic">☰</button>
-</header>
-<div id="score" class="hidden">
-  <div class="row"><span id="nmA">YOU</span><b id="scA">0</b></div>
-  <div class="goal">FIRST TO <b id="goal">100</b><small id="ends">ENDS 0</small></div>
-  <div class="row opp"><span id="nmB">BOT</span><b id="scB">0</b></div>
-</div>
-<div id="hud"><div id="msg"></div><div class="btns"><button id="drawBtn" class="hb hidden">DRAW</button><button id="passBtn" class="hb hidden">PASS</button></div></div>
-<div id="menu" class="ov"><div class="box">
-  <div class="big">DOMINO <i>DUEL</i></div>
-  <p class="sub">All Fives. Score when the open ends add up to 5, 10, 15...</p>
-  <label>OPPONENT</label>
-  <div class="seg" id="segD"><button data-v="easy">GRANDPA</button><button data-v="normal" class="on">CAFE PRO</button><button data-v="hard">STREET KING</button></div>
-  <label>MATCH</label>
-  <div class="seg" id="segG"><button data-v="50">TO 50</button><button data-v="100" class="on">TO 100</button><button data-v="150">TO 150</button></div>
-  <button id="go" class="play">SHUFFLE</button>
-  <details><summary>HOW TO PLAY</summary><ul>
-    <li>Match a number on an open end of the line. Tap a tile, then the glowing end if it fits two.</li>
-    <li>After your play, add up the ends. 5, 10, 15, 20... are points for you. Doubles count both halves.</li>
-    <li>The first double is the SPINNER: once both sides are played, it opens up and down too.</li>
-    <li>No match? Draw from the boneyard. Empty boneyard? Pass.</li>
-    <li>Go out first and you score the other hand's pips, rounded to 5.</li>
-  </ul></details>
-</div></div>
-<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><p class="sub" id="endS"></p><p class="sub gold" id="endK"></p><button id="again" class="play">NEXT</button><a class="link" href="../">BACK TO GAMES</a></div></div>
-<script type="module" src="domino.js?v=2"></script>
-<script src="../splash.js?v=1798049087" data-game="domino" data-genre="TILE GAME|CLASSIC" data-title="Domino Duel" data-tag="All Fives dominoes on leather" data-c1="#e0a060" data-c2="#6a3cff"></script>
-<script type="module" src="../party.js?g=domino&v=1798049087"></script>
-<script type="module" src="../gamestore.js?g=domino&v=1798049087"></script>
-<script type="module" src="../owner.js?g=domino&v=1798049087"></script>
+<body data-game="domino">
+<canvas id="c"></canvas>
+<div class="k-bar"><a class="gb" href="./">All games</a><button class="k-pill" id="back">Menu</button><span class="sp"></span><button class="k-pill" id="mute">Sound on</button></div>
+<div class="tag hidden" id="pl1"><b></b><small></small><i></i></div><div class="tag hidden" id="pl2"><b></b><small></small><i></i></div><div class="tag hidden" id="pl3"><b></b><small></small><i></i></div><div id="msg" role="status"></div>
+<div id="me"><span>You <b id="mySc">0</b> <small>/ <u id="goalN">100</u></small></span><span id="ends">Ends <b id="endsN">0</b></span></div><div id="gains"></div>
+<div id="act"><button id="swapB" class="hidden">Swap a tile</button><button id="drawB" class="hidden">Draw a tile</button><button id="passB" class="hidden">Pass</button></div>
+<section id="menu"><h1>Domino Duel</h1><p id="rec">Make the open ends add up to 5, 10, 15 or 20 and take the points.</p><h2>Players</h2><div id="pn" class="pk c3"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div><h2>How good are they?</h2><div id="pd" class="pk c3"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div><h2>Points to win</h2><div id="pg" class="pk c3"><button data-v="50">50</button><button data-v="100">100</button><button data-v="150">150</button></div><button id="go">Play</button>
+<details><summary>How to play</summary><p>Put a tile on an open end with the same number. If it fits in more than one place, touch the yellow place you want.</p><p><b>Points:</b> after every tile add up the open ends. 5, 10, 15 and so on are points for the player. A double counts twice.</p><p><b>The first double</b> opens up and down too, once both sides have a tile.</p><p>No tile fits? Draw until one does. Who is out of tiles first gets the dots of the others.</p></details></section>
+<div id="over" class="hidden"></div>
+<script type="module" src="domino/game.js?v=1798050230"></script>
+<script src="splash.js?v=1798050230" data-game="domino"></script>
+<script type="module" src="backbtn.js?v=1798050230"></script>
+<script type="module" src="party.js?g=domino&v=1798050230"></script>
+<script type="module" src="gamestore.js?g=domino&v=1798050230"></script>
+<script type="module" src="owner.js?g=domino&v=1798050230"></script>
 </body>
 </html>
