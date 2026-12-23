@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><base href="../"><title>look</title><style>body{margin:0;background:#8d97a3}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
+import { miniFigure } from './js/character.js';
+import { resolveAvatar, AV_ITEMS, AV_DEFAULT, buildAccessory } from './js/avatar.js';
+import { OUTFITS } from './js/catalog.js';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x8d97a3); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.3; s.add(new THREE.HemisphereLight(0xffffff, 0x565c68, 1.5)); const d = new THREE.DirectionalLight(0xfff3e0, 2.6); d.position.set(3, 6, -6); s.add(d); const d2 = new THREE.DirectionalLight(0xcfe0ff, 0.9); d2.position.set(-5, 3, 4); s.add(d2);
+const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 100);
+// sheet(list of looks, columns, cell size, back?) draws a contact sheet of whole figures
+window.sheet = (looks, cols, W = 220, H = 300, yaw = 0.5, zoom = 1, cy = 1.12) => { const rows = Math.ceil(looks.length / cols); r.setSize(cols * W, rows * H, false); r.setScissorTest(true); cam.aspect = W / H; cam.updateProjectionMatrix(); looks.forEach((l, i) => { const f = miniFigure(l.bundle ? resolveAvatar(null, OUTFITS.find((o) => o.id === l.bundle)) : resolveAvatar({ ...AV_DEFAULT, ...l }, null)); s.add(f); const y = l.yaw ?? yaw, D = 8.4 / zoom; cam.position.set(Math.sin(y) * D, cy + 0.9 / zoom, -Math.cos(y) * D); cam.lookAt(0, l.cy ?? cy, 0); const x = (i % cols) * W, yy = (rows - 1 - Math.floor(i / cols)) * H; r.setViewport(x, yy, W, H); r.setScissor(x, yy, W, H); r.render(s, cam); s.remove(f); }); return [cols * W, rows * H]; };
+window.acc = (ids, cols, W = 180, back = false) => { const rows = Math.ceil(ids.length / cols); r.setSize(cols * W, rows * W, false); r.setScissorTest(true); cam.aspect = 1; cam.updateProjectionMatrix(); ids.forEach((id, i) => { const it = AV_ITEMS.find((q) => q.id === id), f = miniFigure(resolveAvatar({ ...AV_DEFAULT, hair: it.cat === 'hat' ? 'none' : 'none', shirt: 's_plain_grey', [it.cat]: id }, null)); s.add(f); const hd = ['hair', 'hat', 'faceAcc'].includes(it.cat), pet = it.cat === 'pet', bk = it.cat === 'back', cy = hd ? 1.95 : pet ? 2.05 : 1.3, D = hd ? 4.2 : pet ? 3 : 6, y = bk ? Math.PI - 0.5 : 0.5; cam.position.set((pet ? 0.95 : 0) + Math.sin(y) * D, cy + D * 0.12, -Math.cos(y) * D); cam.lookAt(pet ? 0.95 : 0, cy, 0); const x = (i % cols) * W, yy = (rows - 1 - Math.floor(i / cols)) * W; r.setViewport(x, yy, W, W); r.setScissor(x, yy, W, W); r.render(s, cam); s.remove(f); }); return [cols * W, rows * W]; };
+window.ITEMS = AV_ITEMS; window.OUTFITS = OUTFITS; window.ready = 1;
+</script>

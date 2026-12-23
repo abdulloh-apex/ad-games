@@ -1,3 +1,4 @@
+import { LOOKS } from './looks.js';
 import { PLAYER_AURAS, playerAura } from './auras.js';
 import { NEW_WRAPS, EMOTES, FINISHERS } from './items2.js';
 import { GEN_EMOTES } from './emotes2.js';
@@ -60,6 +61,7 @@ export const OUTFITS = [
     ['o_nightshift', 'Night Shift', 110, { skin: 'sk_3', face: 'f_cool', hair: 'hr_emo_black', hat: 'h_skullbeanie_ink', neck: 'n_chains', shirt: 's_skulltee_charcoal', pants: 'p_cargo2_ink' }],
     ['o_frostwolf', 'Frost Wolf', 110, { skin: 'sk_2', face: 'f_smug', eyes: 'ey_ice', hair: 'hr_wolf_platinum', neck: 'n_choker', shirt: 's_zipgrunge_ash', pants: 'p_ripped_ink' }],
   ].map(([id, name, price, look]) => ({ id, name, price, keys: true, look, skin: 0xffe0bd, shirt: 0xffffff, pants: 0x22252c })),
+  ...LOOKS,
 ];
 export const WRAPS = [
   { id: 'w_none', name: 'Factory', price: 0, color: 0xffffff },

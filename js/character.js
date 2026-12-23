@@ -7,6 +7,7 @@ import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { PlayerAura } from './auras.js';
 import { bodyGeo as BG, HEAD } from './body.js';
 import { adSleeve, blockGeo, adCloth } from './adlook.js';
+import { bodyParts } from './blocks.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -98,7 +99,7 @@ export class Character {
   get eyeY() { return (this.slideT > 0 ? 1.05 : 1.82 - this.crouch * 0.55) * this.size; }
 
   buildModel() {
-    const av = this.av, opt = av.skinOpt, B = av.block ? blockGeo : BG, hc = av.block ? adCloth.hand(av.skinColor) : av.skinColor;
+    const av = this.av, opt = av.skinOpt, B = blockGeo, P = bodyParts(av), hc = opt && (opt.metal || opt.glow) ? av.skinColor : adCloth.hand(av.skinColor), low = av.foreMat || av.armMat, shinM = av.shinMat || av.pantsMat;
     const root = (this.root = new THREE.Group());
     const body = (this.body = new THREE.Group());
     root.add(body);
@@ -117,8 +118,8 @@ export class Character {
       return p;
     };
     this.upper = pivot(body, 0, 0.8, 0);
-    this.torso = m(B.torso(), av.shirtMat, this.upper, 0, 0.4, 0);
-    this.hips = m(B.hips(), av.pantsMat, body, 0, 0.8, 0);
+    this.torso = m(P.torso, av.shirtMat, this.upper, 0, 0.4, 0);
+    this.hips = m(B.hips(), av.hipMat || av.pantsMat, body, 0, 0.8, 0);
     if (av.decalMat) { const d = new THREE.Mesh(B.print(), av.decalMat); d.rotation.y = Math.PI; this.torso.add(d); }
     if (av.backMat) this.torso.add(new THREE.Mesh(B.print(), av.backMat));
     this.headPivot = pivot(this.upper, 0, 0.8, 0);
@@ -131,20 +132,22 @@ export class Character {
     this.armL = pivot(this.upper, av.block ? -0.594 : -0.585, 0.71, 0);
     this.legR = pivot(body, 0.195, 0.8, 0);
     this.legL = pivot(body, -0.195, 0.8, 0);
-    this.armRMesh = m(B.arm(), av.armMat, this.armR, 0, -0.14, 0);
-    this.armLMesh = m(B.arm(), av.armMat, this.armL, 0, -0.14, 0);
-    this.legRMesh = m(B.thigh(), av.pantsMat, this.legR, 0, -0.2, 0);
-    this.legLMesh = m(B.thigh(), av.pantsMat, this.legL, 0, -0.2, 0);
+    this.armRMesh = m(P.arm[0], av.armMat, this.armR, 0, -0.14, 0);
+    this.armLMesh = m(P.arm[1], av.armMat, this.armL, 0, -0.14, 0);
+    this.legRMesh = m(P.thigh[0], av.pantsMat, this.legR, 0, -0.2, 0);
+    this.legLMesh = m(P.thigh[1], av.pantsMat, this.legL, 0, -0.2, 0);
     // elbows and knees
     this.foreR = pivot(this.armR, 0, -0.32, 0); this.foreL = pivot(this.armL, 0, -0.32, 0);
     this.shinR = pivot(this.legR, 0, -0.4, 0); this.shinL = pivot(this.legL, 0, -0.4, 0);
-    this.lowers = [m(B.fore(), av.armMat, this.foreR, 0, -0.12, 0), m(B.fore(), av.armMat, this.foreL, 0, -0.12, 0), m(B.shin(), av.pantsMat, this.shinR, 0, -0.13, 0), m(B.shin(), av.pantsMat, this.shinL, 0, -0.13, 0)];
+    this.lowers = [m(P.fore[0], low, this.foreR, 0, -0.12, 0), m(P.fore[1], low, this.foreL, 0, -0.12, 0), m(P.shin[0], shinM, this.shinR, 0, -0.13, 0), m(P.shin[1], shinM, this.shinL, 0, -0.13, 0)];
     m(B.hand(), hc, this.lowers[0], 0, -0.245, 0); m(B.handL(), hc, this.lowers[1], 0, -0.245, 0);
-    this.feet = [2, 3].map((i) => { const f = pivot(this.lowers[i], 0, -0.14, 0); m(B.shoe(), av.shoeMat || shoeMat, f, 0, -0.02, -0.06); m(B.sole(), av.soleMat || soleMat, f, 0, -0.094, -0.06); return f; }); // ankles
+    this.feet = [2, 3].map((i) => { const f = pivot(this.lowers[i], 0, -0.14, 0); m(P.shoe[i - 2], av.shoeMat || shoeMat, f, 0, -0.02, -0.06); if (!av.shoeH) m(B.sole(), av.soleMat || soleMat, f, 0, -0.094, -0.06); return f; }); // ankles
+    const LM = { arm: [this.armRMesh, this.armLMesh], fore: [this.lowers[0], this.lowers[1]], thigh: [this.legRMesh, this.legLMesh], shin: [this.lowers[2], this.lowers[3]] };
     for (const id of av.acc) {
       const a = buildAccessory(id);
       if (!a) continue;
       if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += HEAD.y; this.headPivot.add(a.mesh); } else this.head.add(a.mesh); } else this.torso.add(a.mesh);
+      for (const e of a.extra || []) LM[e.at][e.side].add(e.mesh);
     }
     if (av.sleeve) { adSleeve(this.lowers[0]); adSleeve(this.lowers[1]); }
     this.pack = av.anim || null;
@@ -640,18 +643,18 @@ function packPose(c, dt, q) {
   }
 }
 export function miniFigure(av) {
-  const B = av.block ? blockGeo : BG, hc = av.block ? adCloth.hand(av.skinColor) : av.skinColor, g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; };
-  const torso = add(B.torso(), av.shirtMat, 0, 1.2, 0), head = add(BG.head(), av.skinColor, 0, 1.6 + HEAD.y, 0); add(B.hips(), av.pantsMat, 0, 0.8, 0);
+  const B = blockGeo, P = bodyParts(av), hc = av.skinOpt && (av.skinOpt.metal || av.skinOpt.glow) ? av.skinColor : adCloth.hand(av.skinColor), g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; }, LM = { arm: [], fore: [], thigh: [], shin: [] };
+  const torso = add(P.torso, av.shirtMat, 0, 1.2, 0), head = add(BG.head(), av.skinColor, 0, 1.6 + HEAD.y, 0); add(B.hips(), av.hipMat || av.pantsMat, 0, 0.8, 0);
   if (av.decalMat) add(B.print(), av.decalMat, 0, 0, 0, torso).rotation.y = Math.PI;
   if (av.backMat) add(B.print(), av.backMat, 0, 0, 0, torso);
   add(BG.face(), av.faceMat || getFaceMat(), 0, 0, 0, head).rotation.y = Math.PI;
   if (av.headless) head.visible = false;
-  for (const s of [1, -1]) {
-    const a = add(B.arm(), av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.14; const f = add(B.fore(), av.armMat, 0, -0.3, 0, a); if (av.sleeve) adSleeve(f); add(s > 0 ? B.hand() : B.handL(), hc, 0, -0.245, 0, f);
-    add(B.thigh(), av.pantsMat, s * 0.195, 0.6, 0); const l = add(B.shin(), av.pantsMat, s * 0.195, 0.27, 0); add(B.shoe(), av.shoeMat || shoeMat, 0, -0.16, -0.06, l); add(B.sole(), av.soleMat || soleMat, 0, -0.234, -0.06, l);
+  for (const s of [1, -1]) { const i = s > 0 ? 0 : 1;
+    const a = add(P.arm[i], av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.06; const f = add(P.fore[i], av.foreMat || av.armMat, 0, -0.3, 0, a); if (av.sleeve) adSleeve(f); add(B.hand(), hc, 0, -0.245, 0, f); LM.arm[i] = a; LM.fore[i] = f;
+    LM.thigh[i] = add(P.thigh[i], av.pantsMat, s * 0.195, 0.6, 0); const l = (LM.shin[i] = add(P.shin[i], av.shinMat || av.pantsMat, s * 0.195, 0.27, 0)); add(P.shoe[i], av.shoeMat || shoeMat, 0, -0.16, -0.06, l); if (!av.shoeH) add(B.sole(), av.soleMat || soleMat, 0, -0.234, -0.06, l);
   }
   if (av.pet) { const p = buildAccessory(av.pet); if (p) { p.mesh.position.set(0.95, 2.05, 0.1); p.mesh.rotation.y = -0.35; g.add(p.mesh); } }
-  for (const id of av.acc) { const a = buildAccessory(id); if (!a) continue; if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += 1.6 + HEAD.y; g.add(a.mesh); } else head.add(a.mesh); } else torso.add(a.mesh); }
+  for (const id of av.acc) { const a = buildAccessory(id); if (!a) continue; if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += 1.6 + HEAD.y; g.add(a.mesh); } else head.add(a.mesh); } else torso.add(a.mesh); for (const e of a.extra || []) LM[e.at][e.side].add(e.mesh); }
   return g;
 }
 export const lookOf = (look) => resolveAvatar(look && typeof look.av === 'object' ? look.av : null, outfitById(look && look.outfit));
