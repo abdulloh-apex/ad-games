@@ -15,7 +15,6 @@ import { showQuests, initQuests } from './quests.js';
 import { showBattlePass, initBattlePass } from './battlepass.js';
 import { renderTabIcons, weaponThumb, charmThumb, frameObject } from './tabicons.js';
 import { myLook } from './catalog.js';
-import { adReady } from './adlook.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { wornBundle, wornIn, wear, unmix, isMixed, canUnmix, wearBundle, fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
@@ -653,6 +652,7 @@ function rebuildPreview() {
   pv.fin = preview && (preview.fin || (preview.item && preview.item.startsWith('fin_') ? preview.item : null)); pv.finT = 0;
   c.root.traverse((o) => { o.castShadow = false; });
   c.pitch = -0.08;
+  if (c.av.block) pv.scene.environmentIntensity = 0.95; // black cloth needs light from all sides
   pv.char = c;
   pv.scene.add(c.root);
 }
@@ -759,7 +759,6 @@ function pumpThumbs() {
   for (let n = 0; n < 3 && thumbQ.length; n++) {
     const { it, img } = thumbQ.shift();
     if (thumbs[it.id]) { img.src = thumbs[it.id]; continue; }
-    if (it.ad && !adReady() && performance.now() < 60000) { thumbQ.push({ it, img }); break; }
     if (it.id.startsWith('o_')) { img.src = thumbs[it.id] = bundleThumb(it); continue; }
     if (it.cat === 'paura') { img.src = thumbs[it.id] = auraThumb(it.id); continue; }
     const a = buildAccessory(it.id);

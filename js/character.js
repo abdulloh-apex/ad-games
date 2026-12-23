@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { PlayerAura } from './auras.js';
 import { bodyGeo as BG, HEAD } from './body.js';
-import { adSleeve } from './adlook.js';
+import { adSleeve, blockGeo, adCloth } from './adlook.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -98,7 +98,7 @@ export class Character {
   get eyeY() { return (this.slideT > 0 ? 1.05 : 1.82 - this.crouch * 0.55) * this.size; }
 
   buildModel() {
-    const av = this.av, opt = av.skinOpt;
+    const av = this.av, opt = av.skinOpt, B = av.block ? blockGeo : BG, hc = av.block ? adCloth.hand(av.skinColor) : av.skinColor;
     const root = (this.root = new THREE.Group());
     const body = (this.body = new THREE.Group());
     root.add(body);
@@ -117,30 +117,30 @@ export class Character {
       return p;
     };
     this.upper = pivot(body, 0, 0.8, 0);
-    this.torso = m(BG.torso(), av.shirtMat, this.upper, 0, 0.4, 0);
-    this.hips = m(BG.hips(), av.pantsMat, body, 0, 0.8, 0);
-    if (av.decalMat) { const d = new THREE.Mesh(BG.print(), av.decalMat); d.rotation.y = Math.PI; this.torso.add(d); }
-    if (av.backMat) this.torso.add(new THREE.Mesh(BG.print(), av.backMat));
+    this.torso = m(B.torso(), av.shirtMat, this.upper, 0, 0.4, 0);
+    this.hips = m(B.hips(), av.pantsMat, body, 0, 0.8, 0);
+    if (av.decalMat) { const d = new THREE.Mesh(B.print(), av.decalMat); d.rotation.y = Math.PI; this.torso.add(d); }
+    if (av.backMat) this.torso.add(new THREE.Mesh(B.print(), av.backMat));
     this.headPivot = pivot(this.upper, 0, 0.8, 0);
     this.head = m(BG.head(), av.skinColor, this.headPivot, 0, HEAD.y, 0);
     const face = new THREE.Mesh(BG.face(), av.faceMat || getFaceMat());
     face.rotation.y = Math.PI;
     this.head.add(face);
     if (av.headless) this.head.visible = false;
-    this.armR = pivot(this.upper, 0.585, 0.71, 0);
-    this.armL = pivot(this.upper, -0.585, 0.71, 0);
+    this.armR = pivot(this.upper, av.block ? 0.594 : 0.585, 0.71, 0);
+    this.armL = pivot(this.upper, av.block ? -0.594 : -0.585, 0.71, 0);
     this.legR = pivot(body, 0.195, 0.8, 0);
     this.legL = pivot(body, -0.195, 0.8, 0);
-    this.armRMesh = m(BG.arm(), av.armMat, this.armR, 0, -0.14, 0);
-    this.armLMesh = m(BG.arm(), av.armMat, this.armL, 0, -0.14, 0);
-    this.legRMesh = m(BG.thigh(), av.pantsMat, this.legR, 0, -0.2, 0);
-    this.legLMesh = m(BG.thigh(), av.pantsMat, this.legL, 0, -0.2, 0);
+    this.armRMesh = m(B.arm(), av.armMat, this.armR, 0, -0.14, 0);
+    this.armLMesh = m(B.arm(), av.armMat, this.armL, 0, -0.14, 0);
+    this.legRMesh = m(B.thigh(), av.pantsMat, this.legR, 0, -0.2, 0);
+    this.legLMesh = m(B.thigh(), av.pantsMat, this.legL, 0, -0.2, 0);
     // elbows and knees
     this.foreR = pivot(this.armR, 0, -0.32, 0); this.foreL = pivot(this.armL, 0, -0.32, 0);
     this.shinR = pivot(this.legR, 0, -0.4, 0); this.shinL = pivot(this.legL, 0, -0.4, 0);
-    this.lowers = [m(BG.fore(), av.armMat, this.foreR, 0, -0.12, 0), m(BG.fore(), av.armMat, this.foreL, 0, -0.12, 0), m(BG.shin(), av.pantsMat, this.shinR, 0, -0.13, 0), m(BG.shin(), av.pantsMat, this.shinL, 0, -0.13, 0)];
-    m(BG.hand(), av.skinColor, this.lowers[0], 0, -0.245, 0); m(BG.handL(), av.skinColor, this.lowers[1], 0, -0.245, 0);
-    this.feet = [2, 3].map((i) => { const f = pivot(this.lowers[i], 0, -0.14, 0); m(BG.shoe(), av.shoeMat || shoeMat, f, 0, -0.02, -0.06); m(BG.sole(), av.soleMat || soleMat, f, 0, -0.094, -0.06); return f; }); // ankles
+    this.lowers = [m(B.fore(), av.armMat, this.foreR, 0, -0.12, 0), m(B.fore(), av.armMat, this.foreL, 0, -0.12, 0), m(B.shin(), av.pantsMat, this.shinR, 0, -0.13, 0), m(B.shin(), av.pantsMat, this.shinL, 0, -0.13, 0)];
+    m(B.hand(), hc, this.lowers[0], 0, -0.245, 0); m(B.handL(), hc, this.lowers[1], 0, -0.245, 0);
+    this.feet = [2, 3].map((i) => { const f = pivot(this.lowers[i], 0, -0.14, 0); m(B.shoe(), av.shoeMat || shoeMat, f, 0, -0.02, -0.06); m(B.sole(), av.soleMat || soleMat, f, 0, -0.094, -0.06); return f; }); // ankles
     for (const id of av.acc) {
       const a = buildAccessory(id);
       if (!a) continue;
@@ -359,18 +359,20 @@ export class Character {
       // crouching: down on one knee, sneaking keeps the hips low
       if (cr > 0.01) { th = mixv(th, (i ? 1.35 : 0.55) * (1 - step) + (0.78 + gT * 0.6) * step, cr); kn = mixv(kn, (i ? 1.5 : 2.2) * (1 - step) + (1.35 + gK * 0.35) * step, cr); }
       th += ld * (i ? 0.95 : 0.55); kn += ld * (i ? 1.35 : 1.45);
+      if (this.av.block) { kn *= cr; th = mixv(th * 0.8, th, cr); }
       const a = th, bw = th - kn, d = Math.max(0.4 * Math.cos(a) + 0.27 * Math.cos(bw) + 0.13, 0.4 * Math.cos(a) + 0.15); if (d > hipH) hipH = d;
       // in the air: one knee drives up, the other trails; coming down both legs reach for the floor
       const aT = i ? mixv(0.12, mixv(0.42, -0.42, run), up) : mixv(0.6, mixv(0.62, 1.3, run), up), aK = i ? mixv(0.95, mixv(1.1, 0.6, run), up) : mixv(0.8, mixv(1.2, 1.75, run), up), pedal = Math.sin(this.t * 8 + i * Math.PI) * 0.16 * run;
       // slide: one leg out in front, the other folded under
       const sT = i ? 1.16 : 1.46, sK = i ? 2.35 : 0.12;
-      let T = mixv(th, aT + pedal, this.air), K = mixv(kn, aK, this.air); T = mixv(T, sT, sl); K = mixv(K, sK, sl);
+      let T = mixv(th, aT + pedal, this.air), K = mixv(kn, aK, this.air); T = mixv(T, sT, sl); K = mixv(K, sK, sl); if (this.av.block) K *= cr;
       const leg = i ? this.legL : this.legR, shin = i ? this.shinL : this.shinR, foot = this.feet[i], q = 26 + 22 * step;
       leg.rotation.x = damp(leg.rotation.x, T - tilt, q, dt); shin.rotation.x = damp(shin.rotation.x, -K, q, dt);
       // the foot stays flat while it carries you, rolls over the toes and hangs loose in the air
       const on = Math.max(1 - step, 1 - sstep(0.3, 0.46, u) + sstep(0.88, 1, u)) * g0 * (1 - sl), heel = step * 0.12 * sstep(0.24, 0.42, u) * (1 - sstep(0.46, 0.6, u)), kneel = cr * (1 - step) * (i ? 0 : 1);
       const flat = -(leg.rotation.x + shin.rotation.x + tilt); foot.rotation.x = damp(foot.rotation.x, Math.max(-0.95, Math.min(0.95, flat * on * (1 - kneel) - heel - (1 - on) * (1 - sl) * 0.14 + sl * (i ? -0.5 : 0.15) + kneel * 0.6)), 34, dt);
-      leg.rotation.z = damp(leg.rotation.z, (i ? -1 : 1) * (0.05 + stand * 0.05 + this.air * 0.1 + cr * 0.12 + sl * (i ? 0.45 : 0.04)) + s * 0.07 * sideK * mv, 20, dt);
+      if (this.av.block) foot.rotation.x = 0;
+      leg.rotation.z = this.av.block ? 0 : damp(leg.rotation.z, (i ? -1 : 1) * (0.05 + stand * 0.05 + this.air * 0.1 + cr * 0.12 + sl * (i ? 0.45 : 0.04)) + s * 0.07 * sideK * mv, 20, dt);
     }
     { const hop = step * (0.045 + 0.06 * spr) * Math.pow(Math.max(0, Math.cos(4 * Math.PI * (cyc - 0.45))), 2) * (1 - cr), want = mixv(mixv(hipH - 0.8 * Math.cos(tilt) + hop + Math.sin(this.t * 2.1) * 0.01 * stand, 0, this.air), 0.33 - 0.8 * Math.cos(tilt), sl); this.body.position.y = damp(this.body.position.y, want, 30, dt); }
     this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5 - this.flinch * 0.45 - tilt * 0.72 - (this.reloadT > 0 ? 0.3 : 0) - fid * (L.kind === 0 ? 0.35 : 0) + Math.abs(Math.cos(ph)) * 0.03 * mv, 13, dt);
@@ -448,6 +450,7 @@ export class Character {
     if (this.grap) { lx = 2.5; ly = -0.1; eL = 0.1; }
     if (this.pwSlam === 2) { rx = 2.7; lx = 2.7; eR = eL = 0.2; }
     if (this.switchT > 0) { const k = this.switchT / w.draw; rx -= k * 1.1; lx -= k * 0.6; }
+    if (this.av.block) eR = eL = 0; // one long block: the arm stays straight
     // the elbow takes part of the angle, so the gun still points exactly where you aim
     this.foreR.rotation.x = damp(this.foreR.rotation.x, eR, 18, dt); this.foreL.rotation.x = damp(this.foreL.rotation.x, eL, 18, dt);
     this.armR.rotation.x = damp(this.armR.rotation.x, rx - eR, 22, dt);
@@ -637,15 +640,15 @@ function packPose(c, dt, q) {
   }
 }
 export function miniFigure(av) {
-  const g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; };
-  const torso = add(BG.torso(), av.shirtMat, 0, 1.2, 0), head = add(BG.head(), av.skinColor, 0, 1.6 + HEAD.y, 0); add(BG.hips(), av.pantsMat, 0, 0.8, 0);
-  if (av.decalMat) add(BG.print(), av.decalMat, 0, 0, 0, torso).rotation.y = Math.PI;
-  if (av.backMat) add(BG.print(), av.backMat, 0, 0, 0, torso);
+  const B = av.block ? blockGeo : BG, hc = av.block ? adCloth.hand(av.skinColor) : av.skinColor, g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; };
+  const torso = add(B.torso(), av.shirtMat, 0, 1.2, 0), head = add(BG.head(), av.skinColor, 0, 1.6 + HEAD.y, 0); add(B.hips(), av.pantsMat, 0, 0.8, 0);
+  if (av.decalMat) add(B.print(), av.decalMat, 0, 0, 0, torso).rotation.y = Math.PI;
+  if (av.backMat) add(B.print(), av.backMat, 0, 0, 0, torso);
   add(BG.face(), av.faceMat || getFaceMat(), 0, 0, 0, head).rotation.y = Math.PI;
   if (av.headless) head.visible = false;
   for (const s of [1, -1]) {
-    const a = add(BG.arm(), av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.14; const f = add(BG.fore(), av.armMat, 0, -0.3, 0, a); if (av.sleeve) adSleeve(f); add(s > 0 ? BG.hand() : BG.handL(), av.skinColor, 0, -0.245, 0, f);
-    add(BG.thigh(), av.pantsMat, s * 0.195, 0.6, 0); const l = add(BG.shin(), av.pantsMat, s * 0.195, 0.27, 0); add(BG.shoe(), av.shoeMat || shoeMat, 0, -0.16, -0.06, l); add(BG.sole(), av.soleMat || soleMat, 0, -0.234, -0.06, l);
+    const a = add(B.arm(), av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.14; const f = add(B.fore(), av.armMat, 0, -0.3, 0, a); if (av.sleeve) adSleeve(f); add(s > 0 ? B.hand() : B.handL(), hc, 0, -0.245, 0, f);
+    add(B.thigh(), av.pantsMat, s * 0.195, 0.6, 0); const l = add(B.shin(), av.pantsMat, s * 0.195, 0.27, 0); add(B.shoe(), av.shoeMat || shoeMat, 0, -0.16, -0.06, l); add(B.sole(), av.soleMat || soleMat, 0, -0.234, -0.06, l);
   }
   if (av.pet) { const p = buildAccessory(av.pet); if (p) { p.mesh.position.set(0.95, 2.05, 0.1); p.mesh.rotation.y = -0.35; g.add(p.mesh); } }
   for (const id of av.acc) { const a = buildAccessory(id); if (!a) continue; if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += 1.6 + HEAD.y; g.add(a.mesh); } else head.add(a.mesh); } else torso.add(a.mesh); }

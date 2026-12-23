@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { adHat, adShades, adPrint, adReady } from './adlook.js';
+import { adHat, adShades, adPrint, adCloth } from './adlook.js';
 
 // =====================================================================================
 // Avatar catalog: skins, faces, hair, hats, face accessories, neck, back, shirts, pants.
@@ -313,7 +313,7 @@ for (const it of [{ id: 'sk_void', cat: 'skin', name: 'Void', color: 0x1d1530 },
 // Abdulloh's own avatar (js/adlook.js): every piece costs 999 trillion keys. He has them for free and can gift them
 for (const it of [{ id: 'h_ad', cat: 'hat', name: 'AD Hat', style: 'adhat', headless: true, desc: 'No head, the hat floats above the hoodie.' }, { id: 'fa_ad', cat: 'faceAcc', name: 'AD Sunglasses', style: 'adshades', floats: true, desc: 'They stay in the air, even with no head.' },
   { id: 's_ad', cat: 'shirt', name: 'AD Hoodie', style: 'adhoodie', color: 0x14151a, desc: 'Black, with the AD logo and dark blue light.' }, { id: 'p_ad', cat: 'pants', name: 'AD Pants', style: 'plain', color: 0x0f1014, desc: 'Plain black.' },
-  { id: 'sh_ad', cat: 'shoes', name: 'AD Sneakers', style: 'kicks', color: 0x0c0d11, sole: 0x14245c, desc: 'Black with dark blue soles.' }]) add({ price: 999e12, keys: true, top: true, ad: true, ...it });
+  { id: 'sh_ad', cat: 'shoes', name: 'AD Sneakers', style: 'kicks', color: 0x0c0d11, sole: 0x0c2ce6, desc: 'Black with a dark blue line.' }]) add({ price: 999e12, keys: true, top: true, ad: true, ...it });
 export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
 export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none', shoes: 'none', pet: 'none' };
 
@@ -834,16 +834,16 @@ function wearable(a) {
   const sh = AV_BY_ID[a.shirt] || AV_BY_ID.s_plain_blue, pa = AV_BY_ID[a.pants] || AV_BY_ID.p_plain_black;
   const ad = sh.style === 'adhoodie', dt = ad ? adPrint(false) : M('d:' + sh.id, () => { const t = decal(sh.style, sh.color); return t ? new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) : 'none'; });
   return {
-    shirtMat: M('s:' + sh.id, () => new THREE.MeshStandardMaterial({ map: pattern(ad ? 'plain' : sh.style, sh.color), roughness: 0.88 })),
-    pantsMat: M('p:' + pa.id, () => new THREE.MeshStandardMaterial({ map: pattern(pa.style === 'camo' ? 'camoP' : pa.style === 'checker' ? 'checkerP' : pa.style, pa.color), roughness: 0.85 })),
-    decalMat: dt === 'none' ? null : dt, bareArms: SKIN_ARMS.has(sh.style), backMat: ad ? adPrint(true) : null, sleeve: ad,
+    shirtMat: ad ? adCloth.torso() : M('s:' + sh.id, () => new THREE.MeshStandardMaterial({ map: pattern(sh.style, sh.color), roughness: 0.88 })),
+    pantsMat: pa.id === 'p_ad' ? adCloth.pants() : M('p:' + pa.id, () => new THREE.MeshStandardMaterial({ map: pattern(pa.style === 'camo' ? 'camoP' : pa.style === 'checker' ? 'checkerP' : pa.style, pa.color), roughness: 0.85 })),
+    decalMat: dt === 'none' ? null : dt, bareArms: SKIN_ARMS.has(sh.style), backMat: ad ? adPrint(true) : null, sleeve: ad, armMat: ad ? adCloth.sleeve() : null,
   };
 }
 export function resolveAvatar(av, bundle) {
   // a full-look bundle: its own hair, hat and clothes, worn like a normal avatar. av.mix holds the
   // parts the player swapped on top of a bundle (another shirt, Headless, a new hat ...)
   const mix = mixOf(av, bundle), own = av || {};
-  const a = bundle && bundle.look ? { ...AV_DEFAULT, pet: own.pet || 'none', anim: own.anim || AV_DEFAULT.anim, ...bundle.look, ...mix } : { ...AV_DEFAULT, ...own, ...mix }, ex = bundle && bundle.look ? { aura: bundle.aura, scale: bundle.scale } : {};
+  const a = bundle && bundle.look ? { ...AV_DEFAULT, pet: own.pet || 'none', anim: own.anim || AV_DEFAULT.anim, ...bundle.look, ...mix } : { ...AV_DEFAULT, ...own, ...mix }, ex = bundle && bundle.look ? { aura: bundle.aura, scale: bundle.scale, block: !!bundle.block } : {};
   if (bundle && bundle.look) bundle = null;
   const skinIt = AV_BY_ID[a.skin] || AV_BY_ID.sk_0;
   const out = { acc: [], ...ex };
@@ -854,7 +854,7 @@ export function resolveAvatar(av, bundle) {
     out.skinOpt = mix.skin ? {} : o;
     out.shirtMat = mix.shirt ? c.shirtMat : solid(bundle.shirt, o);
     out.pantsMat = mix.pants ? c.pantsMat : solid(bundle.pants, o);
-    out.armMat = mix.shirt && !c.bareArms ? c.shirtMat : solid(out.skinColor, out.skinOpt);
+    out.armMat = mix.shirt && !c.bareArms ? c.armMat || c.shirtMat : solid(out.skinColor, out.skinOpt);
     out.decalMat = mix.shirt ? c.decalMat : null;
     if (mix.shirt) out.backMat = c.backMat, out.sleeve = c.sleeve;
   } else {
@@ -863,7 +863,7 @@ export function resolveAvatar(av, bundle) {
     const c = wearable(a);
     out.shirtMat = c.shirtMat;
     out.pantsMat = c.pantsMat;
-    out.armMat = c.bareArms ? solid(skinIt.color) : c.shirtMat;
+    out.armMat = c.bareArms ? solid(skinIt.color) : c.armMat || c.shirtMat;
     out.decalMat = c.decalMat;
     out.backMat = c.backMat;
     out.sleeve = c.sleeve;
@@ -929,7 +929,7 @@ export function drawFlatThumb(canvas, it) {
   else { g.moveTo(24, 10); g.lineTo(72, 10); g.lineTo(76, 88); g.lineTo(52, 88); g.lineTo(48, 40); g.lineTo(44, 88); g.lineTo(20, 88); g.closePath(); }
   g.clip();
   g.drawImage(tex, 0, 0, 96, 96);
-  if (it.style === 'adhoodie') { const im = adPrint(false).map.image, put = (n) => { g.drawImage(im, 22, 14, 52, 60); if (n && !adReady()) setTimeout(() => put(n - 1), 300); else if (n) g.drawImage(im, 22, 14, 52, 60); }; put(12); }
+  if (it.style === 'adhoodie') { g.drawImage(adPrint(false).map.image, 22, 14, 52, 60); }
   else if (it.cat === 'shirt') { const d = decal(it.style, it.color); if (d) g.drawImage(d.image, 28, 16, 40, 40); }
   g.restore();
 }
