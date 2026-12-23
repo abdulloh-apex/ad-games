@@ -2,51 +2,47 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<base href="../">
 <title>Crown Pool · AD GAMES</title>
-<link rel="icon" href="../assets/logo-xmas.png">
-<link rel="stylesheet" href="pool.css?v=1">
-<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
-<script src="../loader.js?v=1798047976"></script>
-</head>
-<body>
-<canvas id="c"></canvas>
-<header id="bar">
-  <a class="back" href="../">◆ GAMES</a>
-  <div class="logo">♛ CROWN <i>POOL</i></div>
-  <div class="keys">🔑 <b id="keys">—</b></div>
-</header>
-<div id="hud" class="hidden">
-  <div class="pl" id="plA"><b id="nmA">YOU</b><div class="balls" id="bA"></div></div>
-  <div class="turn" id="turn"></div>
-  <div class="pl r" id="plB"><b id="nmB">BOT</b><div class="balls" id="bB"></div></div>
-</div>
-<div id="msg"></div>
-<div id="power" class="hidden"><div class="track"><div class="fill" id="pfill"></div><div class="cueimg" id="pcue"></div></div><small>PULL<br>DOWN</small></div>
-<div id="spin" class="hidden" title="Where the cue hits the white ball"><div class="ball"><i id="spinDot"></i></div><small>SPIN</small></div>
-<div id="tools" class="hidden"><button id="viewBtn">VIEW: CUE</button></div>
-<div id="help" class="hidden">DRAG to aim · <b>A/D</b> fine aim · PULL the cue down (or hold <b>SPACE</b>) and let go to shoot</div>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="kit/kit.css?v=1798048482">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./hubkit.js":"./hubkit.js?v=1798048482","./js/account.js":"./js/account.js?v=1798048482","./js/adlook.js":"./js/adlook.js?v=1798048482","./js/admin.js":"./js/admin.js?v=1798048482","./js/anticheat.js":"./js/anticheat.js?v=1798048482","./js/arsenal.js":"./js/arsenal.js?v=1798048482","./js/audio.js":"./js/audio.js?v=1798048482","./js/auras.js":"./js/auras.js?v=1798048482","./js/avatar.js":"./js/avatar.js?v=1798048482","./js/badge.js":"./js/badge.js?v=1798048482","./js/battlepass.js":"./js/battlepass.js?v=1798048482","./js/binds.js":"./js/binds.js?v=1798048482","./js/blade.js":"./js/blade.js?v=1798048482","./js/blocks.js":"./js/blocks.js?v=1798048482","./js/body.js":"./js/body.js?v=1798048482","./js/bot.js":"./js/bot.js?v=1798048482","./js/bots.js":"./js/bots.js?v=1798048482","./js/catalog.js":"./js/catalog.js?v=1798048482","./js/character.js":"./js/character.js?v=1798048482","./js/commands.js":"./js/commands.js?v=1798048482","./js/confetti.js":"./js/confetti.js?v=1798048482","./js/detail.js":"./js/detail.js?v=1798048482","./js/dm.js":"./js/dm.js?v=1798048482","./js/draws.js":"./js/draws.js?v=1798048482","./js/emotes2.js":"./js/emotes2.js?v=1798048482","./js/extras.js":"./js/extras.js?v=1798048482","./js/feel.js":"./js/feel.js?v=1798048482","./js/finishers2.js":"./js/finishers2.js?v=1798048482","./js/friends.js":"./js/friends.js?v=1798048482","./js/fx.js":"./js/fx.js?v=1798048482","./js/gems.js":"./js/gems.js?v=1798048482","./js/gunaura.js":"./js/gunaura.js?v=1798048482","./js/hub.js":"./js/hub.js?v=1798048482","./js/items2.js":"./js/items2.js?v=1798048482","./js/locks.js":"./js/locks.js?v=1798048482","./js/looks.js":"./js/looks.js?v=1798048482","./js/main.js":"./js/main.js?v=1798048482","./js/maps.js":"./js/maps.js?v=1798048482","./js/matchmaking.js":"./js/matchmaking.js?v=1798048482","./js/models.js":"./js/models.js?v=1798048482","./js/models3.js":"./js/models3.js?v=1798048482","./js/motionfx.js":"./js/motionfx.js?v=1798048482","./js/net.js":"./js/net.js?v=1798048482","./js/online.js":"./js/online.js?v=1798048482","./js/powers.js":"./js/powers.js?v=1798048482","./js/prints.js":"./js/prints.js?v=1798048482","./js/quests.js":"./js/quests.js?v=1798048482","./js/rank.js":"./js/rank.js?v=1798048482","./js/ribbons.js":"./js/ribbons.js?v=1798048482","./js/safety.js":"./js/safety.js?v=1798048482","./js/sew.js":"./js/sew.js?v=1798048482","./js/sfx.js":"./js/sfx.js?v=1798048482","./js/shop.js":"./js/shop.js?v=1798048482","./js/sigs.js":"./js/sigs.js?v=1798048482","./js/skinfx.js":"./js/skinfx.js?v=1798048482","./js/skins2.js":"./js/skins2.js?v=1798048482","./js/stage.js":"./js/stage.js?v=1798048482","./js/staged.js":"./js/staged.js?v=1798048482","./js/stages.js":"./js/stages.js?v=1798048482","./js/swordskill.js":"./js/swordskill.js?v=1798048482","./js/tabicons.js":"./js/tabicons.js?v=1798048482","./js/tailor.js":"./js/tailor.js?v=1798048482","./js/texmodels.js":"./js/texmodels.js?v=1798048482","./js/textures.js":"./js/textures.js?v=1798048482","./js/trinkets.js":"./js/trinkets.js?v=1798048482","./js/util.js":"./js/util.js?v=1798048482","./js/viewmodel.js":"./js/viewmodel.js?v=1798048482","./js/wardrobe.js":"./js/wardrobe.js?v=1798048482","./js/weapons.js":"./js/weapons.js?v=1798048482","./js/world.js":"./js/world.js?v=1798048482","./kit/kit.js":"./kit/kit.js?v=1798048482","./sports/scenes.js":"./sports/scenes.js?v=1798048482","./sports/sound.js":"./sports/sound.js?v=1798048482","./chameleon/net.js":"./chameleon/net.js?v=1798048482","./pool/game.js":"./pool/game.js?v=1798048482","./pool/look.js":"./pool/look.js?v=1798048482"}}</script>
+<script src="loader.js?v=1798048482"></script>
+<style>:root{--main:#2f8a5c;--on:#fff}.pk{display:grid;gap:8px}.pk button{min-height:46px;padding:0 6px;border-radius:12px;background:#2d313b;color:#c4cad6;font-weight:800;font-size:15.5px}.pk button:hover{background:#3a3f4b}.pk .on{background:#fff;color:#14171d}.c3{grid-template-columns:repeat(3,1fr)}.c5{grid-template-columns:repeat(5,1fr)}.c5 small{display:block;font-weight:500;font-size:12px;line-height:1.1;opacity:.75}.c5 button{line-height:1.15}
+.play :is(#bd,#pwr,#spn,#vw){display:flex}:is(#bd,#pwr,#spn,#vw){display:none}#bd{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:4;gap:8px}.p{display:flex;align-items:center;gap:12px;min-width:236px;height:46px;padding:0 14px;border-radius:13px;background:#22252d;color:#c4cad6;box-shadow:0 3px 0 rgba(0,0,0,.35)}.p.on{color:#fff;box-shadow:0 0 0 3px #f4c21f}.p b{flex:1;font-weight:800;font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p span{display:flex;gap:3px;font-weight:700;font-size:14.5px}.p small{color:#a9b0bf;font-size:13.5px;font-weight:500}:is(.p,#mid) i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font:800 10.5px Rubik,sans-serif;font-style:normal;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}:is(.p,#mid) .st{background:linear-gradient(#f7f2e6 22%,var(--c) 22% 78%,#f7f2e6 78%)}:is(.p,#mid) .off{opacity:.16}#mid{position:fixed;left:50%;top:68px;transform:translateX(-50%);z-index:4;display:flex;gap:5px;padding:7px 12px;border-radius:12px;background:#22252d}#mid i{width:24px;height:24px;font-size:12.5px}body:not(.play) #mid{display:none}
+#msg{position:fixed;left:50%;top:112px;transform:translateX(-50%);z-index:4;padding:10px 18px;border-radius:13px;background:#f4c21f;color:#17130a;font-weight:800;font-size:16.5px;text-align:center;max-width:90vw;pointer-events:none}#msg:empty{display:none}body:not(.play) #msg{display:none}
+#pwr{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:4}#track{position:relative;width:62px;height:min(330px,52vh);border-radius:18px;background:#22252d;box-shadow:0 3px 0 rgba(0,0,0,.35);overflow:hidden;cursor:grab;touch-action:none}#pf{position:absolute;left:0;right:0;top:0;height:0;background:#f4c21f}#pf:after{content:"";position:absolute;left:8px;right:8px;bottom:7px;height:5px;border-radius:3px;background:#17130a}#pw{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-weight:900;font-size:17px;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+#spn{position:fixed;left:18px;bottom:16px;z-index:4;flex-direction:column;align-items:center;gap:5px;color:#fff;font-weight:700}#spn small{font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.7)}#sball{position:relative;width:92px;height:92px;border-radius:50%;background:#faf6ea;box-shadow:inset 0 -9px 0 #dcd4c0,0 3px 0 rgba(0,0,0,.35);cursor:crosshair;touch-action:none}#sball:before{content:"";position:absolute;inset:10%;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(20,23,29,.12)}#sdot{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#d23c34}#vw{position:fixed;left:124px;bottom:38px;z-index:4;align-items:center}
+.kh{display:none}@media (pointer:fine){.play .kh{display:flex;animation:kho .6s 12s both}}@keyframes kho{to{opacity:0;visibility:hidden}}.play :is(#ads-btn,#adp-btn){display:none!important}
+#menu{position:fixed;left:18px;top:76px;bottom:18px;z-index:4;width:min(500px,calc(100vw - 36px));overflow:auto;padding:22px;border-radius:20px;background:#22252d;color:#fff;scrollbar-width:thin;scrollbar-color:#454b59 transparent}#menu h1{margin:0;font-weight:900;font-size:34px;letter-spacing:-.03em;line-height:1}#menu h2{margin:18px 0 8px;font-weight:700;font-size:15.500px;color:#c4cad6}#rec{margin:6px 0 14px;color:#a9b0bf;min-height:20px}
 
-<div id="menu" class="ov"><div class="box">
-  <div class="big"><span>♛</span>CROWN <i>POOL</i></div>
-  <p class="sub">8-ball. Sink your group, then the black 8.</p>
-  <label>OPPONENT</label>
-  <div class="seg" id="segD"><button data-v="easy">ROOKIE</button><button data-v="normal" class="on">HUSTLER</button><button data-v="hard">SHARK</button><button data-v="expert">KING</button></div>
-  <button id="go" class="play">BREAK</button>
-  <details><summary>HOW TO PLAY</summary><ul>
-    <li>Drag to aim. The ghost ball shows where you hit, the lines show where both balls go.</li>
-    <li>Pull the cue down on the right and let go. Harder pull, harder shot.</li>
-    <li>Tap the white ball at the bottom left to add spin: top makes it roll on, bottom pulls it back.</li>
-    <li>The first ball you sink picks your group: solids (1 to 7) or stripes (9 to 15).</li>
-    <li>Fouls give ball in hand: sinking the white, hitting the wrong ball first, or no rail after contact.</li>
-    <li>Sink the 8 too early and you lose.</li>
-  </ul></details>
-</div></div>
-<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><p class="sub" id="endS"></p><p class="sub gold" id="endK"></p><button id="again" class="play">RACK AGAIN</button><a class="link" href="../">BACK TO GAMES</a></div></div>
-<script type="module" src="pool.js?v=2"></script>
-<script src="../splash.js?v=1798047976" data-game="pool" data-genre="BILLIARDS|PHYSICS" data-title="Crown Pool" data-tag="8-ball with spin and real physics" data-c1="#1fd17a" data-c2="#1b6dff"></script>
-<script type="module" src="../party.js?g=pool&v=1798047976"></script>
-<script type="module" src="../gamestore.js?g=pool&v=1798047976"></script>
-<script type="module" src="../owner.js?g=pool&v=1798047976"></script>
+
+
+
+
+#go{position:sticky;bottom:-2px;width:100%;min-height:56px;margin-top:18px;border:0;border-radius:15px;background:#f4c21f;color:#17130a;font:900 21px Rubik,sans-serif;box-shadow:0 4px 0 #a97f08,0 0 0 8px #22252d;cursor:pointer}#go:active{transform:translateY(3px);box-shadow:0 1px 0 #a97f08,0 0 0 8px #22252d}#sLv:not(.hidden)~#go{display:none}
+body:not(.play) #back{display:none}body:not(.play) :is(#ads-btn,#adp-btn){left:auto!important;right:16px}@media (max-width:760px),(max-height:480px){body:not(.play) #ads-btn{bottom:auto;top:8px;right:12px}body:not(.play) #adp-btn{bottom:auto;top:8px;right:64px}body:not(.play) #mute{display:none}}
+@media (max-width:760px){#menu{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:calc(100vh - 210px);padding:16px}#menu h1{font-size:27px}#info{left:10px;top:64px;padding:9px 11px;min-width:0}#tbl i{width:20px;height:20px;font-size:11.500px}#wd{top:64px;left:auto;right:10px;transform:none}#tm{top:112px;left:auto;right:16px;transform:none;font-size:38px}#ttl{font-size:15px}}
+@media (max-height:480px){#menu{top:60px;bottom:8px;width:min(560px,60vw);padding:14px}#menu h1{font-size:24px}#info{top:60px}#tm{top:62px}#qv{bottom:8px}#qv s{height:32px}}#menu{width:min(520px,calc(100vw - 36px))}#rec{font-size:16.5px;color:#c4cad6}details{margin-top:14px;color:#c4cad6}summary{cursor:pointer;font-weight:700;color:#fff}details p{margin:9px 0 0;font-size:15px}details b{color:#fff}@media (min-width:761px){#menu{bottom:auto;max-height:calc(100vh - 94px)}}
+@media (max-width:1000px){.p{min-width:0;padding:0 11px}.p i{width:15px;height:15px;font-size:0!important}.p b{max-width:92px;font-size:14.5px}}
+@media (max-width:760px){#bd{top:58px;width:calc(100vw - 16px)}.p{flex:1;height:auto;min-height:44px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:6px 11px}.p b{flex:none;max-width:100%}.p i{width:13px;height:13px}#mid{top:120px}#mid i{width:21px;height:21px}#msg{top:158px;font-size:15px;width:max-content}#menu{max-height:68vh}.c5{grid-template-columns:repeat(3,1fr)}#pwr{right:10px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));transform:none}#track{height:230px;width:60px}#spn{left:12px;bottom:calc(16px + env(safe-area-inset-bottom))}#sball{width:78px;height:78px}#vw{left:102px;bottom:calc(40px + env(safe-area-inset-bottom))}}
+@media (max-height:480px){#bd{top:8px}.p{height:40px}#msg{top:56px;font-size:14px;padding:7px 14px}#mid{top:54px}#track{height:58vh}#sball{width:70px;height:70px}#vw{left:98px;bottom:26px}.c5 small{display:none}.pk button{min-height:38px}}</style>
+</head>
+<body data-game="pool">
+<canvas id="c"></canvas>
+<div class="k-bar"><a class="gb" href="./">All games</a><button class="k-pill" id="back">Menu</button><span class="sp"></span><button class="k-pill" id="mute">Sound on</button></div>
+<div id="bd"><div class="p" id="plA"><b id="nmA"></b><span id="bA"></span></div><div class="p" id="plB"><b id="nmB"></b><span id="bB"></span></div></div><div id="mid" class="hidden"></div><div id="msg" role="status"></div>
+<div id="pwr"><div id="track"><i id="pf"></i><b id="pw">Pull</b></div></div><div id="spn"><div id="sball"><i id="sdot"></i></div><small>Spin</small></div><button class="k-pill" id="vw"></button>
+<div class="k-hint kh"><span><kbd>Drag</kbd>aim</span><span><kbd>A D</kbd>aim a little</span><span><kbd>Space</kbd>hold for power</span><span><kbd>V</kbd>view</span></div>
+<section id="menu"><h1>Crown Pool</h1><p id="rec">Real balls, real spin. Aim, pull the cue back and let go.</p><h2>Game</h2><div id="modes" class="pk c3"><button data-v="eight">8-ball</button><button data-v="nine">9-ball</button><button data-v="free">Practice</button></div><h2 id="foeH">Against</h2><div id="foes" class="pk c5"><button data-v="easy">Rafi<small>easy</small></button><button data-v="normal">Max<small>normal</small></button><button data-v="hard">Lena<small>hard</small></button><button data-v="expert">Omar<small>expert</small></button><button data-v="two">A friend<small>same screen</small></button></div><button id="go">Play</button>
+<details><summary>How to play</summary><p><b>8-ball:</b> the first ball you sink gives you the full or the striped balls. Sink all of yours, then the black 8. The 8 too early loses the game.</p><p><b>9-ball:</b> always hit the lowest number first. Who sinks the 9 wins.</p><p><b>Spin:</b> touch the white ball in the corner. High rolls on, low comes back, left and right change the bounce.</p><p>After a foul the other player may put the white ball anywhere.</p></details></section>
+<div id="over" class="hidden"></div>
+<script type="module" src="pool/game.js?v=1798048482"></script>
+<script src="splash.js?v=1798048482" data-game="pool"></script>
+<script type="module" src="backbtn.js?v=1798048482"></script>
+<script type="module" src="party.js?g=pool&v=1798048482"></script>
+<script type="module" src="gamestore.js?g=pool&v=1798048482"></script>
+<script type="module" src="owner.js?g=pool&v=1798048482"></script>
 </body>
 </html>

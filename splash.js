@@ -27,7 +27,7 @@
     el.style.setProperty('--c', g.c); if (g.ink) el.style.setProperty('--ci', g.ink);
     el.innerHTML = `<div class="as-t"><a class="as-home" href="${root}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>All games</a><div class="as-m"><div class="as-k">${esc(g.kind)}</div><h1>${esc(g.name)}</h1><p class="as-a">${esc(g.about)}</p>
       <button class="as-play" type="button"><svg viewBox="0 0 24 24"><path d="M6 4.500v15c0 1 1.100 1.600 2 1.100l12-7.500c.8-.5.8-1.700 0-2.200L8 3.400c-.9-.5-2 .1-2 1.100z"/></svg>Play</button><div class="as-n"></div>
-      ${g.how.length ? `<div class="as-h">${g.how.map(([k, t]) => `<span><b>${esc(k)}</b>${esc(t)}</span>`).join('')}</div>` : ''}</div></div><div class="as-p"><img src="${root}assets/thumbs/${id}.jpg?v=1798047976" alt=""></div>`;
+      ${g.how.length ? `<div class="as-h">${g.how.map(([k, t]) => `<span><b>${esc(k)}</b>${esc(t)}</span>`).join('')}</div>` : ''}</div></div><div class="as-p"><img src="${root}assets/thumbs/${id}.jpg?v=1798048482" alt=""></div>`;
     el.querySelector('.as-play').onclick = go; nums();
   };
   // the same real numbers as on the games page
