@@ -1,12 +1,12 @@
 // The admin panel of the AD Games hub. Only the owner sees it, and the server checks every single call again (rv_is_admin).
 // Players, gifts for any game, codes, bans, reports, shared levels, closing a game, news on the hub and a history of everything.
-import { Net } from './net.js';
+import { Net, URL as NURL, KEY as NKEY } from './net.js';
 import { ALL_ITEMS, WEAPON_ITEMS } from './catalog.js';
 import { itemName, itemVisual, nice } from './shop.js';
-import { ITEMS } from '../store/items.js?v=1798054461';
+import { ITEMS } from '../store/items.js?v=1798054964';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id}.jpg?v=1798054461`;
+const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id}.jpg?v=1798054964`;
 const n0 = (n) => Number(n || 0).toLocaleString('en-US'), many = (n, w) => `${n0(n)} ${w}${n === 1 ? '' : 's'}`;
 const big = (n) => (n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? +(n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? +(n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n0(n));
 // 5k, 2.5m and 1t work too
@@ -32,7 +32,7 @@ const SHOPS = ['rift', ...window.ADGames.list.map((g) => g.id).filter((g) => g !
 // ---- state
 let root, view = 'home', who = new Map(), all = false, P = null, home = null, tick = 0;
 const bag = { give: new Map(), code: new Map() }, pk = { g: 'rift', k: '', q: '', n: 48 };
-const NAV = [['home', 'Overview'], ['players', 'Players'], ['give', 'Give'], ['codes', 'Codes'], ['bans', 'Bans'], ['reports', 'Reports'], ['games', 'Games'], ['levels', 'Levels'], ['news', 'News'], ['history', 'History']];
+const NAV = [['home', 'Overview'], ['players', 'Players'], ['give', 'Give'], ['codes', 'Codes'], ['bans', 'Bans'], ['reports', 'Reports'], ['games', 'Games'], ['levels', 'Levels'], ['news', 'News'], ['sign', 'Sign-in'], ['history', 'History']];
 const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
 let tt = 0; const say = (t, bad) => { const m = $('.ha-say'); m.textContent = t; m.className = 'ha-say on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('on'), 4200); };
 const body = (h) => { $('.ha-in').innerHTML = h; };
@@ -49,7 +49,7 @@ async function count() { const r = await Net.call('rv_admin_reports', { p_all: f
 export function go(v, id) {
   if (v === 'rift') { dispatchEvent(new CustomEvent('ad-hub-rift-admin')); return; }
   if (v !== view) { pk.q = ''; pk.n = 48; } view = v; tick++; $$('.ha-nav button').forEach((b) => b.classList.toggle('on', b.dataset.n === (v === 'player' ? 'players' : v))); const on = $('.ha-nav .on'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
-  ({ home: vHome, players: vPlayers, player: () => vPlayer(id), give: vGive, codes: vCodes, bans: vBans, reports: vReports, games: vGames, levels: vLevels, news: vNews, history: vHistory })[v]();
+  ({ home: vHome, players: vPlayers, player: () => vPlayer(id), give: vGive, codes: vCodes, bans: vBans, reports: vReports, games: vGames, levels: vLevels, news: vNews, sign: vSign, history: vHistory })[v]();
 }
 const mine = () => { const t = tick; return () => t === tick; };
 
@@ -158,9 +158,14 @@ async function vNews() {
   const me = mine(); wait(); const r = await call('home'); if (!me()) return; home = r.ok ? r : home;
   body(`<h1 class="hb-h1">News</h1><form data-f="news"><p class="ha-m">One line on top of the games page. Every player can close it.</p><label>News<textarea class="ha-t" name="t" maxlength="200" rows="2" placeholder="New bows in Bullseye Valley today!"></textarea></label><fieldset class="ha-seg"><legend>Show it for</legend>${[[6, '6 hours'], [24, '1 day'], [72, '3 days'], [168, '7 days']].map(([h, t], i) => `<label><input type="radio" name="h" value="${h}"${i === 1 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</fieldset><button class="ha-b">Show the news</button></form><h2>On the page now</h2><div class="ha-list">${((r.ok && r.news) || []).map((n) => `<div class="ha-code"><span>${esc(n.txt)}<small>${till(n.until)}</small></span><button class="ha-b2 r" data-nx="${n.id}">Take down</button></div>`).join('') || '<p class="ha-m">No news.</p>'}</div>`);
 }
+// ---- sign-in: is Google on, are email codes on
+async function vSign() {
+  const me = mine(); wait(); let g = false, m = false; try { g = !!(await (await fetch(NURL + '/auth/v1/settings', { headers: { apikey: NKEY } })).json()).external.google; m = !!(await (await fetch(NURL + '/rest/v1/rpc/acc_config', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: NKEY }, body: '{}' })).json()).email; } catch {} if (!me()) return;
+  body(`<h1 class="hb-h1">Sign-in</h1><p class="ha-m">Players see the yellow Sign in button when at least one of these two is on.</p><div class="ha-list"><div class="ha-code${g ? '' : ' off'}"><span><b>Google</b><small>${g ? 'On. Players can continue with Google.' : 'Off. It turns on by itself when the Google keys are saved in Supabase.'}</small></span></div><div class="ha-code${m ? '' : ' off'}"><span><b>Code by email</b><small>${m ? 'On. Players get a code and type it in.' : 'Off. Turn it on when the email sender is saved in Supabase, then try it with your own email.'}</small></span><button class="${m ? 'ha-b2' : 'ha-b'}" data-em="${!m}">${m ? 'Turn off' : 'Turn on'}</button></div></div>`);
+}
 // ---- history
 const its = (l) => (l || []).slice(0, 5).map((i) => `${esc(thing(i.game, i.item))} (${esc(gname(i.game))})`).join(', ') + ((l || []).length > 5 ? ` and ${l.length - 5} more` : '');
-const HT = { gift: (h, d) => `Gave ${[d.keys ? big(d.keys) + ' keys' : '', its(d.items)].filter(Boolean).join(' and ')} to ${d.all ? `everybody (${n0(d.n)})` : h.name ? nm(h) : many(d.n, 'player')}`, take: (h, d) => `Took ${esc(thing(d.game, d.item))} (${esc(gname(d.game))}) from ${nm(h)}`, keys: (h, d) => `Changed the keys of ${nm(h)} from ${big(d.from)} to ${big(d.to)}`, name: (h, d) => `Changed a name from ${esc(d.from)} to ${esc(d.to)}`, ban: (h, d) => `Banned ${nm(h)} from ${d.games.map((g) => esc(g === '*' ? 'every game' : gname(g))).join(', ')} ${d.minutes ? 'for ' + ((TIMES.find((t) => t[0] === d.minutes) || [0, d.minutes + ' minutes'])[1]) : 'forever'}`, unban: (h, d) => `Unbanned ${nm(h)}${d.game && d.game !== '*' ? ' from ' + esc(gname(d.game)) : ''}`, code: (h, d) => `Made the code ${esc(d.code)}`, code_on: (h, d) => `Turned on the code ${esc(d.code)}`, code_off: (h, d) => `Turned off the code ${esc(d.code)}`, code_delete: (h, d) => `Deleted the code ${esc(d.code)}`, news: (h, d) => `News: ${esc(d.txt)}`, news_off: () => 'Took down a news line', close: (h, d) => `Closed ${esc(gname(d.game))}`, open: (h, d) => `Opened ${esc(gname(d.game))}`, level: (h, d) => `${d.public === false ? 'Hid' : d.public ? 'Showed' : d.featured ? 'Put first' : 'Changed'} Crown Dash level ${d.level}`, stats: (h, d) => `Changed ${esc(gname(d.game))} numbers of ${nm(h)}` };
+const HT = { gift: (h, d) => `Gave ${[d.keys ? big(d.keys) + ' keys' : '', its(d.items)].filter(Boolean).join(' and ')} to ${d.all ? `everybody (${n0(d.n)})` : h.name ? nm(h) : many(d.n, 'player')}`, take: (h, d) => `Took ${esc(thing(d.game, d.item))} (${esc(gname(d.game))}) from ${nm(h)}`, keys: (h, d) => `Changed the keys of ${nm(h)} from ${big(d.from)} to ${big(d.to)}`, name: (h, d) => `Changed a name from ${esc(d.from)} to ${esc(d.to)}`, ban: (h, d) => `Banned ${nm(h)} from ${d.games.map((g) => esc(g === '*' ? 'every game' : gname(g))).join(', ')} ${d.minutes ? 'for ' + ((TIMES.find((t) => t[0] === d.minutes) || [0, d.minutes + ' minutes'])[1]) : 'forever'}`, unban: (h, d) => `Unbanned ${nm(h)}${d.game && d.game !== '*' ? ' from ' + esc(gname(d.game)) : ''}`, code: (h, d) => `Made the code ${esc(d.code)}`, code_on: (h, d) => `Turned on the code ${esc(d.code)}`, code_off: (h, d) => `Turned off the code ${esc(d.code)}`, code_delete: (h, d) => `Deleted the code ${esc(d.code)}`, news: (h, d) => `News: ${esc(d.txt)}`, news_off: () => 'Took down a news line', flag: (h, d) => `Turned email codes ${d.on ? 'on' : 'off'}`, close: (h, d) => `Closed ${esc(gname(d.game))}`, open: (h, d) => `Opened ${esc(gname(d.game))}`, level: (h, d) => `${d.public === false ? 'Hid' : d.public ? 'Showed' : d.featured ? 'Put first' : 'Changed'} Crown Dash level ${d.level}`, stats: (h, d) => `Changed ${esc(gname(d.game))} numbers of ${nm(h)}` };
 const nm = (h) => `<button class="ha-a" data-p="${h.target}">${esc(h.name || 'a player')}</button>`;
 const hist = (l) => (l.length ? `<div class="ha-hist">${l.map((h) => `<p><span>${(HT[h.what] || (() => esc(h.what)))(h, h.data || {})}</span><small>${ago(h.at)}</small></p>`).join('')}</div>` : '');
 async function vHistory() { const me = mine(); wait(); const r = await call('history', { p_off: 0 }); if (me()) body(`<h1 class="hb-h1">History</h1><p class="ha-m">Everything you did here, newest first.</p>${r.ok ? hist(r.rows) || '<p class="ha-m">Nothing yet.</p>' : `<p class="ha-m">${why(r)}</p>`}`); }
@@ -204,6 +209,7 @@ async function click(e) {
   if ((b = t('[data-cs]'))) { if (b.dataset.cs === 'delete' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really delete?'; return; } b.disabled = true; const r = await call('code_set', { p_code: b.dataset.c, p_do: b.dataset.cs }); if (!r.ok) say(why(r), true); return loadC(); }
   if ((b = t('[data-done]'))) { b.disabled = true; await Net.call('rv_admin_report_done', { p_rid: +b.dataset.done }); return vReports(); }
   if ((b = t('[data-lv]'))) { b.disabled = true; const r = await call('level', { p_level: +b.dataset.lv, p_public: b.dataset.pu ? b.dataset.pu === 'true' : null, p_featured: b.dataset.fe ? b.dataset.fe === 'true' : null }); if (!r.ok) say(why(r), true); return loadL(); }
+  if ((b = t('[data-em]'))) { b.disabled = true; const r = await call('flag', { p_key: 'email_login', p_on: b.dataset.em === 'true' }); if (!r.ok) say(why(r), true); return vSign(); }
   if ((b = t('[data-nx]'))) { b.disabled = true; const r = await call('news', { p_txt: null, p_hours: null, p_off: +b.dataset.nx }); if (!r.ok) say(why(r), true); return vNews(); }
 }
 let it = 0;

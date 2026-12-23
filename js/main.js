@@ -3875,7 +3875,7 @@ function initMenu() {
     const msg = $('nameMsg');
     if (Net.me && v === Net.me.name) { msg.className = 'ok'; msg.textContent = 'That is already your name.'; return; }
     msg.className = ''; msg.textContent = 'Saving...';
-    const r = await Net.rename(v);
+    const r = await Net.rename(v, save.pay === v); save.pay = r.wait ? v : '';
     if (r.ok) { msg.className = 'ok'; msg.textContent = 'Name saved!'; loadBoard(boardTab); }
     else { msg.className = 'err'; msg.textContent = r.msg; }
   };
