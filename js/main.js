@@ -1406,7 +1406,7 @@ function toMenu() {
   $('pause').classList.add('hidden');
   $('clickPrompt').classList.add('hidden');
   $('menu').classList.remove('hidden');
-  world.load(G.mapId);
+  if (!document.body.classList.contains('hubview')) world.load(G.mapId);
   loadBoard(boardTab);
   refreshProfile();
 }
@@ -3914,7 +3914,9 @@ Net.init().then((me) => {
   if (me) $('nameInput').value = me.name;
   else { $('nameMsg').className = 'err'; $('nameMsg').textContent = 'Offline: names and leaderboard unavailable.'; }
   loadBoard('wins');
-  Promise.resolve(refreshProfile()).catch(() => {}).then(() => { if (G.state === 'menu' && !G.banned && !/[?&]menu\b/.test(location.search)) startLobby(); });
+  Promise.resolve(refreshProfile()).catch(() => {}).then(() => { if (G.state === 'menu' && !G.banned && !/[?&]menu\b/.test(location.search) && !document.body.classList.contains('hubview')) startLobby(); });
+  addEventListener('ad-hub-tab', (e) => { if (G.state !== 'menu') toMenu(); $('menu').classList.remove('hidden'); setTab(e.detail); }); // the game hub shows this page itself
+  addEventListener('ad-hub-play', () => { if (G.state === 'menu' && !G.banned) startLobby(); });
 });
 // Rift Plaza HUD: the menu buttons sit on top of the lobby, like a Roblox game
 function plazaOpen(tab) { if (document.pointerLockElement) document.exitPointerLock(); toMenu(); setTab(tab); }
