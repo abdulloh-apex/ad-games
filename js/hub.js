@@ -18,7 +18,7 @@ const I = {
   men: '<svg class="hb-i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.500 20c0-4 3.300-6.500 7.500-6.500s7.500 2.500 7.500 6.500z"/><path d="M15.500 4.200a4 4 0 0 1 0 7.600M17.800 14.100c2.800.7 4.700 2.900 4.700 5.900h-3.700" /></svg>',
   back: '<svg class="hb-svg" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
 };
-const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798054461`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
+const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798054964`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
 // likes, players and who is online: real numbers from the server
 let VOTES = { counts: {}, mine: {} }, STATS = null;
 const N = (id) => INFO.nums(id, STATS, VOTES.counts);
@@ -119,7 +119,7 @@ async function admin() {
   if (!Profile.admin) { page('home'); return; } if (location.hash !== '#admin') history.replaceState(null, '', '#admin');
   const m = await import('./hubadmin.js'); m.mount($('hbAdminBox'));
 }
-addEventListener('ad-hub-rift-admin', () => enter('admin'));
+addEventListener('ad-hub-rift-admin', () => enter('admin')); addEventListener('ad-account', () => $('hbAcc').classList.remove('hidden')); if (window.ADAccount && window.ADAccount.on) $('hbAcc').classList.remove('hidden');
 // the hub's own chat list: your friends, tap one to talk (stickers and emojis inside)
 async function chats() {
   const box = $('hbChats'); box.innerHTML = '<div class="hb-muted">Loading</div>';
@@ -181,7 +181,7 @@ export function initHub() {
     const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openGame(o.dataset.open); return; }
     const h = e.target.closest('[data-h]'); if (h) { page(h.dataset.h); $('hbDrawer').classList.add('hidden'); }
     const a = e.target.closest('[data-act]');
-    if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'settings') $('gearBtn').click(); else if (t === 'home') page('home'); else enter(t); }
+    if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'account') window.ADAccount && window.ADAccount.open(); else if (t === 'settings') $('gearBtn').click(); else if (t === 'home') page('home'); else enter(t); }
   });
   $('hbClaim').onclick = claim;
   addEventListener('popstate', () => { const g = fromHash(); if (g) openGame(g, false); else if (openId) page('home'); });
