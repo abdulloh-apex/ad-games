@@ -5,7 +5,8 @@ import { Editor } from './editor.js?v=4';
 import { music, SONGS, MENU_SONG } from './audio.js';
 import { S, save, prog, myLevels, newLevel, getLevel, deleteLevel, saveLevels, hashLevel } from './store.js';
 import * as On from './online.js';
-import { iconCanvas, drawPlayer, COLORS, DESIGNS } from './icons.js';
+import { iconCanvas, drawPlayer, COLORS, DESIGNS, newColor } from './icons.js';
+import { look, picture, skinOf, SKINS, has } from './worlds.js';
 import { DIFFS, LENGTHS, lengthOf, MODE_NAMES, T, DEF } from './objects.js';
 import { parseLevel, levelSeconds } from './engine.js?v=5';
 
@@ -203,14 +204,14 @@ class App {
     if (err) { $('nameErr').textContent = On.NAME_MSG[err]; return; }
     $('nameGo').disabled = true; $('nameGo').textContent = 'Saving...';
     const r = await On.setName(v);
-    $('nameGo').disabled = false; $('nameGo').textContent = "Let's Go!";
+    $('nameGo').disabled = false; $('nameGo').textContent = 'Start';
     if (!r.ok) {
       $('nameErr').textContent = On.NAME_MSG[r.error] || On.NAME_MSG.auth;
       if (r.error === 'net') $('nameSkip').classList.remove('hidden');
       return;
     }
     music.sfx('star');
-    this.toast('Welcome, ' + r.name + '!');
+    this.toast('Welcome, ' + r.name);
     this.show('scr-menu', false);
     this.updateMe();
     if (this.afterName) { const f = this.afterName; this.afterName = null; f(); }
@@ -228,7 +229,7 @@ class App {
         const r = await On.setName(v);
         m.querySelector('#rnOk').disabled = false;
         if (!r.ok) { m.querySelector('#rnErr').textContent = On.NAME_MSG[r.error] || On.NAME_MSG.auth; return; }
-        this.closeModal(); this.toast('Name saved!'); this.updateMe(); this.enter_settings && this.cur === 'scr-settings' && this.enter_settings();
+        this.closeModal(); this.toast('Name saved'); this.updateMe(); this.enter_settings && this.cur === 'scr-settings' && this.enter_settings();
       };
       m.querySelector('#rnOk').onclick = go;
       m.querySelector('#rnIn').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -240,8 +241,9 @@ class App {
     const me = On.net.me;
     $('meName').textContent = me && On.hasName() ? me.name : 'Player';
     $('meCheck').classList.toggle('hidden', !(me && me.verified));
-    iconCanvas($('meIcon'), 0, S.icon.c1, S.icon.c2, S.icon.d);
-    iconCanvas($('mIconPrev'), 0, S.icon.c1, S.icon.c2, S.icon.d);
+    S.icon.c1 = newColor(S.icon.c1); S.icon.c2 = newColor(S.icon.c2); const lk = look(S.icon);
+    iconCanvas($('meIcon'), 0, lk.c1, lk.c2, lk.d);
+    iconCanvas($('mIconPrev'), 0, lk.c1, lk.c2, lk.d);
     let stars = 0, coins = 0;
     for (const o of this.official) { const p = S.progress['o' + o.id]; if (p && p.done) stars += o.stars; }
     for (const k in S.progress) coins += (S.progress[k].coins || []).reduce((a, b) => a + b, 0);
@@ -258,7 +260,7 @@ class App {
     const p = S.progress['o' + L.id] || { n: 0, p: 0, coins: [0, 0, 0] };
     const theme = L.data.bg;
     const card = $('lvCard');
-    card.style.background = `linear-gradient(135deg, ${theme}, ${L.data.gr})`;
+    card.style.backgroundImage = `url(${this.levelPic(L)})`;
     card.innerHTML = `${face(L.diff)}
       <div class="ttl">${esc(L.name)}</div>
       <div class="meta"><span>${DIFFS[L.diff]}</span><span class="st"><i class="i-star"></i>${L.stars}</span><span class="coins">${[0, 1, 2].map(i => `<i class="${p.coins && p.coins[i] ? 'got' : ''}"></i>`).join('')}</span>${p.done ? '<span class="done-tag">✓ Complete</span>' : ''}</div>
@@ -266,12 +268,18 @@ class App {
         <div class="pbar"><i style="transform:scaleX(${p.n / 100})"></i><span>Normal ${p.n}%</span></div>
         <div class="pbar p"><i style="transform:scaleX(${p.p / 100})"></i><span>Practice ${p.p}%</span></div>
       </div>
-      <div class="acts"><button class="btn big" id="lvPlay">▶ Play</button><button class="btn alt" id="lvPractice">Practice</button></div>`;
+      <div class="acts"><button class="btn big" id="lvPlay">Play</button><button class="btn alt" id="lvPractice">Practice</button></div>`;
     $('lvDots').innerHTML = this.official.map((_, i) => `<i class="${i === this.lvIndex ? 'on' : ''}"></i>`).join('');
     $('lvPlay').onclick = e => { e.stopPropagation(); this.playOfficial(false); };
     $('lvPractice').onclick = e => { e.stopPropagation(); this.playOfficial(true); };
     card.onclick = () => { if (this.swiped) { this.swiped = false; return; } this.playOfficial(false); };
     this.menuBg.tint = [hexToRgb(L.data.bg), hexToRgb(L.data.gr)];
+  }
+
+  // a real picture from the middle of the level
+  levelPic(L) {
+    this.pics ||= {}; if (this.pics[L.id]) return this.pics[L.id];
+    try { const c = document.createElement('canvas'); Object.defineProperty(c, 'clientWidth', { value: 960 }); Object.defineProperty(c, 'clientHeight', { value: 400 }); const r = new Renderer(c); r.dprMax = 1; r.resize(); const lv = parseLevel(L.data), xs = lv.objs.map((o) => o.x).sort((a, b) => a - b), x = xs[Math.floor(xs.length * 0.3)] * 30; r.setLevel(lv); r.frame({ camX: x, camY: -70, viewH: 330, px: x, dt: 0.016, time: 2, pulse: 0 }); return (this.pics[L.id] = c.toDataURL('image/jpeg', 0.86)); } catch { return ''; }
   }
 
   playOfficial(practice) {
@@ -305,11 +313,11 @@ class App {
 
   // ---------- icons
   enter_icons() {
-    const ic = S.icon;
+    const ic = S.icon, lk = look(ic);
     const prev = $('icPrev');
     prev.innerHTML = MODE_NAMES.map(() => '<canvas></canvas>').join('');
-    [...prev.children].forEach((c, i) => iconCanvas(c, i, ic.c1, ic.c2, ic.d));
-    $('icDesigns').innerHTML = DESIGNS.map((n, i) => `<button title="${n}" class="${i === ic.d ? 'on' : ''}" data-i="${i}"><canvas></canvas></button>`).join('');
+    [...prev.children].forEach((c, i) => iconCanvas(c, i, lk.c1, lk.c2, lk.d));
+    $('icDesigns').previousElementSibling.textContent = skinOf() ? 'Design (now you wear a look from the store)' : 'Design'; $('icDesigns').innerHTML = DESIGNS.map((n, i) => `<button title="${n}" class="${i === ic.d ? 'on' : ''}" data-i="${i}"><canvas></canvas></button>`).join('');
     [...$('icDesigns').children].forEach((b, i) => { iconCanvas(b.firstChild, 0, ic.c1, ic.c2, i); b.onclick = () => { S.icon.d = i; save(); music.sfx('click'); this.enter_icons(); this.updateMe(); }; });
     const cols = (id, key) => {
       $(id).innerHTML = COLORS.map(c => `<button style="background:${c}" class="${c === ic[key] ? 'on' : ''}" data-c="${c}"></button>`).join('');
@@ -333,7 +341,7 @@ class App {
   enter_create() {
     const list = myLevels();
     const el = $('crList');
-    if (!list.length) { el.innerHTML = `<div class="empty">You have no levels yet.<br>Tap <b>+ New Level</b> to build your first one!</div>`; return; }
+    if (!list.length) { el.innerHTML = `<div class="empty">You have no levels yet.<br>Tap <b>+ New level</b> to build your first one!</div>`; return; }
     el.innerHTML = list.map(l => {
       const n = (l.data.o || []).length;
       const st = l.onlineId ? `<span class="tag ${l.public ? 'pub' : 'priv'}">${l.public ? 'Public' : 'Private'} · ID ${l.onlineId}</span>` : '<span class="tag">Not uploaded</span>';
@@ -357,7 +365,7 @@ class App {
   }
 
   newLevelDialog() {
-    this.modal(`<h3>New Level</h3><label class="col">Name <input id="nlName" maxlength="24" placeholder="My Level"></label>
+    this.modal(`<h3>New level</h3><label class="col">Name <input id="nlName" maxlength="24" placeholder="My Level"></label>
       <div class="btns"><button class="btn ghost" id="nlNo">Cancel</button><button class="btn" id="nlOk">Create</button></div>`, m => {
       const go = () => { const name = m.querySelector('#nlName').value.trim() || 'My Level'; const l = newLevel(name); this.closeModal(); this.openEditor(l); };
       m.querySelector('#nlNo').onclick = () => this.closeModal();
@@ -437,7 +445,7 @@ class App {
       <div class="diffpick" id="upDiff">${[1, 2, 3, 4, 5, 6].map(d => `<button data-d="${d}" class="${d === diff ? 'on' : ''}">${face(d)}${DIFFS[d]}</button>`).join('')}</div>
       <label class="col">Who can play it?</label>
       <div class="seg" id="upPub"><button data-p="1" class="${pub ? 'on' : ''}">Public</button><button data-p="0" class="${pub ? '' : 'on'}">Private</button></div>
-      <p class="muted tiny" id="upPubHelp">${pub ? 'Everyone can find it in Online Levels.' : 'Hidden from search. Only people you send the link to can play it.'}</p>
+      <p class="muted tiny" id="upPubHelp">${pub ? 'Everyone can find it in Online levels.' : 'Hidden from search. Only people you send the link to can play it.'}</p>
       <p class="err" id="upErr"></p>
       <div class="btns">
         ${l.onlineId ? '<button class="btn danger small" id="upRemove">Remove online</button>' : ''}
@@ -448,7 +456,7 @@ class App {
       m.querySelector('#upPub').onclick = e => {
         const b = e.target.closest('button'); if (!b) return; pub = b.dataset.p === '1';
         [...m.querySelector('#upPub').children].forEach(c => c.classList.toggle('on', c === b));
-        m.querySelector('#upPubHelp').textContent = pub ? 'Everyone can find it in Online Levels.' : 'Hidden from search. Only people you send the link to can play it.';
+        m.querySelector('#upPubHelp').textContent = pub ? 'Everyone can find it in Online levels.' : 'Hidden from search. Only people you send the link to can play it.';
       };
       const ver = m.querySelector('#upVerify');
       if (ver) ver.onclick = () => {
@@ -463,7 +471,7 @@ class App {
       };
       const rem = m.querySelector('#upRemove');
       if (rem) rem.onclick = async () => {
-        if (!confirm('Remove this level from Online Levels?')) return;
+        if (!confirm('Remove this level from Online levels?')) return;
         const r = await On.removeLevel(l.onlineId).catch(() => null);
         if (r && r.ok) { l.onlineId = null; saveLevels(); this.closeModal(); this.enter_create(); this.toast('Removed from online'); }
         else m.querySelector('#upErr').textContent = 'Could not remove it. Try again.';
@@ -497,7 +505,7 @@ class App {
     this.modal(`<div class="pubok"><div class="pubok-ring">✓</div><h3>Published!</h3>
       <p>"${esc(l.name)}" is online now.</p>
       <div class="pubok-id"><span>Level ID</span><b>${id}</b></div>
-      <p class="muted tiny">${pub ? 'Find it in Online Levels → Mine, or anyone can search its ID.' : 'It is private. Share the link so friends can play it.'}</p>
+      <p class="muted tiny">${pub ? 'Find it in Online levels → Mine, or anyone can search its ID.' : 'It is private. Share the link so friends can play it.'}</p>
       <div class="btns"><button class="btn alt" id="pbLink">Copy link</button><button class="btn gold" id="pbSee">See it online</button></div>
       <button class="btn ghost small" id="pbClose" style="margin-top:8px">Close</button></div>`, m => {
       m.querySelector('#pbClose').onclick = () => this.closeModal();
@@ -573,7 +581,7 @@ class App {
         ${c.desc ? `<p class="desc">${esc(c.desc)}</p>` : ''}
       </div>
       <div class="acts">
-        <button class="btn big" id="infPlay">▶ Play</button>
+        <button class="btn big" id="infPlay">Play</button>
         <button class="btn alt" id="infPractice">Practice</button>
         <button class="btn ghost like ${r.liked ? 'on' : ''}" id="infLike">♥ ${r.liked ? 'Liked' : 'Like'}</button>
         <button class="btn ghost" id="infShare">Share</button>
@@ -649,12 +657,15 @@ class App {
 }
 
 // ---------- animated menu background
+// the store of Crown Dash: show pictures, and use what is chosen at once
+const storeOn = () => { window.ADStore && window.ADStore.pics(picture); }; if (window.ADStore) storeOn(); else addEventListener('ad-store-ready', storeOn, { once: true }); addEventListener('ad-store', () => { if (window.__cd) { window.__cd.pics = {}; window.__cd.updateMe(); if (window.__cd.cur === 'scr-icons') window.__cd.enter_icons(); if (window.__cd.cur === 'scr-levels') window.__cd.renderLevelCard(); } });
+
 class MenuBg {
   constructor(app) {
     this.app = app; this.t = 0;
     this.level = parseLevel({ o: [], bg: '#2a5bd7', gr: '#1f43b8', ln: '#ffffff' });
     this.p = { x: 0, y: 15, vy: 0, ground: true, angle: 0 };
-    this.palette = [['#2a5bd7', '#1f43b8'], ['#7b2fd1', '#5a1fa8'], ['#d12f8f', '#a01d6b'], ['#e0761f', '#b85b12'], ['#1f9e4a', '#157a37'], ['#119e9e', '#0b7676']];
+    this.palette = [['#4f93c4', '#3f6f9a'], ['#4fa39a', '#3a7a6c'], ['#d08a4e', '#8a5a34'], ['#8a78b8', '#5a4f88'], ['#6aa85a', '#4a7a3f'], ['#c8707a', '#8a4450']];
     this.tint = null;
   }
   enter() {
@@ -683,11 +694,11 @@ class MenuBg {
       camX: p.x - viewW * 0.25, camY: -100, viewH: vh, dt, time: now / 1000, pulse: music.pulse() * 0.6,
       colors: { bg, gr, ln: [255, 255, 255] },
       player: this.app.cur === 'scr-menu' ? { x: p.x, y: p.y, mode: 0, grav: 1, angle: p.angle, ground: p.ground, cf: 0, cc: 0 } : null,
-      icon: S.icon,
+      icon: look(S.icon),
     });
   }
 }
 
-const app = new App();
+const app = (window.__cd = new App());
 window.crownDash = app;
 app.boot();

@@ -2,6 +2,7 @@
 import { B, DEF, T, CORRIDOR, SPEEDS, rotPt } from './objects.js';
 import { drawPlayer } from './icons.js';
 import { timeAtX } from './engine.js?v=5';
+import { tone, world, chosen, Fx, pet, guide } from './worlds.js';
 
 const ONCE = new Set(['pad', 'orb', 'coin', 'portal']);
 
@@ -24,6 +25,7 @@ export class Renderer {
     this.lowDetail = false;
     this.cache = new Map();
     this.parts = new Particles(600);
+    this.fx = new Fx();
     this.rings = [];
     this.trail = [];
     this.vis = { cf: 0, cc: 0 };
@@ -52,6 +54,10 @@ export class Renderer {
       list.push(it);
     }
     list.sort((a, b) => a.l - b.l);
+    // which sides of a block are open: only those get a light edge
+    const full = new Set(), at = (x, y) => Math.round(x * 2) + ',' + Math.round(y * 2);
+    for (const it of list) if (it.d.kind === 'solid' && it.o.t !== T.SLAB && it.o.t !== T.THIN) full.add(at(it.o.x, it.o.y));
+    for (const it of list) if (it.d.kind === 'solid') it.open = it.o.t === T.SLAB || it.o.t === T.THIN ? 15 : (full.has(at(it.o.x, it.o.y + 1)) ? 0 : 1) | (full.has(at(it.o.x + 1, it.o.y)) ? 0 : 2) | (full.has(at(it.o.x, it.o.y - 1)) ? 0 : 4) | (full.has(at(it.o.x - 1, it.o.y)) ? 0 : 8);
     this.objs = list;
     this.maxW = list.reduce((m, it) => Math.max(m, it.r - it.l), 0);
     // color channels
@@ -73,7 +79,7 @@ export class Renderer {
       this.channels[k] = { base: hexToRgb(level[k]), list: arr };
     }
     this.trail.length = 0;
-    this.parts.clear(); this.rings.length = 0;
+    this.parts.clear(); this.fx.clear(); this.rings.length = 0;
   }
 
   colorAt(k, x) {
@@ -97,23 +103,18 @@ export class Renderer {
     const X = x => (x - camX) * s, Y = y => H - (y - camY) * s;
     this.X = X; this.Y = Y;
     const colX = v.px != null ? v.px : camX + viewW * 0.3;
-    const bg = v.colors ? v.colors.bg : this.colorAt('bg', colX);
-    const gr = v.colors ? v.colors.gr : this.colorAt('gr', colX);
+    const bg = tone(v.colors ? v.colors.bg : this.colorAt('bg', colX));
+    const gr = tone(v.colors ? v.colors.gr : this.colorAt('gr', colX), true); this.gr = gr; this.bg = bg;
     const ln = v.colors ? v.colors.ln : this.colorAt('ln', colX);
     const pulse = v.pulse || 0;
     this.lnCss = rgbStr(ln);
 
     if (this.bare) {
-      ctx.clearRect(0, 0, W, H); this.lnCss = rgbStr(ln);
+      ctx.clearRect(0, 0, W, H); this.lnCss = rgbStr(ln); this.gr = [96, 136, 186];
       this.drawObjects(v, camX, viewW, s, ln, 0);
       return;
     }
-    // background
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, rgbStr(shade(bg, 0.12 + pulse * 0.06)));
-    g.addColorStop(1, rgbStr(shade(bg, -0.25)));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    if (!this.lowDetail) this.drawBgPattern(camX, camY, s, W, H, bg);
+    world(ctx, W, H, s, camX, camY, bg, v.time || 0, chosen('land') || 'w_hills', this.lowDetail);
 
     // corridor (moves smoothly)
     const tf = v.player ? v.player.cf : 0, tc = v.player ? v.player.cc : 0;
@@ -132,35 +133,20 @@ export class Renderer {
     if (v.attempt && !v.editor) {
       const ax = X(v.attemptX || 150), ay = Y(170);
       if (ax > -400 * s / 2) {
-        ctx.font = `800 ${Math.round(22 * s)}px "Baloo 2", system-ui, sans-serif`;
-        ctx.textAlign = 'left'; ctx.lineWidth = 4 * s / 2; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.fillStyle = '#fff';
-        ctx.strokeText('Attempt ' + v.attempt, ax, ay); ctx.fillText('Attempt ' + v.attempt, ax, ay);
+        ctx.font = `800 ${Math.round(21 * s)}px Rubik, system-ui, sans-serif`;
+        ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.92)';
+        ctx.fillText('Attempt ' + v.attempt, ax, ay);
       }
     }
     if (v.checkpoints) for (const c of v.checkpoints) this.drawDiamond(X(c.x), Y(c.y), s);
 
     // trail + player
+    if (v.guide) guide(ctx, X, Y, s, v.guide, camX, viewW);
+    if (v.player) { this.fx.trail(v.player.x, v.player.y, v.dt || 0, !v.player.dead && !v.player.hidden); this.fx.draw(ctx, X, Y, s, v.dt || 0); if (!v.player.hidden && !v.editor) pet(ctx, X, Y, s, v.player, v.dt || 0, v.time || 0); }
     if (v.player && !v.player.hidden) this.drawPlayerAll(v.player, v, s);
     this.parts.draw(ctx, X, Y, s);
     this.drawRings(v.dt || 0.016, X, Y, s);
     if (v.editorOverlay) v.editorOverlay(ctx, X, Y, s, W, H);
-  }
-
-  drawBgPattern(camX, camY, s, W, H, bg) {
-    const ctx = this.ctx, size = 4 * B * s;
-    const ox = -((camX * 0.12 * s) % size), oy = ((camY * 0.1 * s) % size);
-    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = Math.max(1, s * 1.2);
-    ctx.fillStyle = 'rgba(0,0,0,0.06)';
-    ctx.beginPath();
-    for (let x = ox - size; x < W + size; x += size) for (let y = oy - size; y < H + size; y += size) {
-      ctx.rect(x + size * 0.08, y + size * 0.08, size * 0.84, size * 0.84);
-    }
-    ctx.stroke();
-    // a few soft big squares for depth
-    const sz2 = 7 * B * s, ox2 = -((camX * 0.05 * s) % (sz2 * 2));
-    ctx.beginPath();
-    for (let x = ox2 - sz2 * 2; x < W + sz2 * 2; x += sz2 * 2) ctx.rect(x, H * 0.18, sz2, sz2);
-    ctx.fill();
   }
 
   drawGround(yLine, yEdge, gr, ln, camX, s, top) {
@@ -168,23 +154,14 @@ export class Renderer {
     if (!top && yLine >= this.H) return;
     if (top && yLine <= 0) return;
     const y0 = Math.min(yLine, yEdge), y1 = Math.max(yLine, yEdge);
-    const g = ctx.createLinearGradient(0, yLine, 0, yEdge);
-    g.addColorStop(0, rgbStr(gr)); g.addColorStop(1, rgbStr(shade(gr, -0.45)));
-    ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
-    if (!this.lowDetail) {
-      const size = 2 * B * s, ox = -((camX * s) % size);
-      ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = Math.max(1, s * 1.5);
-      ctx.beginPath();
-      for (let x = ox; x < W + size; x += size) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
-      const dir = top ? -1 : 1;
-      for (let y = yLine + dir * size; top ? y > yEdge : y < yEdge; y += dir * size) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-      ctx.stroke();
+    const dir = top ? -1 : 1, U = s;
+    ctx.fillStyle = rgbStr(shade(gr, -0.3)); ctx.fillRect(0, y0, W, y1 - y0);
+    if (!this.lowDetail) { // big flat stones, one row lighter than the next
+      const w = 90 * U, h = 34 * U, ox = -((camX * U) % (w * 2));
+      for (let row = 0; row < 5; row++) { const y = yLine + dir * (9 * U + row * (h + 4 * U)); if (top ? y < y0 : y > y1) break; ctx.fillStyle = rgbStr(shade(gr, -0.2 - row * 0.07)); ctx.beginPath(); for (let x = ox - w * 2 + (row % 2) * w * 0.5; x < W + w; x += w + 4 * U) ctx.roundRect(x, top ? y - h : y, w, h, 4 * U); ctx.fill(); }
     }
-    // glowing line that fades at the edges
-    const lg = ctx.createLinearGradient(0, 0, W, 0);
-    lg.addColorStop(0, rgbStr(ln, 0)); lg.addColorStop(0.25, rgbStr(ln, 0.95)); lg.addColorStop(0.75, rgbStr(ln, 0.95)); lg.addColorStop(1, rgbStr(ln, 0));
-    ctx.fillStyle = lg; ctx.fillRect(0, yLine - s * 1.2, W, s * 2.4);
-    if (!this.lowDetail) { ctx.globalAlpha = 0.25; ctx.fillRect(0, yLine - s * 4, W, s * 8); ctx.globalAlpha = 1; }
+    ctx.fillStyle = rgbStr(shade(gr, 0.16)); ctx.fillRect(0, top ? yLine - 9 * U : yLine, W, 9 * U);
+    ctx.fillStyle = rgbStr(mix(gr, ln, 0.78)); ctx.fillRect(0, top ? yLine - 3 * U : yLine, W, 3 * U);
   }
 
   drawObjects(v, camX, viewW, s, ln, pulse) {
@@ -214,58 +191,29 @@ export class Renderer {
     // deco (behind)
     for (const it of deco) this.drawDeco(it, X(it.cx), Y(it.cy), s, ln, pulse, t);
 
-    // blocks: one fill pass and one line pass
-    ctx.fillStyle = 'rgba(0,0,0,0.82)';
-    ctx.beginPath();
+    // blocks: a dark body, a lighter face and a light edge where the block is open
+    const gr = this.gr || [40, 60, 90], body = rgbStr(shade(gr, -0.62)), fc = rgbStr(shade(gr, -0.46)), lite = rgbStr(mix(shade(gr, 0.3), ln, 0.45)), side = rgbStr(shade(gr, -0.12)), e = 2.6 * s, tp4 = 5 * s;
+    const P1 = new Path2D(), P2 = new Path2D(), P3 = new Path2D(), P4 = new Path2D(), G1 = new Path2D();
     for (const it of blocks) {
-      const [l, r, b, tp] = this.rectOf(it);
-      ctx.rect(X(l), Y(tp), (r - l) * s, (tp - b) * s);
+      const [l, r, b, tp] = this.rectOf(it), x = X(l), y = Y(tp), w = (r - l) * s, h = (tp - b) * s, o = it.open == null ? 15 : it.open;
+      if (it.o.t === T.GLASS) { G1.rect(x + e, y + e, w - e * 2, h - e * 2); P3.rect(x, y, w, e); P3.rect(x, y + h - e, w, e); P3.rect(x, y, e, h); P3.rect(x + w - e, y, e, h); continue; }
+      P1.rect(x - 0.4, y - 0.4, w + 0.8, h + 0.8);
+      if (it.o.t === T.BRICK) { const k = 1.4 * s; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) P2.rect(x + i * w / 2 + k, y + j * h / 2 + k, w / 2 - k * 2, h / 2 - k * 2); }
+      else if (it.o.t !== T.PILLAR && h > 8 * s) P2.roundRect(x + 1.5 * s, y + 1.5 * s, w - 3 * s, h - 3 * s, 2.4 * s);
+      if (o & 1) P3.rect(x - 0.4, y, w + 0.8, Math.min(tp4, h * 0.6)); if (o & 2) P4.rect(x + w - e, y, e, h); if (o & 8) P4.rect(x, y, e, h); if (o & 4) P4.rect(x, y + h - e, w, e);
     }
-    ctx.fill();
-    const glass = blocks.filter(it => it.o.t === T.GLASS);
-    if (glass.length) {
-      ctx.fillStyle = rgbStr(ln, 0.14); ctx.beginPath();
-      for (const it of glass) { const [l, r, b, tp] = this.rectOf(it); ctx.rect(X(l), Y(tp), (r - l) * s, (tp - b) * s); }
-      ctx.fill();
-    }
-    const lines = new Path2D();
-    const inner = new Path2D();
-    for (const it of blocks) {
-      if (it.o.t === T.PILLAR) {
-        const x = X(it.cx), y = Y(it.cy);
-        inner.rect(x - hs * 0.55, y - hs * 0.55, hs * 1.1, hs * 1.1);
-        continue;
-      }
-      const [l, r, b, tp] = this.rectOf(it);
-      lines.rect(X(l) + lw / 2, Y(tp) + lw / 2, (r - l) * s - lw, (tp - b) * s - lw);
-      if (it.o.t === T.BRICK) {
-        const x = X(it.cx), y = Y(it.cy);
-        inner.moveTo(x - hs, y); inner.lineTo(x + hs, y); inner.moveTo(x, y - hs); inner.lineTo(x, y + hs);
-      }
-    }
-    if (!this.lowDetail) { ctx.strokeStyle = rgbStr(ln, 0.22); ctx.lineWidth = lw * 3.2; ctx.stroke(lines); }
-    ctx.strokeStyle = lnc; ctx.lineWidth = lw; ctx.stroke(lines);
-    ctx.strokeStyle = rgbStr(ln, 0.25); ctx.lineWidth = Math.max(1, lw * 0.7); ctx.stroke(inner);
+    ctx.fillStyle = body; ctx.fill(P1); ctx.fillStyle = fc; ctx.fill(P2); ctx.fillStyle = side; ctx.fill(P4); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill(G1); ctx.fillStyle = lite; ctx.fill(P3);
 
-    // spikes and saws
-    const sp = new Path2D();
+    // spikes and saws: bright steel, so they are easy to see in every world
+    const S1 = new Path2D(), S2 = new Path2D(), S0 = new Path2D();
     for (const it of hazards) {
       const ty = it.o.t;
       if (ty === T.SAW || ty === T.BIG_SAW) { this.drawSaw(it, X(it.cx), Y(it.cy), s, ln, t); continue; }
-      const cx = X(it.cx), cy = Y(it.cy), r = it.o.r & 3;
-      const tri = (pts) => {
-        const p0 = rotPt(pts[0][0], pts[0][1], r);
-        sp.moveTo(cx + p0[0] * s, cy - p0[1] * s);
-        for (let j = 1; j < pts.length; j++) { const p = rotPt(pts[j][0], pts[j][1], r); sp.lineTo(cx + p[0] * s, cy - p[1] * s); }
-        sp.closePath();
-      };
-      if (ty === T.SPIKE) tri([[-14, -15], [0, 14], [14, -15]]);
-      else if (ty === T.SMALL_SPIKE) tri([[-12, -15], [0, -1], [12, -15]]);
-      else { for (let j = 0; j < 4; j++) tri([[-15 + j * 7.5, -15], [-11.25 + j * 7.5, -7], [-7.5 + j * 7.5, -15]]); }
+      const cx = X(it.cx), cy = Y(it.cy), r = it.o.r & 3, q = (P, pts) => { pts.forEach(([a, b], j) => { const p = rotPt(a, b, r); P[j ? 'lineTo' : 'moveTo'](cx + p[0] * s, cy - p[1] * s); }); P.closePath(); };
+      const tri = (x0, x1, y0, y1) => { const m = (x0 + x1) / 2; q(S0, [[x0, y0], [m, y1], [x1, y0]]); q(S1, [[x0, y0], [m, y1], [m + (x1 - x0) * 0.12, y0]]); q(S2, [[m + (x1 - x0) * 0.12, y0], [m, y1], [x1, y0]]); };
+      if (ty === T.SPIKE) tri(-14, 14, -15, 14); else if (ty === T.SMALL_SPIKE) tri(-12, 12, -15, -1); else for (let j = 0; j < 4; j++) tri(-15 + j * 7.5, -7.5 + j * 7.5, -15, -6);
     }
-    ctx.fillStyle = '#000'; ctx.fill(sp);
-    if (!this.lowDetail) { ctx.strokeStyle = rgbStr(ln, 0.22); ctx.lineWidth = lw * 3; ctx.stroke(sp); }
-    ctx.strokeStyle = lnc; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(sp);
+    ctx.lineJoin = 'round'; ctx.strokeStyle = '#17191f'; ctx.lineWidth = 3.4 * s; ctx.stroke(S0); ctx.fillStyle = '#f2f0ea'; ctx.fill(S1); ctx.fillStyle = '#a9b1c0'; ctx.fill(S2);
 
     // pads, orbs, portals, coins, triggers
     for (const it of others) {
@@ -294,9 +242,9 @@ export class Renderer {
     ctx.save(); ctx.translate(x, y); ctx.rotate(t * 5 * (it.o.x % 2 ? 1 : -1));
     ctx.beginPath();
     for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i % 2 ? R * 0.78 : R; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-    ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill();
-    ctx.strokeStyle = rgbStr(ln); ctx.lineWidth = Math.max(1, s * 1.6); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.35, 0, 7); ctx.stroke();
+    ctx.closePath(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#17191f'; ctx.lineWidth = 3 * s; ctx.stroke(); ctx.fillStyle = '#d3d7df'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.62, 0, 7); ctx.fillStyle = '#9aa2b1'; ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 0, 7); ctx.fillStyle = '#c0c6d1'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.17, 0, 7); ctx.fillStyle = '#17191f'; ctx.fill(); ctx.fillStyle = '#7d8595'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(Math.cos(i * 2.094) * R * 0.34, Math.sin(i * 2.094) * R * 0.34, R * 0.07, 0, 7); ctx.fill(); }
     ctx.restore();
   }
 
@@ -308,7 +256,7 @@ export class Renderer {
     ctx.fillStyle = it.d.col;
     ctx.beginPath(); ctx.moveTo(-w, base); ctx.quadraticCurveTo(0, base - 12 * s, w, base); ctx.closePath(); ctx.fill();
     if (!this.lowDetail) {
-      ctx.globalAlpha = (used ? 0.15 : 0.35) * (0.7 + 0.3 * Math.sin(t * 8));
+      ctx.fillStyle = '#17191f'; ctx.globalAlpha = 1; ctx.fillRect(-w - 1.5 * s, base - 2.4 * s, w * 2 + 3 * s, 2.4 * s); ctx.globalAlpha = (used ? 0.1 : 0.22) * (0.7 + 0.3 * Math.sin(t * 8));
       const g = ctx.createLinearGradient(0, base, 0, base - 26 * s);
       g.addColorStop(0, it.d.col); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g; ctx.fillRect(-w, base - 26 * s, w * 2, 26 * s);
@@ -330,7 +278,7 @@ export class Renderer {
         c.fillStyle = g; c.fillRect(0, 0, sz, sz);
         this.cache.set(key, spr);
       }
-      ctx.globalAlpha = used ? 0.25 : 0.8;
+      ctx.globalAlpha = used ? 0.1 : 0.4;
       ctx.drawImage(spr, x - spr.width / 2, y - spr.height / 2);
       ctx.globalAlpha = 1;
     }
@@ -389,7 +337,7 @@ export class Renderer {
     const ctx = this.ctx, r = 12 * s, k = Math.cos(t * 2.6);
     ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.15, Math.abs(k)), 1);
     ctx.globalAlpha = ghost ? 0.4 : 1;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#ffcf33'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#f4c21f'; ctx.fill();
     ctx.lineWidth = Math.max(1, s * 2); ctx.strokeStyle = '#7a4d00'; ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, 7); ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = Math.max(1, s); ctx.stroke();
     // crown
@@ -405,7 +353,7 @@ export class Renderer {
     if (ty === T.D_ARROW) { ctx.beginPath(); ctx.moveTo(-h * 0.5, -h * 0.7); ctx.lineTo(h * 0.4, 0); ctx.lineTo(-h * 0.5, h * 0.7); ctx.stroke(); }
     else if (ty === T.D_DOT) {
       const r = h * (0.35 + pulse * 0.2);
-      if (!this.lowDetail) { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 3); g.addColorStop(0, rgbStr(ln, 0.5)); g.addColorStop(1, rgbStr(ln, 0)); ctx.fillStyle = g; ctx.fillRect(-r * 3, -r * 3, r * 6, r * 6); }
+      
       ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = rgbStr(ln, 0.9); ctx.fill();
     }
     else if (ty === T.D_OUTLINE) { ctx.strokeStyle = rgbStr(ln, 0.3); ctx.strokeRect(-h * 0.85, -h * 0.85, h * 1.7, h * 1.7); }
@@ -429,13 +377,13 @@ export class Renderer {
   drawStart(x, y, s) {
     const ctx = this.ctx, h = 13 * s;
     ctx.beginPath(); ctx.moveTo(x - h * 0.7, y - h); ctx.lineTo(x + h, y); ctx.lineTo(x - h * 0.7, y + h); ctx.closePath();
-    ctx.fillStyle = '#4dff7a'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, s * 1.6); ctx.stroke();
+    ctx.fillStyle = '#63cc3c'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, s * 1.6); ctx.stroke();
   }
 
   drawDiamond(x, y, s) {
     const ctx = this.ctx, h = 10 * s;
     ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + h * 0.7, y); ctx.lineTo(x, y + h); ctx.lineTo(x - h * 0.7, y); ctx.closePath();
-    ctx.fillStyle = '#4dff7a'; ctx.fill(); ctx.strokeStyle = '#063'; ctx.lineWidth = Math.max(1, s * 1.5); ctx.stroke();
+    ctx.fillStyle = '#63cc3c'; ctx.fill(); ctx.strokeStyle = '#063'; ctx.lineWidth = Math.max(1, s * 1.5); ctx.stroke();
   }
 
   // ---------------------------------------------------------------- player
@@ -478,8 +426,6 @@ export class Renderer {
       const st = g ? 0 : Math.min(0.12, Math.abs(p.vy || 0) / 9000);
       const sx = 1 + this._sq - st * 0.7, sy = 1 - this._sq + st;
       ctx.translate(0, size * 0.5 * (1 - sy) * (p.grav === -1 ? -1 : 1) * (g ? 1 : 0)); ctx.scale(sx, sy);
-      // soft glow under the icon
-      const gl = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 1.1); gl.addColorStop(0, hexA(icon.c2, 0.28)); gl.addColorStop(1, hexA(icon.c2, 0)); ctx.fillStyle = gl; ctx.fillRect(-size * 1.1, -size * 1.1, size * 2.2, size * 2.2);
     }
     if (p.grav === -1 && p.mode !== 0 && p.mode !== 2 && p.mode !== 4) ctx.scale(1, -1);
     if (p.mode === 4 && p.grav === -1) ctx.scale(1, 1);
@@ -504,6 +450,7 @@ export class Renderer {
   }
 
   explode(x, y, c1, c2) {
+    if (this.fx.crash(x, y)) { this.ring(x, y, '#fff', 5, 80, 0.4, 4); return; }
     for (let i = 0; i < 34; i++) {
       const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 420;
       this.parts.emit(x, y, Math.cos(a) * sp, Math.sin(a) * sp, 0.5 + Math.random() * 0.5, 3 + Math.random() * 6, i % 3 === 0 ? '#fff' : i % 2 ? c1 : c2, 600);
