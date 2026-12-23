@@ -5,4 +5,4 @@ m = re.search(r'<script type="importmap">(.*?)</script>', h, re.S); d = json.loa
 for f in sorted(os.listdir(os.path.join(R, 'js'))):
     if f.endswith('.js'): I['./js/' + f] = f'./js/{f}?v={v}'
 h = h.replace(m.group(0), '<script type="importmap">' + json.dumps({'imports': I}, separators=(',', ':')) + '</script>')
-h = re.sub(r'((?:style|sim|tiles)\.css\?v=)\d+', r'\g<1>' + v, h); h = re.sub(r'(\./js/[a-z0-9]+\.js\?v=)\d{6,}', r'\g<1>' + v, h); open(p, 'w').write(h); print('version', v)
+h = re.sub(r'((?:style|sim|tiles)\.css\?v=)\d+', r'\g<1>' + v, h); h = re.sub(r'((?:\./)?js/[a-z0-9]+\.js\?v=|xmas\.js\?v=)\d{6,}', r'\g<1>' + v, h); open(p, 'w').write(h); print('version', v)

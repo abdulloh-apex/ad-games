@@ -2,7 +2,6 @@ import { MotionFX } from './motionfx.js';
 import { rewardPop, confetti } from './confetti.js';
 import { plazaContracts } from './quests.js';
 import * as THREE from 'three';
-import { makeGarden, growGarden } from './garden.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -16,7 +15,7 @@ import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel, botDiff, setBotDiff, BOT_DIFFS } from './bot.js';
-import { WEAPONS, makeWeaponMesh, AURUM_MODES, baseKey } from './weapons.js';
+import { WEAPONS, makeWeaponMesh, baseKey, realKey } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura, rarity } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { EMOTE_DEF } from './emotes2.js';
@@ -134,7 +133,7 @@ function keyDown(code, e) {
   if (G.state === 'match' && emoteMenuOpen() && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickEmote(+e.code.slice(5) - 1); return; }
   if (G.state === 'match' && code === 'KeyY' && !G.paused && !e.repeat) { if (NET.ranked) hud.banner('FIRST PERSON ONLY', 'RANKED MATCHES', '#ffd23f', 0.8); else { G.tp = !G.tp; hud.banner(G.tp ? 'THIRD PERSON' : 'FIRST PERSON', 'PRESS Y TO SWITCH', '#7fe0ff', 0.7); } return; }
   if (G.state === 'match' && code === 'KeyH' && !G.paused && !e.repeat) { if (G.player && !startSkill(G.player) && G.player.alive) Sound.play('empty', 0.4); return; }
-  if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { if (G.player && POWERS[G.player.weaponKey]) powerMode(G.player); else aurumMode(G.player); return; }
+  if (G.state === 'match' && code === 'KeyE' && !G.paused && !e.repeat) { if (G.player && POWERS[G.player.weaponKey]) powerMode(G.player); return; }
   if (G.state === 'match' && ['Space', 'Tab', 'KeyC'].includes(code)) e.preventDefault();
   if (!input.keys[code]) input.pressed.add(code);
   input.keys[code] = true;
@@ -683,46 +682,13 @@ const talks = (c) => !!c && (c.isPlayer || !!c.nb);
 const netEvC = (c, ...a) => { if (!NET.on || !c) return; if (c.isPlayer) NET.q.push(a); else if (c.nb) (c.nq ||= []).push(a); };
 const netId = (c) => (!c ? 0 : c === G.player ? Online.myId : c.remote || c.nb || 0);
 const r2 = (v) => Math.round(v * 100) / 100;
-// Aurum: one gun, five modes. E switches; everyone sees the new mode through the loadout event.
-function aurumMode(c) {
-  if (!c || !c.alive || baseKey(c.weaponKey) !== 'aurum' || c.reloadT > 0) return;
-  const nk = AURUM_MODES[(AURUM_MODES.indexOf(c.weaponKey) + 1) % AURUM_MODES.length], slot = c.slot, mags = { ...c.mags }, util = c.util, l = [...c.loadout];
-  l[slot] = nk;
-  c.setLoadout(l);
-  for (const k in mags) if (k in c.mags) c.mags[k] = mags[k];
-  c.util = util; c.slot = slot; c.switchT = 0.25; c.showWeapon();
-  if (c.isPlayer) { vm.setup(c.loadout, c, c.wrap); vm.setWeapon(nk); hud.build(); Sound.play('equip', 0.7); hud.banner(WEAPONS[nk].name.split(': ')[1], "AUGUST'S WEAPON · press E to switch", '#ffd23f', 0.9); }
-  if (NET.on) { netEv('lo', ...l); NET.sendT = 0; }
-}
-// Ghost mode hides you while you hold it, except for 1 second after each shot
-const ghostOn = (c) => !!(c && c.weapon && c.weapon.ghost && performance.now() - (c.shotAt || 0) > 1000);
-const invisMe = () => G.cheats.invis || ghostOn(G.player) || (G.player && G.player.vanishT > 0);
+const invisMe = () => G.cheats.invis || (G.player && G.player.vanishT > 0);
 // Shadow Reaper: three powers on right click (or F). E switches between them.
 const REAP = [['SHADOW STEP', 'teleport behind the enemy you look at'], ['BLINK AWAY', 'teleport far away from the closest enemy'], ['VANISH', 'turn invisible for 4 seconds']];
 // Void Edge: three powers too. Both 1B weapons kill in one hit.
 const VOIDM = [['VOID SLASH', 'a violet wave that cuts through everyone ahead'], ['RIFT DASH', 'dash forward and strike'], ['VOID BURST', 'a blast that hits everyone around you']];
 const POWERS = { shadowreaper: { list: REAP, m: 'reapMode', icons: ['👤', '💨', '👻'] }, voidedge: { list: VOIDM, m: 'voidMode', icons: ['🌙', '⚡', '💥'] } };
-// August's weapon: three small powers on top of its gun modes. X uses, Z switches. Each has a real cooldown.
-const AUP = [['GOLD CLOAK', 'invisible for 2.5 seconds (shooting shows you)', 14], ['GOLD DASH', 'a quick dash where you look', 7], ['GOLD SHIELD', 'take 35% less damage for 3 seconds', 16]];
-const AUPOW = { list: AUP, m: 'auMode', cd: 'aurCd', icons: ['👻', '💨', '🛡'], au: true };
-const pwrSpec = (c) => c && (POWERS[c.weaponKey] || (baseKey(c.weaponKey) === 'aurum' ? AUPOW : null));
-function auPowerMode(c) {
-  if (!c || !c.alive || baseKey(c.weaponKey) !== 'aurum') return;
-  c.auMode = ((c.auMode || 0) + 1) % AUP.length;
-  if (c.isPlayer) { Sound.play('equip', 0.6); hud.banner(AUPOW.icons[c.auMode] + ' ' + AUP[c.auMode][0], AUP[c.auMode][1], '#ffd23f', 1.2); }
-}
-function auPower(c) {
-  if (!c || !c.alive || baseKey(c.weaponKey) !== 'aurum' || G.phase !== 'fight') return;
-  if (c.aurCd > 0) { if (c.isPlayer) Sound.play('empty', 0.4); return; }
-  const m = c.auMode || 0;
-  _tp.set(c.pos.x, c.pos.y + 1, c.pos.z); fx.emit(_tp, 26, { color: [0xffd23f, 0xfff3c0, 0xb8860b], speed: 2.6, up: 1, life: 0.6, size: 0.11, grav: -0.4 });
-  if (m === 0) c.vanishT = 2.5;
-  else if (m === 1) { aimBasis(c); c.dashDir = _f.clone(); c.dashDir.y = Math.min(c.dashDir.y, 0.2); c.dashT = DASH.time; c.slideT = 0; dashFx(c); }
-  else c.shieldT = 3;
-  c.aurCd = AUP[m][2];
-  if (c.isPlayer) { Sound.play('dash', 0.7); vm.fire(m === 0 ? 'cloak' : m === 1 ? 'dash' : 'shield'); hud.banner(AUPOW.icons[m] + ' ' + AUP[m][0], '', '#ffd23f', 0.6); }
-  netEv('dh');
-}
+const pwrSpec = (c) => c && POWERS[c.weaponKey];
 function powerMode(c) {
   const P = c && POWERS[c.weaponKey];
   if (!P || !c.alive) return;
@@ -819,7 +785,7 @@ function safeAvatar(av) {
 function botChar(name, team, lo) {
   return seeded(name, () => {
     const look = resolveAvatar(G.gameMode === 'xmas' ? { ...randomAvatar(), hat: 'h_santa' } : randomAvatar(), G.gameMode !== 'xmas' && Math.random() < 0.12 ? pick(OUTFITS.slice(1).filter((o) => !o.top)) : null), wrap = Math.random() < 0.3 ? pick(WRAPS.filter((w) => w.price < 9999)) : WRAPS[0], l = typeof lo === 'function' ? lo() : lo, sk = {};
-    for (const k of l) if (Math.random() < 0.2) { const g = GUN_SKINS.filter((s) => s.weapon === k && s.price < 5000); if (g.length) sk[k] = pick(g).id; }
+    for (const k of l) if (Math.random() < 0.2) { const g = GUN_SKINS.filter((s) => s.weapon === k && s.price < 700); if (g.length) sk[k] = pick(g).id; }
     const ch = new Character({ name, team, avatar: look, wrap, skins: sk, loadout: l });
     ch.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
     return ch;
@@ -1706,12 +1672,11 @@ function fireShot(c) {
   if (c.isPlayer) {
     const ads = vm.adsAmt;
     _mz.copy(camera.position).addScaledVector(_f, 0.9).addScaledVector(_r, 0.2 * (1 - ads)).addScaledVector(_u, -0.17 * (1 - ads) - 0.05 * ads);
-    if (w.sun) _mz.copy(camera.position).addScaledVector(_f, 0.7).addScaledVector(_r, 0.3).addScaledVector(_u, 0.12); // lasers leave the sun above your shoulder
     vm.fire('gun', w);
     Sound.play(w.snd, 0.75);
     fx.flashLight(_mz, w.key === 'shotgun' || w.key === 'sniper' ? 40 : 22, 0.05);
     recoil.kick(w, w.recoil * (c.ads ? 0.65 : 1) * (c.crouch > 0.5 ? 0.8 : 1));
-    if (!w.sun) casing(fx, w, camera.position, _f, _r, _u, ads > 0.5);
+    casing(fx, w, camera.position, _f, _r, _u, ads > 0.5);
     G.punch = Math.min(2.2, G.punch + w.recoil * 22 * shakeAmt());
     G.bloom = Math.min(0.03, G.bloom + (w.auto ? 0.0035 : 0.006));
     G.shake = Math.max(G.shake, 0.003 + w.recoil * 0.15);
@@ -1765,10 +1730,6 @@ function fireRay(shooter, o, d, w, muzzle, hits, tracer, depth = 0) {
   _e.copy(o).addScaledVector(d, maxT);
   if (tracer && !w.flame && w.beam) fx.beam(muzzle, _e, w.tracer);
   else if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter)) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
-  // Blood Rose: one shot in a million (or every shot with the owner's test switch) bursts into a blooming blast and a rose garden grows there
-  if (w.petals && shooter.isPlayer && (G.cheats.bloom || Math.random() < 1e-6)) roseBloom(_e.clone(), shooter);
-  // Blood Rose: a few red petals drift off along the bullet's path
-  if (tracer && w.petals && Math.random() < 0.6) { const t = 0.15 + Math.random() * 0.5; _e2.lerpVectors(muzzle, _e, t); fx.emit(_e2, 2, { color: Math.random() < 0.5 ? 0xd0143c : 0xff5c7a, speed: 0.8, up: 0.6, life: 0.9, size: 0.05, grav: 0.25 }); }
   if (tracer && NET.ends && !depth) NET.ends.push(r2(_e.x), r2(_e.y), r2(_e.z));
   if (hit) {
     const [f0, f1, f2] = w.falloff;
@@ -1829,7 +1790,6 @@ function applyDamage(t, amount, attacker, wkey, head, dir, at) {
   if (back && !t.remote) { sendBack(t, attacker, amount, head, wkey); return; }
   if (range() && attacker && attacker.isPlayer && t !== attacker) rangeHit(t, amount, head, wkey);
   if (attacker && attacker.buffT > 0) amount *= 1.2;
-  if (t.shieldT > 0 && !t.remote) amount *= 0.65;
   if (t.remote) {
     if (!talks(attacker)) return;
     if (attacker.nb) { amount = Math.max(1, Math.round(amount)); netEvC(attacker, 'h', t.remote, amount, head ? 1 : 0, wkey, dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, G.round); attacker.stats.dmg += Math.min(amount, Math.max(0, t.health)); t.flinch = Math.min(1, amount / 40); return; }
@@ -2072,7 +2032,7 @@ function selectSlot(c, i) {
   c.prevSlot = c.slot;
   c.slot = i;
   c.reloadT = 0; c.cool = 0; c.attackT = 0; c.meleeT = -1; c.pendingReload = 0;
-  c.burstLeft = 0; c.fan = 0; c.drawP = 0; c.healT = 0; c.spin = 0; c.pumpT = 0; c.boltT = 0; c.deflectT = 0; c.qmT = 0; c.aurCd = 0; c.shieldT = 0;
+  c.burstLeft = 0; c.fan = 0; c.drawP = 0; c.healT = 0; c.spin = 0; c.pumpT = 0; c.boltT = 0; c.deflectT = 0; c.qmT = 0;
   c.switchT = c.weapon.draw;
   c.showWeapon();
   if (c.isPlayer) { vm.setWeapon(c.weaponKey); Sound.play('equip', 0.5); }
@@ -2362,23 +2322,6 @@ function updateRockets(dt) {
     }
   }
 }
-// ---- the Blood Rose bloom: a blast of petals, then grass, vines and roses grow out of the ground for a while
-G.gardens = [];
-function roseBloom(pos, owner) {
-  // find the ground under the hit
-  const o = pos.clone(); o.y += 0.4; const down = new THREE.Vector3(0, -1, 0), hit = world.raycast(o, down, 30);
-  const g = o.clone(); if (hit) g.y -= hit.t ?? 0; else g.y = 0;
-  explodeAt(pos, owner, 'bloodrose', 4.5, 85, 0, 6);
-  for (let i = 0; i < 6; i++) fx.emit(pos, 14, { color: [0xd0143c, 0xff5c7a, 0x8a0a24, 0x2f8f4e][i % 4], speed: 7, up: 5, life: 1.6, size: 0.09, grav: 0.4 });
-  const gd = makeGarden(); gd.root.position.copy(g); scene.add(gd.root);
-  G.gardens.push(gd);
-  soundAt('reveal', pos, 1.2);
-}
-function updateGardens(dt) {
-  for (const gd of G.gardens) growGarden(gd, dt);
-  for (const gd of G.gardens.filter((x) => x.t >= x.life)) { scene.remove(gd.root); gd.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-  G.gardens = G.gardens.filter((x) => x.t < x.life);
-}
 function explodeAt(pos, owner, wkey, R, maxDmg, selfMul, knock) {
   if (outOfMap(pos)) return;
   const soft = WEAPONS[wkey] && WEAPONS[wkey].proj && WEAPONS[wkey].proj.soft, cd = camera.position.distanceTo(pos);
@@ -2402,7 +2345,7 @@ function explodeAt(pos, owner, wkey, R, maxDmg, selfMul, knock) {
     dir.normalize();
     const self = c === owner;
     // your own explosions launch you hard (rocket / grenade / satchel jumps for trickshots)
-    const lift = self ? { rpg: 19, satchel: 22, grenade: 16, glauncher: 18, doom: 24 }[wkey] || 8 : soft ? 2.5 : 7;
+    const lift = self ? { rpg: 19, satchel: 22, grenade: 16, glauncher: 18 }[wkey] || 8 : soft ? 2.5 : 7;
     c.vel.addScaledVector(dir, knock * k * (self ? 1.7 : 1));
     c.vel.y = Math.min(32, Math.max(c.vel.y, 0) + lift * Math.max(k, self ? 0.55 : 0));
     if (self) c.launchT = 1.2;
@@ -2482,8 +2425,6 @@ function controlCharacter(c, inp, dt) {
   if (c.ablCd > 0) c.ablCd -= dt;
   skillTick(c, dt);
   if (c.vanishT > 0) c.vanishT -= dt;
-  if (c.aurCd > 0) c.aurCd -= dt;
-  if (c.shieldT > 0) { c.shieldT -= dt; if (c.isPlayer && Math.random() < dt * 14) { _tq.set(c.pos.x + (Math.random() - 0.5) * 1.2, c.pos.y + 0.4 + Math.random() * 1.6, c.pos.z + (Math.random() - 0.5) * 1.2); fx.emit(_tq, 1, { color: [0xffd23f, 0xfff3c0], speed: 0.3, up: 0.3, life: 0.4, size: 0.08, grav: 0 }); } }
   if (c.heavyT > 0) c.heavyT -= dt;
   if (c.stabT > 0) stabTrick(c, dt);
   if (c.deflectT > 0) c.deflectT = Math.max(0, c.deflectT - dt);
@@ -2798,8 +2739,7 @@ function playerInput() {
   if (pr.has('KeyN') && Profile.admin) { G.cheats.noclip = !G.cheats.noclip; syncCheats(); hud.banner(G.cheats.noclip ? 'NOCLIP ON' : 'NOCLIP OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyV') && Profile.admin) { G.cheats.fly = !G.cheats.fly; syncCheats(); hud.banner(G.cheats.fly ? 'FLY ON' : 'FLY OFF', '👑 OWNER', '#ffd23f', 0.8); }
   if (pr.has('KeyT') && p.alive) vm.inspect();
-  if (pr.has('KeyX') || touch.power) { touch.power = false; if (pr.has('KeyX') && p.weapon && baseKey(p.weaponKey) === 'aurum') auPower(p); else G.usePower = true; }
-  if (pr.has('KeyZ')) auPowerMode(p);
+  if (pr.has('KeyX') || touch.power) { touch.power = false; G.usePower = true; }
   if (p.emote && (Math.abs(f) > 0.2 || Math.abs(s) > 0.2 || input.fire || input.ads || k.Space || touch.jump)) stopEmote();
   if (pr.has('KeyG') && p.slot !== 3 && p.weapon && WEAPONS[p.loadout[3]].kind === 'satchel' && hasSatchel(p)) { detonate(p); pr.delete('KeyG'); }
   const quickNade = (pr.has('KeyG') || touch.nade) && p.util > 0 && p.slot !== 3;
@@ -2900,7 +2840,7 @@ function updateMatch(dt) {
   ownerTick(dt);
   debris.update(dt);
   fx.update(dt); slashes.update(dt); if (G.chars) { const rl = lobby(); for (const mc of G.chars) { mc.setRelaxed(rl); motion.watch(mc, dt); } } motion.update(dt);
-  updateGardens(dt); PW.tick(dt); AR.tick(dt); trailTick(dt);
+  PW.tick(dt); AR.tick(dt); trailTick(dt);
   G.bloom = Math.max(0, G.bloom - dt * 0.06);
   updateCamera(dt);
   hud.update();
@@ -3980,7 +3920,7 @@ function plazaHudTick() {
   if (on) { const k = $('coinNum').textContent; if (k !== G.plazaKeys) { G.plazaKeys = k; $('plazaKeys').textContent = k; } $('plazaHint').classList.toggle('hidden', !!document.pointerLockElement || isTouch); }
 }
 window.__G = G; window.__PW = PW;
-window.__fx = fx;
+window.__fx = fx; window.__vm = vm;
 window.__kill = (t, a, w) => kill(t, a, w || "rifle", false, new THREE.Vector3(0, 0, -1));
 // renders a bird's-eye picture of a map (used to make the map menu pictures)
 window.__mapShot = (id, w = 480, h = 270) => {

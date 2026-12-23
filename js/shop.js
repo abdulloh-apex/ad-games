@@ -16,7 +16,7 @@ import { showBattlePass, initBattlePass } from './battlepass.js';
 import { renderTabIcons, weaponThumb, charmThumb, frameObject } from './tabicons.js';
 import { myLook } from './catalog.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { THEME_LINES, fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -316,9 +316,9 @@ function shopCard(it, sub) {
       setOwned(r.owned);
       equipItem(it);
       setCoins(r.coins, true);
-      Sound.play(it.weapon && it.price >= 1000 ? 'keyskin' : it.weapon && it.price >= 300 ? 'reveal' : 'buy', 0.8);
+      Sound.play(it.weapon && it.price >= 700 ? 'keyskin' : it.weapon && it.price >= 100 ? 'reveal' : 'buy', 0.8);
       msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(it.id)}! It's equipped.`;
-      rewardPop('UNLOCKED!', itemName(it.id), it.price >= 1000 ? '#ffd21f' : '#7dff5a');
+      rewardPop('UNLOCKED!', itemName(it.id), it.price >= 700 ? '#ffd21f' : '#7dff5a');
       renderAll();
     } else {
       msg.className = 'err';
@@ -369,8 +369,8 @@ function renderShop() {
     section(grid, '👑 LEGENDARY', 'The rarest things in Rift Rush');
     add(WEAPON_ITEMS.filter((w) => w.top));
     add(OUTFITS.filter((o) => o.top), () => 'Full-body avatar');
-    section(grid, '⭐ FEATURED', '');
-    add([...WEAPON_ITEMS, ...WRAPS, ...FINISHERS].filter((x) => x.price >= 40 && x.price < 9999).sort((a, b) => b.price - a.price).slice(0, 5));
+    section(grid, '⭐ NEW SKINS OF THE DAY', '');
+    { const N = SKINS.filter((x) => x.fresh && x.price >= 75 && x.price < 700 && !Owned.has(x.id)), d = Math.floor(Date.now() / 86400000); add(N.length > 5 ? [0, 1, 2, 3, 4].map((i) => N[(d * 5 + i * 7) % N.length]).filter((x, i, a) => a.indexOf(x) === i) : N, (it) => WEAPONS[it.weapon].name); }
   } else if (shopTab === 'daily') {
     section(grid, '📅 DAILY SHOP', `<span>shop will refresh in </span><b id="dailyTimer">${dailyLeft()}</b> ⏱`);
     add(dailyItems());
@@ -395,17 +395,18 @@ function renderShop() {
   else if (shopTab === 'wrapsx') {
     section(grid, '🖌️ WRAPS', 'Paint for all your weapons');
     add(WRAPS.filter((o) => o.price > 0 && o.price < 9999), (it) => (it.pattern ? 'Wrap' : 'Color wrap'));
-    const L = THEME_LINES.find((x) => x[0] === shopLine) || THEME_LINES[5], [lr] = rarity(L[2] * 5);
-    section(grid, `✨ ${L[1].toUpperCase()} FINISHES · ${lr}`, `<span class="line-seg" id="lineSeg">${THEME_LINES.map(([t, l]) => `<button data-l="${t}" class="${t === shopLine ? 'on' : ''}">${l}</button>`).join('')}</span>`);
-    add(SKINS.filter((o) => o.line === shopLine), (it) => 'Finish · ' + WEAPONS[it.weapon].name);
-    $('lineSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; shopLine = b.dataset.l; renderShop(); };
   }
   else {
-    section(grid, '🔫 SKINS', 'Each one is a new weapon model');
-    add(SKINS.filter((o) => !o.gift && !o.line), (it) => WEAPONS[it.weapon].name);
+    // pick a weapon to see only its skins
+    const all = SKINS.filter((o) => !o.gift && !o.line && o.price < 9999), W = [...new Set(all.map((o) => o.weapon))].sort((a, b) => WEAPONS[a].name.localeCompare(WEAPONS[b].name));
+    section(grid, '🔫 WEAPON SKINS', `<select class="txt" id="skinFor"><option value="">All weapons</option>${W.map((k) => `<option value="${k}"${k === shopFor ? ' selected' : ''}>${esc(nice(WEAPONS[k].name))}</option>`).join('')}</select>`);
+    $('skinFor').onchange = (e) => { shopFor = e.target.value; renderShop(); };
+    const mine = all.filter((o) => !shopFor || o.weapon === shopFor), by = (a, b) => b.price - a.price, nm = (it) => WEAPONS[it.weapon].name;
+    const S = [['🆕 NEW', 'Each one is a new model', mine.filter((o) => o.fresh)], ['🎭 CLASSICS', '', mine.filter((o) => !o.fresh && o.theme !== 'pixel' && o.price < 700)], ['👑 ROYAL KEY', 'The rarest skins', mine.filter((o) => o.price >= 700)], ['🟦 PIXEL', '', mine.filter((o) => o.theme === 'pixel')]];
+    for (const [t, d, l] of S) if (l.length) { if (t !== S[0][0]) section(grid, t, d); add(l.sort(by), nm); }
   }
 }
-let shopLine = 'galaxy';
+let shopFor = '';
 // case opening: a spinning reel that slows down on what you won
 async function openCase(cs) {
   const msg = $('shopMsg');
@@ -446,7 +447,7 @@ async function openCase(cs) {
     const [rn, rc] = rarity(won.price);
     $('caseWin').innerHTML = `You got <b class="${rc}t">${esc(itemName(won.id))}</b> <small>${rn}</small>`;
     $('caseOk').classList.remove('hidden');
-    const keyish = /^ws_.*_(royal|keytana|keythe)$/.test(won.id) || won.price >= 1000;
+    const keyish = /^ws_.*_(royal|keytana|keythe)$/.test(won.id) || won.price >= 700;
     Sound.play(keyish ? 'keyskin' : rn === 'Legendary' || rn === 'Mythic' || rn === 'Epic' ? 'reveal' : 'buy', 0.85);
     setOwned(r.owned);
     equipItem(won);
@@ -867,7 +868,7 @@ function updateBuyBar() {
       if (it) { Equip.avatar[it.cat] = id; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') Equip.outfit = 'o_default'; } else if (id.startsWith('pa_')) Equip.paura = id; else Equip.outfit = id;
       saveEquip();
       setCoins(r.coins, true);
-      Sound.play(it && it.weapon && it.price >= 1000 ? 'keyskin' : it && it.weapon && it.price >= 300 ? 'reveal' : 'buy', 0.8);
+      Sound.play(it && it.weapon && it.price >= 700 ? 'keyskin' : it && it.weapon && it.price >= 100 ? 'reveal' : 'buy', 0.8);
       msg.className = 'ok'; msg.textContent = `Unlocked ${itemName(id)}!`;
       rewardPop('UNLOCKED!', itemName(id), price >= 1000000 ? '#ffd21f' : '#b06bff');
       avTry = null; preview = null;

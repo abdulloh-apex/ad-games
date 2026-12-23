@@ -6,7 +6,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { PlayerAura } from './auras.js';
 import { bodyGeo as BG, HEAD } from './body.js';
-import { updateSun, SUN_SPOT } from './sunweapon.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -158,7 +157,6 @@ export class Character {
       const au = WEAPONS[k].aura || this.aura; // a weapon with its own aura always wears it
       if (au) attachAura(g, au, this.name !== 'preview', this.name !== 'preview');
       g.visible = false;
-      if (WEAPONS[k].sun) { g.position.set(SUN_SPOT.x, SUN_SPOT.y - 0.8, SUN_SPOT.z); this.upper.add(g); this.guns[k] = g; continue; } // floats behind the back
       if (WEAPONS[k].block) { g.position.set(0, 0.36, -0.42); g.scale.setScalar(1.32); this.upper.add(g); this.guns[k] = g; continue; } // a shield stands in front of the whole body
       g.rotation.x = -Math.PI / 2;
       g.scale.setScalar(1.25);
@@ -308,7 +306,6 @@ export class Character {
 
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
-    { const sg = this.guns && this.guns[this.weaponKey]; if (sg && sg.userData.sun && sg.visible) updateSun(sg.userData.sun, this.t || 0); }
     // strafing: hips turn toward where you run, upper body keeps aiming
     const moveAng = hs > 1.5 && ground ? Math.atan2(vr, Math.abs(vf) + 0.001) * (vf >= 0 ? 1 : -1) : 0;
     this.hipYaw = damp(this.hipYaw || 0, Math.max(-0.75, Math.min(0.75, -moveAng * 0.7)), 10, dt);

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { drawTime, drawPose, showTime, showPose } from './draws.js';
-import { updateSun } from './sunweapon.js';
 import { Ribbon, skinFx, isKeySkin, isIceSkin, BASE_FX, trailEnds } from './skinfx.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
@@ -31,7 +30,7 @@ class Spring {
 const HIP = { two: [0.16, -0.165, -0.42], heavy: [0.19, -0.21, -0.46], shoulder: [0.17, -0.14, -0.38], one: [0.15, -0.15, -0.42], melee: [0.17, -0.18, -0.4], long: [0.2, -0.2, -0.36], util: [0.17, -0.17, -0.4] };
 const _dfp = new THREE.Vector3(), _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dx = new THREE.Vector3(1, 0, 0), _dz = new THREE.Vector3(0, 0, 1);
 // how blades are held, so you can see them: [x, y, z, turn x, turn y, turn z]
-const HOLD = { shield: [-0.4, -0.13, -0.2, 0.05, 0.34, 0.05], spear: [0, 0.02, 0.1, 0.1, 0.12, 0], maul: [0, 0.02, 0, 0.72, 0.3, -0.35], trowel: [0, 0.01, 0, 0.42, 0.3, -0.4], davidsun: [0.5, 0.55, 0, 0, 0, 0], knife: [0, 0.015, 0, 0.6, 0.42, -1.14], katana: [0, 0.01, 0, 0.62, 0.42, -1.14], voidedge: [0, 0.01, 0, 0.62, 0.42, -1.14], shadowreaper: [0, 0.02, 0, 0.92, 0.12, -1.25], scythe: [0, 0.02, 0, 0.92, 0.12, -1.25], axe: [0, 0.01, 0, 0.82, 0.2, 1.75], crownblade: [0, 0.01, 0, 0.6, 0.34, -1.14], chainsaw: [0, 0.02, 0, 0.16, 0.16, 0.12], warhorn: [0.01, 0.1, -0.02, 0.1, 0.9, 0] };
+const HOLD = { shield: [-0.4, -0.13, -0.2, 0.05, 0.34, 0.05], spear: [0, 0.02, 0.1, 0.1, 0.12, 0], maul: [0, 0.02, 0, 0.72, 0.3, -0.35], trowel: [0, 0.01, 0, 0.42, 0.3, -0.4], knife: [0, 0.015, 0, 0.6, 0.42, -1.14], katana: [0, 0.01, 0, 0.62, 0.42, -1.14], voidedge: [0, 0.01, 0, 0.62, 0.42, -1.14], shadowreaper: [0, 0.02, 0, 0.92, 0.12, -1.25], scythe: [0, 0.02, 0, 0.92, 0.12, -1.25], axe: [0, 0.01, 0, 0.82, 0.2, 1.75], crownblade: [0, 0.01, 0, 0.6, 0.34, -1.14], chainsaw: [0, 0.02, 0, 0.16, 0.16, 0.12], warhorn: [0.01, 0.1, -0.02, 0.1, 0.9, 0] };
 const S = 0.6; // weapon scale in first person
 // rarer skins get fancier animations: 3 Epic, 4 Legendary, 5 Mythic, 6 Godly
 const TIER_COL = { 3: [0xb04cff, 0xe2b8ff], 4: [0xff4d4d, 0xffb0b0], 5: [0xffd23f, 0xfff0a0], 6: [0xfff27a, 0x7ffcff, 0xff7af0, 0xffffff] };
@@ -168,7 +167,7 @@ export class ViewModel {
       const p1 = new THREE.Mesh(this.flashGeo, this.flashMat), p2 = new THREE.Mesh(this.flashGeo, this.flashMat);
       p2.rotation.y = Math.PI / 2;
       fl.add(p1, p2);
-      fl.position.copy(gun.userData.muzzle); if (w.sun) { hold.updateMatrix(); fl.position.applyMatrix4(hold.matrix); fl.scale.setScalar(0.4); }
+      fl.position.copy(gun.userData.muzzle);
       fl.visible = false;
       inner.add(fl);
       if (w.kind === 'satchel') {
@@ -274,7 +273,6 @@ export class ViewModel {
     const m = this.models[this.key];
     if (!m) return;
     const u = m.userData, w = u.w;
-    if (u.gun && u.gun.userData.sun) updateSun(u.gun.userData.sun, this.t);
     const scope = w.scope && s.ads;
     this.adsAmt = damp(this.adsAmt, s.ads && u.ads ? 1 : 0, w.scope ? 12 : 16, dt);
     this.sprintAmt = damp(this.sprintAmt, s.sprint ? 1 : 0, 9, dt);

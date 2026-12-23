@@ -55,16 +55,6 @@ const D_SWORD = [1.0, [K(0, { x: -0.3, y: -0.42, z: 0.1, rx: -1.2, ry: 0.9, rz: 
 const D_SCYTHE = [1.0, [K(0, { x: 0.12, y: -0.2, z: 0.06, rx: 0.7, ry: -0.3, rz: -0.5, s: 0.6 }, 'out'), K(0.32, { x: 0.03, y: 0.06, z: 0.03, rx: 0.5, rz: -0.2, grz: -3.14 }, 'io'), K(0.55, { x: -0.04, y: 0.01, z: -0.06, rx: -0.2, ry: 0.15, rz: 0.25, grz: -6.28 }, 'out'), K(0.72, { x: -0.02, y: -0.02, z: -0.03, rx: -0.12, ry: 0.08, rz: 0.12, grz: -6.28 }, 'io'), K(0.88, { rx: 0.05, grz: -6.28 }, 'io'), K(1, { grz: -6.28 })]];
 const D_NET = [0.95, [K(0, { x: 0.2, y: -0.45, rx: 1.0, rz: -0.8 }, 'out'), K(0.3, { y: 0.06, z: -0.05, rx: 0.2, rz: -0.2, grz: 3.14 }, 'io'), K(0.55, { y: 0.1, z: -0.08, rx: 0.1, grz: 6.28 }, 'io'), K(0.7, { y: -0.02, rx: -0.12, grz: 6.28 }, 'io'), K(0.82, { y: 0.02, rx: 0.08, grz: 6.28 }, 'io'), K(1, { grz: 6.28 })]];
 const D_RIFLE = [0.95, [K(0, { x: 0.22, y: -0.38, z: 0.1, rx: -0.9, ry: -0.5, rz: -1.2 }, 'out'), K(0.3, { x: 0.02, y: 0.02, rx: 0.05, ry: 0.1, rz: 0.35, mag: 0.0 }, 'io'), K(0.42, { rz: 0.4, Ly: -0.1, Lz: 0.05 }, 'in2'), K(0.5, { rz: 0.38, y: 0.015, Ly: 0.04, Lz: 0.02 }, 'out'), K(0.6, { rz: 0.3, Lz: 0.22, Ly: 0.1 }, 'in2'), K(0.68, { rz: 0.25, Lz: 0.34, Ly: 0.12 }, 'snap'), K(0.76, { rz: 0.15, Lz: 0.05, rx: 0.06 }, 'io'), K(0.88, { rx: -0.03 }, 'io'), K(1, {})]];
-// August's weapon: thrown up, spun once in gold, caught as the new gun
-const D_AURUM = [0.85, [K(0, { y: -0.3, z: 0.05, rx: -0.6, s: 0.6 }, 'out'), K(0.28, { y: 0.12, z: -0.06, rx: 0.2, grz: 3.14, s: 1.1 }, 'io'), K(0.5, { y: 0.06, z: -0.04, rx: 0.05, grz: 6.28, s: 1.0 }, 'out'), K(0.64, { y: -0.03, rx: -0.12, grz: 6.28 }, 'io'), K(0.8, { rx: 0.05, grz: 6.28 }, 'io'), K(1, { grz: 6.28 })]];
-const MODE_END = { // what each mode does after the spin
-  aurum_sg: [K(0.64, { grz: 6.28 }, 'in2'), K(0.74, { grz: 6.28, Lz: 0.16, rx: 0.1 }, 'snap'), K(0.84, { grz: 6.28, rx: 0.04 }, 'io'), K(1, { grz: 6.28 })],
-  aurum_sn: [K(0.64, { grz: 6.28 }, 'io'), K(0.76, { grz: 6.28, rz: 0.35, Ly: 0.08, Lz: 0.12 }, 'out'), K(0.88, { grz: 6.28, rz: 0.1 }, 'io'), K(1, { grz: 6.28 })],
-  aurum_ms: [K(0.64, { grz: 6.28 }, 'io'), K(0.76, { grz: 6.28, y: -0.06, rx: -0.2 }, 'out'), K(0.88, { grz: 6.28, y: 0.02, rx: 0.06 }, 'io'), K(1, { grz: 6.28 })],
-  aurum_rl: [K(0.64, { grz: 6.28 }, 'io'), K(0.76, { grz: 6.28, y: -0.07, rx: -0.24, Lz: 0.1 }, 'out'), K(0.88, { grz: 6.28, y: 0.02, rx: 0.08 }, 'io'), K(1, { grz: 6.28 })],
-  aurum_gh: [K(0.64, { grz: 6.28, s: 1 }, 'io'), K(0.76, { grz: 6.28, s: 0.92, x: 0.01 }, 'io'), K(0.88, { grz: 6.28, s: 1.04, x: -0.01 }, 'io'), K(1, { grz: 6.28 })],
-};
-const auDraw = (m) => (MODE_END[m] ? [D_AURUM[0] + 0.1, [...D_AURUM[1].filter((k) => k[0] < 0.64), ...MODE_END[m]]] : D_AURUM);
 // ---------------------------------------------------------------- INSPECT (T)
 const I_SWORD = [2.6, [K(0, {}, 'io'), K(0.14, { x: -0.06, y: 0.09, z: -0.02, rx: 0.1, ry: 0.3, rz: 1.2 }, 'io'), K(0.44, { x: -0.06, y: 0.095, z: -0.02, rx: 0.1, ry: 0.32, rz: 1.25, grz: -6.28 }, 'io'), K(0.54, { y: 0.03, rx: 0.2, grz: -6.28 }, 'in2'), K(0.72, { y: 0.04, rx: 0.25, grz: -6.28, grx: -6.28 }, 'out'), K(0.8, { x: -0.03, y: 0.01, rx: 0.05, ry: 0.2, rz: -0.15, grz: -6.28, grx: -6.28 }, 'io'), K(1, { grz: -6.28, grx: -6.28 })]];
 const I_SCYTHE = [2.6, [K(0, {}, 'io'), K(0.1, { x: -0.03, y: 0.04, z: 0.02, rx: 0.25, rz: -0.1 }, 'io'), K(0.45, { x: -0.03, y: 0.05, z: 0.02, rx: 0.25, rz: -0.1, grz: -12.57 }, 'io'), K(0.6, { x: 0.03, y: 0.04, z: 0.04, rx: 0.35, ry: -0.3, rz: -0.3, grz: -12.57 }, 'io'), K(0.8, { x: 0.03, y: 0.045, z: 0.04, rx: 0.37, ry: -0.32, rz: -0.32, grz: -12.57 }, 'io'), K(1, { grz: -12.57 })]];
@@ -94,18 +84,12 @@ const fxV = { base: 0.1, pal: [[0.78, 0.42, 1], [1, 0.4, 0.85], [0.4, 0.85, 1], 
 const fxR = { base: 0.1, pal: [[0.65, 0.4, 1], [0.35, 0.65, 1], [1, 0.45, 0.75], [0.85, 0.7, 1], [0.45, 0.95, 1]], ribbon: [0.55, 0.25, 0.95], sparks: [0x9b4dff, 0x1a0030, 0xd09aff], noTail: true };
 const fxN = { base: 0.1, pal: [[0.6, 1, 0.4], [1, 0.95, 0.45], [0.4, 1, 0.85], [0.9, 1, 0.65], [1, 0.75, 0.4]], ribbon: [0.75, 0.95, 0.6], sparks: [0xb6ff7a, 0xffffff, 0xffe066], noTail: true };
 const fxU = { gun: true, base: 0.06, pal: [[0.72, 0.38, 1], [1, 0.38, 0.88], [0.45, 0.8, 1], [0.92, 0.75, 1], [0.6, 0.45, 1]], ribbon: [0.72, 0.36, 1], sparks: [0xd09aff, 0x8a3cff, 0xff5ce1] };
-const fxG = { gun: true, pal: [[1, 0.78, 0.2], [1, 0.95, 0.6], [1, 0.55, 0.35], [1, 0.9, 0.35], [0.95, 0.7, 1]], ribbon: [1, 0.75, 0.2], sparks: [0xffd23f, 0xfff3c0, 0xffb347] };
-const fxC = { gun: true, pal: [[1, 0.3, 0.25], [1, 0.65, 0.25], [1, 0.9, 0.5], [1, 0.45, 0.55], [0.95, 0.8, 0.6]], ribbon: [1, 0.35, 0.25], sparks: [0xff4a3a, 0xffb347, 0xfff0c8] };
 const SIG = {
   voidedge: { swings: SWORD, draw: D_SWORD, inspect: I_SWORD, fx: fxV, cast: P.cast_sword, slam: P.slam_sword, dash: P.dash_sword, cloak: P.cloak, shake: [0.006, 0.006, 0.012] },
   shadowreaper: { swings: SCYTHE, draw: D_SCYTHE, inspect: I_SCYTHE, fx: fxR, dash: P.dash_scythe, cloak: P.cloak, cast: P.cast_sword, shake: [0.007, 0.006, 0.014] },
   'sniper:umbra': { fx: fxU },
   'scythe:bugnet': { swings: NET, draw: D_NET, inspect: I_NET, fx: fxN, dash: P.dash_scythe, shake: [0.004, 0.004, 0.009] },
-  chasear: { draw: D_RIFLE, inspect: I_RIFLE, reload: R_RIFLE, fx: fxC },
-  bloodrose: { draw: D_RIFLE, inspect: I_RIFLE, reload: R_RIFLE, fx: fxC },
-  aurum: { draw: D_AURUM, inspect: I_RIFLE, reload: R_RIFLE, fx: fxG, cloak: P.cloak, shield: P.shield, dash: P.dash_gun },
 };
-for (const m of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh']) SIG[m] = { ...SIG.aurum, draw: auDraw(m), reload: m === 'aurum_sn' || m === 'aurum_ms' || m === 'aurum_rl' ? null : R_RIFLE };
 // theme lines: the Legendary and Mythic looks come out with a flip and have a show-off inspect (cosmetic only: same recoil and feel)
 const D_FLIP = [0.7, [K(0, { y: -0.28, z: 0.05, rx: -0.7, s: 0.7 }, 'out'), K(0.35, { y: 0.08, z: -0.04, rx: 0.15, grz: 3.14, s: 1.06 }, 'io'), K(0.62, { y: 0.02, rx: -0.05, grz: 6.28 }, 'out'), K(1, { grz: 6.28 })]];
 const I_FLOURISH = [2.2, [K(0, {}, 'io'), K(0.14, { x: -0.03, y: 0.04, z: 0.02, ry: 0.35, rz: 0.3 }, 'io'), K(0.3, { x: -0.03, y: 0.05, z: 0.02, ry: 0.4, rz: 0.32, grz: 0.4 }, 'in2'),

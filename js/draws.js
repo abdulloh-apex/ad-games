@@ -37,7 +37,6 @@ const A = {
   // freeze ray: knocks on the ice bottle twice
   freezeray: [0.8, (p, D) => { const u = 1 - sm(0, 0.28, p), t = hit(0.34, 0.39, 0.4, 0.47, p) + hit(0.52, 0.57, 0.58, 0.65, p); D.y -= u * 0.26; D.rx -= u * 0.4; D.rz += hit(0.26, 0.36, 0.64, 0.8, p) * 0.4; D.L.y += hit(0.26, 0.36, 0.64, 0.8, p) * 0.2; D.L.y -= t * 0.07; D.y -= t * 0.014; }],
   // thunder hand: strikes down from above and crackles
-  thunder: [0.6, (p, D) => { const u = 1 - sm(0, 0.2, p), q = 1 - sm(0.2, 0.75, p); D.y += u * 0.6; D.rx += u * 0.4; D.y -= p > 0.2 ? Math.abs(wob(0.2, p, 22, 8)) * 0.06 : 0; D.x += jit(0.016) * q; D.rz += jit(0.1) * q; }],
   // energy rifle: slides in from the right and charges with a push
   energy: [0.85, (p, D) => { const u = 1 - back(0, 0.36, p, 1.2), q = hit(0.42, 0.6, 0.66, 0.7, p); D.x += u * 0.42; D.ry -= u * 0.6; D.z += q * 0.05 + wob(0.68, p, 32, 10) * -0.04; D.x += jit(0.005) * q; D.y += jit(0.005) * q; D.L.z += q * 0.05; }],
   // distortion: pulled out of nothing, space stretches around it
@@ -58,7 +57,6 @@ const A = {
   slingshot: [0.65, (p, D) => { const u = 1 - sm(0, 0.3, p), c = hit(0.34, 0.56, 0.6, 0.63, p); D.y -= u * 0.24; D.rz += u * 0.4; D.z += c * 0.09; D.rx += c * 0.18 + wob(0.61, p, 44, 9) * 0.16; D.L.z += c * 0.14; }],
   // spray can: shaken up and down, you can almost hear the ball
   spray: [0.75, (p, D) => { const u = 1 - sm(0, 0.2, p), k = hit(0.16, 0.24, 0.7, 0.84, p); D.y -= u * 0.26; D.y += Math.sin(p * 46) * 0.05 * k; D.rz += k * 0.5; D.rx += Math.cos(p * 46) * 0.16 * k; }],
-  doom: [1.25, (p, D) => { const u = 1 - sm(0, 0.55, p); D.y -= u * 0.5; D.rz += u * 0.8; D.x += jit(0.014) * (1 - sm(0.45, 0.8, p)); D.y += jit(0.014) * (1 - sm(0.45, 0.8, p)); D.rx += wob(0.55, p, 18, 6) * 0.1; }],
   // ---- melee
   // knife: pulled out backwards in the fist, then turned to the front
   knife: [0.5, (p, D) => { const u = 1 - sm(0, 0.26, p), t = 1 - back(0.26, 0.66, p, 1.5); D.y -= u * 0.24; D.g.rx -= t * 2.5; D.ry += t * 0.5; D.x -= t * 0.06; D.y += t * 0.05; }],
@@ -75,7 +73,6 @@ const A = {
   // chainsaw: the cord is pulled, once nothing, the second time it roars
   chainsaw: [1.05, (p, D) => { const u = 1 - sm(0, 0.24, p), a = hit(0.28, 0.36, 0.38, 0.48, p), b = hit(0.52, 0.6, 0.62, 0.72, p), r = sm(0.6, 0.66, p) * (1 - sm(0.85, 1, p)); D.y -= u * 0.34; D.rx -= u * 0.4; D.rz += (a + b) * 0.3; D.z += (a + b * 1.2) * 0.07; D.rx += (a + b) * 0.18; D.x += jit(0.026) * r; D.y += jit(0.026) * r; }],
   // crown blade: comes down from above like a gift for a king
-  crownblade: [1.0, (p, D) => { const t = 1 - back(0.1, 0.66, p, 0.9); D.y += t * 0.45; D.rx += t * 1.25; D.z -= t * 0.12; D.ry += Math.sin(p * 6) * 0.1 * (1 - p); }],
   // ---- utility
   grenade: [0.55, (p, D) => { const u = 1 - sm(0, 0.26, p), k = clamp01((p - 0.28) / 0.46); D.y -= u * 0.22; D.g.y += Math.sin(k * Math.PI) * 0.17; D.g.rz += Math.sin(k * Math.PI) * 0.35; D.y -= hit(0.7, 0.76, 0.78, 0.95, p) * 0.035 + hit(0.24, 0.3, 0.32, 0.42, p) * 0.02; }], // little throw and catch
   flashbang: [0.55, (p, D) => { const t = 1 - sm(0.05, 0.7, p); D.x += t * 0.26; D.rz -= t * 2.2; D.y -= t * 0.07; D.y += wob(0.66, p, 26, 10) * 0.02; }], // rolls into your palm
@@ -92,10 +89,7 @@ A.voidedge = A.katana;
 A.shadowreaper = A.scythe;
 A.bugnet = A.scythe;
 // Chase's AR: tossed up from the hip and caught, then the handle is pulled
-A.chasear = [0.85, (p, D) => { const u = 1 - back(0, 0.4, p, 1.3), c = hit(0.46, 0.58, 0.62, 0.7, p); D.y -= u * 0.32; D.rz -= u * 1.4; D.rx -= u * 0.5; D.x += u * 0.1; D.L.z += c * 0.3; D.L.y += c * 0.08; D.rx += wob(0.66, p, 34, 11) * 0.08; }];
 // August's weapon: it spins once in gold and turns into the new gun (also when E switches modes)
-A.aurum = [0.6, (p, D) => { const t = sm(0, 0.62, p), k = Math.sin(t * Math.PI); D.rz += (1 - t) * Math.PI * 2; D.z -= k * 0.08; D.y += k * 0.05; D.s = 0.6 + 0.4 * back(0, 0.6, p, 2); D.rx += wob(0.6, p, 30, 10) * 0.08; }];
-for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh']) A[k] = A.aurum;
 // ---- special skins
 import { isKeySkin, isIceSkin } from './skinfx.js';
 const RING = [0.002, 0.101]; // y, z of the finger ring of the claw knives

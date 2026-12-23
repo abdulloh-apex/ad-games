@@ -43,7 +43,7 @@ function arcGeo(sweep, r0, r1, seg = 40) {
 }
 const geoCache = {};
 // each melee weapon's slash color (a skin with its own trail color wins)
-const WCOL = { knife: 0x8fe3ff, katana: 0xff4f9a, scythe: 0xb07bff, crownblade: 0xffc23a, daggers: 0x4fffc6, fists: 0xffa24f, chainsaw: 0xff6a2a, axe: 0xff3b3b, shadowreaper: 0x8a3cff, voidedge: 0x6a5cff, bugnet: 0x7fff6a, spear: 0xffd23f, maul: 0x6fc0ff, shield: 0xdfe8ff, trowel: 0xffb27a };
+const WCOL = { knife: 0x8fe3ff, katana: 0xff4f9a, scythe: 0xb07bff, daggers: 0x4fffc6, fists: 0xffa24f, chainsaw: 0xff6a2a, axe: 0xff3b3b, shadowreaper: 0x8a3cff, voidedge: 0x6a5cff, bugnet: 0x7fff6a, spear: 0xffd23f, maul: 0x6fc0ff, shield: 0xdfe8ff, trowel: 0xffb27a };
 export function slashColor(key, fx) {
   if (fx && fx.ribbon && !fx.quiet) { const [r, g, b] = fx.ribbon; return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255); }
   return WCOL[key] || 0xff4f9a;
@@ -116,9 +116,6 @@ export const MOVES = {
   scythe: { name: 'Reaper Wheel', // a full spin with the blade held out
     pose: (p, d) => { const k = E.io(seg(p, 0.05, 0.75)); return { rx: 1.35, ry: d * 1.1, rz: d * 0.2, eR: 0.05, lx: 1.2, ly: -0.6, spin: d * k * Math.PI * 2, crouch: 0.18 * Math.sin(p * Math.PI) }; },
     slashes: (d) => [[0.3, { roll: 0.08, y: 1.0, r: 2.2, sweep: 5.6, dir: d, ahead: 0, life: 0.42, small: true, around: true }]] },
-  crownblade: { name: 'Rising Star', // an uppercut that throws the blade to the sky
-    pose: (p, d) => { const k = strike(p, 0.18, 0.45); return { rx: 0.15 + k * 2.9, ry: d * 0.15, rz: 0, eR: 0.1, lean: 0.12 * k, crouch: 0.2 * (1 - Math.min(1, p * 2.5)), lift: 0.12 * Math.sin(Math.min(1, p * 1.5) * Math.PI) }; },
-    slashes: (d) => [[0.25, { roll: 1.5 * d, y: 1.15, r: 1.75, sweep: 2.5, dir: -1, ahead: 0.2, life: 0.36, small: true }], [0.33, { roll: 1.5 * d, y: 1.2, r: 1.2, sweep: 2.2, dir: -1, ahead: 0.25, life: 0.3, small: true, thin: true }]] },
   daggers: { name: 'Cross Cut', // both blades cross in an X
     pose: (p) => { const k = strike(p, 0.15, 0.45); return { rx: 1.9 - k * 0.6, ry: 1.0 - k * 2.0, rz: 0.3, eR: 0.3, lx: 1.9 - k * 0.6, ly: -1.0 + k * 2.0, lz: -0.3, eL: 0.3, lean: -0.15 * k }; },
     slashes: () => [[0.3, { roll: -0.8, y: 1.3, r: 1.2, sweep: 2.0, dir: 1, ahead: 0.15, life: 0.26, small: true }], [0.3, { roll: 0.8, y: 1.3, r: 1.2, sweep: 2.0, dir: -1, ahead: 0.15, life: 0.26, small: true }]] },
