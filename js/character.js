@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { makeSwirl, drawSwirl, deflectAmt, deflectSpin } from './blade.js';
 import { PlayerAura } from './auras.js';
 import { bodyGeo as BG, HEAD } from './body.js';
+import { adSleeve } from './adlook.js';
 import { WEAPONS, makeWeaponMesh, wrapMaterial, attachCharm, attachAura, setCharmFigure } from './weapons.js';
 import { wrapFor, skinTheme, outfitById } from './catalog.js';
 import { damp, rand } from './util.js';
@@ -119,6 +120,7 @@ export class Character {
     this.torso = m(BG.torso(), av.shirtMat, this.upper, 0, 0.4, 0);
     this.hips = m(BG.hips(), av.pantsMat, body, 0, 0.8, 0);
     if (av.decalMat) { const d = new THREE.Mesh(BG.print(), av.decalMat); d.rotation.y = Math.PI; this.torso.add(d); }
+    if (av.backMat) this.torso.add(new THREE.Mesh(BG.print(), av.backMat));
     this.headPivot = pivot(this.upper, 0, 0.8, 0);
     this.head = m(BG.head(), av.skinColor, this.headPivot, 0, HEAD.y, 0);
     const face = new THREE.Mesh(BG.face(), av.faceMat || getFaceMat());
@@ -142,8 +144,9 @@ export class Character {
     for (const id of av.acc) {
       const a = buildAccessory(id);
       if (!a) continue;
-      if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); this.head.add(a.mesh); } else this.torso.add(a.mesh);
+      if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += HEAD.y; this.headPivot.add(a.mesh); } else this.head.add(a.mesh); } else this.torso.add(a.mesh);
     }
+    if (av.sleeve) { adSleeve(this.lowers[0]); adSleeve(this.lowers[1]); }
     this.pack = av.anim || null;
     if (av.pet) { const p = buildAccessory(av.pet); if (p) { this.pet = p.mesh; this.pet.position.set(0.95, 2.05, 0.15); body.add(this.pet); } }
     this.hand = new THREE.Group();
@@ -637,14 +640,15 @@ export function miniFigure(av) {
   const g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; };
   const torso = add(BG.torso(), av.shirtMat, 0, 1.2, 0), head = add(BG.head(), av.skinColor, 0, 1.6 + HEAD.y, 0); add(BG.hips(), av.pantsMat, 0, 0.8, 0);
   if (av.decalMat) add(BG.print(), av.decalMat, 0, 0, 0, torso).rotation.y = Math.PI;
+  if (av.backMat) add(BG.print(), av.backMat, 0, 0, 0, torso);
   add(BG.face(), av.faceMat || getFaceMat(), 0, 0, 0, head).rotation.y = Math.PI;
   if (av.headless) head.visible = false;
   for (const s of [1, -1]) {
-    const a = add(BG.arm(), av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.14; const f = add(BG.fore(), av.armMat, 0, -0.3, 0, a); add(s > 0 ? BG.hand() : BG.handL(), av.skinColor, 0, -0.245, 0, f);
+    const a = add(BG.arm(), av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.14; const f = add(BG.fore(), av.armMat, 0, -0.3, 0, a); if (av.sleeve) adSleeve(f); add(s > 0 ? BG.hand() : BG.handL(), av.skinColor, 0, -0.245, 0, f);
     add(BG.thigh(), av.pantsMat, s * 0.195, 0.6, 0); const l = add(BG.shin(), av.pantsMat, s * 0.195, 0.27, 0); add(BG.shoe(), av.shoeMat || shoeMat, 0, -0.16, -0.06, l); add(BG.sole(), av.soleMat || soleMat, 0, -0.234, -0.06, l);
   }
   if (av.pet) { const p = buildAccessory(av.pet); if (p) { p.mesh.position.set(0.95, 2.05, 0.1); p.mesh.rotation.y = -0.35; g.add(p.mesh); } }
-  for (const id of av.acc) { const a = buildAccessory(id); if (!a) continue; if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); head.add(a.mesh); } else torso.add(a.mesh); }
+  for (const id of av.acc) { const a = buildAccessory(id); if (!a) continue; if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += 1.6 + HEAD.y; g.add(a.mesh); } else head.add(a.mesh); } else torso.add(a.mesh); }
   return g;
 }
 export const lookOf = (look) => resolveAvatar(look && typeof look.av === 'object' ? look.av : null, outfitById(look && look.outfit));

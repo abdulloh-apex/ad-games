@@ -27,6 +27,7 @@ export const WEAPON_ITEMS = [
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
+  { id: 'o_ad', name: "Abdulloh's Avatar", price: 4995e12, keys: true, top: true, ad: true, skin: 0x14151a, shirt: 0x14151a, pants: 0x14245c, look: { skin: 'sk_3', face: 'f_smile', hat: 'h_ad', faceAcc: 'fa_ad', shirt: 's_ad', pants: 'p_ad', shoes: 'sh_ad' }, desc: 'All five AD pieces in one: floating hat and sunglasses, black hoodie with the AD logo, dark blue light.' },
   { id: 'o_nemesis', name: 'Hell Nemesis', price: 100000000000, keys: true, top: true, aura: 'pa_nemesis', scale: 1.08, skin: 0x1d1530, shirt: 0x1b1626, pants: 0x17131f, look: { skin: 'sk_void', face: 'f_nemesis', hat: 'h_nemesis', shirt: 's_nemesis', pants: 'p_nemesis', back: 'b_nemesis', shoes: 'sh_shadow' }, desc: 'A block knight from the void: horned helm, spiked shoulders, a torn cloak and a black void aura.' },
   { id: 'o_reaper', name: 'Grim Reaper', price: 10000000000, keys: true, top: true, scale: 1.04, skin: 0xe6dfcc, shirt: 0x16161b, pants: 0x16161b, look: { skin: 'sk_bone', face: 'f_skull', hat: 'h_hood', shirt: 's_robe', pants: 'p_robe', back: 'b_reaperscythe' }, desc: 'A block skeleton in a dark hood and robe, with a scythe on the back. The scythe is for looks only.' },
   { id: 'o_noob', name: 'Classic Noob', price: 150, skin: 0xf5cd30, shirt: 0x0d69ac, pants: 0x4b974b },
@@ -171,7 +172,26 @@ export function setOwned(list) {
   if (!Equip.aura || (Equip.aura !== 'none' && !Owned.has(Equip.aura))) Equip.aura = 'none';
   Equip.avatar = { ...AV_DEFAULT, ...(Equip.avatar || {}) };
   for (const s of AV_SLOTS) { const id = Equip.avatar[s]; if (id !== 'none' && (!AV_BY_ID[id] || !Owned.has(id))) Equip.avatar[s] = AV_DEFAULT[s]; }
+  const m = Equip.avatar.mix;
+  if (m) { if (typeof m !== 'object' || m.b !== Equip.outfit) delete Equip.avatar.mix; else for (const s of AV_SLOTS) if (m[s] && m[s] !== 'none' && !Owned.has(m[s])) delete m[s]; }
 }
+// ---- bundles can be mixed: every part of a worn bundle can be swapped without taking the bundle off
+export const wornBundle = () => (Equip.outfit && Equip.outfit !== 'o_default' ? outfitById(Equip.outfit) : null);
+// a plain colour bundle only owns the skin, shirt and pants; a full look owns every slot except pet and moves
+const mixSlot = (s) => { const b = wornBundle(); return !!b && (b.look ? s !== 'pet' && s !== 'anim' : s === 'skin' || s === 'shirt' || s === 'pants'); };
+const mixNow = () => { const a = Equip.avatar; if (!a.mix || a.mix.b !== Equip.outfit) a.mix = { b: Equip.outfit }; return a.mix; };
+export const isMixed = (s) => { const m = Equip.avatar.mix; return mixSlot(s) && !!m && m.b === Equip.outfit && !!m[s]; };
+// the item now worn in a slot ('none' = empty, null = the bundle's own colours)
+export function wornIn(s) {
+  if (!mixSlot(s)) return Equip.avatar[s];
+  if (isMixed(s)) return Equip.avatar.mix[s];
+  const b = wornBundle();
+  return b.look ? b.look[s] || AV_DEFAULT[s] : null;
+}
+export function wear(s, id) { if (mixSlot(s)) mixNow()[s] = id; else Equip.avatar[s] = id; }
+export function unmix(s) { const m = Equip.avatar.mix; if (m) { if (s) delete m[s]; else delete Equip.avatar.mix; } }
+export const canUnmix = (s) => mixSlot(s);
+export function wearBundle(id) { if (Equip.outfit !== id) unmix(); Equip.outfit = id; }
 export const outfitById = (id) => OUTFITS.find((o) => o.id === id) || OUTFITS[0];
 export const wrapById = (id) => WRAPS.find((o) => o.id === id) || WRAPS[0];
 // the skin a weapon uses: its own pick, else the "all weapons" wrap

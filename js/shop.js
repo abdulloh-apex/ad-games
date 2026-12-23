@@ -9,14 +9,15 @@ import { Sound } from './audio.js';
 import { PlayerAura, setAuraRes } from './auras.js';
 import { WEAPONS, wrapSwatch, makeWeaponMesh, wrapMaterial, attachCharm, attachAura } from './weapons.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { Character, Debris } from './character.js';
+import { Character, Debris, miniFigure } from './character.js';
 import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';
 import { showBattlePass, initBattlePass } from './battlepass.js';
 import { renderTabIcons, weaponThumb, charmThumb, frameObject } from './tabicons.js';
 import { myLook } from './catalog.js';
+import { adReady } from './adlook.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
-import { fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
+import { wornBundle, wornIn, wear, unmix, isMixed, canUnmix, wearBundle, fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -74,6 +75,7 @@ export async function refreshProfile() {
     setLevelUI();
     try { const list = await Net.charms(); if (Array.isArray(list)) for (const ch of list) CHARMS[ch.id] = ch; } catch {}
     setOwned(r.owned);
+    if (Profile.admin && Owned.has('o_ad')) { try { if (!localStorage.getItem('ad_look_on')) { localStorage.setItem('ad_look_on', '1'); wearBundle('o_ad'); if (tab !== 'play') renderAll(); rebuildPreview(); } } catch {} } // his own avatar goes on by itself the first time
     saveEquip();
     setCoins(r.coins);
     checkGifts();
@@ -279,20 +281,19 @@ function itemVisual(it) {
   if (k === 'auras') { const d = document.createElement('div'); d.className = 'aura-orb'; d.style.setProperty('--ac', '#' + it.color.toString(16).padStart(6, '0')); if (it.kind === 'rainbow') d.classList.add('rb'); return d; }
   if (k === 'emotes') return emoVis(it);
   if (k === 'finishers') return finVis(it);
-  if (k === 'outfits') { const d = document.createElement('div'); d.className = 'sw3'; d.innerHTML = `<span style="background:${hex(it.skin)}"></span><span style="background:${hex(it.shirt)}"></span><span style="background:${hex(it.pants)}"></span>`; return d; }
   return thumbFor(it);
 }
 function equipItem(it) {
   const k = ITEM_KIND(it.id);
   if (k === 'weapons') Equip.loadout[it.slot] = it.id;
-  else if (k === 'outfits') Equip.outfit = it.id;
+  else if (k === 'outfits') wearBundle(it.id);
   else if (k === 'wraps') Equip.wrap = it.id;
   else if (k === 'skins') { Equip.skins[it.weapon] = it.id; }
   else if (k === 'finishers') Equip.finisher = it.id;
   else if (k === 'auras') Equip.aura = it.id;
   else if (k === 'pauras') Equip.paura = it.id;
   else if (k === 'emotes') {}
-  else if (it.cat && AV_SLOTS.includes(it.cat)) { Equip.avatar[it.cat] = it.id; Equip.outfit = 'o_default'; }
+  else if (it.cat && AV_SLOTS.includes(it.cat)) wear(it.cat, it.id);
   saveEquip();
 }
 // one shop card: name on top, picture, price pill on the bottom, colour by rarity
@@ -640,8 +641,8 @@ function rebuildPreview() {
   if (item && WEAPONS[item]) { const it = WEAPON_ITEMS.find((w) => w.id === item); loadout[it.slot] = item; slot = it.slot; }
   else if (item && item.startsWith('ws_')) { const sk = itemById(item), it = WEAPON_ITEMS.find((w) => w.id === sk.weapon); loadout[it.slot] = sk.weapon; slot = it.slot; }
   const av = { ...Equip.avatar };
-  let bundle = outfit;
-  if (avTry && AV_BY_ID[avTry]) { const it = AV_BY_ID[avTry]; av[it.cat] = avTry; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') bundle = null; }
+  const bundle = outfit;
+  if (avTry && AV_BY_ID[avTry]) { const it = AV_BY_ID[avTry]; if (canUnmix(it.cat)) av.mix = { ...(av.mix && av.mix.b === Equip.outfit ? av.mix : {}), b: Equip.outfit, [it.cat]: avTry }; else av[it.cat] = avTry; }
   const pa = item && item.startsWith('pa_') ? item : avTry && avTry.startsWith('pa_') ? avTry : Equip.paura;
   pv.disc.material.color.setHex(0x1f2937);
   const c = new Character({ name: 'preview', team: 'A', outfit, paura: playerAura(pa), avatar: resolveAvatar(av, bundle), wrap, wraps: item && item.startsWith('w_') ? {} : Equip.wraps, skins: item && item.startsWith('ws_') ? { [itemById(item).weapon]: item } : item && item.startsWith('w_') ? {} : Equip.skins, charm: charmById(Equip.charm), aura: auraById(item && item.startsWith('au_') ? item : Equip.aura), loadout });
@@ -758,6 +759,8 @@ function pumpThumbs() {
   for (let n = 0; n < 3 && thumbQ.length; n++) {
     const { it, img } = thumbQ.shift();
     if (thumbs[it.id]) { img.src = thumbs[it.id]; continue; }
+    if (it.ad && !adReady() && performance.now() < 60000) { thumbQ.push({ it, img }); break; }
+    if (it.id.startsWith('o_')) { img.src = thumbs[it.id] = bundleThumb(it); continue; }
     if (it.cat === 'paura') { img.src = thumbs[it.id] = auraThumb(it.id); continue; }
     const a = buildAccessory(it.id);
     if (!a) continue;
@@ -766,6 +769,16 @@ function pumpThumbs() {
     frameObject(th.cam, a.mesh, it.cat === 'back' ? _td.set(0.45, 0.25, 1) : _td.set(0.42, a.slot === 'head' ? 0.34 : 0.2, -1), 1.06);
     th.renderer.render(th.scene, th.cam); img.src = thumbs[it.id] = th.renderer.domElement.toDataURL('image/png'); th.scene.remove(a.mesh); if (holder) holder.add(a.mesh);
   }
+}
+// a whole bundle on a small standing figure
+function bundleThumb(it) {
+  const f = miniFigure(resolveAvatar(null, it)), o = th.renderer.getSize(new THREE.Vector2());
+  th.head.visible = th.torso.visible = false; th.scene.add(f); f.rotation.y = 0;
+  const b = new THREE.Box3().setFromObject(f), y = (b.max.y + Math.min(0, b.min.y)) / 2, h = Math.max(b.max.y - b.min.y, 2.3);
+  th.renderer.setSize(220, 220, false); th.cam.position.set(1.5, y + 0.55, -(h * 1.95 + 0.8)); th.cam.lookAt(0, y, 0);
+  th.renderer.render(th.scene, th.cam); const u = th.renderer.domElement.toDataURL('image/png');
+  th.scene.remove(f); th.renderer.setSize(o.x, o.y, false);
+  return u;
 }
 // an aura on a dark figure
 function auraThumb(id) {
@@ -790,7 +803,9 @@ function renderAvatar() {
   }
   const label = avCat === 'bundle' ? 'BUNDLES' : avCat === 'paura' ? 'PLAYER AURAS' : AV_CATS.find((c) => c.key === avCat).label.toUpperCase();
   $('avTitle').textContent = label;
-  $('avBundle').classList.toggle('hidden', !(Equip.outfit && Equip.outfit !== 'o_default'));
+  const wb = wornBundle();
+  $('avBundle').classList.toggle('hidden', !wb);
+  if (wb) { $('avBundleName').textContent = wb.name; $('avBundleReset').classList.toggle('hidden', !AV_SLOTS.some((s) => isMixed(s))); }
   const grid = $('avGrid');
   grid.innerHTML = '';
   thumbQ.length = 0;
@@ -800,24 +815,31 @@ function renderAvatar() {
       const t = document.createElement('button');
       const own = Owned.has(o.id);
       t.className = 'av-tile ' + (o.price > 0 ? rarity(o.price)[1] : 'r0') + (Equip.outfit === o.id ? ' on' : '') + (avTry === o.id ? ' try' : '');
-      t.innerHTML = `<canvas></canvas><span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${fmtPrice(o.price)}</span>`}`;
-      const g = t.querySelector('canvas').getContext('2d'); t.querySelector('canvas').width = t.querySelector('canvas').height = 96;
-      [[o.skin, 14, 10, 68, 24], [o.shirt, 14, 34, 68, 30], [o.pants, 14, 64, 68, 24]].forEach(([c, x, y, w, h]) => { g.fillStyle = hex(c); g.fillRect(x, y, w, h); });
+      t.innerHTML = `<span class="nm">${esc(o.name)}</span>${own ? '<span class="own">OWNED</span>' : `<span class="pr">${KEY}${fmtPrice(o.price)}</span>`}`;
+      t.prepend(thumbFor(o));
       t.onclick = () => clickAvatar(o.id, own, 'bundle', o.price);
       grid.appendChild(t);
     }
     updateBuyBar();
     return;
   }
-  const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat && (i.price < 9999 || i.event || i.top || Owned.has(i.id))), now = isA ? Equip.paura : Equip.avatar[avCat];
+  const isA = avCat === 'paura', list = isA ? PLAYER_AURAS : AV_ITEMS.filter((i) => i.cat === avCat && (i.price < 9999 || i.event || i.top || Owned.has(i.id))), now = isA ? Equip.paura : wornIn(avCat);
   $('avCount').textContent = list.length + ' items';
   if (isA && AURAS.some((a) => Owned.has(a.id))) { const n = document.createElement('div'); n.className = 'av-bundle'; n.innerHTML = 'Your gun auras are in WEAPONS → AURA. <button class="btn small">OPEN</button>'; n.querySelector('button').onclick = () => { arsTab = 'aura'; setTab('loadout'); }; n.style.gridColumn = '1 / -1'; grid.appendChild(n); }
   if (isA || ['eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back'].includes(avCat)) {
     const t = document.createElement('button');
     t.className = 'av-tile none' + (now === 'none' ? ' on' : '');
     t.textContent = 'NONE';
-    t.onclick = () => { if (isA) Equip.paura = 'none'; else Equip.avatar[avCat] = 'none'; avTry = null; saveEquip(); Sound.play('click', 0.6); renderAvatar(); rebuildPreview(); };
+    t.onclick = () => { if (isA) Equip.paura = 'none'; else wear(avCat, 'none'); avTry = null; saveEquip(); Sound.play('click', 0.6); renderAvatar(); rebuildPreview(); };
     grid.appendChild(t);
+  }
+  // with a bundle on: the first tile puts the bundle's own part back
+  if (!isA && wb && canUnmix(avCat)) {
+    const t = document.createElement('button');
+    t.className = 'av-tile none bun' + (isMixed(avCat) ? '' : ' on');
+    t.innerHTML = `<b>FROM BUNDLE</b><small>${esc(wb.name)}</small>`;
+    t.onclick = () => { unmix(avCat); avTry = null; saveEquip(); Sound.play('click', 0.6); renderAvatar(); rebuildPreview(); };
+    grid.prepend(t);
   }
   for (const it of list) {
     const own = Owned.has(it.id);
@@ -835,11 +857,10 @@ function clickAvatar(id, own, cat, price) {
   Sound.unlock();
   $('avMsg').textContent = '';
   if (own) {
-    if (cat === 'bundle') Equip.outfit = id;
+    if (cat === 'bundle') wearBundle(id);
     else if (cat === 'paura') Equip.paura = Equip.paura === id ? 'none' : id;
     else {
-      Equip.avatar[cat] = Equip.avatar[cat] === id && ['eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back'].includes(cat) ? 'none' : id;
-      if (cat === 'shirt' || cat === 'pants' || cat === 'skin') Equip.outfit = 'o_default';
+      wear(cat, wornIn(cat) === id && ['eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back'].includes(cat) ? 'none' : id);
     }
     avTry = null;
     saveEquip();
@@ -865,7 +886,7 @@ function updateBuyBar() {
     if (r && r.ok) {
       setOwned(r.owned);
       const it = AV_BY_ID[id];
-      if (it) { Equip.avatar[it.cat] = id; if (it.cat === 'shirt' || it.cat === 'pants' || it.cat === 'skin') Equip.outfit = 'o_default'; } else if (id.startsWith('pa_')) Equip.paura = id; else Equip.outfit = id;
+      if (it) wear(it.cat, id); else if (id.startsWith('pa_')) Equip.paura = id; else wearBundle(id);
       saveEquip();
       setCoins(r.coins, true);
       Sound.play(it && it.weapon && it.price >= 700 ? 'keyskin' : it && it.weapon && it.price >= 100 ? 'reveal' : 'buy', 0.8);
@@ -887,7 +908,8 @@ export function initShop() {
     // the big menu buttons get a picture too
     document.querySelectorAll('#tabbar button').forEach((b) => { const k = b.id === 'plazaBack' ? 'plaza' : b.id === 'hubBtn' ? 'games' : b.id === 'gearBtn' ? 'gear' : b.dataset.tab, src = icons['n_' + k]; if (src && !b.querySelector('.ti')) b.insertAdjacentHTML('afterbegin', `<img class="ti" src="${src}" alt="">`); });
   } catch {}
-  $('avBundleOff').onclick = () => { Equip.outfit = 'o_default'; saveEquip(); renderAvatar(); rebuildPreview(); };
+  $('avBundleReset').onclick = () => { unmix(); saveEquip(); Sound.play('click', 0.6); renderAvatar(); rebuildPreview(); };
+  $('avBundleOff').onclick = () => { unmix(); Equip.outfit = 'o_default'; saveEquip(); renderAvatar(); rebuildPreview(); };
   initPreview();
   document.querySelectorAll('#tabbar button[data-tab]').forEach((b) => (b.onclick = () => { Sound.unlock(); Sound.play('click', 0.6); setTab(b.dataset.tab); }));
   document.querySelectorAll('#shopTabs button[data-s]').forEach((b) => (b.onclick = () => setShopTab(b.dataset.s)));
@@ -911,7 +933,9 @@ const GIFT_CATS = [['weapons', 'Weapons'], ['skins', 'Skins'], ['wraps', 'Wraps'
 function giftPool(cat) {
   const src = { weapons: WEAPON_ITEMS, skins: SKINS, wraps: WRAPS, outfits: OUTFITS, avatar: AV_ITEMS, emotes: EMOTES, finishers: FINISHERS, auras: [...PLAYER_AURAS, ...AURAS] }[cat] || [];
   const seen = new Set();
-  return src.filter((x) => x.price > 0 && x.price < 9999 && !seen.has(x.id) && seen.add(x.id) && !giftOwned.has(x.id)).sort((a, b) => a.price - b.price);
+  // the very expensive things (Headless, Hell Nemesis, the AD avatar ...) show up when you can pay for them
+  const dear = (x) => x.price >= 1e6 && !x.bundleOnly && (Profile.admin || Profile.coins >= x.price);
+  return src.filter((x) => x.price > 0 && (x.price < 9999 || dear(x)) && !seen.has(x.id) && seen.add(x.id) && !giftOwned.has(x.id)).sort((a, b) => (a.price < 9999) - (b.price < 9999) || (b.price >= 1e6 ? b.price - a.price : a.price - b.price));
 }
 export function openGift(f) { if (f) { giftTo = { id: f.id, name: f.name }; giftOwned = null; } setTab('gift'); }
 function giftMsg(t, cls) { const m = $('giftMsg'); m.className = cls || ''; m.innerHTML = t; }
@@ -942,7 +966,7 @@ async function renderGift() {
   grid.className = 'shop-grid rv-grid';
   section(grid, `🎁 GIFT TO ${esc(giftTo.name.toUpperCase())}`, `${list.length} item${list.length === 1 ? '' : 's'} they don't have`);
   if (!list.length) { const d = document.createElement('div'); d.className = 'gift-empty'; d.innerHTML = `✅<b>${esc(giftTo.name)} has everything here!</b><span>Try another category.</span>`; grid.appendChild(d); return; }
-  giftAllButton(grid, list);
+  { const small = list.filter((x) => x.price < 9999); if (small.length) giftAllButton(grid, small); } // GIFT ALL never sends the very expensive things
   for (const it of list) {
     const [rname, rcls] = rarity(it.price), c = document.createElement('div');
     c.className = `rv-card ${rcls}`;

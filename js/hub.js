@@ -11,6 +11,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const hub = $('hub');
 export const GAMES = [
   { id: 'rift', name: 'RIFT RUSH', tag: 'ARENA SHOOTER', desc: 'Duels, team fights, ranked and bots', art: 'rift', go: () => enter('play') },
+  { id: 'chameleon', name: 'CROWN CHAMELEON', tag: 'HIDE AND SEEK', desc: 'Paint your white body to match the wall and vanish. Giant maps, bots and online rooms', art: 'dash', url: 'chameleon/', fresh: true },
   { id: 'vault', name: 'VAULT TAP', tag: 'CLICKER', desc: 'Unlock the vault once, then every tap on the golden key is +1 key', art: 'chess', url: 'vault/', fresh: true },
   { id: 'booths', name: 'KEY BOOTHS', tag: 'SOCIAL', desc: 'Open a booth with a sign. Players give you keys, you give back', art: 'cards', url: 'booths/', fresh: true },
   { id: 'zone', name: 'ZONE ROYALE', tag: 'BATTLE ROYALE', desc: 'Loot, fight and stay inside the zone. Last one standing wins', art: 'rift', url: 'zone/', fresh: true },
