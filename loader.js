@@ -5,6 +5,8 @@
  and whenever the connection is slow or offline.
 */
 // counts who is playing what, for the numbers on the games page: only the game's name and the player's own id
+// bans, closed games, gifts and news
+{ const m = document.currentScript, s = document.createElement('script'); if (m && m.src) { s.src = m.src.replace('loader.js', 'guard.js'); s.async = true; document.head.append(s); } }
 (() => {
   const f = window.fetch, me = document.currentScript; if (!f || !me || /^(localhost|127\.|0\.0)/.test(location.hostname)) return;
   const root = new URL('./', me.src).pathname, seg = location.pathname.startsWith(root) ? location.pathname.slice(root.length).split('/')[0] : '', own = /^[a-z]{2,12}$/.test(seg) ? seg : '';

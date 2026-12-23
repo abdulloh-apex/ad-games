@@ -14,7 +14,7 @@ import { showAdmin } from './admin.js';
 import { showQuests, initQuests } from './quests.js';
 import { showBattlePass, initBattlePass } from './battlepass.js';
 import { renderTabIcons, weaponThumb, charmThumb, frameObject } from './tabicons.js';
-import { myLook } from './catalog.js';
+import { myLook, ALL_ITEMS } from './catalog.js';
 import { AV_ITEMS, AV_CATS, AV_BY_ID, AV_SLOTS, AV_DEFAULT, buildAccessory, drawFlatThumb, resolveAvatar } from './avatar.js';
 import { forget } from './tailor.js';
 import { wornBundle, wornIn, wear, unmix, isMixed, canUnmix, wearBundle, fmtPrice, skinTheme, wrapFor, masteryOf, CASES, rarity, EMOTES, FINISHERS, CHARMS, SKINS, AURAS, PLAYER_AURAS, playerAura, auraById, charmById, SLOTS, WEAPON_ITEMS, OUTFITS, WRAPS, Equip, Owned, saveEquip, setOwned, outfitById, wrapById, priceOf } from './catalog.js';
@@ -27,7 +27,7 @@ let tab = 'play', shopTab = 'home';
 let preview = null; // { item } what the preview character shows
 // weapon names are stored in capitals: Burst Rifle reads nicer on a tile
 export const nice = (n) => (/^[^a-z]*$/.test(n) ? n.toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Rpg|Smg|Lmg|Ak|Ar|Tnt|Emp)\b/g, (m) => m.toUpperCase()) : n.replace(/(\s)([a-z])(?=[a-z]{3})/g, (m, a, b) => a + b.toUpperCase()));
-const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || playerAura(id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
+export const itemName = (id) => (WEAPONS[id] ? WEAPONS[id].name : (SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || playerAura(id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || CHARMS[id] || AV_BY_ID[id] || { name: id }).name);
 const EMO_ICON = { em_wave: '👋', em_dance: '🕺', em_flex: '💪', em_laugh: '😂', em_spin: '🌀', em_sit: '🪑', em_salute: '🫡', em_clap: '👏', em_robot: '🤖', em_shuffle: '🦶', em_backflip: '🤸', em_crown: '👑' };
 export function emoVis(o) {
   const d = document.createElement('div'); d.className = 'big-emo emo-v';
@@ -87,7 +87,7 @@ export async function refreshProfile() {
   }
   $('adminPanel').classList.toggle('hidden', !Profile.admin);
   $('adminTabBtn').classList.toggle('hidden', !Profile.admin);
-  { const h = $('hbAdmin'); if (h) h.classList.toggle('hidden', !Profile.admin); }
+  for (const h of document.querySelectorAll('[data-own]')) h.classList.toggle('hidden', !Profile.admin);
   if (r && r.ok && r.banned_until) window.dispatchEvent(new CustomEvent('rv-banned', { detail: r }));
   $('ownerBadge').classList.toggle('hidden', !Profile.admin);
   $('nameBadge').innerHTML = Profile.verified || Profile.admin ? VBADGE : '';
@@ -275,7 +275,8 @@ function setShopTab(s) {
 const KEY = '<i class="key"></i>';
 const ITEM_KIND = (id) => (WEAPONS[id] ? 'weapons' : id.startsWith('au_') ? 'auras' : id.startsWith('pa_') ? 'pauras' : id.startsWith('ws_') ? 'skins' : id.startsWith('w_') ? 'wraps' : id.startsWith('o_') ? 'outfits' : id.startsWith('em_') ? 'emotes' : id.startsWith('fin_') ? 'finishers' : 'avatar');
 const itemById = (id) => WEAPON_ITEMS.find((w) => w.id === id) || SKINS.find((o) => o.id === id) || AURAS.find((o) => o.id === id) || playerAura(id) || OUTFITS.find((o) => o.id === id) || WRAPS.find((o) => o.id === id) || EMOTES.find((o) => o.id === id) || FINISHERS.find((o) => o.id === id) || AV_BY_ID[id];
-function itemVisual(it) {
+window.ADName = (id) => nice(itemName(id));
+export function itemVisual(it) {
   const k = ITEM_KIND(it.id);
   if (k === 'weapons' || k === 'skins') { const im = document.createElement('img'); im.className = 'wthumb'; im.src = weaponThumb(k === 'skins' ? it.weapon : it.id, k === 'skins' ? it.theme : null); return im; }
   if (k === 'wraps') { const d = document.createElement('div'); d.className = 'sw-wrap'; d.style.background = wrapSwatch(it); return d; }

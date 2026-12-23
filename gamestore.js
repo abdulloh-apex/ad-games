@@ -2,9 +2,9 @@
 // Load with <script type="module" src="../gamestore.js?g=GAME_ID"></script>. Games use ADStore.on(kind), ADStore.has(helper), ADStore.pics(draw) and ADStore.celebrate().
 import './backbtn.js?v=1';
 import { URL as SB_URL, KEY as SB_KEY } from './js/net.js';
-import { ITEMS } from './store/items.js?v=1798052120';
-import oldPics from './store/pics.js?v=1798052120';
-const GAME = new URL(import.meta.url).searchParams.get('g') || 'game', CAT = ITEMS[GAME] || [], pvDraw = oldPics(GAME), THUMB = new URL('assets/thumbs/' + GAME + '.jpg?v=1798052120', import.meta.url).href;
+import { ITEMS } from './store/items.js?v=1798054461';
+import oldPics from './store/pics.js?v=1798054461';
+const GAME = new URL(import.meta.url).searchParams.get('g') || 'game', CAT = ITEMS[GAME] || [], pvDraw = oldPics(GAME), THUMB = new URL('assets/thumbs/' + GAME + '.jpg?v=1798054461', import.meta.url).href;
 let me = null; try { me = JSON.parse(localStorage.getItem('rv_identity') || 'null'); } catch {}
 if (!(me && me.id && me.token)) me = null;
 const rpc = async (fn, a) => { const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify(a || {}) }); return r.json(); };
@@ -67,6 +67,7 @@ box.addEventListener('click', async (e) => {
   if (e.target.closest('[data-eq]')) { const x = sel; if (x.kind === 'power') { const k = 'off_' + x.id; if (eq[k]) delete eq[k]; else eq[k] = 1; } else eq[x.kind] = eq[x.kind] === x.id ? null : x.id; save(); applyTheme(); if (x.kind === 'win' && eq.win) celebrate(); draw(true); tell(); return; }
   if (e.target.closest('[data-buy]') && !buying) { const x = sel; buying = true; e.target.closest('[data-buy]').disabled = true; const r = await rpc('hub_store_buy', { p_id: me.id, p_token: me.token, p_game: GAME, p_item: x.id }).catch(() => null); buying = false; if (r && r.ok) { owned.add(x.id); coins = r.coins; if (x.kind !== 'power') eq[x.kind] = x.id; eq.own = [...owned]; save(); applyTheme(); note = ['It is yours now.', 'good']; if (x.kind === 'win') celebrate(); tell(); } else note = [{ keys: `You need ${(x.price - (r.coins || 0)).toLocaleString('en-US')} more keys. Win matches to get them.`, owned: 'You already have it.', auth: 'Make a name in any AD game first.', item: 'This one opens very soon.' }[r && r.error] || 'That did not work. Try again.', '']; if (r && r.error === 'keys') coins = r.coins; draw(true); }
 });
+addEventListener('ad-gift', () => load());
 async function load() { if (!me) return; const r = await rpc('hub_store', { p_id: me.id, p_token: me.token, p_game: GAME }).catch(() => null); if (r && r.ok) { owned = new Set(r.items.filter((x) => x.owned).map((x) => x.item)); coins = r.coins; loaded = true; eq.own = [...owned]; save(); applyTheme(); if (!box.classList.contains('hide')) draw(true); tell(); } }
 
 // ---- win celebrations

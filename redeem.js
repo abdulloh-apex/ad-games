@@ -23,9 +23,9 @@ async function go() {
   const busy = r && r.error === 'wait';
   const id = me(); if (!id) return say('Play any game once first, then redeem.');
   try { r = await rpc('rv_redeem', { p_id: id.id, p_token: id.token, p_code: code }); } catch { return say('Codes are offline right now.'); }
-  if (r && r.ok) { $('hbCode').value = ''; window.dispatchEvent(new CustomEvent('rv-refresh-coins')); return say(`Code redeemed! ${r.coins_added ? `+${r.coins_added} keys` : ''}${r.item ? ' and a new item' : ''}`.trim(), true); }
-  const E = { invalid: 'That code does not exist.', used_up: 'That code has no uses left.', already: 'You already used this code.' };
-  say(busy && r && r.error === 'invalid' ? 'Too many tries. Wait a few minutes.' : E[r && r.error] || 'Could not redeem that code.');
+  if (r && r.ok) { $('hbCode').value = ''; window.dispatchEvent(new CustomEvent('rv-refresh-coins')); window.ADGuard && window.ADGuard.check(); return say(`The code worked. ${[r.coins_added ? `${Number(r.coins_added).toLocaleString('en-US')} keys` : '', r.item ? 'a new item' : ''].filter(Boolean).join(' and ')}${r.coins_added || r.item ? ' for you.' : 'Your gift is on its way.'}`, true); }
+  const E = { invalid: 'That code does not exist.', used_up: 'That code has no uses left.', already: 'You already used this code.', ended: 'That code has ended.', banned: 'Banned accounts can not use codes.' };
+  say(busy && r && r.error === 'invalid' ? 'Too many tries. Wait a few minutes.' : E[r && (r.error || r.message)] || 'Could not redeem that code.');
 }
 const init = () => { const b = $('hbRedeem'); if (!b) return; b.onclick = go; $('hbCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
