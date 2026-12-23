@@ -4,7 +4,6 @@ import { Net } from './net.js';
 import { showPlayerCard, Profile } from './shop.js';
 import { charmThumb } from './tabicons.js';
 import { Equip } from './catalog.js';
-import { openDM } from './dm.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -18,7 +17,7 @@ const I = {
   men: '<svg class="hb-i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.500 20c0-4 3.300-6.500 7.500-6.500s7.500 2.500 7.500 6.500z"/><path d="M15.500 4.200a4 4 0 0 1 0 7.600M17.800 14.100c2.800.7 4.700 2.900 4.700 5.900h-3.700" /></svg>',
   back: '<svg class="hb-svg" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
 };
-const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798054964`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
+const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798066222`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
 // likes, players and who is online: real numbers from the server
 let VOTES = { counts: {}, mine: {} }, STATS = null;
 const N = (id) => INFO.nums(id, STATS, VOTES.counts);
@@ -104,14 +103,14 @@ export function enter(tab) {
 const toRift = () => { leaveSub(); sessionStorage.setItem('ad_rift', '1'); hub.classList.add('hidden'); };
 addEventListener('rv-tab', (e) => { if (!document.body.classList.contains('hubview')) return; if (!ACCT.includes(e.detail)) toRift(); else { document.body.dataset.sub = e.detail; for (const b of hub.querySelectorAll('.hb-tabs [data-act]')) b.classList.toggle('on', b.dataset.act === e.detail); } });
 new MutationObserver(() => { if (document.body.classList.contains('hubview') && $('menu').classList.contains('hidden')) toRift(); }).observe($('menu'), { attributes: true, attributeFilter: ['class'] }); // a match began
-function page(p) {
+function page(p, o) {
   leaveSub();
   for (const s of hub.querySelectorAll('[data-page]')) s.hidden = s.dataset.page !== p;
   for (const b of hub.querySelectorAll('.hb-tabs [data-h]')) b.classList.toggle('on', b.dataset.h === p);
   if (p !== 'game') { openId = null; if (/^#game-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
   if (p === 'charts') charts();
   if (p === 'earn') earn();
-  if (p === 'chat') chats();
+  hub.classList.toggle('hb-ct', p === 'chat'); if (p === 'chat') { chats(o); if (location.hash !== '#chat') history.replaceState(null, '', '#chat'); } else if (location.hash === '#chat') history.replaceState(null, '', location.pathname + location.search);
   hub.classList.toggle('hb-adm', p === 'admin'); if (p === 'admin') admin(); else if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search);
 }
 // the owner's panel: loaded only when he opens it, and the server checks every call
@@ -120,15 +119,11 @@ async function admin() {
   const m = await import('./hubadmin.js'); m.mount($('hbAdminBox'));
 }
 addEventListener('ad-hub-rift-admin', () => enter('admin')); addEventListener('ad-account', () => $('hbAcc').classList.remove('hidden')); if (window.ADAccount && window.ADAccount.on) $('hbAcc').classList.remove('hidden');
-// the hub's own chat list: your friends, tap one to talk (stickers and emojis inside)
-async function chats() {
-  const box = $('hbChats'); box.innerHTML = '<div class="hb-muted">Loading</div>';
-  const r = await Net.friends();
-  if (!r || !r.ok) { box.innerHTML = '<div class="hb-muted">Make a name in any AD game to chat with friends.</div>'; return; }
-  const rows = r.rows.filter((f) => f.state === 'friends' || f.state === 'incoming');
-  box.innerHTML = rows.map((f) => `<div class="hb-chat${f.online ? ' on' : ''}"><i class="hb-av">${esc((f.name || '?')[0].toUpperCase())}</i><b>${esc(f.name)}<small>${f.state === 'incoming' ? 'Wants to be friends' : f.online ? 'Online' : 'Offline'}</small></b>${f.state === 'incoming' ? `<button data-accept="${f.id}">Accept</button>` : `<button data-chat="${f.id}" data-name="${esc(f.name)}">Chat</button>`}</div>`).join('')
-    || '<div class="hb-muted">No friends yet. Search a name on top, open the profile and add them.</div>';
-}
+// the chat has its own page (js/chat.js); a small count on the tab when somebody wrote to you
+let CH = null; async function chats(o) { CH ||= await import('./chat.js'); const el = $('hubchat'); if (o && o.with) el.dataset.with = o.with; CH.mount(el); if (o && o.with) CH.openDm(+o.with); }
+const chN = (n) => { const i = $('hbChatN'); if (i) { i.textContent = n > 99 ? '99+' : n || ''; i.className = n ? 'n' : 'hidden'; } }; addEventListener('ad-chat-n', (e) => chN(e.detail));
+addEventListener('ad-chat', (e) => { hub.classList.remove('hidden'); page('chat', e.detail || {}); }); addEventListener('ad-hub-open', (e) => enter(e.detail)); addEventListener('ad-hub-admin', async (e) => { page('admin'); const m = await import('./hubadmin.js'); m.mount($('hbAdminBox')); m.go('player', e.detail); });
+const unread = async () => { if (document.hidden || CH) return; const r = await Net.call('ch_unread'); if (r && r.ok) chN(+r.n); }; setTimeout(unread, 3500); setInterval(unread, 60000);
 const REW = [100, 150, 200, 300, 400, 600, 1000];
 async function earn(claimed) {
   const r = claimed || await Net.call('hub_daily_get'), msg = $('hbEarnMsg'), btn = $('hbClaim');
@@ -185,10 +180,6 @@ export function initHub() {
   });
   $('hbClaim').onclick = claim;
   addEventListener('popstate', () => { const g = fromHash(); if (g) openGame(g, false); else if (openId) page('home'); });
-  hub.addEventListener('click', async (e) => {
-    const c = e.target.closest('[data-chat]'); if (c) { openDM({ id: +c.dataset.chat, name: c.dataset.name }); return; }
-    const a = e.target.closest('[data-accept]'); if (a) { a.disabled = true; await Net.friendAdd(+a.dataset.accept); chats(); }
-  });
   $('hbMenu').onclick = () => $('hbDrawer').classList.toggle('hidden');
   $('hbSearch').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(() => search(e.target.value), 350); });
   $('hbSearch').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { clearTimeout(st); search(e.target.value); } });
@@ -197,7 +188,7 @@ export function initHub() {
   if (dot) new MutationObserver(bell).observe(dot, { attributes: true }); bell();
   addEventListener('rv-profile', me); addEventListener('rv-equip', me); setTimeout(me, 1500);
   addEventListener('rv-profile', loadVotes); setTimeout(loadVotes, 1200); setTimeout(() => loadStats(true), 700); setInterval(() => { if (!document.hidden && !hub.classList.contains('hidden')) loadStats(); }, 45000);
-  const g0 = fromHash(), wantA = location.hash === '#admin'; if (g0) openGame(g0, false); else page('home');
+  const g0 = fromHash(), wantA = location.hash === '#admin', wantC = location.hash === '#chat'; if (g0) openGame(g0, false); else page('home'); if (wantC) { if (Net.me) page('chat'); else addEventListener('rv-profile', () => page('chat'), { once: true }); }
   if (wantA) addEventListener('rv-profile', () => Profile.admin && page('admin'), { once: true }); addEventListener('hashchange', () => location.hash === '#admin' && Profile.admin && page('admin'));
 }
 initHub();

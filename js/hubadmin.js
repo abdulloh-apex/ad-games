@@ -3,10 +3,10 @@
 import { Net, URL as NURL, KEY as NKEY } from './net.js';
 import { ALL_ITEMS, WEAPON_ITEMS } from './catalog.js';
 import { itemName, itemVisual, nice } from './shop.js';
-import { ITEMS } from '../store/items.js?v=1798054964';
+import { ITEMS } from '../store/items.js?v=1798066222';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id}.jpg?v=1798054964`;
+const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : id === 'chat' ? 'Chat' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id === 'chat' ? 'hub_chat' : id}.jpg?v=1798066222`;
 const n0 = (n) => Number(n || 0).toLocaleString('en-US'), many = (n, w) => `${n0(n)} ${w}${n === 1 ? '' : 's'}`;
 const big = (n) => (n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? +(n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? +(n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n0(n));
 // 5k, 2.5m and 1t work too
@@ -21,13 +21,13 @@ const why = (r) => WHY[r && r.error] || 'That did not work. Try again.';
 
 // ---- everything that can be given: the stores of the games and all of Rift Rush
 const RK = [['weapon', 'Weapons', (i) => WEAPON_ITEMS.some((w) => w.id === i.id)], ['ws_', 'Gun skins'], ['w_', 'Wraps'], ['au_', 'Gun auras'], ['pa_', 'Body auras'], ['o_', 'Bundles'], ['pet_', 'Pets'], ['em_', 'Emotes'], ['fin_', 'Finishers'], ['h_', 'Hats'], ['hr_', 'Hair'], ['fa_', 'Faces'], ['s_', 'Shirts'], ['p_', 'Pants'], ['sh_', 'Shoes'], ['b_', 'Back']];
-const SK = { bow: 'Bows', arrow: 'Arrows', skin: 'Looks', power: 'Helpers', win: 'Win effects', badge: 'Badges', trail: 'Trails', board: 'Tables', car: 'Cars', wheel: 'Wheels', horn: 'Horns', ball: 'Balls', cue: 'Cues', back: 'Card backs', deck: 'Decks', crown: 'Crowns', crash: 'Crash effects', chute: 'Parachutes', pet: 'Pets', hat: 'Hats', flag: 'Flags', spark: 'Tap effects', gift: 'Gift effects', blade: 'Daggers', blaster: 'Blasters', puff: 'Puffs', gi: 'Judogi', slam: 'Landings', land: 'Worlds', tool: 'Tools', room: 'Rooms', piece: 'Pieces' };
+const SK = { bow: 'Bows', arrow: 'Arrows', skin: 'Looks', power: 'Helpers', win: 'Win effects', badge: 'Badges', trail: 'Trails', board: 'Tables', car: 'Cars', wheel: 'Wheels', horn: 'Horns', ball: 'Balls', cue: 'Cues', back: 'Card backs', deck: 'Decks', crown: 'Crowns', crash: 'Crash effects', chute: 'Parachutes', pet: 'Pets', hat: 'Hats', flag: 'Flags', spark: 'Tap effects', gift: 'Gift effects', blade: 'Daggers', blaster: 'Blasters', puff: 'Puffs', gi: 'Judogi', slam: 'Landings', land: 'Worlds', tool: 'Tools', room: 'Rooms', piece: 'Pieces', ring: 'Rings', namec: 'Name colours', plate: 'Name plates', cardpic: 'Card pictures', cardfx: 'Card effects', emos: 'Emoji packs', stk: 'Stickers' };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 let RIFT = null; const seen = new Set();
 const rift = () => (RIFT ||= ALL_ITEMS.filter((i) => i.price > 0 && !seen.has(i.id) && seen.add(i.id)).map((i) => { const k = RK.find(([p, , f]) => (f ? f(i) : i.id.startsWith(p))); let n; try { n = nice(itemName(i.id)); } catch {} return { id: i.id, name: n || i.name || i.id, kind: k ? k[0] : 'more', price: i.price, raw: i }; }));
 const goods = (g) => (g === 'rift' ? rift() : (ITEMS[g] || []).filter((x) => x.price > 0)), kinds = (g) => { const have = new Set(goods(g).map((x) => x.kind)); return g === 'rift' ? [...RK.map((k) => [k[0], k[1]]), ['more', 'More avatar parts']].filter(([k]) => have.has(k)) : [...have].map((k) => [k, SK[k] || cap(k)]); };
 export const thing = (g, id) => { const x = goods(g).find((i) => i.id === id); return x ? x.name : id; };
-const SHOPS = ['rift', ...window.ADGames.list.map((g) => g.id).filter((g) => g !== 'rift' && (ITEMS[g] || []).some((x) => x.price > 0))];
+const SHOPS = ['rift', 'chat', ...window.ADGames.list.map((g) => g.id).filter((g) => g !== 'rift' && (ITEMS[g] || []).some((x) => x.price > 0))];
 
 // ---- state
 let root, view = 'home', who = new Map(), all = false, P = null, home = null, tick = 0;
@@ -91,7 +91,7 @@ function drawP() {
   ${p.reports.length ? `<h2>Reports about ${esc(p.name)}</h2><div class="ha-list">${p.reports.map((r) => `<div class="ha-rep"><b>${esc(r.reason)}</b> <small>by ${esc(r.by)}, ${ago(r.at)}</small>${r.details ? `<p>${esc(r.details)}</p>` : ''}</div>`).join('')}</div>` : ''}${p.codes.length ? `<p class="ha-m">Used codes: ${p.codes.map(esc).join(', ')}</p>` : ''}`);
 }
 const TIMES = [[60, '1 hour'], [1440, '1 day'], [10080, '7 days'], [43200, '30 days'], [0, 'Forever']];
-const banFields = () => `<label>From<select class="ha-t" name="g"><option value="*">Every game</option>${window.ADGames.list.map((g) => `<option value="${g.id}">${g.name}</option>`).join('')}</select></label><fieldset class="ha-seg"><legend>For how long</legend>${TIMES.map(([m, t], i) => `<label><input type="radio" name="m" value="${m}"${i === 1 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</fieldset><label>Why (the player sees this)<textarea class="ha-t" name="r" maxlength="500" rows="2"></textarea></label>`;
+const banFields = () => `<label>From<select class="ha-t" name="g"><option value="*">Every game and the chat</option><option value="chat">Only the chat</option>${window.ADGames.list.map((g) => `<option value="${g.id}">${g.name}</option>`).join('')}</select></label><fieldset class="ha-seg"><legend>For how long</legend>${TIMES.map(([m, t], i) => `<label><input type="radio" name="m" value="${m}"${i === 1 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</fieldset><label>Why (the player sees this)<textarea class="ha-t" name="r" maxlength="500" rows="2"></textarea></label>`;
 
 // ---- choosing items, the same for gifts and codes
 const bagH = (b) => [...bag[b].values()].map((x) => `<span>${esc(x.name)}<small>${esc(gname(x.game))}</small><button type="button" data-drop="${esc(x.game + ':' + x.id)}" data-b="${b}" aria-label="Remove ${esc(x.name)}">×</button></span>`).join('');

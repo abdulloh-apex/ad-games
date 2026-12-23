@@ -68,12 +68,14 @@ async function pull() {
   if (unread.delete(id)) ctx.changed();
 }
 export function openGroup(g) {
+  if ($('hubchat')) { dispatchEvent(new CustomEvent('ad-chat', { detail: {} })); return; }
   cur = { gid: g.id, name: g.name, last: 0, members: g.members || [] };
   $('dmName').textContent = `👥 ${g.name}`;
   $('dmName').title = cur.members.map((m) => m.name).join(', ');
   openBox();
 }
 export function openDM(f) {
+  if ($('hubchat')) { dispatchEvent(new CustomEvent('ad-chat', { detail: { with: f.id } })); return; } // the hub has the big chat
   cur = { id: f.id, name: f.name, last: 0 };
   $('dmName').textContent = f.name; $('dmName').title = '';
   openBox();

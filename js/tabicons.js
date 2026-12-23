@@ -117,6 +117,12 @@ export function charmThumb(look) {
   return (thumbCache[ck] = tr.r.domElement.toDataURL());
 }
 
+// head and shoulders of an avatar, for round pictures in the chat
+export function headThumb(look) {
+  weaponThumb('knife'); if (!tr) return ''; const ck = 'head|' + JSON.stringify(look || 0); if (thumbCache[ck]) return thumbCache[ck];
+  const obj = miniFigure(lookOf(look)); obj.rotation.y = Math.PI * 0.89; tr.scene.add(obj); const a = tr.cam.aspect, w = tr.r.domElement.width, h = tr.r.domElement.height; const d = 0.74 / Math.tan((tr.cam.fov * Math.PI) / 360); tr.cam.position.set(0, 1.86, d); tr.cam.lookAt(0, 1.78, 0); tr.r.render(tr.scene, tr.cam); tr.scene.remove(obj);
+  const c = document.createElement('canvas'), n = Math.min(w, h); c.width = c.height = 128; c.getContext('2d').drawImage(tr.r.domElement, (w - n) / 2, (h - n) / 2, n, n, 0, 0, 128, 128); return (thumbCache[ck] = c.toDataURL('image/webp', 0.85));
+}
 // colored 3D picture of a weapon (optionally in a skin), cached as an image URL
 let tr = null;
 const thumbCache = {}, TW = 288, TH = 216;

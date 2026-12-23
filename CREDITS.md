@@ -35,3 +35,7 @@ The ranges, the island, all bows, arrows, targets, props, sounds and rules (fold
 - Every picture is filmed in our own games with the scripts in `tools/ad`. The music and the sound effects are written in code there too.
 - The voice is Kokoro-82M (hexgrad), Apache License 2.0, run with kokoro-onnx (MIT).
 - The letters are Rubik (The Rubik Project Authors), SIL Open Font License 1.1.
+
+## Chat
+- Moving emojis: Fluent Emoji by Microsoft, MIT licence, from the package @lobehub/fluent-emoji-anim, made smaller for this site.
+- Stickers, rings, name plates, card pictures and effects: made for AD Games.
