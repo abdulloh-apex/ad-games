@@ -40,7 +40,7 @@ function applyTheme() { const t = byId(on('theme')); thm.textContent = t ? `canv
 const SW = { theme: (t) => `background:linear-gradient(135deg,hsl(${(t.hue + 140) % 360} ${Math.round(60 * t.sat)}% 35%),hsl(${(t.hue + 200) % 360} ${Math.round(60 * t.sat)}% 20%))`, win: () => 'background:linear-gradient(135deg,#3b1d6e,#1d3b6e)', badge: () => 'background:linear-gradient(135deg,#3a2a08,#6e4f12)', skin: () => 'background:linear-gradient(135deg,#123,#345)' };
 const ICON = { c_confetti: '🎊', c_fireworks: '🎆', c_gold: '🪙' };
 // ---- item previews: each item shows what you get, drawn live
-const THUMB = new URL('assets/thumbs/' + GAME + '.jpg?v=12', import.meta.url).href;
+const THUMB = new URL('assets/thumbs/' + GAME + '.jpg?v=13', import.meta.url).href;
 const PVC = { s_tiger: ['#ff9a1f', '#1a1a1a'], s_dragon: ['#2fd17a', '#0e5a38'] };
 const BLK = { s_candy: ['#ffb3d9', '#a8e6ff', '#fff3a8', '#b8f5c8'], s_gold: ['#ffd700', '#e6b422', '#ffe066', '#d4a017'], s_ice: ['#e8f7ff', '#8fd8ff', '#bfe9ff', '#6cc6ff'], s_neon: ['#ff3dd2', '#2bc8ff', '#3ee08a', '#ffd23f'] };
 const MSET = { s_animals: '🐣🐰🦊🦁', s_food: '🍓🍋🍩🎂', s_space: '🪐🌙⭐🚀' };
