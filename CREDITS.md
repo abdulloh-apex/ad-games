@@ -15,3 +15,6 @@ Everything in Rift Rush is made for this game unless it is listed here. All name
 | Loading animation (`loader.js`) | Nawsome, uiverse.io | MIT |
 | Lilita One, Rubik, Exo 2, Chakra Petch (fonts) | Google Fonts authors | SIL Open Font License |
 | Shadow Reaper, Void Edge (weapon models, gift-only) | crazymagicknife on Sketchfab | CC BY 4.0. To be replaced by our own models |
+
+## Weapon skins, trails and sounds
+All weapon skins (`js/skins2.js`, `js/gems.js`), trail effects (`js/skinfx.js`) and weapon sounds (`js/sfx.js`) are original and made in code for this game.

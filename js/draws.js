@@ -108,7 +108,7 @@ const SHOW = {
   key: [2.4, (p, D) => { const a = sm(0.02, 0.18, p) - sm(0.82, 1, p), i = hit(0.24, 0.36, 0.7, 0.8, p), t = sm(0.4, 0.5, p) - sm(0.58, 0.68, p); D.x -= a * 0.09; D.y += a * 0.06; D.ry += a * 0.5 - i * 0.35; D.z -= i * 0.1; D.rz += t * 1.57; D.rx += wob(0.5, p, 40, 18) * 0.05 + wob(0.68, p, 40, 18) * 0.05; }],
   ice: [2.4, (p, D) => { const a = sm(0.04, 0.24, p) - sm(0.78, 1, p); D.g.y += a * (0.1 + Math.sin(p * 13) * 0.012); D.g.ry += Math.sin(sm(0.1, 0.9, p) * Math.PI * 2) * 0.5; D.ry += a * 0.5; D.rz -= a * 0.35; D.x -= a * 0.07; }],
 };
-const kindOf = (k, t) => (isClaw(k, t) ? 'claw' : k === 'daggers' && (isKeySkin(t) || isIceSkin(t)) ? 'pair' : isKeySkin(t) ? 'key' : isIceSkin(t) ? 'ice' : null);
+const kindOf = (k, t) => (isClaw(k, t) ? 'claw' : k === 'daggers' && (isKeySkin(t) || isIceSkin(t) || t === 'gem') ? 'pair' : isKeySkin(t) ? 'key' : isIceSkin(t) || t === 'gem' ? 'ice' : null);
 export const drawTime = (k, t) => { const q = kindOf(k, t); return X[q] ? X[q][0] : (A[k] ? A[k][0] : 0.55) + (q === 'key' ? 0.3 : q === 'ice' ? 0.1 : 0); };
 export const showTime = (k, t) => { const q = kindOf(k, t); return q ? SHOW[q][0] : 0; };
 const D = { L: {}, g: {}, R2: {}, L2: {}, RB: {}, LB: {} }; // RB, LB = only the blades of the right and left hand

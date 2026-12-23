@@ -402,8 +402,8 @@ function renderShop() {
     section(grid, '🔫 WEAPON SKINS', `<select class="txt" id="skinFor"><option value="">All weapons</option>${W.map((k) => `<option value="${k}"${k === shopFor ? ' selected' : ''}>${esc(nice(WEAPONS[k].name))}</option>`).join('')}</select>`);
     $('skinFor').onchange = (e) => { shopFor = e.target.value; renderShop(); };
     const mine = all.filter((o) => !shopFor || o.weapon === shopFor), by = (a, b) => b.price - a.price, nm = (it) => WEAPONS[it.weapon].name;
-    const S = [['🆕 NEW', 'Each one is a new model', mine.filter((o) => o.fresh)], ['🎭 CLASSICS', '', mine.filter((o) => !o.fresh && o.theme !== 'pixel' && o.price < 700)], ['👑 ROYAL KEY', 'The rarest skins', mine.filter((o) => o.price >= 700)], ['🟦 PIXEL', '', mine.filter((o) => o.theme === 'pixel')]];
-    for (const [t, d, l] of S) if (l.length) { if (t !== S[0][0]) section(grid, t, d); add(l.sort(by), nm); }
+    const S = [['💎 CRYSTAL', 'Cut gemstones with their own trail', mine.filter((o) => o.theme === 'gem')], ['👑 ROYAL KEY', 'Engraved gold. The rarest skins', mine.filter((o) => o.price >= 700)], ['🆕 NEW', 'Each one is a new model', mine.filter((o) => o.fresh && o.theme !== 'gem' && o.price < 700)], ['🎭 CLASSICS', '', mine.filter((o) => !o.fresh && o.theme !== 'pixel' && o.theme !== 'gem' && o.price < 700)], ['🟦 PIXEL', '', mine.filter((o) => o.theme === 'pixel')]];
+    for (const [t, d, l] of S) if (l.length) { section(grid, t, d); add(l.sort(by), nm); }
   }
 }
 let shopFor = '';

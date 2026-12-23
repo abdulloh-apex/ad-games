@@ -10,6 +10,7 @@ import { gunShader, surfOf } from './detail.js';
 import { setModelTools, hasModel, buildModel, hasSkinModel, buildSkin } from './models.js';
 import './models3.js';
 import './skins2.js';
+import './gems.js';
 import { hasSfx } from './sfx.js';
 import { TEXW, texReady, texMaterial } from './texmodels.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -212,8 +213,41 @@ const THEME_GLSL = {
     em = th * 0.35 + vec3(0.6, 0.4, 1.0) * pow(neb2, 3.0) * 0.8 + vec3(1.0) * st * tw * 2.5;` },
 };
 export const isThemeLine = (t) => !!THEME_GLSL[t];
+// cut gems: every flat side is its own facet. The look goes INTO the stone: two layers of inner facets that move against each other when you turn it,
+// bright edges, a touch of rainbow where light splits, sparks that jump from facet to facet, and a slow wave of light along the weapon
+const GEM_FN = `varying vec3 vOV; uniform float uSkinT;
+vec3 gemCell(vec3 p) { vec4 x = vec4(dot(p, vec3(0.62, 0.71, 0.33)), dot(p, vec3(-0.75, 0.38, 0.54)), dot(p, vec3(0.21, -0.64, 0.74)), dot(p, vec3(0.05, 0.33, -0.94))) * 24.0 + vec4(0.13, 0.41, 0.77, 0.29);
+  vec4 i = floor(x), f = fract(x); vec4 d = min(f, 1.0 - f); float e = min(min(d.x, d.y), min(d.z, d.w)); float h = fract(sin(dot(i, vec4(12.99, 78.23, 37.72, 9.15))) * 43758.55); return vec3(h, 1.0 - smoothstep(0.0, 0.05, e), fract(h * 57.31)); }`;
+const GEM_SRC = `if (vSurf.z < -1.5) {
+  vec3 oV = normalize(vOV), oN = normalize(cross(dFdx(vOP), dFdy(vOP))); if (dot(oN, oV) < 0.0) oN = -oN;
+  float nv = clamp(dot(oN, oV), 0.0, 1.0), fr = pow(1.0 - nv, 3.0); vec3 rd = refract(-oV, oN, 0.6), tint = vColor.rgb, deep = tint * tint * 0.07 + tint * 0.018;
+  vec3 g1 = gemCell(vOP + rd * 0.010), g2 = gemCell(vOP * 0.72 + rd * 0.034 + 3.7);
+  float lit = 0.5 + 0.5 * dot(oN, normalize(vec3(0.35, 0.85, 0.4)));
+  vec3 body = mix(deep, tint * 1.12, clamp(0.03 + 0.55 * pow(g1.x, 2.2) + 0.5 * g2.x * g2.x * lit * lit, 0.0, 1.0)); body += (tint * 0.5 + 0.5) * smoothstep(0.93, 1.0, g1.x) * lit * 0.5;
+  vec3 split = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + nv * 1.3 + g2.x));
+  float wave = pow(max(0.0, sin(vOP.z * 7.0 + vOP.y * 2.0 - uSkinT * 1.7)), 18.0);
+  float tw = pow(0.5 + 0.5 * sin(dot(oV, vec3(37.0, 51.0, 43.0)) * (0.6 + g1.z) + g1.x * 40.0), 42.0) * step(0.55, g1.z);
+  totalEmissiveRadiance = body * body * 0.55 + body * 0.16 + tint * wave * 0.3 + (tint * 0.8 + 0.12) * (g1.y * 0.15 + g2.y * 0.05) + mix(tint, vec3(1.0), 0.15) * fr * 0.4 + split * tint * (g1.y * 0.12 + fr * 0.35) + vec3(1.0) * tw * 1.2;
+  diffuseColor.rgb = body * 0.12; roughnessFactor = 0.07; metalnessFactor = 0.0;
+}`;
+// royal gold: scrolls engraved into every gold surface, and a glint that travels over the weapon
+const ROYAL_FN = `uniform float uSkinT;
+float scroll(vec2 uv) { vec2 i = floor(uv), f = fract(uv) - 0.5; if (mod(i.x + i.y, 2.0) > 0.5) f.x = -f.x; if (mod(i.y, 2.0) > 0.5) f.y = -f.y; float r = length(f), a = atan(f.y, f.x) / 6.2832; float s = abs(fract(r * 3.4 - a) - 0.5) * 2.0;
+  float l = smoothstep(0.62, 0.9, s) * smoothstep(0.47, 0.4, r); l = max(l, smoothstep(0.075, 0.045, r)); vec2 c = abs(f); l = max(l, smoothstep(0.035, 0.015, abs(length(c - 0.5) - 0.12))); return l; }`;
+const ROYAL_SRC = `{ float gold = step(0.75, vSurf.y) * step(-0.01, vSurf.z) * smoothstep(0.1, 0.3, vColor.r - vColor.b);
+  vec3 oN = abs(normalize(cross(dFdx(vOP), dFdy(vOP)))); vec2 uv = (oN.x > oN.y && oN.x > oN.z ? vOP.zy : oN.y > oN.z ? vOP.zx : vOP.xy) * 27.0;
+  float near = smoothstep(0.42, 0.12, max(fwidth(uv.x), fwidth(uv.y))) * gold, l0 = scroll(uv), l1 = scroll(uv + vec2(0.035, -0.045));
+  diffuseColor.rgb *= 1.0 - 0.62 * l0 * near; roughnessFactor = clamp(roughnessFactor + l0 * near * 0.28, 0.07, 1.0);
+  totalEmissiveRadiance += vec3(1.0, 0.72, 0.28) * clamp(l0 - l1, -0.25, 1.0) * near * 0.3;
+  float sw = fract((vOP.z * 0.9 + vOP.y * 0.7) - uSkinT * 0.42); sw = smoothstep(0.0, 0.05, sw) * smoothstep(0.13, 0.05, sw);
+  totalEmissiveRadiance += (vec3(1.0, 0.86, 0.5) * gold + vColor.rgb * 0.9 * step(vSurf.y, 0.6)) * sw * 0.5; }`;
+// the light that comes back out of a stone has the stone's colour; only the hardest glints stay white
+const GEM_OUT = `if (vSurf.z < -1.5) { vec3 h = vColor.rgb / max(0.001, max(vColor.r, max(vColor.g, vColor.b))); float L = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); h = mix(h * h, h, smoothstep(0.1, 0.9, L)); outgoingLight = mix(outgoingLight, h * L, 0.86 * (1.0 - smoothstep(1.3, 2.6, L))) * 0.94; }\n#include <opaque_fragment>`;
+const withTime = (m, fn, ov = false) => { const ob = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { ob(sh, r); sh.uniforms.uSkinT = SKIN_T; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + fn); if (ov) { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', GEM_OUT); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOV;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOV = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz - position;'); } }; return m; };
 export function skinMaterial(theme) {
   if (skinMats[theme]) return skinMats[theme];
+  if (theme === 'gem') return (skinMats[theme] = withTime(gunShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0.9, envMapIntensity: 1.7 }), { key: 'gem', extra: NEON + GEM_SRC, clean: true }), GEM_FN, true));
+  if (theme === 'royal' || theme === 'keytana' || theme === 'keythe') { const m = withTime(gunShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.9, envMapIntensity: 1.7 }), { key: 'royal', extra: NEON + ROYAL_SRC, clean: true }), ROYAL_FN); m.emissive.setHex(0x2e1d02); return (skinMats[theme] = m); }
   if (THEME_GLSL[theme]) {
     const T = THEME_GLSL[theme], m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: T.r, metalness: T.m, envMapIntensity: 1.4 });
     gunShader(m, { key: 'th_' + theme, extra: TH_HEAD + '{ ' + T.src + ' }' + TH_TAIL, clean: true });

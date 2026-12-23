@@ -15,7 +15,7 @@ import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel, botDiff, setBotDiff, BOT_DIFFS } from './bot.js';
-import { SKIN_SND, RELOAD } from './sfx.js';
+import { SKIN_SND, SKIN_LAYER, RELOAD } from './sfx.js';
 import { WEAPONS, makeWeaponMesh, baseKey, realKey } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura, rarity } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
@@ -38,7 +38,7 @@ import { DEFLECT, DASH } from './blade.js';
 import { SKILL, HITS, SlashFX, slashColor, swingLook, MOVES } from './swordskill.js';
 import { PlayerAura, setAuraRes } from './auras.js';
 import { pickBots, updateBots, seeded, BotChat } from './bots.js';
-import { Trails, skinFx } from './skinfx.js';
+import { Trails, skinFx, LuxKill, GEM_FX, isKeySkin } from './skinfx.js';
 import { hitLooksReal, cheatStrike, isOwnerId, initCheats } from './anticheat.js';
 import { weaponThumb } from './tabicons.js';
 import { showRankCard, rankResult, rankInfo, rankBadge, lvlStar } from './rank.js';
@@ -75,7 +75,7 @@ const motion = new MotionFX(scene);
 fx.camera = camera;
 const debris = new Debris(scene);
 debris.fx = fx;
-const trails = new Trails(scene, fx), themeOf = (c) => skinTheme(c.skins, c.weaponKey);
+const lux = new LuxKill(scene), trails = new Trails(scene, fx), themeOf = (c) => skinTheme(c.skins, c.weaponKey);
 
 const vm = new ViewModel();
 vm.onShake = (k) => { G.shake = Math.max(G.shake, k); };
@@ -560,7 +560,7 @@ const _v = new THREE.Vector3();
 function clearMatch() {
   endMvp();
   if (G.myAura) { scene.remove(G.myAura.root); G.myAura = null; }
-  trails.clear();
+  trails.clear(); lux.clear();
   for (const c of G.chars) if (c.adm && c.adm.cage) scene.remove(c.adm.cage);
   for (const c of G.chars) scene.remove(c.root);
   for (const n of [...G.nades, ...G.rockets]) freeMesh(n.mesh);
@@ -1448,7 +1448,7 @@ function soundAt(name, pos, base = 1, when = 0) {
 }
 
 // what a weapon sounds like: its own sound, or the one its skin brings
-const sndOf = (c, w) => SKIN_SND[themeOf(c)] || w.snd;
+const sndOf = (c, w) => { const t = themeOf(c), l = SKIN_LAYER[t]; if (l && !(performance.now() - (c.layT || 0) < 170)) { c.layT = performance.now(); if (c.isPlayer) Sound.play(l, 0.8); else soundAt(l, c.pos, 0.7); } return SKIN_SND[t] || w.snd; };
 const CASES = new Set(['rifle', 'burst', 'pistol', 'uzi', 'lynx', 'minigun', 'sniper']);
 function currentSpread(c, w) {
   const hs = Math.hypot(c.vel.x, c.vel.z);
@@ -1527,7 +1527,7 @@ function startSkill(c, fromNet) {
   if (c.isPlayer) { hud.banner(SKILL.name, '', '#ff5aa8', 0.7); Sound.play('blade', 0.8); netEv('sk'); } else soundAt('blade', c.pos, 0.8);
   return true;
 }
-const weaponSlashColor = (c) => slashColor(c.weaponKey, skinFx(themeOf(c)));
+const weaponSlashColor = (c) => slashColor(c.weaponKey, skinFx(themeOf(c), c.weaponKey));
 // every normal melee swing leaves a slash in the weapon's color, when the blade comes through
 function queueSwingSlash(c, w) {
   if (c.skillP >= 0) return;
@@ -1733,7 +1733,7 @@ function fireRay(shooter, o, d, w, muzzle, hits, tracer, depth = 0) {
   }
   _e.copy(o).addScaledVector(d, maxT);
   if (tracer && !w.flame && w.beam) fx.beam(muzzle, _e, w.tracer);
-  else if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter)) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
+  else if (tracer && !w.flame) fx.tracer(muzzle, _e, (skinFx(themeOf(shooter), shooter.weaponKey) || w).tracer || (shooter.team === 'A' ? 0xffe7a0 : 0xffb0a0));
   if (tracer && NET.ends && !depth) NET.ends.push(r2(_e.x), r2(_e.y), r2(_e.z));
   if (hit) {
     const [f0, f1, f2] = w.falloff;
@@ -1842,6 +1842,7 @@ function kill(t, attacker, wkey, head, dir) {
   wkey = { x_spear: 'spear', x_frost: 'glacier', x_vortex: 'distortion' }[wkey] || wkey;
   t.alive = false;
   if (wkey === 'voidedge' || wkey === 'shadowreaper') voidKillFx(t);
+  if (attacker && attacker !== t && WEAPONS[wkey]) { const th = skinTheme(attacker.skins, wkey); if (th === 'gem' || isKeySkin(th)) { lux.burst(t.pos, th === 'gem' ? 'gem' : 'gold', th === 'gem' ? (GEM_FX[wkey] || GEM_FX.katana).sparks[0] : 0xf6b528); soundAt(th === 'gem' ? 'shatter' : 'gilt', t.pos, 0.9); } }
   t.health = 0;
   t.stats.deaths++;
   if (attacker && attacker !== t) { attacker.stats.kills++; if (attacker.isPlayer && WEAPONS[wkey]) attacker.stats.wk[wkey] = (attacker.stats.wk[wkey] || 0) + 1; }
@@ -2954,7 +2955,7 @@ function netEvent(c, e) {
       fx.muzzle(_mz, fw.hands === 'one' ? 0.45 : fw.key === 'shotgun' ? 0.9 : 0.6);
       soundAt(sndOf(c, fw), _mz, 0.95);
       const ends = Array.isArray(e[2]) ? e[2] : [];
-      for (let i = 0; i + 2 < ends.length; i += 3) { _e.set(+ends[i], +ends[i + 1], +ends[i + 2]); fx.tracer(_mz, _e, (skinFx(themeOf(c)) || fw).tracer || (c.team === 'A' ? 0xffe7a0 : 0xffb0a0)); if (i < 6) fx.impact(_e, { x: 0, y: 1, z: 0 }); }
+      for (let i = 0; i + 2 < ends.length; i += 3) { _e.set(+ends[i], +ends[i + 1], +ends[i + 2]); fx.tracer(_mz, _e, (skinFx(themeOf(c), c.weaponKey) || fw).tracer || (c.team === 'A' ? 0xffe7a0 : 0xffb0a0)); if (i < 6) fx.impact(_e, { x: 0, y: 1, z: 0 }); }
       break;
     }
     case 'r': {
@@ -3693,7 +3694,7 @@ function frame(now) {
   if (!G.paused) world.update(dt);
   swingCharms(now / 1000);
   if (G.botChat && G.state === 'match' && !G.paused) G.botChat.update(dt);
-  if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf);
+  if (G.state === 'match' && !G.paused) trails.update(dt, G.chars, camera.position, themeOf); lux.update(dt);
   updateAuras(now / 1000, dt);
   if (G.state === 'match') setAuraRes(renderer.domElement.height);
   plazaHudTick();
