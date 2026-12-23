@@ -15,6 +15,7 @@ import { Character, Debris, HEIGHT } from './character.js';
 import { ViewModel } from './viewmodel.js';
 import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel, botDiff, setBotDiff, BOT_DIFFS } from './bot.js';
+import { SKIN_SND, RELOAD } from './sfx.js';
 import { WEAPONS, makeWeaponMesh, baseKey, realKey } from './weapons.js';
 import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura, rarity } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
@@ -1432,7 +1433,7 @@ function aimBasis(c, pitchAdd = 0, yawAdd = 0) {
 
 const _sa = new THREE.Vector3();
 const STEP_SND = { grass: 'stepGrass', metal: 'stepMetal', grid: 'stepMetal', corrugated: 'stepMetal', wood: 'stepWood', carpet: 'stepGrass', snow: 'stepSnow', pool: 'stepWater', lava: 'step' };
-function soundAt(name, pos, base = 1) {
+function soundAt(name, pos, base = 1, when = 0) {
   const p = G.player;
   if (!p) return;
   const lp = camera.position;
@@ -1443,9 +1444,12 @@ function soundAt(name, pos, base = 1) {
   // behind a wall = muffled, far away = a bit duller
   let muffle = Math.min(0.5, dist / 120);
   if (dist > 3 && vol > 0.03) { _sa.set(pos.x, pos.y + 1, pos.z); if (!world.clear(lp, _sa)) muffle = Math.max(muffle, 0.75); }
-  Sound.play(name, muffle > 0.5 ? vol * 0.8 : vol, pan, muffle);
+  Sound.play(name, muffle > 0.5 ? vol * 0.8 : vol, pan, muffle, 1, when);
 }
 
+// what a weapon sounds like: its own sound, or the one its skin brings
+const sndOf = (c, w) => SKIN_SND[themeOf(c)] || w.snd;
+const CASES = new Set(['rifle', 'burst', 'pistol', 'uzi', 'lynx', 'minigun', 'sniper']);
 function currentSpread(c, w) {
   const hs = Math.hypot(c.vel.x, c.vel.z);
   let s = (c.ads ? w.adsSpread : w.spread) + w.moveSpread * Math.min(1, hs / 7) * (c.ads ? 0.5 : 1);
@@ -1491,7 +1495,7 @@ function tryFire(c, pressed, alt = false) {
     c.meleeT = w.swing * 0.3;
     c.swingDir = -c.swingDir;
     queueSwingSlash(c, w);
-    if (c.isPlayer) { vm.fire('melee', w); Sound.play(w.snd || 'knife', 0.6); netEv('m'); } else { soundAt(w.snd || 'knife', c.pos, 0.6); if (c.nb) netEvC(c, 'm'); }
+    if (c.isPlayer) { vm.fire('melee', w); Sound.play(sndOf(c, w) || 'knife', 0.75); netEv('m'); } else { soundAt(sndOf(c, w) || 'knife', c.pos, 0.7); if (c.nb) netEvC(c, 'm'); }
   } else if (w.type === 'throw') {
     if (!pressed) return;
     if (w.kind === 'satchel' && !alt && hasSatchel(c)) { detonate(c); c.cool = 0.35; return; }
@@ -1544,7 +1548,7 @@ function skillTick(c, dt) {
   while (c.skillN < HITS.length && p >= HITS[c.skillN][0]) {
     const h = HITS[c.skillN++];
     slashes.spawn(c, h[4], weaponSlashColor(c));
-    if (c.isPlayer) { vm.fire(h[4].slam ? 'slam' : 'heavy'); Sound.play(c.weapon.snd || 'knife', 0.8, 0, 0, rand(0.9, 1.1)); G.shake = Math.max(G.shake, h[4].slam ? 0.02 : 0.006); } else soundAt(c.weapon.snd || 'knife', c.pos, 0.7);
+    if (c.isPlayer) { vm.fire(h[4].slam ? 'slam' : 'heavy'); Sound.play(sndOf(c, c.weapon) || 'knife', 0.85, 0, 0, rand(0.9, 1.1)); G.shake = Math.max(G.shake, h[4].slam ? 0.02 : 0.006); } else soundAt(sndOf(c, c.weapon) || 'knife', c.pos, 0.75);
     if (!c.remote) skillHit(c, h);
   }
   if (!c.remote) {
@@ -1673,7 +1677,7 @@ function fireShot(c) {
     const ads = vm.adsAmt;
     _mz.copy(camera.position).addScaledVector(_f, 0.9).addScaledVector(_r, 0.2 * (1 - ads)).addScaledVector(_u, -0.17 * (1 - ads) - 0.05 * ads);
     vm.fire('gun', w);
-    Sound.play(w.snd, 0.75);
+    Sound.play(sndOf(c, w), 0.8); if (CASES.has(w.key) && Math.random() < 0.4) Sound.play('casing', 0.5, 0.25, 0, 1, 0.42 + Math.random() * 0.12);
     fx.flashLight(_mz, w.key === 'shotgun' || w.key === 'sniper' ? 40 : 22, 0.05);
     recoil.kick(w, w.recoil * (c.ads ? 0.65 : 1) * (c.crouch > 0.5 ? 0.8 : 1));
     casing(fx, w, camera.position, _f, _r, _u, ads > 0.5);
@@ -1684,7 +1688,7 @@ function fireShot(c) {
     c.muzzleWorld(_mz);
     fx.muzzle(_mz, w.hands === 'one' ? 0.45 : w.key === 'shotgun' ? 0.9 : 0.6);
     fx.smoke(_mz, 1, { color: 0xdddddd, size: 0.12, grow: 3, life: 0.5, alpha: 0.3, rise: 0.5, speed: 0.3, spread: 0.02 });
-    soundAt(w.snd, _mz, 0.9);
+    soundAt(sndOf(c, w), _mz, 0.95);
   }
   if (w.proj) {
     const a = Math.random() * Math.PI * 2, r = spread * Math.sqrt(Math.random());
@@ -2022,7 +2026,7 @@ function startReload(c) {
   c.reloadT = w.reload;
   c.pendingReload = 0;
   c.spin = 0;
-  if (c.isPlayer) Sound.play('reload', 0.5); else soundAt('reload', c.pos, 0.4);
+  if (c.isPlayer) Sound.reload(w); else for (const [u, n] of RELOAD[w.rel] || []) soundAt(n, c.pos, 0.7, u * w.reload);
 }
 
 function selectSlot(c, i) {
@@ -2035,7 +2039,7 @@ function selectSlot(c, i) {
   c.burstLeft = 0; c.fan = 0; c.drawP = 0; c.healT = 0; c.spin = 0; c.pumpT = 0; c.boltT = 0; c.deflectT = 0; c.qmT = 0;
   c.switchT = c.weapon.draw;
   c.showWeapon();
-  if (c.isPlayer) { vm.setWeapon(c.weaponKey); Sound.play('equip', 0.5); }
+  if (c.isPlayer) { Sound.stopReload(); vm.setWeapon(c.weaponKey); Sound.play('equip', 0.7); }
 }
 
 // ---------------------------------------------------------------- grenades, flashbangs, rockets
@@ -2781,7 +2785,7 @@ function updateMatch(dt) {
     G.phaseT -= dt;
     const n = Math.ceil(G.phaseT);
     if (n !== G.lastCount && n > 0 && n <= 3) { G.lastCount = n; if (G.phaseT < 2.2) { hud.banner(String(n), '', '#fff', 0.9); } Sound.play('beep', 0.5); }
-    if (G.phaseT <= 0) { G.phase = 'fight'; G.frozen = false; G.roundTime = 0; !lobby() && hud.banner('FIGHT!', '', '#ffd23f', 0.8); Sound.play('go', 0.5); }
+    if (G.phaseT <= 0) { G.phase = 'fight'; Sound.warm(['stab', 'equip', 'casing', 'magout', 'magin', 'rack', ...G.chars.flatMap((c) => c.loadout.map((k) => WEAPONS[k] && WEAPONS[k].snd))]); G.frozen = false; G.roundTime = 0; !lobby() && hud.banner('FIGHT!', '', '#ffd23f', 0.8); Sound.play('go', 0.5); }
   } else if (G.phase === 'fight' && range()) {
     updateRange(dt);
   } else if (G.phase === 'fight' && ffa()) {
@@ -2948,7 +2952,7 @@ function netEvent(c, e) {
       c.kick = fw.hands === 'one' ? 0.25 : 0.1 + (fw.recoil || 0) * 4;
       c.muzzleWorld(_mz);
       fx.muzzle(_mz, fw.hands === 'one' ? 0.45 : fw.key === 'shotgun' ? 0.9 : 0.6);
-      soundAt(fw.snd, _mz, 0.9);
+      soundAt(sndOf(c, fw), _mz, 0.95);
       const ends = Array.isArray(e[2]) ? e[2] : [];
       for (let i = 0; i + 2 < ends.length; i += 3) { _e.set(+ends[i], +ends[i + 1], +ends[i + 2]); fx.tracer(_mz, _e, (skinFx(themeOf(c)) || fw).tracer || (c.team === 'A' ? 0xffe7a0 : 0xffb0a0)); if (i < 6) fx.impact(_e, { x: 0, y: 1, z: 0 }); }
       break;
@@ -2967,7 +2971,7 @@ function netEvent(c, e) {
       _nv.set(+e[5], +e[6], +e[7]).normalize();
       c.pull = clamp(+e[8] || 1, 0.1, 1); spawnProj(c, new THREE.Vector3(+e[2], +e[3], +e[4]), _nv, pw);
       c.kick = 0.2;
-      soundAt(pw.snd, c.pos, 0.8);
+      soundAt(sndOf(c, pw), c.pos, 0.8);
       break;
     }
     case 'ds': if (c.alive && c.loadout.includes('katana')) { c.deflectT = DEFLECT.time; c.deflAt = performance.now(); soundAt('blade', c.pos, 0.8); } break;
@@ -2987,7 +2991,7 @@ function netEvent(c, e) {
       try { applyDamage(from, hit.dmg, c, 'katana', !!e[3], new THREE.Vector3(from.pos.x - c.pos.x, 0, from.pos.z - c.pos.z).normalize(), null); } finally { sentBack = false; }
       break;
     }
-    case 'm': if (w && w.type === 'melee') { c.attackT = w.swing; c.swingDir = -c.swingDir; queueSwingSlash(c, w); soundAt(w.snd || 'knife', c.pos, 0.6); } break;
+    case 'm': if (w && w.type === 'melee') { c.attackT = w.swing; c.swingDir = -c.swingDir; queueSwingSlash(c, w); soundAt(sndOf(c, w) || 'knife', c.pos, 0.7); } break;
     case 't': {
       const tw = WEAPONS[e[1]];
       if (!tw || tw.type !== 'throw') break;

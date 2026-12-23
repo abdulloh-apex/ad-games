@@ -40,6 +40,16 @@ function getFaceMat() {
 const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1d2026, roughness: 0.55 }), soleMat = new THREE.MeshStandardMaterial({ color: 0xe9e9ec, roughness: 0.8 });
 // two-bone leg: keeps the foot on the ground when the hips go down. l = leg swing, h = hip height (0.8 = standing)
 const IK = [0, 0];
+// one running step, drawn like an animator would: contact, weight on the leg, push off, heel kick, high knee, reach. [thigh, knee] over one cycle
+const GAIT = { u: [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1], run: [[0.5, 0.3, -0.05, -0.45, -0.42, 0.12, 0.8, 0.76, 0.5], [0.25, 0.52, 0.45, 0.2, 0.85, 1.5, 1.3, 0.55, 0.25]], sprint: [[0.56, 0.3, -0.16, -0.68, -0.62, 0.12, 1.15, 1.02, 0.56], [0.3, 0.58, 0.48, 0.18, 1.05, 1.95, 1.75, 0.75, 0.3]] };
+const gaitTable = (() => { // smooth curves through the poses, 96 steps, looping
+  const N = 96, T = { run: [new Float32Array(N), new Float32Array(N)], sprint: [new Float32Array(N), new Float32Array(N)] }, U = GAIT.u, n = U.length - 1;
+  for (const k of ['run', 'sprint']) for (let c = 0; c < 2; c++) { const P = GAIT[k][c]; for (let i = 0; i < N; i++) { const u = i / N; let j = 0; while (j < n - 1 && u >= U[j + 1]) j++; const h = U[j + 1] - U[j], t = (u - U[j]) / h, at = (q) => P[((q % n) + n) % n], du = (q) => { const a = ((q % n) + n) % n, b = a === 0 ? n : a; return (at(q + 1) - at(q - 1)) / ((U[a + 1] - U[a]) + (U[b] - U[b - 1])); }; const t2 = t * t, t3 = t2 * t; T[k][c][i] = (2 * t3 - 3 * t2 + 1) * at(j) + (t3 - 2 * t2 + t) * h * du(j) + (-2 * t3 + 3 * t2) * at(j + 1) + (t3 - t2) * h * du(j + 1); } }
+  return T;
+})();
+const gaitAt = (A, u) => { const x = (u - Math.floor(u)) * 96, i = Math.floor(x) % 96, f = x - Math.floor(x); return A[i] + (A[(i + 1) % 96] - A[i]) * f; };
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mixv = (a, b, t) => a + (b - a) * t;
 function legIK(l, h) {
   const s = 0.8 * Math.sin(l), d = Math.min(0.799, Math.max(0.12, Math.hypot(s, h))), a = Math.atan2(s, h), k = Math.acos(d / 0.8);
   IK[0] = a + k; IK[1] = -2 * k;
@@ -128,7 +138,7 @@ export class Character {
     this.shinR = pivot(this.legR, 0, -0.4, 0); this.shinL = pivot(this.legL, 0, -0.4, 0);
     this.lowers = [m(BG.fore(), av.armMat, this.foreR, 0, -0.12, 0), m(BG.fore(), av.armMat, this.foreL, 0, -0.12, 0), m(BG.shin(), av.pantsMat, this.shinR, 0, -0.13, 0), m(BG.shin(), av.pantsMat, this.shinL, 0, -0.13, 0)];
     m(BG.hand(), av.skinColor, this.lowers[0], 0, -0.245, 0); m(BG.handL(), av.skinColor, this.lowers[1], 0, -0.245, 0);
-    for (let i = 2; i < 4; i++) { m(BG.shoe(), av.shoeMat || shoeMat, this.lowers[i], 0, -0.16, -0.06); m(BG.sole(), av.soleMat || soleMat, this.lowers[i], 0, -0.234, -0.06); }
+    this.feet = [2, 3].map((i) => { const f = pivot(this.lowers[i], 0, -0.14, 0); m(BG.shoe(), av.shoeMat || shoeMat, f, 0, -0.02, -0.06); m(BG.sole(), av.soleMat || soleMat, f, 0, -0.094, -0.06); return f; }); // ankles
     for (const id of av.acc) {
       const a = buildAccessory(id);
       if (!a) continue;
@@ -271,6 +281,7 @@ export class Character {
     if (this._po) { for (const [o, k, v] of this._po) o[k] -= v; this._po = null; }
     if (this.pet) { this.pet.position.y = 2.05 + Math.sin(this.t * 2.6) * 0.07; this.pet.rotation.y = Math.sin(this.t * 0.9) * 0.35; this.pet.rotation.z = Math.sin(this.t * 2.6 + 1) * 0.06; }
     if (this.fxAura) { this.fxAura.root.visible = !this.dying && !this.isPlayer; /* your own big flames would cover your camera, you get the low version */ if (this.root.visible) this.fxAura.update(dt); }
+    if ((this.dying || this.emote) && this.feet) for (const f of this.feet) f.rotation.x = damp(f.rotation.x, 0, 12, dt);
     if (this.dying) {
       this.deathPose(dt);
       return;
@@ -298,31 +309,31 @@ export class Character {
     const fid = L.fid >= 0 ? Math.sin(Math.min(1, L.fid) * Math.PI) : 0, rest = Math.min(1, L.idle * 0.7);
     this.flinch = damp(this.flinch, 0, 10, dt);
     this.kick = damp(this.kick, 0, 14, dt);
-    this.walkPhase += hsW * dt * 1.5;
+    // turning on the spot takes little steps
+    L.turn = damp(L.turn || 0, hs < 1 && ground ? Math.min(1, Math.abs(dyaw) * idt / 3.5) : 0, 9, dt);
+    this.walkPhase += hsW * dt * 1.72 + L.turn * dt * 11;
     const ph = this.walkPhase, s = Math.sin(ph), mv = this.moveAmt;
     const fwdK = hs > 0.5 ? Math.abs(vf) / hs : 1, sideK = hs > 0.5 ? vr / hs : 0;
     const amp = 0.8 * mv * (1 + 0.4 * this.sprintAmt);
-    const slide = this.slideT > 0 ? 1 : 0;
+    const slide = this.slideT > 0 ? 1 : 0, sl = (this.slA = damp(this.slA || 0, slide, 15, dt)), spr = this.sprintAmt, stand = 1 - Math.min(1, mv + this.air + sl);
 
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
     // strafing: hips turn toward where you run, upper body keeps aiming
     const moveAng = hs > 1.5 && ground ? Math.atan2(vr, Math.abs(vf) + 0.001) * (vf >= 0 ? 1 : -1) : 0;
-    this.hipYaw = damp(this.hipYaw || 0, Math.max(-0.75, Math.min(0.75, -moveAng * 0.7)), 10, dt);
-    // body bob, lean and landing squash
-    const bob = -Math.abs(Math.cos(ph)) * 0.07 * mv + Math.sin(this.t * 2.1) * 0.012 * (1 - mv);
-    this.body.position.y = damp(this.body.position.y, bob - slide * 0.42 - this.crouch * 0.38 - this.landT * 0.34, 18, dt);
-    this.body.position.x = damp(this.body.position.x, s * 0.045 * mv * (1 - slide) + Math.sin(this.t * 0.7) * 0.035 * rest, 12, dt);
-    this.body.position.z = damp(this.body.position.z, slide * 0.3, 14, dt);
-    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.75 - (vf / 7) * 0.07 * mv - this.sprintAmt * 0.2 - (this.dashT > 0 ? 0.42 : 0) - this.wClimb * 0.35 + this.flinch * 0.22 - this.landT * 0.22 + L.x, 12, dt);
-    this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.09 * mv + s * 0.035 * mv + L.z - Math.sin(this.t * 0.7) * 0.02 * rest + slide * 0.14 + this.wLean, 10, dt);
+    this.hipYaw = damp(this.hipYaw || 0, Math.max(-1.05, Math.min(1.05, -moveAng * 0.8)) - stand * (this.relaxed ? 0.08 : 0.3) - slide * 0.42, 11, dt); // standing: one shoulder forward, ready to fight
+    // lean: into the run, back in a slide
+    this.body.position.x = damp(this.body.position.x, s * 0.05 * mv * (1 - spr * 0.5) * (1 - sl) + Math.sin(this.t * 0.7) * 0.035 * rest, 14, dt);
+    this.body.position.z = damp(this.body.position.z, slide * 0.12, 14, dt);
+    this.body.rotation.x = damp(this.body.rotation.x, slide * 0.66 - (vf / 7) * 0.1 * mv - spr * 0.24 - this.crouch * 0.16 * (1 - slide) - this.air * (hs > 3 ? 0.1 + Math.max(0, -this.vel.y) * 0.008 : 0) - (this.dashT > 0 ? 0.42 : 0) - this.wClimb * 0.35 + this.flinch * 0.22 - this.landT * 0.3 + L.x, 13, dt);
+    this.body.rotation.z = damp(this.body.rotation.z, -(vr / 7) * 0.12 * mv + s * 0.04 * mv + L.z * 1.25 - Math.sin(this.t * 0.7) * 0.02 * rest + slide * 0.16 + this.wLean, 11, dt);
     this.body.rotation.y = this.emote ? this.body.rotation.y : this.hipYaw;
     // every melee swing is different: slash, overhead chop, thrust. The whole body goes into it
     const ww = this.weapon; if (this.attackT > L.was + 0.02) { L.n++; L.style = ww.dual ? 0 : L.n % 3; } L.was = this.attackT;
     const ap = ww.type === 'melee' && this.attackT > 0 ? 1 - this.attackT / ww.swing : -1, ae = ap >= 0 ? (ap < 0.3 ? ap / 0.3 : 1 - (ap - 0.3) / 0.7) : 0, st = L.style || 0;
     const ape = ap >= 0 ? 1 - Math.pow(1 - ap, 3) : 0, twist = ap >= 0 ? (st === 2 ? (0.55 - ap * 1.1) * ae : this.swingDir * (0.95 - ape * 1.9) * (0.4 + ae * 0.6)) : 0;
     const thr = ww.type === 'throw' && this.attackT > 0 ? 1 - this.attackT / 0.3 : -1;
-    this.upper.rotation.y = damp(this.upper.rotation.y, s * (0.1 + 0.1 * this.sprintAmt) * mv + this.flinch * 0.3 * this.swingDir - this.hipYaw + L.y + twist + (thr >= 0 ? 0.6 - thr * 1.1 : 0), ap >= 0 ? 24 : 12, dt);
+    this.upper.rotation.y = damp(this.upper.rotation.y, s * (0.15 + 0.14 * spr) * mv + this.flinch * 0.3 * this.swingDir - this.hipYaw + L.y + twist + (thr >= 0 ? 0.6 - thr * 1.1 : 0), ap >= 0 ? 24 : 12, dt);
     this.upper.rotation.z = damp(this.upper.rotation.z, -s * 0.05 * mv + this.flinch * 0.16 * this.swingDir + Math.sin(this.t * 0.7) * 0.03 * rest, 12, dt);
     this.upper.rotation.x = damp(this.upper.rotation.x, this.pitch * 0.12 + this.kick * 0.16 - ae * (st === 1 ? 0.34 : 0.16) - (thr >= 0 ? thr * 0.3 : 0) - (this.reloadT > 0 ? 0.07 : 0), 14, dt);
     this.torso.scale.y = 1 + Math.sin(this.t * 2.1) * 0.012;
@@ -330,30 +341,36 @@ export class Character {
     { const v = this.vis || 1, up = Math.max(0, Math.min(1, this.vel.y / 14)) * this.air, sq = this.landT * 0.16;
       this.sqY = damp(this.sqY || 1, 1 + up * 0.09 - sq, 22, dt); const sx = 1 + (1 - this.sqY) * 0.55;
       this.body.scale.set(v * sx, v * this.sqY, v * sx); }
-    // legs
-    const lp = s * amp * fwdK, lr = s * amp * 0.45 * sideK;
-    const rising = this.vel.y > 1 ? 1 : 0, falling = this.vel.y < -3 ? 1 : 0;
-    const airR = this.air * (rising ? 0.95 : falling ? 0.25 : 0.55), airL = this.air * (rising ? -0.55 : falling ? -0.1 : -0.3);
-    // knees: feet stay on the ground (crouch, landing, idle), the leg that swings forward bends, jumping tucks one leg
-    const tilt = this.body.rotation.x, hip = 0.79 + this.body.position.y, c = Math.cos(ph) * (vf >= 0 ? 1 : -1), g0 = 1 - this.air;
-    let tR = lp, tL = -lp, kR = 0, kL = 0;
-    if (slide) { tR = 0.62; kR = -0.12; tL = 1.0; kL = -1.55; }
-    else {
-      [tR, kR] = legIK(lp, hip); [tL, kL] = legIK(-lp, hip);
-      const fR = Math.max(0, c) * mv * (0.75 + 0.55 * this.sprintAmt), fL = Math.max(0, -c) * mv * (0.75 + 0.55 * this.sprintAmt);
-      tR = (tR + fR * 0.45 - tilt) * g0 + airR; kR = (kR - fR) * g0 - this.air * (rising ? 1.25 : falling ? 0.35 : 0.7);
-      tL = (tL + fL * 0.45 - tilt) * g0 + airL; kL = (kL - fL) * g0 - this.air * (rising ? 0.7 : falling ? 0.25 : 0.45);
+    // ---- legs. Angles are measured against the ground, the hips then sit exactly as high as the standing foot needs
+    const rising = this.vel.y > 1 ? 1 : 0, falling = this.vel.y < -3 ? 1 : 0, g0 = 1 - this.air, tilt = this.body.rotation.x, back = vf < -0.5 && Math.abs(vf) > Math.abs(vr);
+    const step = Math.max(mv, L.turn * 0.4), gA = back ? 0.68 : 1, cr = this.crouch * (1 - sl), ld = this.landT, cyc = (ph + Math.PI / 2) / (Math.PI * 2), vk = Math.max(-1, Math.min(1, this.vel.y / 10)), up = (vk + 1) / 2, run = Math.min(1, hs / 6);
+    let hipH = 0;
+    for (let i = 0; i < 2; i++) { // 0 = right, 1 = left
+      let u = cyc + i * 0.5; u -= Math.floor(u); if (back) u = 1 - u;
+      const gT = mixv(gaitAt(gaitTable.run[0], u), gaitAt(gaitTable.sprint[0], u), spr) * gA, gK = mixv(gaitAt(gaitTable.run[1], u), gaitAt(gaitTable.sprint[1], u), spr) * (back ? 0.75 : 1);
+      // standing with one foot ahead, knees loose; a swing of the weapon steps into it
+      let th = i ? 0.24 : -0.12, kn = i ? 0.28 : 0.26;
+      if (this.relaxed) { th = i ? 0.05 : -0.03; kn = 0.07; }
+      if (ae > 0) { th += (i ? 0.5 : -0.34) * ae * (1 - mv); kn += (i ? 0.6 : 0.12) * ae * (1 - mv); }
+      th = mixv(th, gT, step); kn = mixv(kn, gK, step);
+      // crouching: down on one knee, sneaking keeps the hips low
+      if (cr > 0.01) { th = mixv(th, (i ? 1.35 : 0.55) * (1 - step) + (0.78 + gT * 0.6) * step, cr); kn = mixv(kn, (i ? 1.5 : 2.2) * (1 - step) + (1.35 + gK * 0.35) * step, cr); }
+      th += ld * (i ? 0.95 : 0.55); kn += ld * (i ? 1.35 : 1.45);
+      const a = th, bw = th - kn, d = Math.max(0.4 * Math.cos(a) + 0.27 * Math.cos(bw) + 0.13, 0.4 * Math.cos(a) + 0.15); if (d > hipH) hipH = d;
+      // in the air: one knee drives up, the other trails; coming down both legs reach for the floor
+      const aT = i ? mixv(0.12, mixv(0.42, -0.42, run), up) : mixv(0.6, mixv(0.62, 1.3, run), up), aK = i ? mixv(0.95, mixv(1.1, 0.6, run), up) : mixv(0.8, mixv(1.2, 1.75, run), up), pedal = Math.sin(this.t * 8 + i * Math.PI) * 0.16 * run;
+      // slide: one leg out in front, the other folded under
+      const sT = i ? 1.16 : 1.46, sK = i ? 2.35 : 0.12;
+      let T = mixv(th, aT + pedal, this.air), K = mixv(kn, aK, this.air); T = mixv(T, sT, sl); K = mixv(K, sK, sl);
+      const leg = i ? this.legL : this.legR, shin = i ? this.shinL : this.shinR, foot = this.feet[i], q = 26 + 22 * step;
+      leg.rotation.x = damp(leg.rotation.x, T - tilt, q, dt); shin.rotation.x = damp(shin.rotation.x, -K, q, dt);
+      // the foot stays flat while it carries you, rolls over the toes and hangs loose in the air
+      const on = Math.max(1 - step, 1 - sstep(0.3, 0.46, u) + sstep(0.88, 1, u)) * g0 * (1 - sl), heel = step * 0.12 * sstep(0.24, 0.42, u) * (1 - sstep(0.46, 0.6, u)), kneel = cr * (1 - step) * (i ? 0 : 1);
+      const flat = -(leg.rotation.x + shin.rotation.x + tilt); foot.rotation.x = damp(foot.rotation.x, Math.max(-0.95, Math.min(0.95, flat * on * (1 - kneel) - heel - (1 - on) * (1 - sl) * 0.14 + sl * (i ? -0.5 : 0.15) + kneel * 0.6)), 34, dt);
+      leg.rotation.z = damp(leg.rotation.z, (i ? -1 : 1) * (0.05 + stand * 0.05 + this.air * 0.1 + cr * 0.12 + sl * (i ? 0.45 : 0.04)) + s * 0.07 * sideK * mv, 20, dt);
     }
-    // in the air you run on; a swing steps forward
-    if (this.air > 0.3 && hs > 3 && !slide) { const b = Math.sin(this.t * 9) * 0.3 * this.air; tR += b; tL -= b; kR -= Math.max(0, b) * 1.2; kL -= Math.max(0, -b) * 1.2; }
-    if (ae > 0 && mv < 0.3 && !this.air) { tL += ae * 0.42; kL -= ae * 0.3; tR -= ae * 0.22; }
-    this.legR.rotation.x = damp(this.legR.rotation.x, tR, 18, dt);
-    this.legL.rotation.x = damp(this.legL.rotation.x, tL, 18, dt);
-    this.shinR.rotation.x = damp(this.shinR.rotation.x, kR, 18, dt);
-    this.shinL.rotation.x = damp(this.shinL.rotation.x, kL, 18, dt);
-    this.legR.rotation.z = damp(this.legR.rotation.z, lr + this.air * 0.08, 20, dt);
-    this.legL.rotation.z = damp(this.legL.rotation.z, -lr - this.air * 0.08, 20, dt);
-    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5 - this.flinch * 0.45 - L.x * 0.7 + this.sprintAmt * 0.12 - (this.reloadT > 0 ? 0.3 : 0) - fid * (L.kind === 0 ? 0.35 : 0) + Math.abs(Math.cos(ph)) * 0.03 * mv, 13, dt);
+    { const hop = step * (0.045 + 0.06 * spr) * Math.pow(Math.max(0, Math.cos(4 * Math.PI * (cyc - 0.45))), 2) * (1 - cr), want = mixv(mixv(hipH - 0.8 * Math.cos(tilt) + hop + Math.sin(this.t * 2.1) * 0.01 * stand, 0, this.air), 0.33 - 0.8 * Math.cos(tilt), sl); this.body.position.y = damp(this.body.position.y, want, 30, dt); }
+    this.headPivot.rotation.x = damp(this.headPivot.rotation.x, this.pitch * 0.5 - this.flinch * 0.45 - tilt * 0.72 - (this.reloadT > 0 ? 0.3 : 0) - fid * (L.kind === 0 ? 0.35 : 0) + Math.abs(Math.cos(ph)) * 0.03 * mv, 13, dt);
     this.headPivot.rotation.z = damp(this.headPivot.rotation.z, -L.z * 0.8 - this.body.rotation.z * 0.5, 10, dt);
     this.headPivot.rotation.y = damp(this.headPivot.rotation.y, -this.upper.rotation.y * 0.8 - L.y * 0.6 + (fid > 0 && L.kind === 1 ? Math.sin(L.fid * Math.PI * 2) * 0.75 : 0), 13, dt);
 
@@ -367,6 +384,7 @@ export class Character {
       rx = aim + this.kick - sp * (0.75 - s * 0.16); ry = 0.12 + sp * (0.35 + s * 0.1);
       lx = aim - 0.05 + this.kick * 0.6 - sp * (0.7 - s * 0.16); ly = one ? -0.42 : w.hands === 'two' ? -0.62 : -0.5;
       eR = one ? 0.3 : 0.55; eL = one ? 0.55 : 0.7; lx -= 0.15;
+      if (one && sp > 0.02 && this.reloadT <= 0 && this.kick < 0.1) { rx = mixv(rx, 0.75 + s * 0.75, sp); ry = mixv(ry, 0.1, sp); lx = mixv(lx, 0.55 - s * 0.95, sp); ly = mixv(ly, -0.1, sp); eR = mixv(eR, 1.35, sp); eL = mixv(eL, 1.45, sp); } // pistol sprint: both arms pump
       if (w.hands === 'shoulder') { rx = aim + 0.1 + this.kick; lx = aim - 0.1; ly = -0.55; eR = 0.8; eL = 0.9; }
       if (this.reloadT > 0) {
         const p = 1 - this.reloadT / w.reload, k = Math.sin(p * Math.PI);
@@ -376,9 +394,10 @@ export class Character {
       if (fid > 0) { if (L.kind === 0) { rx -= fid * 0.35; lx -= fid * 0.25; ry -= fid * 0.45; hz = fid * 0.95; eR += fid * 0.5; } else if (L.kind === 2) { rx -= fid * 0.85; lx -= fid * 0.95; } } // check the gun / lower it and relax
       if (this.pumpT > 0 || this.boltT > 0) { const k = Math.sin(Math.max(this.pumpT, this.boltT) * Math.PI); lx -= k * 0.25; ly += k * 0.1; }
     } else if (w.type === 'melee') {
-      rx = 0.45 + s * 0.35 * mv + this.air * 0.3; ry = 0.05;
-      lx = -s * 0.6 * mv + this.air * 0.5; ly = 0; lz = -0.08 - this.air * 0.2;
-      eR = 0.75; eL = 0.45 + mv * 0.5;
+      rx = 0.45 + s * 0.4 * mv + this.air * 0.5; ry = 0.05;
+      lx = 0.15 * mv - s * 0.75 * mv + this.air * 0.7; ly = 0; lz = -0.1 - this.air * 0.55;
+      eR = 0.75; eL = 0.45 + mv * 0.85;
+      if (w.long && sp > 0.02) { rx = mixv(rx, -0.55 + s * 0.16, sp); ry = mixv(ry, 0.12, sp); rz = 0.22 * sp; eR = mixv(eR, 0.35, sp); lx = mixv(lx, 0.35 - s * 0.9, sp); eL = mixv(eL, 1.4, sp); } // long blades trail behind you
       if (w.dual) { lx = rx; ly = -0.05; lz = 0; eR = eL = w.key === 'fists' ? 1.35 : 0.8; }
       if (w.block) { rx = 1.25; ry = 0.28; lx = 1.2; ly = -0.3; lz = 0; eR = 0.45; eL = 0.5; const a = this.attackT > 0 ? Math.sin((1 - this.attackT / w.swing) * Math.PI) : 0, G2 = this.guns[w.key]; rx += a * 0.35; lx += a * 0.35; if (G2) { G2.position.z = -0.42 - a * 0.34; G2.rotation.x = a * 0.14; } }
       else if (this.attackT > 0) {
@@ -419,6 +438,7 @@ export class Character {
       drawSwirl(this.swirl, df, spin, dt); this.dfOn = true;
     } else if (this.dfOn) { this.dfOn = false; this.swirl.visible = false; for (const k in this.guns) if (!this.guns[k].userData.sun) this.guns[k].rotation.set(-Math.PI / 2, 0, 0); }
     if (this.relaxed) { const sw = Math.sin(this.t * 1.7) * 0.025 * (1 - mv), run = 0.55 + this.sprintAmt * 0.35; rx = s * run * mv + sw + this.air * 0.5; lx = -s * run * mv - sw + this.air * 0.5; ry = ly = 0; rz = 0.07 + this.air * 0.35; lz = -rz; eR = eL = 0.12 + mv * (0.35 + this.sprintAmt * 0.75); hz = 0; }
+    if (sl > 0.05 && (w.type === 'melee' || w.type === 'throw' || w.hands === 'one' || this.relaxed)) { lx = mixv(lx, -0.95, sl); lz = mixv(lz, -0.75, sl); ly = mixv(ly, 0, sl); eL = mixv(eL, 0.15, sl); } // a hand on the floor behind you
     if (this.dashT > 0) { rx = 0.2; ry = 0.5; lx = -0.9; }
     // powers: the free hand reaches out; on the grapple the body hangs from the arm
     if (this.castT > 0) { const k = Math.min(1, this.castT * 6); lx += (1.75 + this.pitch * 0.7 - lx) * k; ly += (-0.15 - ly) * k; eL *= 1 - k * 0.8; }
