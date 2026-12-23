@@ -33,7 +33,12 @@ const css = `
 #ads .it b{font-size:14px}#ads .it button{padding:9px;border:0;border-radius:12px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#ffb21f,#ff6a3d)}
 #ads .it button.eq{background:rgba(255,255,255,.1)}#ads .it button.used{background:#2f8f5b}
 #ads .msg{margin-top:12px;color:#ff8f8f;min-height:18px}
-#ads-fx{position:fixed;inset:0;z-index:2147482400;pointer-events:none}`;
+#ads-fx{position:fixed;inset:0;z-index:2147482400;pointer-events:none}
+#ads-btn{height:42px;padding:0 15px 0 6px;border:0;border-radius:13px;background:#22252d;color:#fff;font:700 14px Rubik,system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.35);backdrop-filter:none}#ads-btn .adsi{border-radius:9px;background:#f4c21f;box-shadow:none;color:#17130a}#ads-btn:hover{background:#2d313b}
+#ads{background:rgba(10,11,15,.7);backdrop-filter:none;font:500 15px Rubik,system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff}#ads .box{border:0;border-radius:20px;background:#22252d;box-shadow:0 30px 80px rgba(0,0,0,.5)}#ads h3{font-weight:900;font-size:26px;letter-spacing:-.02em}#ads .keys{background:#17191f;color:#f4c21f}#ads .x{color:#fff}
+#ads .sec{font-weight:700;font-size:15px;letter-spacing:0;color:#a9b0bf}#ads .it{border:0;border-radius:15px;background:#2d313b}#ads .it.on{box-shadow:inset 0 0 0 3px #58c322}#ads .pv{background:#17191f;box-shadow:none}#ads .tabs{border:0;background:#17191f}#ads .tabs button{font-family:inherit;color:#c4cad6}#ads .tabs button.on{background:#fff;color:#14161b;box-shadow:none}
+#ads .it button{border-radius:11px;background:#f4c21f;color:#17130a;font-family:inherit}#ads .it button.eq{background:#454b59;color:#fff}#ads .it button.used{background:#58c322;color:#0e1c05}
+@media (max-width:760px),(max-height:520px){#ads-btn{width:44px;height:44px;padding:7px!important}#ads-btn span{display:none}#ads-btn{bottom:66px}}`;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const thm = document.createElement('style'); document.head.appendChild(thm);
 function applyTheme() { const t = byId(on('theme')); thm.textContent = t ? `canvas:not(#ads-fx):not(.pv),#board,.table,.felt{filter:hue-rotate(${t.hue}deg) saturate(${t.sat})}` : ''; }

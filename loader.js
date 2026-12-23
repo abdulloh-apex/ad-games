@@ -4,27 +4,42 @@
  Adapted for AD GAMES: class names scoped (adl-), colors follow each game, shown while the page loads
  and whenever the connection is slow or offline.
 */
+// counts who is playing what, for the numbers on the games page: only the game's name and the player's own id
+(() => {
+  const f = window.fetch, me = document.currentScript; if (!f || !me || /^(localhost|127\.|0\.0)/.test(location.hostname)) return;
+  const root = new URL('./', me.src).pathname, seg = location.pathname.startsWith(root) ? location.pathname.slice(root.length).split('/')[0] : '', own = /^[a-z]{2,12}$/.test(seg) ? seg : '';
+  const U = 'https://qcwrkqcoehmpftdwwkwj.supabase.co/rest/v1/rpc/hub_ping', K = 'sb_publishable_S1aFNRGCgsl8yxPbBEGd6g_g6iJyaj9';
+  // on the start screen or the games page you are only looking around
+  const cur = () => { if (own) return document.getElementById('adSplash') ? 'hub' : own; const h = document.getElementById('hub'); return h && h.classList.contains('hidden') ? 'rift' : 'hub'; };
+  let last = '', at = 0;
+  setInterval(() => {
+    if (document.hidden) return; const g = cur(), now = Date.now(); if (g === last && now - at < 60000) return;
+    let p = null; try { p = JSON.parse(localStorage.getItem('rv_identity') || localStorage.getItem('pr2_me') || 'null'); } catch {} if (!p || !p.id || !p.token) return;
+    const fresh = g !== last; last = g; at = now;
+    f(U, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: K }, body: JSON.stringify({ p_id: p.id, p_token: p.token, p_game: g, p_new: fresh }) }).catch(() => {});
+  }, 4000);
+})();
 (() => {
   if (window.ADLoader) return;
   const c1 = 'var(--adl1,#ff3dd2)', c2 = 'var(--adl2,#2bc8ff)';
   const css = `
-.adl-wrap{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(70vmax 60vmax at 50% 40%,#1a1440,#070815 70%);transition:opacity .45s;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+.adl-wrap{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#17191f;transition:opacity .45s;font-family:Rubik,system-ui,-apple-system,'Segoe UI',sans-serif}
 .adl-wrap.adl-off{opacity:0;pointer-events:none}
 .adl-mini{position:fixed;right:16px;bottom:16px;z-index:2147483001;display:flex;align-items:center;gap:14px;padding:12px 18px 12px 14px;border-radius:18px;background:rgba(10,12,28,.86);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.45);transition:opacity .3s,transform .3s;font-family:inherit}
 .adl-mini.adl-off{opacity:0;transform:translateY(12px);pointer-events:none}
 .adl-mini .adl-loader{transform:scale(.42);margin:-28px -20px -28px -20px}
 .adl-box{display:flex;flex-direction:column;align-items:center;gap:26px}
-.adl-txt{color:#fff;font-weight:900;letter-spacing:.22em;font-size:13px;text-transform:uppercase;opacity:.9}
+.adl-txt{color:#fff;font-weight:900;font-size:16px}
 .adl-sub{color:#9aa6c8;font-weight:700;font-size:12px;letter-spacing:.06em;margin-top:-16px;min-height:16px}
 .adl-mini .adl-txt{letter-spacing:.12em;font-size:12px}
 .adl-loader{position:relative;width:75px;height:100px}
-.adl-bar{position:absolute;bottom:0;width:10px;height:50%;border-radius:3px;background:linear-gradient(180deg,${c2},${c1});transform-origin:center bottom;box-shadow:0 0 12px var(--adl1,#ff3dd2),1px 1px 0 rgba(0,0,0,.2)}
+.adl-bar{position:absolute;bottom:0;width:10px;height:50%;border-radius:3px;background:#fff;transform-origin:center bottom}
 .adl-bar:nth-child(1){left:0;transform:scale(1,.2);animation:adlBar1 4s infinite}
 .adl-bar:nth-child(2){left:15px;transform:scale(1,.4);animation:adlBar2 4s infinite}
 .adl-bar:nth-child(3){left:30px;transform:scale(1,.6);animation:adlBar3 4s infinite}
 .adl-bar:nth-child(4){left:45px;transform:scale(1,.8);animation:adlBar4 4s infinite}
 .adl-bar:nth-child(5){left:60px;transform:scale(1,1);animation:adlBar5 4s infinite}
-.adl-ball{position:absolute;bottom:10px;left:0;width:10px;height:10px;border-radius:50%;background:#ffd23f;box-shadow:0 0 12px #ffd23f;animation:adlBall 4s infinite}
+.adl-ball{position:absolute;bottom:10px;left:0;width:10px;height:10px;border-radius:50%;background:#f4c21f;animation:adlBall 4s infinite}
 @keyframes adlBall{0%{transform:translate(0,0)}5%{transform:translate(8px,-14px)}10%{transform:translate(15px,-10px)}17%{transform:translate(23px,-24px)}20%{transform:translate(30px,-20px)}27%{transform:translate(38px,-34px)}30%{transform:translate(45px,-30px)}37%{transform:translate(53px,-44px)}40%{transform:translate(60px,-40px)}50%{transform:translate(60px,0)}57%{transform:translate(53px,-14px)}60%{transform:translate(45px,-10px)}67%{transform:translate(37px,-24px)}70%{transform:translate(30px,-20px)}77%{transform:translate(22px,-34px)}80%{transform:translate(15px,-30px)}87%{transform:translate(7px,-44px)}90%{transform:translate(0,-40px)}100%{transform:translate(0,0)}}
 @keyframes adlBar1{0%,40%{transform:scale(1,.2)}50%,90%{transform:scale(1,1)}100%{transform:scale(1,.2)}}
 @keyframes adlBar2{0%,40%{transform:scale(1,.4)}50%,90%{transform:scale(1,.8)}100%{transform:scale(1,.4)}}
