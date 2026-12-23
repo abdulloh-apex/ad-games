@@ -133,7 +133,7 @@ export function fairPrice(id, p) {
   return Math.max(2, Math.round(n)) * 5;
 }
 for (const it of new Set(ALL_ITEMS)) if (!it.set) it.price = fairPrice(it.id, it.price);
-export const fmtPrice = (n) => (n >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
+export const fmtPrice = (n) => (n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? +(n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
 export const CASES = [
   { id: 'skin', name: 'Skin Case', price: 50, desc: 'A random wrap, skin or finish. Finishes only come from here!', color: '#7b3fe4', pool: (it) => (it.id.startsWith('w_') && it.id !== 'w_none') || (!!it.weapon && it.price < 700) },
   { id: 'avatar', name: 'Avatar Case', price: 15, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },

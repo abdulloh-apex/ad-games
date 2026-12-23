@@ -45,7 +45,7 @@ export function onFriendsTab(f) { onFriends = f; }
 
 export function setCoins(n, bump = false) {
   Profile.coins = n;
-  $('coinNum').textContent = !Profile.online ? '—' : Profile.admin ? '∞' : n.toLocaleString();
+  $('coinNum').textContent = !Profile.online ? '—' : Profile.admin ? '∞' : n >= 1e12 ? fmtPrice(n) : n.toLocaleString();
   if (bump) { const b = $('coinBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
 }
 
@@ -571,9 +571,9 @@ async function loadCodes() {
 }
 // "5b", "2.5m", "1t", "1,000,000" all work
 export function parseAmt(v) {
-  const m = String(v || '').trim().toLowerCase().replace(/[, _]/g, '').match(/^(\d+(?:\.\d+)?)([kmbt]?)/);
+  const m = String(v || '').trim().toLowerCase().replace(/[, _]/g, '').match(/^(\d+(?:\.\d+)?)([kmbtq]?)/);
   if (!m) return 0;
-  return Math.floor(parseFloat(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 })[m[2]]);
+  return Math.min(9e15, Math.round(parseFloat(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12, q: 1e15 })[m[2]]));
 }
 async function createCode() {
   const msg = $('acMsg');
