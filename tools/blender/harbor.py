@@ -146,6 +146,17 @@ S.box(1.6, 0, 3.0, 5.0, 0.8, CH + 1.45, 'metal', 0xdfe3ea, 0.12); S.box(-6.8, 0,
 for x in (0.2, 3.0):
     for z in (-0.9, 0.9): S.tube([(x, CH + 1.5, z), (x, 8.35, z)], 0.03, 4, 'metal', DK, caps=False)
 S.box(1.6, 0, 5.8, 2.2, 0.35, 8.05, 'metal', DK, 0.06); container(S, 1.6, 0, 0x2f9f9a, 0, 5.4, logo='l_fin', solid=True); S.decal('sign', (0, CH + 0.95, 2.4), 5.4, n=(0, 0, 1), up=(0, 1, 0), glow=0.4); S.decal('sign', (0, CH + 0.95, -2.4), 5.4, n=(0, 0, -1), up=(0, 1, 0), glow=0.4)
+# you can climb the crane: folding steel stairs on two legs, a walkway along the top, the hanging box is solid too
+S.dens = 0.7; import build as BLD
+with BLD.twin(S):
+    F = 2.75
+    for i in range(4):
+        x = 11.0 + 1.45 * (i % 2); up = i % 2 == 0; BLD.stairs(S, x, 0, 1.35, 4.6, F, '-z' if up else '+z', i * F, 'metal', 0x8d949f, side=CY, side_w=0.08, n=11)
+        z = -2.95 if up else 2.95; S.box(11.72, z, 2.95, 1.35, 0.14, (i + 1) * F - 0.14, 'metal', 0x9aa1ad, 0.02, solid=True); BLD.rail(S, [(10.3, z - 0.62 if up else z + 0.62), (13.15, z - 0.62 if up else z + 0.62), (13.15, z + 0.62 if up else z - 0.62)], (i + 1) * F, 1.0, CY, 0.04)
+        for xx in (10.32, 13.15): S.box(xx, z, 0.14, 0.14, (i + 1) * F, 0, 'metal', CY, 0.0, bottom=False, dens=0.3) if i > 1 else None
+    S.box(10.6, 2.3, 1.6, 1.3, 0.14, 4 * F - 0.14, 'metal', 0x9aa1ad, 0.02, solid=True)
+for sz in (-1, 1): S.block(0, sz * 2.1, 25.5, 0.7, 0.9, CH + 0.5)
+S.box(0, 0, 24.6, 1.5, 0.12, CH + 1.28, 'metal', 0x9aa1ad, 0.02, solid=True); [S.box(-11.4 + i * 3.8, 0, 0.2, 4.2, 0.16, CH + 1.14, 'metal', CY, 0.0) for i in range(7)]; S.block(1.6, 0, 3.0, 5.0, 0.85, CH + 1.45); S.block(-6.8, 0, 2.2, 2.4, 2.0, CH - 1.6)
 # middle ground: a low platform to hold, crates on both sides
 S.dens = 1.2; S.box(0, 0, 6.4, 3.4, 0.4, 0, 'concrete', 0xb6bac2, 0.06, solid=True, bottom=False); S.decal('haz', (0, 0.4, 1.5), 6.0, 0.28); S.decal('haz', (0, 0.4, -1.5), 6.0, 0.28)
 for k in (1, -1): crate(S, 2.0 * k, 0.5 * k, 1.25, 0.4, 8, mark='mark'); barrel(S, 0.9 * k, 0.95 * k, RED if k > 0 else BLU, 0.4)

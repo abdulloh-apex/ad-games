@@ -11,7 +11,7 @@ async function rpc(fn, args = {}, keep = false) {
     body: JSON.stringify(args),
     keepalive: keep, // still sends when the page is closing
   });
-  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  if (!r.ok) { const e = new Error(`${fn} ${r.status}`); try { e.code = (await r.json()).code; } catch {} throw e; }
   return r.json();
 }
 
@@ -87,7 +87,7 @@ export const Net = {
   async call(fn, extra = {}) {
     if (!this.me) return { ok: false, error: 'offline' };
     try { return await rpc(fn, { p_id: this.me.id, p_token: this.me.token, ...extra }); }
-    catch { return { ok: false, error: 'offline' }; }
+    catch (e) { return { ok: false, error: 'offline', code: e && e.code }; }
   },
   profile() { return this.call('rv_profile'); },
   charmAvatar(look) { return this.call('rv_charm_avatar', { p_avatar: look }); },

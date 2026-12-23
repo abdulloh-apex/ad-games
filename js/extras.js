@@ -11,23 +11,30 @@ const KEY = '<i class="key"></i>';
 const overlay = (id) => { let el = $(id); if (!el) { el = document.createElement('div'); el.id = id; el.className = 'overlay hidden'; document.body.appendChild(el); } return el; };
 
 // ---------------------------------------------------------------- daily login reward (7 days in a row)
+// shows when you open the game until you claim it, then not again until the next day (UTC, like the server)
 let dailyShown = false;
+const dayNow = () => new Date().toISOString().slice(0, 10), dayKey = () => 'rv_daily_' + ((Net.me && Net.me.id) || 0);
+const dayDone = () => { try { return localStorage.getItem(dayKey()) === dayNow(); } catch { return false; } }, setDone = () => { try { localStorage.setItem(dayKey(), dayNow()); } catch {} };
 async function daily() {
-  if (dailyShown) return;
+  if (dailyShown || dayDone()) return;
   const r = await Net.daily(false);
-  if (!r || !r.ok || r.claimed) return;
-  dailyShown = true;
+  if (!r || !r.ok) return;
+  if (r.claimed) { setDone(); return; }
+  if (dailyShown) return; dailyShown = true;
   const el = overlay('dailyPop');
   const tiles = r.rewards.map((k, i) => `<div class="dl-day${i + 1 < r.day ? ' got' : i + 1 === r.day ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>DAY ${i + 1}</small><b>${i === 6 ? '🎁' : '🔑'}</b><span>${KEY}${k}</span>${i + 1 < r.day ? '<i>✓</i>' : ''}</div>`).join('');
   el.innerHTML = `<div class="dl-box"><div class="dl-title">DAILY REWARD</div><div class="dl-sub">Come back every day. Day 7 is the biggest!</div><div class="dl-row">${tiles}</div><button class="btn play-btn" id="dlClaim">CLAIM ${KEY}${r.rewards[r.day - 1]}</button><div class="dl-err" id="dlErr"></div></div>`;
   el.classList.remove('hidden');
-  $('dlClaim').onclick = async () => {
-    $('dlClaim').disabled = true;
-    const x = await Net.daily(true);
-    if (x && x.ok && x.claimed) { if (x.got) { setCoins(x.coins, true); Sound.play('buy', 0.8); } el.classList.add('hidden'); return; }
-    // the claim did not go through: say so, and let them close it
-    $('dlClaim').disabled = false; $('dlErr').textContent = 'Could not claim right now. Try again in a moment.';
-    $('dlClaim').insertAdjacentHTML('afterend', '<button class="btn ghost small" id="dlLater">LATER</button>'); $('dlLater').onclick = () => el.classList.add('hidden');
+  const btn = $('dlClaim'), close = () => el.classList.add('hidden');
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'CLAIMING...'; let x = null;
+    for (let i = 0; i < 3; i++) { x = await Net.daily(true); if (x && x.ok && x.claimed) break; if (x && x.code === '22003') break; await new Promise((q) => setTimeout(q, 700 * (i + 1))); } // a short hiccup: just try again
+    btn.disabled = false;
+    if (x && x.ok && x.claimed) { setDone(); if (x.got) { setCoins(x.coins, true); Sound.play('buy', 0.8); } close(); return; }
+    if (x && x.code === '22003') { // the key pouch is completely full: nothing can be added, so it counts as done for today
+      setDone(); $('dlErr').textContent = 'Your key pouch is full! You already have the most keys anyone can have.'; $('dlErr').classList.add('ok'); btn.textContent = 'NICE!'; btn.onclick = close; Sound.play('buy', 0.6); return;
+    }
+    $('dlErr').textContent = x && x.error === 'banned' ? 'You are banned right now.' : 'No connection. It will be here next time you open the game.'; btn.textContent = 'OK'; btn.onclick = close;
   };
 }
 

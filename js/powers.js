@@ -194,9 +194,9 @@ export function initPowers(X) { // X: { G, scene, world, fx, motion, Sound, soun
     const a = Math.min(t.bubble, amount); t.bubble -= a; if (t.bubbleM && t.bubbleM.mesh.material.uniforms) t.bubbleM.mesh.material.uniforms.hit.value = 1; snd(t, 'pabsorb', 0.5); return amount - a;
   }
   function botThink(b, dt) {
-    const c = b.c; if (!c.alive || c.pwCd > 0 || !X.allowed() || G.phase !== 'fight' || c.adm && c.adm.freeze) return; b.pwT = (b.pwT ?? 2 + Math.random() * 4) - dt; if (b.pwT > 0) return; b.pwT = 0.35 + Math.random() * 0.5;
-    if (!c.power) c.power = POWER_LIST[(Math.random() * POWER_LIST.length) | 0].id; const t = b.target, d = t ? t.pos.distanceTo(c.pos) : 99, see = b.visible, low = c.health < 55;
-    const go = { dash: see && d < 26 && Math.random() < 0.3, blink: see && d > 10 && d < 24 && Math.random() < 0.3, grapple: !see && Math.random() < 0.12, leap: see && Math.random() < 0.12, shield: see && low, slam: see && d < 6.5, time: see && d < 7, shock: see && d < 5.5, heal: c.health < 60 && !see, wall: see && low && d > 6, cloak: low && Math.random() < 0.5, turbo: see && Math.random() < 0.2 }[c.power];
+    const c = b.c; if (!c.alive || c.pwCd > 0 || !X.allowed() || G.phase !== 'fight' || c.adm && c.adm.freeze) return; b.pwT = (b.pwT ?? 2 + Math.random() * 4) - dt; if (b.pwT > 0) return; const iq = b.d.iq ?? 0.4, R = (p) => Math.random() < p * (0.6 + iq * 1.6); b.pwT = 0.15 + (1 - iq) * 0.35 + Math.random() * 0.4;
+    if (!c.power) c.power = (b.d.iq ?? 0) > 0.8 ? ['dash', 'dash', 'shield', 'heal', 'slam', 'blink', 'turbo', 'shock', 'time'][(Math.random() * 9) | 0] : POWER_LIST[(Math.random() * POWER_LIST.length) | 0].id; const t = b.target, d = t ? t.pos.distanceTo(c.pos) : 99, see = b.visible, low = c.health < 55;
+    const go = { dash: see ? d < 26 && (R(0.3) || (iq > 0.7 && b.hurtT > 0)) : iq > 0.6 && R(0.12), blink: see && d > 9 && d < 24 && R(0.3), grapple: !see && R(0.14), leap: see && R(0.12), shield: see && (low || (iq > 0.7 && b.hurtT > 0)), slam: see && d < 6.5, time: see && d < 7, shock: see && d < 5.5, heal: c.health < 60 && (!see || iq > 0.8), wall: see && (low || (iq > 0.7 && c.reloadT > 0.5)) && d > 6, cloak: low && R(0.5) || (iq > 0.8 && !see && R(0.05)), turbo: see && R(0.22) }[c.power];
     if (go) use(c, { mx: b.inp.mx, mz: b.inp.mz });
   }
   function reset(c) { c.pwCd = 0; c.grap = null; c.pwSlam = 0; c.bubble = 0; c.bubbleT = 0; c.turboT = 0; c.cloakT = 0; c.tzT = 0; c.regen = null; c.glideT = 0; c.trails = null; if (c.root) c.root.traverse && undefined; }
