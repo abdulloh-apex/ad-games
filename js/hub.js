@@ -40,7 +40,7 @@ const ART = {
   dash: '<path d="M24 8l16 16-16 16L8 24z M24 16l8 8-8 8-8-8z"/>',
 };
 const card = (g) => `<${g.url ? `a href="${g.url}"` : 'button'} class="hb-game${g.soon ? ' soon' : ''}" data-g="${g.id}">
-  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=11" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span>${g.fresh ? '<em class="hb-new">NEW</em>' : ''}</div>
+  <div class="hb-thumb t-${g.art}"><img src="assets/thumbs/${g.id}.jpg?v=12" alt="${g.name}" loading="lazy"><span>${g.soon ? 'COMING SOON' : 'PLAY'}</span>${g.fresh ? '<em class="hb-new">NEW</em>' : ''}</div>
   <b>${g.name}</b><small>${g.tag}</small><p>${g.desc}</p>
   <span class="hb-vote" data-vg="${g.id}"><span role="button" tabindex="0" data-v="1" title="I like it">👍 <i>0</i></span><span role="button" tabindex="0" data-v="-1" title="Not for me">👎 <i>0</i></span></span></${g.url ? 'a' : 'button'}>`;
 // likes and dislikes: one vote per player per game, tap again to take it back
@@ -100,7 +100,7 @@ async function chats() {
 // a big moving banner for the newest games
 function hero() {
   const list = [...GAMES.filter((g) => g.fresh), ...GAMES.filter((g) => !g.fresh && !g.soon)], el = $('hbHero'); if (!el || !list.length) return;
-  el.innerHTML = list.map((g, i) => `<a class="hb-slide${i ? '' : ' on'}" href="${g.url || '#'}" data-g="${g.id}"><img src="assets/thumbs/${g.id}.jpg?v=11" alt="" loading="${i < 2 ? 'eager' : 'lazy'}"><div class="hb-slide-t"><em>${g.fresh ? 'NEW GAME' : g.tag}</em><h2>${g.name}</h2><p>${g.desc}</p><span>▶ PLAY NOW</span></div></a>`).join('') + `<div class="hb-dots">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`;
+  el.innerHTML = list.map((g, i) => `<a class="hb-slide${i ? '' : ' on'}" href="${g.url || '#'}" data-g="${g.id}"><img src="assets/thumbs/${g.id}.jpg?v=12" alt="" loading="${i < 2 ? 'eager' : 'lazy'}"><div class="hb-slide-t"><em>${g.fresh ? 'NEW GAME' : g.tag}</em><h2>${g.name}</h2><p>${g.desc}</p><span>▶ PLAY NOW</span></div></a>`).join('') + `<div class="hb-dots">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`;
   let k = 0; setInterval(() => { const s = el.querySelectorAll('.hb-slide'), d = el.querySelectorAll('.hb-dots i'); s[k].classList.remove('on'); d[k].classList.remove('on'); k = (k + 1) % s.length; s[k].classList.add('on'); d[k].classList.add('on'); }, 4500);
 }
 const REW = [100, 150, 200, 300, 400, 600, 1000];

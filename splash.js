@@ -2,7 +2,7 @@
 // Each game adds <script src="../splash.js" data-game="id" data-title="..." data-tag="..." data-genre="..." data-c1="#hex" data-c2="#hex"></script>
 (() => {
   const me = document.currentScript, d = me.dataset, root = new URL('./', me.src).href;
-  const c1 = d.c1 || '#2bc8ff', c2 = d.c2 || '#8b5cff', art = `${root}assets/thumbs/${d.game}.jpg?v=9`;
+  const c1 = d.c1 || '#2bc8ff', c2 = d.c2 || '#8b5cff', art = `${root}assets/thumbs/${d.game}.jpg?v=12`;
   const fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Lilita+One&display=swap'; document.head.appendChild(fl);
   const css = `
 #adSplash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#04050a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:opacity .6s ease,filter .6s ease,transform .6s ease}
