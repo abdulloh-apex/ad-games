@@ -24,3 +24,6 @@ The game, the white figure, the paint tools and the map Maple Town (`tools/blend
 
 ## Crown Soccer, Crown Volley, Street Hoops, Penalty Kings, Table Tennis
 All models, places, textures, sounds, rules and bots are made for AD GAMES in code (folder `sports/`). The players use the same avatars as Rift Rush. Font: Rubik (SIL Open Font License).
+
+## Sign-in
+`lib/auth.min.js` is @supabase/auth-js 2.121.0 (MIT License, Supabase).

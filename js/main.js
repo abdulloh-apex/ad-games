@@ -162,6 +162,7 @@ addEventListener('wheel', (e) => { if (G.state === 'match') input.wheel += Math.
 
 function requestLock() {
   if (isTouch) return;
+  const hub = $('hub'); if (hub && !hub.classList.contains('hidden')) return; // the Plaza loads behind the games page: never take the mouse away there
   // raw mouse input (no mouse acceleration from the computer) = tighter aim. Falls back if the browser can't.
   try {
     const r = canvas.requestPointerLock({ unadjustedMovement: true });
