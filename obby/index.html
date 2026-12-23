@@ -2,49 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <base href="../">
 <title>Sky Rift Obby · AD GAMES</title>
-<link rel="icon" href="assets/logo-xmas.png">
-<link rel="stylesheet" href="obby/obby.css?v=4">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
-<script src="loader.js?v=1798034911"></script>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="kit/kit.css?v=1798035504">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","./hubkit.js":"./hubkit.js?v=1798035504","./js/account.js":"./js/account.js?v=1798035504","./js/adlook.js":"./js/adlook.js?v=1798035504","./js/admin.js":"./js/admin.js?v=1798035504","./js/anticheat.js":"./js/anticheat.js?v=1798035504","./js/arsenal.js":"./js/arsenal.js?v=1798035504","./js/audio.js":"./js/audio.js?v=1798035504","./js/auras.js":"./js/auras.js?v=1798035504","./js/avatar.js":"./js/avatar.js?v=1798035504","./js/badge.js":"./js/badge.js?v=1798035504","./js/battlepass.js":"./js/battlepass.js?v=1798035504","./js/binds.js":"./js/binds.js?v=1798035504","./js/blade.js":"./js/blade.js?v=1798035504","./js/blocks.js":"./js/blocks.js?v=1798035504","./js/body.js":"./js/body.js?v=1798035504","./js/bot.js":"./js/bot.js?v=1798035504","./js/bots.js":"./js/bots.js?v=1798035504","./js/catalog.js":"./js/catalog.js?v=1798035504","./js/character.js":"./js/character.js?v=1798035504","./js/commands.js":"./js/commands.js?v=1798035504","./js/confetti.js":"./js/confetti.js?v=1798035504","./js/detail.js":"./js/detail.js?v=1798035504","./js/dm.js":"./js/dm.js?v=1798035504","./js/draws.js":"./js/draws.js?v=1798035504","./js/emotes2.js":"./js/emotes2.js?v=1798035504","./js/extras.js":"./js/extras.js?v=1798035504","./js/feel.js":"./js/feel.js?v=1798035504","./js/finishers2.js":"./js/finishers2.js?v=1798035504","./js/friends.js":"./js/friends.js?v=1798035504","./js/fx.js":"./js/fx.js?v=1798035504","./js/gems.js":"./js/gems.js?v=1798035504","./js/gunaura.js":"./js/gunaura.js?v=1798035504","./js/hub.js":"./js/hub.js?v=1798035504","./js/items2.js":"./js/items2.js?v=1798035504","./js/locks.js":"./js/locks.js?v=1798035504","./js/looks.js":"./js/looks.js?v=1798035504","./js/main.js":"./js/main.js?v=1798035504","./js/maps.js":"./js/maps.js?v=1798035504","./js/matchmaking.js":"./js/matchmaking.js?v=1798035504","./js/models.js":"./js/models.js?v=1798035504","./js/models3.js":"./js/models3.js?v=1798035504","./js/motionfx.js":"./js/motionfx.js?v=1798035504","./js/net.js":"./js/net.js?v=1798035504","./js/online.js":"./js/online.js?v=1798035504","./js/powers.js":"./js/powers.js?v=1798035504","./js/prints.js":"./js/prints.js?v=1798035504","./js/quests.js":"./js/quests.js?v=1798035504","./js/rank.js":"./js/rank.js?v=1798035504","./js/ribbons.js":"./js/ribbons.js?v=1798035504","./js/safety.js":"./js/safety.js?v=1798035504","./js/sew.js":"./js/sew.js?v=1798035504","./js/sfx.js":"./js/sfx.js?v=1798035504","./js/shop.js":"./js/shop.js?v=1798035504","./js/sigs.js":"./js/sigs.js?v=1798035504","./js/skinfx.js":"./js/skinfx.js?v=1798035504","./js/skins2.js":"./js/skins2.js?v=1798035504","./js/stage.js":"./js/stage.js?v=1798035504","./js/staged.js":"./js/staged.js?v=1798035504","./js/stages.js":"./js/stages.js?v=1798035504","./js/swordskill.js":"./js/swordskill.js?v=1798035504","./js/tabicons.js":"./js/tabicons.js?v=1798035504","./js/tailor.js":"./js/tailor.js?v=1798035504","./js/texmodels.js":"./js/texmodels.js?v=1798035504","./js/textures.js":"./js/textures.js?v=1798035504","./js/trinkets.js":"./js/trinkets.js?v=1798035504","./js/util.js":"./js/util.js?v=1798035504","./js/viewmodel.js":"./js/viewmodel.js?v=1798035504","./js/wardrobe.js":"./js/wardrobe.js?v=1798035504","./js/weapons.js":"./js/weapons.js?v=1798035504","./js/world.js":"./js/world.js?v=1798035504","./kit/kit.js":"./kit/kit.js?v=1798035504","./sports/scenes.js":"./sports/scenes.js?v=1798035504","./sports/sound.js":"./sports/sound.js?v=1798035504","./chameleon/net.js":"./chameleon/net.js?v=1798035504","./obby/look.js":"./obby/look.js?v=1798035504","./obby/obby.js":"./obby/obby.js?v=1798035504"}}</script>
+<script src="loader.js?v=1798035504"></script>
+<style>:root{--main:#2f8fc0;--on:#fff}.play #top,.play #acts{display:flex}#top,#acts{display:none}#top{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:4;align-items:center;gap:14px;height:44px;padding:0 17px;border-radius:13px;background:#22252d;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35);white-space:nowrap}#top>b{font-weight:800;font-size:18px}#progF{display:flex;gap:4px}#progF i{width:15px;height:10px;border-radius:4px;background:#454b59}#progF .ok{background:#58c322}#progF .on{background:#f4c21f}#timer{font-weight:700;font-size:17px;color:#c4cad6;font-variant-numeric:tabular-nums}.fl{display:flex;align-items:center;gap:5px;color:#c4cad6}.fl svg{width:17px;height:17px}
+#acts{position:fixed;right:14px;top:68px;z-index:4;flex-direction:column;gap:9px;align-items:flex-end}#skip{background:#f4c21f;color:#17130a}#dot{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(20,23,29,.6);z-index:3}#dot.on{display:block}#tipL{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:4;padding:8px 16px;border-radius:11px;background:#22252d;color:#fff;font-weight:700;opacity:0;transition:opacity .2s}#tipL.on{opacity:1}#buildHint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;padding:9px 16px;border-radius:12px;background:#f4c21f;color:#17130a;font-weight:700}
+.kh{display:none}@media (pointer:fine){.play .kh{display:flex;animation:kho .6s 10s both}}@keyframes kho{to{opacity:0;visibility:hidden}}#kBig{top:17%;font-size:clamp(32px,7.6vh,76px)}.play :is(#ads-btn,#adp-btn){opacity:0;pointer-events:none}body:not(.play) :is(.k-tb,.k-sticks){display:none}.kj{right:30px;bottom:calc(40px + env(safe-area-inset-bottom));width:104px;height:104px;font-size:19px}
+#kg{display:none}#kg.on{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:8px;background:#58c322;color:#12300a;font-weight:800}
+#menu{position:fixed;left:18px;top:76px;bottom:18px;z-index:4;width:min(500px,calc(100vw - 36px));overflow:auto;padding:22px;border-radius:20px;background:#22252d;color:#fff;scrollbar-width:thin;scrollbar-color:#454b59 transparent}#menu h1{margin:0;font-weight:900;font-size:34px;letter-spacing:-.03em;line-height:1}#menu h2{margin:18px 0 8px;font-weight:700;font-size:15.500px;color:#c4cad6}#rec{margin:6px 0 14px;color:#a9b0bf;min-height:20px}
+
+#maps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#maps button{padding:0 0 7px;border:0;border-radius:12px;background:#2d313b;color:#fff;font:600 13px/1.2 Rubik,sans-serif;overflow:hidden;cursor:pointer}#maps img{display:block;width:100%;height:auto;margin-bottom:6px}#maps .on{box-shadow:0 0 0 3px #f4c21f}
+
+
+
+#go{position:sticky;bottom:-2px;width:100%;min-height:56px;margin-top:18px;border:0;border-radius:15px;background:#f4c21f;color:#17130a;font:900 21px Rubik,sans-serif;box-shadow:0 4px 0 #a97f08,0 0 0 8px #22252d;cursor:pointer}#go:active{transform:translateY(3px);box-shadow:0 1px 0 #a97f08,0 0 0 8px #22252d}#sLv:not(.hidden)~#go{display:none}
+body:not(.play) #back{display:none}body:not(.play) :is(#ads-btn,#adp-btn){left:auto!important;right:16px}@media (max-width:760px),(max-height:480px){body:not(.play) #ads-btn{bottom:auto;top:8px;right:12px}body:not(.play) #adp-btn{bottom:auto;top:8px;right:64px}body:not(.play) #mute{display:none}}
+@media (max-width:760px){#menu{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:calc(100vh - 210px);padding:16px}#menu h1{font-size:27px}#maps{grid-template-columns:1fr 1fr}#maps button{font-size:14px}#info{left:10px;top:64px;padding:9px 11px;min-width:0}#tbl i{width:20px;height:20px;font-size:11.500px}#wd{top:64px;left:auto;right:10px;transform:none}#tm{top:112px;left:auto;right:16px;transform:none;font-size:38px}#ttl{font-size:15px}}
+@media (max-height:480px){#menu{top:60px;bottom:8px;width:min(560px,60vw);padding:14px}#menu h1{font-size:24px}#info{top:60px}#tm{top:62px}#qv{bottom:8px}#qv s{height:32px}}#menu{width:min(560px,calc(100vw - 36px))}#maps{grid-template-columns:repeat(3,1fr)}#maps button{text-align:left;padding-bottom:9px}#maps b,#maps small{display:block;padding:0 10px}#maps b{font-weight:800;font-size:15px}#maps small{margin-top:2px;color:#a9b0bf;font-size:13px}#maps button:disabled{opacity:.42;cursor:default}#maps button:hover:enabled{background:#3a3f4b}#bar100{height:9px;margin:0 0 14px;border-radius:5px;background:#17191f;overflow:hidden}#bar100 i{display:block;height:100%;border-radius:5px;background:#58c322}@media (min-width:761px){#menu{bottom:auto;max-height:calc(100vh - 94px)}}
+@media (max-width:760px){#maps{grid-template-columns:1fr 1fr}#maps img{height:70px;object-fit:cover}#menu{max-height:62vh}#top{left:134px;top:8px;transform:none;gap:9px;padding:0 11px}#progF{display:none}#acts{top:62px;right:8px}#acts .k-pill{min-height:38px;font-size:13px;padding:0 11px}}@media (max-height:480px){#maps{grid-template-columns:repeat(3,1fr)}#maps img{height:52px;object-fit:cover}#acts{top:62px}}</style>
 </head>
-<body>
+<body data-game="obby">
 <canvas id="c"></canvas>
-<header id="bar"><a class="back" href="./">◆ GAMES</a><div class="logo">SKY RIFT <i>OBBY</i></div><div class="keys">🔑 <b id="keys">—</b></div></header>
-<div id="hud" class="hidden">
-  <div id="world"></div>
-  <div id="stage">STAGE <b id="stN">1</b><span>/ <b id="stT">100</b></span></div>
-  <div id="prog"><i id="progF"></i></div>
-  <div id="stats"><span>⏱ <b id="timer">0:00</b></span><span>💀 <b id="deaths">0</b></span></div>
-  <button id="reset" title="Back to checkpoint (R)">↺ RESET</button>
-  <button id="skip" class="hidden" title="Skip this stage">⏭ SKIP STAGE</button>
-  <button id="cam" title="Change camera (V)">👁 FIRST PERSON</button>
-  <div id="dot"></div>
-  <div id="tipL"></div>
-</div>
-<div id="center"></div>
-<div id="pad" class="hidden"><div class="stick" id="stick"><i></i></div><div class="r"><button data-k="jump">JUMP</button></div></div>
-<div id="menu" class="ov"><div class="box">
-  <div class="big">SKY RIFT <i>OBBY</i></div>
-  <p class="sub">100 stages across 10 worlds. Jump, dodge and don't touch the glowing red.</p>
-  <div id="worlds"></div>
-  <button id="go" class="play">CONTINUE</button>
-  <details><summary>HOW TO PLAY</summary><ul>
-    <li><b>WASD</b> move, <b>SHIFT</b> sprint, <b>SPACE</b> jump, mouse to look (click the game to lock the mouse).</li>
-    <li><b>V</b> changes the camera: first person like Rift Rush, over the shoulder, or classic (scroll to zoom).</li>
-    <li>Walk into a <b>ladder tower</b> to climb it. Yellow arrow pads launch you. Clouds sink, lasers blink, wind pushes.</li>
-    <li>Glowing red parts and spinning bars knock you back to your last checkpoint. So does falling.</li>
-    <li>Blinking tiles vanish after you step on them. Pink pads bounce you high. Arrows push you.</li>
-    <li>Every checkpoint saves. Finish a world to unlock the next and earn keys. <b>R</b> sends you back to your checkpoint.</li>
-  </ul></details>
-</div></div>
-<div id="end" class="ov hidden"><div class="box"><div class="big" id="endT"></div><div id="endR"></div><p class="sub gold" id="endK"></p><button id="next" class="play">NEXT WORLD</button><a class="link" href="./">BACK TO GAMES</a></div></div>
-<script type="module" src="obby/obby.js?v=5"></script>
-<script src="splash.js?v=1798034911" data-game="obby" data-genre="OBBY|100 STAGES" data-title="Sky Rift Obby" data-tag="100 stages over 10 worlds" data-c1="#38e1ff" data-c2="#7dff6a"></script>
-<script type="module" src="party.js?g=obby&v=1798034911"></script>
-<script type="module" src="gamestore.js?g=obby&v=1798034911"></script>
-<script type="module" src="owner.js?g=obby&v=1798034911"></script>
+<div class="k-bar"><a class="gb" href="./">All games</a><button class="k-pill" id="back">Menu</button><span class="sp"></span><button class="k-pill" id="mute">Sound on</button></div>
+<div id="top"><b>Stage <span id="stN">1</span></b><div id="progF"></div><span id="timer">0:00</span><span class="fl"><svg viewBox="0 0 20 20"><path d="M10 2v11M5 9l5 5 5-5M4 18h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="deaths">0</b></span></div>
+<div id="acts"><button class="k-pill" id="cam">View</button><button class="k-pill" id="reset">Try again</button><button class="k-pill hidden" id="skip">Skip stage</button></div><div id="dot"></div><div id="tipL"></div>
+<div class="k-hint kh"><span><kbd>W A S D</kbd>run</span><span><kbd>Shift</kbd>faster</span><span><kbd>Space</kbd>jump</span><span><kbd>Mouse</kbd>look</span><span><kbd>V</kbd>view</span><span><kbd>R</kbd>try again</span></div>
+<section id="menu"><h1>Sky Rift Obby</h1><p id="rec"></p><div id="bar100"><i></i></div><div id="maps"></div><button id="go">Play</button></section>
+<div id="over" class="hidden"></div>
+<script type="module" src="obby/obby.js?v=1798035504"></script>
+<script src="splash.js?v=1798035504" data-game="obby"></script>
+<script type="module" src="backbtn.js?v=1798035504"></script>
+<script type="module" src="party.js?g=obby&v=1798035504"></script>
+<script type="module" src="gamestore.js?g=obby&v=1798035504"></script>
+<script type="module" src="owner.js?g=obby&v=1798035504"></script>
 </body>
 </html>
