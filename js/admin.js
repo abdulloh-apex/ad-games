@@ -209,7 +209,7 @@ function initGiveBox() {
     out(`✓ Sent to <b>${esc(x.name)}</b>${x.had ? ' (they already had it, so they just get your message)' : ''}. They will see your message next time they open the game.`, true);
   };
 }
-const parseAmt = (v) => { const m = String(v || '').trim().toLowerCase().replace(/[, _]/g, '').match(/^(\d+(?:\.\d+)?)([kmbt]?)/); return m ? Math.floor(parseFloat(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 })[m[2]]) : 0; };
+const parseAmt = (v) => { const m = String(v || '').trim().toLowerCase().replace(/[, _]/g, '').match(/^(\d+(?:\.\d+)?)([kmbtq]?)/); return m ? Math.min(9e15, Math.round(parseFloat(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12, q: 1e15 })[m[2]])) : 0; }; // "500t" and "500 trillion" both work
 function initKeysBox() {
   const out = (t, ok) => { $('keysOut').className = ok ? 'ok' : 'err'; $('keysOut').innerHTML = t; };
   $('keysBtn').onclick = async () => {
