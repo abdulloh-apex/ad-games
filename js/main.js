@@ -1093,21 +1093,22 @@ function updatePads(dt) {
   const el = $('padBar'); if (el) { el.classList.toggle('hidden', !at); if (at) { if (G.padAt !== at.d.t) { G.padAt = at.d.t; $('padName').textContent = at.d.t; el.style.setProperty('--pc', '#' + at.d.c.toString(16).padStart(6, '0')); } $('padFill').style.transform = `scaleX(${at.k.toFixed(3)})`; } else G.padAt = null; }
 }
 // the scoreboard cube over the Rift Core: real leaderboards (most wins on the front, best win streaks on the back)
-let boardTex = null, boardCv = null;
+let boardTex = null, boardCv = null, boardPg = 0; // five names at a time: a new page every 6 seconds, until everyone was shown
 function drawBoard(rows) {
   if (!boardCv) { boardCv = document.createElement('canvas'); boardCv.width = 2048; boardCv.height = 472; boardTex = new THREE.CanvasTexture(boardCv); boardTex.flipY = false; boardTex.colorSpace = THREE.SRGBColorSpace; boardTex.anisotropy = 8; }
   const g = boardCv.getContext('2d');
   [['wins', 'MOST WINS', '#f7b52c', 'wins'], ['streak', 'BEST WIN STREAKS', '#a98bff', 'in a row']].forEach(([k, title, col, unit], i) => {
-    const X = i * 1024, r = rows && rows[k]; g.fillStyle = '#0e1626'; g.fillRect(X, 0, 1024, 472); g.fillStyle = '#17233b'; g.fillRect(X + 14, 14, 996, 82); g.fillStyle = col; g.fillRect(X + 14, 96, 996, 6);
-    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = "54px 'Lilita One', Rubik, Arial"; g.fillText(title, X + 42, 58); g.textAlign = 'right'; g.fillStyle = col; g.font = "800 30px Rubik, Arial"; g.fillText('TOP 5', X + 984, 58);
+    const X = i * 1024, all = (rows && rows[k]) || [], pages = Math.max(1, Math.ceil(all.length / 5)), first = (boardPg % pages) * 5, r = all.slice(first, first + 5); g.fillStyle = '#0e1626'; g.fillRect(X, 0, 1024, 472); g.fillStyle = '#17233b'; g.fillRect(X + 14, 14, 996, 82); g.fillStyle = col; g.fillRect(X + 14, 96, 996, 6);
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = "54px 'Lilita One', Rubik, Arial"; g.fillText(title, X + 42, 58); g.textAlign = 'right'; g.fillStyle = col; g.font = "800 30px Rubik, Arial"; g.fillText(all.length > 5 ? `${first + 1}–${Math.min(all.length, first + 5)} OF ${all.length}` : 'TOP 5', X + 984, 58);
     for (let n = 0; n < 5; n++) {
-      const y = 140 + n * 66, x = r && r[n]; g.fillStyle = n % 2 ? '#121d32' : '#16233b'; g.fillRect(X + 14, y - 29, 996, 58); g.textAlign = 'left'; g.font = "44px 'Lilita One', Rubik, Arial"; g.fillStyle = ['#ffd257', '#dfe6f3', '#e2995c', '#8fa3c7', '#8fa3c7'][n]; g.fillText(String(n + 1), X + 44, y + 2);
+      const y = 140 + n * 66, x = r && r[n]; g.fillStyle = n % 2 ? '#121d32' : '#16233b'; g.fillRect(X + 14, y - 29, 996, 58); g.textAlign = 'left'; g.font = "44px 'Lilita One', Rubik, Arial"; g.fillStyle = ['#ffd257', '#dfe6f3', '#e2995c'][first + n] || '#8fa3c7'; if (first + n > 98) g.font = "32px 'Lilita One', Rubik, Arial"; g.fillText(String(first + n + 1), X + (first + n > 8 ? 34 : 44), y + 2); g.font = "44px 'Lilita One', Rubik, Arial";
       g.fillStyle = x ? '#f3f6ff' : '#4c5f85'; g.fillText(x ? String(x.name).slice(0, 18) : '- - -', X + 112, y + 2); if (x) { g.textAlign = 'right'; g.fillStyle = col; g.fillText(Number(x.value).toLocaleString(), X + 870, y + 2); g.font = "700 24px Rubik, Arial"; g.fillStyle = '#8fa3c7'; g.fillText(unit, X + 984, y + 4); }
     }
   });
   boardTex.needsUpdate = true; if (world.stage && world.stage.userData.u.uBoard) world.stage.userData.u.uBoard.value = boardTex;
 }
 let boardAt = 0, boardRows = null;
+setInterval(() => { if (!document.hidden && boardRows && lobby()) { boardPg++; drawBoard(boardRows); } }, 6000);
 function plazaBoard() {
   drawBoard(boardRows); (document.fonts && document.fonts.load ? document.fonts.load("44px 'Lilita One'").catch(() => {}) : Promise.resolve()).then(() => lobby() && drawBoard(boardRows));
   if (performance.now() < boardAt) return; boardAt = performance.now() + 60000;

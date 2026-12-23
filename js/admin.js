@@ -105,7 +105,10 @@ function render() {
   $('admCount').textContent = `· ${players.length}`;
   $('admStats').innerHTML = `<span><b>${players.length}</b> players</span><span><b class="g">${on}</b> online now</span><span><b class="r">${bn}</b> banned</span>` +
     top.map(([n, c]) => { const p = players.find((x) => x.country && (x.country.split('|')[1] || x.country) === n); return `<span>${flag(p.country.split('|')[0])} ${esc(n)} <b>${c}</b></span>`; }).join('');
-  const list = players.filter((p) => (filter === 'online' ? p.online : filter === 'banned' ? !!p.banned_until : filter === 'flagged' ? p.flags > 0 : true) && (!q || String(p.name).toLowerCase().includes(q) || String(p.id).includes(q)));
+  // people who opened the site once, never took a name and never played: kept apart, so this list is only real players
+  const guest = (p) => !p.matches && !p.online && !p.is_admin && !p.banned_until && !p.flags && !p.reports && /^player ?\d+$/i.test(p.name), names = players.filter((p) => !guest(p)).length;
+  $('admCount').textContent = `· ${names}`; $('admStats').firstChild.innerHTML = `<b>${names}</b> players`; $('admStats').firstChild.insertAdjacentHTML('afterend', `<span><b>${players.length - names}</b> visitors without a name</span>`);
+  const list = players.filter((p) => (filter === 'guest' ? guest(p) : filter === 'all' && !q ? !guest(p) : filter === 'online' ? p.online : filter === 'banned' ? !!p.banned_until : filter === 'flagged' ? p.flags > 0 : true) && (!q || String(p.name).toLowerCase().includes(q) || String(p.id).includes(q)));
   if (view !== 'players') return;
   $('admList').innerHTML = list.length ? '' : '<div class="adm-empty">No players here.</div>';
   liveBox();

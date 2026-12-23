@@ -140,7 +140,7 @@ export const Net = {
   codeList() { return this.call('rv_code_list'); },
   codeDelete(code) { return this.call('rv_code_delete', { p_code: code }); },
   async board(tab) {
-    try { return tab === 'week' ? await rpc('rv_board_week', { p_limit: 50, p_id: this.me ? this.me.id : null }) : await rpc('rv_board', { p_tab: tab, p_limit: 50, p_id: this.me ? this.me.id : null }); }
+    try { return tab === 'week' ? await rpc('rv_board_week', { p_limit: 1000, p_id: this.me ? this.me.id : null }) : await rpc('rv_board', { p_tab: tab, p_limit: 1000, p_id: this.me ? this.me.id : null }); }
     catch { return null; }
   },
 };
