@@ -7,11 +7,10 @@ function mergeGeometries(P) {
   return merge3(P.map((g0) => { const g = idx && idx !== P.length && g0.index ? g0.toNonIndexed() : g0, c = g.attributes.position.count; for (const [n, a] of names) if (!g.attributes[n]) g.setAttribute(n, new THREE.BufferAttribute(new a.array.constructor(c * a.itemSize).fill(n === 'color' ? 1 : 0), a.itemSize, a.normalized)); return g; }));
 }
 import { gunShader, surfOf } from './detail.js';
-import { MORE, MORE_SKIN } from './gunparts.js';
 import { setModelTools, hasModel, buildModel, hasSkinModel, buildSkin } from './models.js';
 import './models3.js';
+import './skins2.js';
 import { TEXW, texReady, texMaterial } from './texmodels.js';
-import { sunWeaponMesh } from './sunweapon.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // hands: two (rifle style) | heavy | shoulder | one (pistol style) | melee | util
@@ -49,9 +48,6 @@ export const WEAPONS = {
   freezeray: { name: 'FROST BEAM', short: 'FR', type: 'gun', auto: true, flame: 'ice', slow: true, tracer: 0x9fe8ff, dmg: 7, head: 1.2, rate: 0.08, mag: 50, reload: 2.0, spread: 0.02, adsSpread: 0.01, moveSpread: 0.01, recoil: 0.002, range: 30, falloff: [20, 30, 0.6], adsFov: 0.9, speed: 1.05, draw: 0.35, hands: 'one', sight: [0.09, -0.1], snd: 'freeze', rel: 'mag', desc: 'Freezes enemies so they move slowly.' },
   slingshot: { name: 'SLINGSHOT', short: 'SL', type: 'gun', proj: { speed: 58, grav: 7, kind: 'bouncy', bounce: 4, rest: 0.95, fuse: 2.4 }, auto: true, dmg: 10, head: 1.5, rate: 0.1, mag: 99, reload: 2.0, spread: 0.006, adsSpread: 0.002, moveSpread: 0.01, recoil: 0.02, range: 200, falloff: [200, 200, 1], adsFov: 0.86, speed: 1.08, draw: 0.25, hands: 'one', sight: [0.1, -0.08], snd: 'snap', rel: 'mag', desc: '99 bouncy balls. They keep all their damage when they bounce.' },
   spray: { name: 'SPRAY', short: 'SP', burst: 5, burstGap: 0.04, tracer: 0xff3bd0, shieldPass: true, type: 'gun', auto: true, dmg: 8, head: 1.3, rate: 0.42, mag: 30, reload: 1.6, spread: 0.022, adsSpread: 0.01, moveSpread: 0.01, recoil: 0.001, range: 80, falloff: [14, 40, 0.5], adsFov: 0.95, speed: 1.08, draw: 0.25, hands: 'one', sight: [0.1, -0.06], snd: 'spray', rel: 'mag', desc: 'Bursts of five that go straight through riot shields.' },
-  crownblade: { name: 'RIFT SABER', short: 'CB', type: 'melee', snd: 'heavy', dmg: 150, backstab: 150, rate: 0.5, range: 6.5, arc: -0.1, speed: 1.28, draw: 0.3, swing: 0.42, hands: 'melee', long: true, multi: true, owner: true, desc: 'OWNER WEAPON. Giant hitbox, one hit kills everyone in front of you.' },
-  doom: { name: 'RUIN LAUNCHER', short: 'DM', type: 'gun', proj: { speed: 70, grav: 0, kind: 'missile', radius: 13, explode: true }, dmg: 250, head: 1, rate: 0.45, mag: 4, reload: 1.6, spread: 0.003, adsSpread: 0.001, moveSpread: 0.008, recoil: 0.07, range: 300, falloff: [300, 300, 1], adsFov: 0.8, speed: 1, draw: 0.45, hands: 'shoulder', fore: -0.3, sight: [0.2, -0.15], snd: 'doom', rel: 'rocket', owner: true, desc: 'OWNER WEAPON. Huge explosions, 4 rockets per mag.' },
-  thunder: { name: 'STORM FIST', short: 'TH', type: 'gun', proj: { speed: 150, grav: 0, kind: 'spark', radius: 5, explode: true }, dmg: 110, head: 1, rate: 0.22, mag: 8, reload: 1.2, spread: 0.004, adsSpread: 0.001, moveSpread: 0.01, recoil: 0.04, range: 300, falloff: [300, 300, 1], adsFov: 0.85, speed: 1.1, draw: 0.3, hands: 'one', sight: [0.092, -0.25], snd: 'thunder', rel: 'mag', owner: true, desc: 'OWNER WEAPON. Explosive lightning shots.' },
   daggers: { name: 'DAGGERS', short: 'DG', type: 'melee', dual: true, backstab: 150, head: 2.66, proj: { speed: 62, grav: 4, kind: 'dagger' }, snd: 'knife', dmg: 30, rate: 0.28, range: 2.4, arc: 0.6, speed: 1.2, draw: 0.2, swing: 0.22, hands: 'melee', desc: 'One dagger in each hand. Left click: stab (backstab = 150). Right click: throw both. Double jump!' },
   fists: { name: 'FISTS', short: 'FI', type: 'melee', dual: true, snd: 'punch', dmg: 24, rate: 0.3, range: 2.2, arc: 0.6, speed: 1.22, draw: 0.15, swing: 0.25, hands: 'melee', desc: 'Punch! Fastest movement. Double jump!' },
   chainsaw: { name: 'CHAINSAW', short: 'CS', alt: 'saw', altCd: 5, type: 'melee', snd: 'chainsaw', auto: true, dmg: 11, rate: 0.1, range: 2.6, arc: 0.5, speed: 1.12, draw: 0.4, swing: 0.1, hands: 'melee', desc: 'Hold to shred. Right click: rev it up and run much faster while it cuts.' },
@@ -81,17 +77,10 @@ export const WEAPONS = {
   x_vortex: { name: 'BLACK HOLE', hidden: true, type: 'gun', proj: { speed: 30, grav: 0, kind: 'void', fuse: 0.75, vortex: 5.5 }, dmg: 12, head: 1, rate: 1, mag: 1, range: 90, falloff: [90, 90, 1], hands: 'two' },
   x_frost: { name: 'FREEZE BLAST', hidden: true, type: 'gun', proj: { speed: 70, grav: 0, kind: 'frost', fuse: 1.2, ice: 1.5 }, dmg: 16, head: 1, rate: 1, mag: 1, range: 90, falloff: [90, 90, 1], hands: 'two' },
   x_spear: { name: 'SPEAR', hidden: true, type: 'gun', pierce: true, proj: { speed: 62, grav: 8, kind: 'spear' }, dmg: 62, head: 1.6, rate: 1, mag: 1, range: 200, falloff: [200, 200, 1], hands: 'melee' },
-  davidsun: { name: "DAVID'S WEAPON", short: 'DW', type: 'gun', auto: true, sun: true, inf: true, beam: true, tracer: 0xffd21a, dmg: 5, head: 1.2, rate: 0.05, mag: 999, reload: 1, spread: 0.012, adsSpread: 0.004, moveSpread: 0.012, recoil: 0.002, range: 150, falloff: [60, 120, 0.85], adsFov: 0.85, speed: 1.05, draw: 0.35, hands: 'none', vmScale: 0.32, hip: [0.2, -0.02, -0.5], adsSide: [0.2, -0.02, -0.5], sight: [0.11, -0.05], snd: 'sunzap', rel: 'mag', gift: true, desc: 'A sun on your back. 5 damage, 20 laser shots a second, never runs out. Made for David.' },
-  bloodrose: { name: "AUGUST'S BLOOD ROSE", short: 'BR', type: 'gun', auto: true, inf: true, tracer: 0xff4d6d, petals: true, dmg: 10, head: 1.5, rate: 0.085, mag: 999, reload: 1.5, spread: 0.014, adsSpread: 0.0022, moveSpread: 0.024, recoil: 0.01, range: 160, falloff: [45, 90, 0.85], adsFov: 0.7, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rifle', rel: 'mag', gift: true, desc: '10 damage, never runs out of bullets. Made for August.' },
-  chasear: { name: "CHASE'S AR", short: 'CA', type: 'gun', auto: true, tracer: 0xffc46b, dmg: 35, head: 1.5, rate: 0.095, mag: 30, reload: 1.7, spread: 0.016, adsSpread: 0.0025, moveSpread: 0.026, recoil: 0.012, range: 160, falloff: [40, 85, 0.8], adsFov: 0.7, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rifle', rel: 'mag', gift: true, desc: '35 damage, fast fire. Made for Chase.' },
-  aurum: { name: "AUGUST'S WEAPON: RIFLE", short: 'AU', type: 'gun', auto: true, tracer: 0xffd23f, dmg: 26, head: 1.6, rate: 0.09, mag: 32, reload: 1.6, spread: 0.016, adsSpread: 0.0025, moveSpread: 0.024, recoil: 0.01, range: 160, falloff: [40, 85, 0.8], adsFov: 0.7, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rifle', rel: 'mag', gift: true, modes: true, desc: 'Every gun in one. E switches: Rifle, Shotgun, Sniper, Missile, Ghost. Powers: X uses, Z switches (Gold Cloak, Gold Dash, Gold Shield).' },
-  aurum_sg: { name: "AUGUST'S WEAPON: SHOTGUN", short: 'AU', type: 'gun', base: 'aurum', tracer: 0xffd23f, pellets: 8, dmg: 13, head: 1.35, rate: 0.8, mag: 6, reload: 2.0, spread: 0.08, adsSpread: 0.06, moveSpread: 0.01, recoil: 0.04, range: 60, falloff: [8, 24, 0.3], adsFov: 0.85, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'shotgun', rel: 'mag', desc: 'Shotgun mode.' },
-  aurum_sn: { name: "AUGUST'S WEAPON: SNIPER", short: 'AU', type: 'gun', base: 'aurum', tracer: 0xffd23f, dmg: 90, head: 1.9, rate: 1.2, mag: 5, reload: 2.2, spread: 0.07, adsSpread: 0, moveSpread: 0.05, recoil: 0.05, range: 320, falloff: [300, 320, 1], adsFov: 0.3, speed: 0.95, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], scope: true, snd: 'sniper', rel: 'mag', desc: 'Sniper mode.' },
-  aurum_ms: { name: "AUGUST'S WEAPON: GUIDED MISSILE", short: 'AU', type: 'gun', base: 'aurum', proj: { speed: 42, grav: 0, kind: 'missile', radius: 7, explode: true, guided: true }, dmg: 95, head: 1, rate: 0.9, mag: 3, reload: 2.2, spread: 0.002, adsSpread: 0.001, moveSpread: 0.008, recoil: 0.06, range: 300, falloff: [300, 300, 1], adsFov: 0.8, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rpg', rel: 'mag', desc: 'Missile mode: it flies where you look.' },
-  aurum_gh: { name: "AUGUST'S WEAPON: GHOST", short: 'AU', type: 'gun', base: 'aurum', auto: true, tracer: 0xfff3c0, dmg: 22, head: 1.5, rate: 0.1, mag: 30, reload: 1.6, spread: 0.018, adsSpread: 0.003, moveSpread: 0.024, recoil: 0.009, range: 140, falloff: [35, 70, 0.75], adsFov: 0.7, speed: 1.08, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rifle', rel: 'mag', ghost: true, desc: 'Ghost mode: invisible while you hold it. Shooting shows you for 1 second.' },
 };
-WEAPONS.aurum_rl = { name: "AUGUST'S WEAPON: ROCKET LAUNCHER", short: 'AU', type: 'rocket', base: 'aurum', gold: true, dmg: 100, radius: 5.5, rate: 0.75, mag: 2, reload: 2.4, spread: 0.004, adsSpread: 0.001, moveSpread: 0.01, recoil: 0.06, projSpeed: 46, adsFov: 0.8, speed: 1, draw: 0.4, hands: 'two', fore: -0.4, sight: [0.118, -0.06], snd: 'rpg', rel: 'mag', desc: 'Rocket mode: big golden rockets that explode. Rocket jump works too.' };
-export const AURUM_MODES = ['aurum', 'aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh'];
+// weapons that left the game: whoever still has one in an old setup gets a normal one instead
+const GONE = { doom: 'rpg', thunder: 'pistol', crownblade: 'katana', chasear: 'rifle', aurum: 'rifle', davidsun: 'energy', bloodrose: 'rifle' };
+export const realKey = (k) => (WEAPONS[k] ? k : GONE[k] || (/^aurum_/.test(k || '') ? 'rifle' : k));
 export const baseKey = (k) => (WEAPONS[k] && WEAPONS[k].base) || k;
 for (const k in WEAPONS) WEAPONS[k].key = k;
 
@@ -112,277 +101,11 @@ function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
   return g;
 }
 const bx = (w, h, d, color, x, y, z, rx, ry, rz) => { const r = Math.min(w, h, d) * 0.22; const g = r > 0.0012 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, 0.012)) : new THREE.BoxGeometry(w, h, d); g.isRounded = r > 0.0012; return part(g, color, x, y, z, rx, ry, rz); };
-const cube = (w, h, d, color, x, y, z, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
 setModelTools({ part, box: (w, h, d, r, light) => light && r < 0.006 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, light ? 1 : r > 0.008 ? 4 : 2, Math.min(r, Math.min(w, h, d) * 0.49)) });
+
 const cyl = (r, h, color, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.CylinderGeometry(r, r, h, seg), color, x, y, z, rx, ry, rz);
-
-const DARK = 0x4a515c, MID = 0x5d6572, BLACK = 0x2c3036, ACC = 0xf2b33d, TAN = 0xc9b48a, WOOD = 0x8a5a33, OLIVE = 0x56663f, SILVER = 0xc9d0d8, RED = 0xd63a3a, GOLD = 0xe8b830;
+const BLACK = 0x2c3036, SILVER = 0xc9d0d8, RED = 0xd63a3a, GOLD = 0xe8b830;
 const HALF = Math.PI / 2;
-
-const BUILD = {
-
-  bow: () => {
-    const P = [bx(0.04, 0.16, 0.05, WOOD, 0, 0, 0)];
-    for (let i = 1; i <= 6; i++) { const a = i * 0.16, y = Math.sin(a) * 0.52, z = (1 - Math.cos(a)) * 0.38 - 0.02; P.push(bx(0.035, 0.1, 0.04, i % 2 ? WOOD : 0x6e4426, 0, y, z, -a), bx(0.035, 0.1, 0.04, i % 2 ? WOOD : 0x6e4426, 0, -y, z, a)); }
-    P.push(bx(0.006, 1.02, 0.006, 0xeeeeee, 0, 0, 0.36), bx(0.012, 0.012, 0.75, 0xcfb58a, 0.02, 0, -0.08), bx(0.03, 0.03, 0.05, SILVER, 0.02, 0, -0.46), bx(0.004, 0.04, 0.08, RED, 0.02, 0.02, 0.27));
-    return { parts: P, muzzle: [0.02, 0, -0.5] };
-  },
-  crossbow: () => ({
-    parts: [bx(0.07, 0.08, 0.62, WOOD, 0, 0, -0.1), bx(0.05, 0.12, 0.08, BLACK, 0, -0.09, 0.08, -0.3), bx(0.06, 0.1, 0.18, WOOD, 0, -0.02, 0.28),
-      bx(0.7, 0.04, 0.05, DARK, 0, 0.03, -0.36), bx(0.66, 0.006, 0.006, 0xeeeeee, 0, 0.04, -0.12), bx(0.012, 0.012, 0.42, SILVER, 0, 0.06, -0.2), bx(0.03, 0.04, 0.03, RED, 0, 0.065, -0.42),
-      bx(0.05, 0.05, 0.12, BLACK, 0, 0.09, -0.02)],
-    muzzle: [0, 0.06, -0.45], dot: [0, 0.09, -0.02],
-  }),
-  flamethrower: () => ({
-    parts: [bx(0.09, 0.1, 0.5, 0xb33a1f, 0, 0, -0.1), cyl(0.03, 0.3, BLACK, 0, 0.01, -0.5, HALF), cyl(0.045, 0.06, DARK, 0, 0.01, -0.67, HALF),
-      bx(0.05, 0.13, 0.06, BLACK, 0, -0.1, 0.06, -0.25), cyl(0.07, 0.34, 0xe2a12c, 0, -0.1, -0.2, HALF), bx(0.06, 0.1, 0.18, BLACK, 0, 0, 0.26), bx(0.02, 0.06, 0.02, 0x3a8fe0, 0, -0.06, -0.62)],
-    muzzle: [0, 0.01, -0.72],
-  }),
-  glauncher: () => ({
-    parts: [bx(0.08, 0.1, 0.4, OLIVE, 0, 0, -0.06), cyl(0.05, 0.36, BLACK, 0, 0.02, -0.38, HALF), bx(0.05, 0.13, 0.06, BLACK, 0, -0.1, 0.06, -0.25), bx(0.06, 0.1, 0.2, OLIVE, 0, 0, 0.26), bx(0.03, 0.04, 0.06, BLACK, 0, 0.09, -0.08)],
-    sub: { cyl: { parts: [cyl(0.085, 0.14, DARK, 0, -0.01, -0.12, HALF, 0, 0, 6)], pivot: [0, -0.01, -0.12] } },
-    muzzle: [0, 0.02, -0.57], dot: [0, 0.11, -0.08],
-  }),
-  paintball: () => ({
-    parts: [bx(0.08, 0.1, 0.38, 0x2f7fe0, 0, 0, -0.08), cyl(0.026, 0.3, BLACK, 0, 0.02, -0.4, HALF), cyl(0.07, 0.12, 0xffd23f, 0, 0.13, -0.08), bx(0.05, 0.12, 0.06, BLACK, 0, -0.1, 0.04, -0.25),
-      cyl(0.05, 0.2, SILVER, 0, -0.03, 0.2, HALF), bx(0.06, 0.1, 0.06, BLACK, 0, -0.02, 0.32)],
-    muzzle: [0, 0.02, -0.56],
-  }),
-  energy: () => ({
-    parts: [bx(0.09, 0.12, 0.5, 0xe8edf2, 0, 0, -0.08), bx(0.092, 0.03, 0.4, 0x2be0ff, 0, 0.03, -0.1), bx(0.05, 0.06, 0.2, DARK, 0, 0.01, -0.42), bx(0.05, 0.12, 0.06, DARK, 0, -0.1, 0.06, -0.25),
-      bx(0.07, 0.1, 0.18, 0xe8edf2, 0, 0, 0.26), bx(0.03, 0.03, 0.03, 0x2be0ff, 0, 0.01, -0.53), bx(0.04, 0.05, 0.1, DARK, 0, 0.1, -0.05)],
-    muzzle: [0, 0.01, -0.55], dot: [0, 0.125, -0.05],
-  }),
-  gunblade: () => ({
-    parts: [bx(0.08, 0.1, 0.36, BLACK, 0, 0, -0.06), cyl(0.03, 0.22, DARK, 0, 0.03, -0.34, HALF), bx(0.012, 0.09, 0.5, 0xdfe5ec, 0, -0.07, -0.4), bx(0.05, 0.13, 0.06, BLACK, 0, -0.1, 0.06, -0.25), bx(0.06, 0.1, 0.16, RED, 0, 0, 0.2)],
-    muzzle: [0, 0.03, -0.46],
-  }),
-  distortion: () => ({
-    parts: [bx(0.1, 0.12, 0.44, 0x2a1a3a, 0, 0, -0.08), cyl(0.06, 0.1, 0xc04cff, 0, 0.01, -0.34, HALF), cyl(0.04, 0.14, 0x2a1a3a, 0, 0.01, -0.44, HALF), bx(0.05, 0.12, 0.06, BLACK, 0, -0.1, 0.06, -0.25), bx(0.07, 0.1, 0.18, 0x2a1a3a, 0, 0, 0.24), bx(0.104, 0.02, 0.3, 0xc04cff, 0, 0.04, -0.06)],
-    muzzle: [0, 0.01, -0.52],
-  }),
-  shorty: () => ({
-    parts: [cyl(0.025, 0.24, DARK, 0.02, 0.03, -0.13, HALF), cyl(0.025, 0.24, DARK, -0.02, 0.03, -0.13, HALF), bx(0.06, 0.06, 0.1, BLACK, 0, 0.02, 0.02), bx(0.04, 0.11, 0.05, WOOD, 0, -0.06, 0.07, -0.35)],
-    muzzle: [0, 0.03, -0.26],
-  }),
-  epistols: () => ({
-    parts: [bx(0.04, 0.06, 0.2, 0xe8edf2, 0, 0.03, -0.06), bx(0.042, 0.015, 0.16, 0x2be0ff, 0, 0.055, -0.06), bx(0.035, 0.1, 0.045, DARK, 0, -0.04, 0.02, -0.25), bx(0.02, 0.02, 0.02, 0x2be0ff, 0, 0.03, -0.17)],
-    muzzle: [0, 0.03, -0.18],
-  }),
-  exogun: () => ({
-    parts: [bx(0.05, 0.08, 0.22, 0x8a3fd6, 0, 0.03, -0.07), bx(0.03, 0.03, 0.1, 0xff9a2b, 0, 0.035, -0.22), cyl(0.04, 0.06, 0xff9a2b, 0, 0.03, -0.02, HALF), bx(0.04, 0.11, 0.05, BLACK, 0, -0.05, 0.03, -0.25)],
-    muzzle: [0, 0.035, -0.28],
-  }),
-  flaregun: () => ({
-    parts: [bx(0.05, 0.07, 0.14, 0xff7a1d, 0, 0.03, -0.02), cyl(0.032, 0.16, 0xff7a1d, 0, 0.04, -0.12, HALF), bx(0.04, 0.1, 0.05, 0xff7a1d, 0, -0.04, 0.03, -0.3), bx(0.01, 0.03, 0.02, BLACK, 0, -0.01, -0.02)],
-    muzzle: [0, 0.04, -0.21],
-  }),
-  freezeray: () => ({
-    parts: [bx(0.06, 0.07, 0.18, 0xdfeff8, 0, 0.03, -0.04), cyl(0.04, 0.05, 0x9fe8ff, 0, 0.03, -0.15, HALF), cyl(0.06, 0.02, 0x9fe8ff, 0, 0.03, -0.19, HALF), cyl(0.06, 0.02, 0x9fe8ff, 0, 0.03, -0.12, HALF), bx(0.04, 0.1, 0.05, DARK, 0, -0.04, 0.03, -0.25)],
-    muzzle: [0, 0.03, -0.21],
-  }),
-  slingshot: () => ({
-    parts: [bx(0.035, 0.14, 0.035, WOOD, 0, -0.04, 0), bx(0.03, 0.12, 0.03, WOOD, 0.05, 0.07, 0, 0, 0, -0.45), bx(0.03, 0.12, 0.03, WOOD, -0.05, 0.07, 0, 0, 0, 0.45),
-      bx(0.006, 0.006, 0.16, 0xd64a3a, 0.08, 0.12, 0.08, 0, 0.4), bx(0.006, 0.006, 0.16, 0xd64a3a, -0.08, 0.12, 0.08, 0, -0.4), bx(0.05, 0.03, 0.02, 0x6e4426, 0, 0.12, 0.15)],
-    muzzle: [0, 0.12, -0.05],
-  }),
-  spray: () => ({
-    parts: [cyl(0.04, 0.2, 0xe03a3a, 0, 0.0, 0), cyl(0.041, 0.04, SILVER, 0, 0.11, 0), bx(0.02, 0.03, 0.03, BLACK, 0, 0.145, -0.01)],
-    muzzle: [0, 0.145, -0.04],
-  }),
-  daggers: () => ({
-    parts: [bx(0.03, 0.035, 0.1, BLACK, 0, 0, 0.02), bx(0.06, 0.02, 0.015, GOLD, 0, 0, -0.035), bx(0.01, 0.04, 0.16, 0xd4dbe3, 0, 0, -0.12), bx(0.01, 0.02, 0.04, 0xd4dbe3, 0, 0.0, -0.215, 0.6)],
-    muzzle: [0, 0, -0.22],
-  }),
-  fists: () => ({
-    parts: [bx(0.11, 0.1, 0.12, 0xd62828, 0, 0, -0.02), bx(0.1, 0.06, 0.06, 0xd62828, 0, -0.06, 0.05), bx(0.112, 0.02, 0.06, 0xffffff, 0, -0.05, 0.08)],
-    muzzle: [0, 0, -0.1],
-  }),
-  chainsaw: () => ({
-    parts: [bx(0.12, 0.14, 0.22, 0xf27a1d, 0, 0, 0.05), bx(0.03, 0.08, 0.55, SILVER, 0, -0.01, -0.33), bx(0.032, 0.012, 0.55, BLACK, 0, 0.035, -0.33), bx(0.032, 0.012, 0.55, BLACK, 0, -0.055, -0.33),
-      bx(0.02, 0.1, 0.02, BLACK, 0, 0.1, 0.02), bx(0.1, 0.02, 0.02, BLACK, 0, 0.15, 0.02)],
-    muzzle: [0, 0, -0.6],
-  }),
-  axe: () => ({
-    parts: [bx(0.04, 0.04, 0.9, WOOD, 0, 0, -0.25), bx(0.02, 0.26, 0.2, 0xb8c0ca, 0, 0.08, -0.64), bx(0.022, 0.06, 0.05, DARK, 0, -0.02, -0.64), bx(0.045, 0.045, 0.08, BLACK, 0, 0, 0.12)],
-    muzzle: [0, 0, -0.7],
-  }),
-  molotov: () => ({
-    parts: [cyl(0.05, 0.14, 0x4a8a3a, 0, 0, 0), cyl(0.02, 0.07, 0x4a8a3a, 0, 0.1, 0), bx(0.03, 0.05, 0.03, 0xeedcb0, 0, 0.15, 0), bx(0.02, 0.03, 0.02, 0xff7a1d, 0, 0.19, 0)],
-    muzzle: [0, 0, 0],
-  }),
-  smoke: () => ({ parts: [cyl(0.045, 0.16, 0x8a9099, 0, 0, 0), cyl(0.046, 0.03, 0x34b04a, 0, 0.04, 0), bx(0.02, 0.04, 0.02, BLACK, 0, 0.1, 0)], muzzle: [0, 0, 0] }),
-  jumppad: () => ({ parts: [cyl(0.12, 0.04, DARK, 0, 0, 0, 0, 0, 0, 16), cyl(0.09, 0.045, 0x34e0a8, 0, 0.005, 0, 0, 0, 0, 16), bx(0.04, 0.05, 0.04, 0xffd23f, 0, 0.03, 0)], muzzle: [0, 0, 0] }),
-  tripmine: () => ({ parts: [bx(0.14, 0.04, 0.1, 0x2a1a3a, 0, 0, 0), bx(0.06, 0.045, 0.06, 0xc04cff, 0, 0.005, 0), bx(0.01, 0.06, 0.01, 0xc04cff, 0.05, 0.04, 0)], muzzle: [0, 0, 0] }),
-  warpstone: () => ({ parts: [part(new THREE.OctahedronGeometry(0.08), 0x8a4fd6, 0, 0, 0), part(new THREE.OctahedronGeometry(0.05), 0xd9b8ff, 0, 0, 0.02)], muzzle: [0, 0, 0] }),
-  warhorn: () => ({ parts: [part(new THREE.ConeGeometry(0.07, 0.3, 10, 1, true), 0xe8d8a8, 0, 0, -0.1, -HALF), bx(0.03, 0.03, 0.08, GOLD, 0, 0, 0.08), cyl(0.075, 0.02, GOLD, 0, 0, -0.25, HALF)], muzzle: [0, 0, -0.3] }),
-  rifle: () => ({
-    parts: [
-      bx(0.08, 0.11, 0.42, DARK, 0, 0.02, -0.1), bx(0.082, 0.022, 0.2, ACC, 0, -0.02, -0.08), bx(0.075, 0.085, 0.26, MID, 0, 0.012, -0.42),
-      bx(0.036, 0.036, 0.17, BLACK, 0, 0.025, -0.63), bx(0.05, 0.05, 0.05, BLACK, 0, 0.025, -0.73), bx(0.05, 0.13, 0.06, BLACK, 0, -0.09, 0.04, -0.3),
-      bx(0.065, 0.11, 0.24, DARK, 0, 0.0, 0.23), bx(0.07, 0.05, 0.03, BLACK, 0, -0.01, 0.36), bx(0.05, 0.02, 0.11, BLACK, 0, 0.085, -0.06),
-      bx(0.008, 0.05, 0.06, BLACK, 0.027, 0.118, -0.06), bx(0.008, 0.05, 0.06, BLACK, -0.027, 0.118, -0.06), bx(0.062, 0.008, 0.06, BLACK, 0, 0.146, -0.06),
-    ],
-    sub: { mag: { parts: [bx(0.055, 0.19, 0.09, BLACK, 0, -0.12, -0.13, 0.18)] } },
-    muzzle: [0, 0.025, -0.77], dot: [0, 0.118, -0.06],
-  }),
-  burst: () => ({
-    parts: [
-      bx(0.085, 0.12, 0.5, TAN, 0, 0.02, 0), bx(0.03, 0.03, 0.32, BLACK, 0, 0.095, -0.04), bx(0.03, 0.035, 0.02, BLACK, 0, 0.11, 0.06),
-      bx(0.01, 0.035, 0.01, BLACK, 0, 0.11, -0.22), bx(0.036, 0.036, 0.2, BLACK, 0, 0.03, -0.34), bx(0.05, 0.12, 0.06, BLACK, 0, -0.09, -0.02, -0.25),
-      bx(0.07, 0.12, 0.04, BLACK, 0, 0.0, 0.26), bx(0.087, 0.02, 0.22, BLACK, 0, -0.03, -0.1),
-    ],
-    sub: { mag: { parts: [bx(0.05, 0.17, 0.08, BLACK, 0, -0.1, 0.13, 0.1)] } },
-    muzzle: [0, 0.03, -0.45],
-  }),
-  shotgun: () => ({
-    parts: [
-      bx(0.08, 0.1, 0.26, DARK, 0, 0.02, -0.05), bx(0.045, 0.045, 0.62, BLACK, 0, 0.05, -0.46), bx(0.04, 0.04, 0.45, DARK, 0, 0.0, -0.4),
-      bx(0.065, 0.11, 0.3, WOOD, 0, -0.01, 0.22, 0.08), bx(0.05, 0.12, 0.06, WOOD, 0, -0.08, 0.05, -0.3), bx(0.012, 0.014, 0.012, 0xffffff, 0, 0.08, -0.73),
-    ],
-    sub: { pump: { parts: [bx(0.068, 0.062, 0.18, WOOD, 0, -0.005, -0.42)] } },
-    muzzle: [0, 0.05, -0.78],
-  }),
-  sniper: () => ({
-    parts: [
-      bx(0.08, 0.1, 0.38, OLIVE, 0, 0.02, -0.05), bx(0.032, 0.032, 0.62, BLACK, 0, 0.035, -0.55), bx(0.05, 0.045, 0.07, BLACK, 0, 0.035, -0.88),
-      bx(0.055, 0.055, 0.32, BLACK, 0, 0.12, -0.06), bx(0.07, 0.07, 0.06, BLACK, 0, 0.12, -0.24), bx(0.065, 0.065, 0.05, BLACK, 0, 0.12, 0.12),
-      bx(0.02, 0.04, 0.03, BLACK, 0, 0.08, -0.12), bx(0.02, 0.04, 0.03, BLACK, 0, 0.08, 0.02), bx(0.05, 0.12, 0.06, OLIVE, 0, -0.08, 0.06, -0.3),
-      bx(0.065, 0.13, 0.32, OLIVE, 0, -0.01, 0.3), bx(0.05, 0.03, 0.15, OLIVE, 0, 0.07, 0.28),
-    ],
-    sub: {
-      bolt: { parts: [bx(0.07, 0.018, 0.018, SILVER, 0.06, 0.05, 0.04), bx(0.03, 0.03, 0.03, SILVER, 0.1, 0.05, 0.04)] },
-      mag: { parts: [bx(0.05, 0.08, 0.09, BLACK, 0, -0.07, -0.05)] },
-    },
-    muzzle: [0, 0.035, -0.93],
-  }),
-  minigun: () => {
-    const bar = [];
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; bar.push(bx(0.03, 0.03, 0.55, BLACK, Math.cos(a) * 0.045, 0.02 + Math.sin(a) * 0.045, -0.45)); }
-    bar.push(bx(0.13, 0.13, 0.03, DARK, 0, 0.02, -0.7), bx(0.12, 0.12, 0.03, DARK, 0, 0.02, -0.45));
-    return {
-      parts: [
-        bx(0.16, 0.16, 0.32, DARK, 0, 0.02, -0.05), bx(0.03, 0.03, 0.22, BLACK, 0, 0.15, -0.05), bx(0.03, 0.05, 0.03, BLACK, 0, 0.12, -0.15),
-        bx(0.03, 0.05, 0.03, BLACK, 0, 0.12, 0.05), bx(0.05, 0.12, 0.06, BLACK, 0, -0.1, 0.05, -0.2), bx(0.12, 0.13, 0.15, OLIVE, 0.11, -0.04, 0.0),
-        bx(0.165, 0.03, 0.2, ACC, 0, -0.04, -0.05),
-      ],
-      sub: { barrels: { parts: bar, pivot: [0, 0.02, -0.45] } },
-      muzzle: [0, 0.02, -0.75],
-    };
-  },
-  rpg: () => ({
-    parts: [
-      bx(0.12, 0.12, 0.95, OLIVE, 0, 0.06, -0.12), bx(0.15, 0.15, 0.06, DARK, 0, 0.06, 0.36), bx(0.13, 0.13, 0.04, DARK, 0, 0.06, -0.58),
-      bx(0.05, 0.12, 0.06, BLACK, 0, -0.07, 0.0, -0.2), bx(0.05, 0.12, 0.06, BLACK, 0, -0.07, -0.3), bx(0.02, 0.05, 0.02, BLACK, 0, 0.145, -0.25),
-      bx(0.04, 0.03, 0.02, BLACK, 0, 0.135, 0.05),
-    ],
-    sub: { rocket: { parts: [part(new THREE.ConeGeometry(0.075, 0.24, 8), RED, 0, 0.06, -0.74, -HALF), bx(0.085, 0.085, 0.07, OLIVE, 0, 0.06, -0.6)] } },
-    muzzle: [0, 0.06, -0.62],
-  }),
-  pistol: () => ({
-    parts: [
-      bx(0.05, 0.055, 0.25, 0x30343b, 0, 0.045, -0.08), bx(0.046, 0.032, 0.2, BLACK, 0, 0.005, -0.07), bx(0.046, 0.13, 0.07, BLACK, 0, -0.065, 0.02, -0.22),
-      bx(0.052, 0.01, 0.05, ACC, 0, 0.074, 0.02), bx(0.01, 0.016, 0.012, 0xffffff, 0, 0.08, -0.19), bx(0.01, 0.016, 0.012, 0xffffff, 0.013, 0.08, 0.03),
-      bx(0.01, 0.016, 0.012, 0xffffff, -0.013, 0.08, 0.03),
-    ],
-    sub: { mag: { parts: [bx(0.036, 0.04, 0.05, BLACK, 0, -0.14, 0.04, -0.22)] } },
-    muzzle: [0, 0.045, -0.21],
-  }),
-  uzi: () => ({
-    parts: [
-      bx(0.06, 0.085, 0.24, DARK, 0, 0.045, -0.06), bx(0.025, 0.025, 0.06, BLACK, 0, 0.05, -0.21), bx(0.045, 0.13, 0.06, BLACK, 0, -0.05, 0.0, -0.1),
-      bx(0.04, 0.06, 0.04, BLACK, 0, -0.02, -0.13), bx(0.01, 0.02, 0.01, BLACK, 0, 0.098, -0.15), bx(0.02, 0.02, 0.01, BLACK, 0, 0.098, 0.03),
-      bx(0.062, 0.012, 0.1, ACC, 0, 0.09, -0.05),
-    ],
-    sub: { mag: { parts: [bx(0.035, 0.12, 0.045, BLACK, 0, -0.15, 0.01, -0.1)] } },
-    muzzle: [0, 0.05, -0.25],
-  }),
-  revolver: () => ({
-    parts: [
-      bx(0.04, 0.045, 0.2, SILVER, 0, 0.05, -0.16), bx(0.03, 0.025, 0.16, SILVER, 0, 0.02, -0.14), bx(0.045, 0.07, 0.1, SILVER, 0, 0.035, 0.0),
-      bx(0.042, 0.12, 0.06, WOOD, 0, -0.06, 0.05, -0.35), bx(0.015, 0.03, 0.02, SILVER, 0, 0.08, 0.05), bx(0.008, 0.02, 0.01, SILVER, 0, 0.082, -0.25),
-    ],
-    sub: { cyl: { parts: [bx(0.066, 0.066, 0.08, 0x8a9099, 0, 0.035, -0.035), bx(0.07, 0.03, 0.06, 0x8a9099, 0, 0.035, -0.035)], pivot: [0, 0.035, -0.035] } },
-    muzzle: [0, 0.05, -0.27],
-  }),
-  crownblade: () => ({
-    parts: [
-      bx(0.045, 0.045, 0.3, 0x3a1f6a, 0, 0, 0.1), sph(0.045, GOLD, 0, 0, 0.27), sph(0.022, 0xff0000, 0, 0, 0.31),
-      bx(0.3, 0.055, 0.06, GOLD, 0, 0, -0.08), cone(0.03, 0.08, GOLD, 0.12, 0.06, -0.08), cone(0.03, 0.08, GOLD, -0.12, 0.06, -0.08), cone(0.03, 0.1, GOLD, 0, 0.07, -0.08),
-      sph(0.032, 0xff0000, 0, 0, -0.115), bx(0.016, 0.11, 1.2, 0xffe9a0, 0, 0, -0.72), bx(0.02, 0.03, 1.16, 0xffffff, 0, 0, -0.72), bx(0.006, 0.012, 1.1, 0xffff00, 0, 0.045, -0.72),
-      part(new THREE.ConeGeometry(0.056, 0.16, 4).scale(0.3, 1, 1), 0xffe9a0, 0, 0, -1.4, -HALF),
-    ],
-    muzzle: [0, 0, -1.4],
-  }),
-  doom: () => ({
-    parts: [
-      cyl(0.11, 1.0, 0x17171d, 0, 0.06, -0.12, HALF), cyl(0.125, 0.09, GOLD, 0, 0.06, 0.34, HALF), cyl(0.13, 0.12, GOLD, 0, 0.06, -0.6, HALF), cyl(0.118, 0.05, GOLD, 0, 0.06, -0.15, HALF),
-      bx(0.018, 0.018, 0.78, 0xff0000, 0.108, 0.06, -0.12), bx(0.018, 0.018, 0.78, 0xff0000, -0.108, 0.06, -0.12), bx(0.018, 0.018, 0.78, 0xff0000, 0, 0.168, -0.12),
-      bx(0.05, 0.13, 0.06, BLACK, 0, -0.09, 0.0, -0.2), bx(0.05, 0.12, 0.06, BLACK, 0, -0.09, -0.3), bx(0.06, 0.06, 0.2, GOLD, 0, 0.21, -0.12), sph(0.028, 0xff0000, 0, 0.21, -0.23),
-      cone(0.04, 0.09, GOLD, 0, 0.26, 0.05), cone(0.03, 0.07, GOLD, 0.05, 0.24, 0.05), cone(0.03, 0.07, GOLD, -0.05, 0.24, 0.05),
-    ],
-    sub: { rocket: { parts: [cone(0.09, 0.26, 0xff2020, 0, 0.06, -0.79, -HALF), cyl(0.09, 0.08, GOLD, 0, 0.06, -0.63, HALF)] } },
-    muzzle: [0, 0.06, -0.68],
-  }),
-  thunder: () => ({
-    parts: [
-      bx(0.056, 0.06, 0.29, GOLD, 0, 0.045, -0.09), bx(0.05, 0.035, 0.22, 0x17171d, 0, 0.005, -0.08), bx(0.05, 0.13, 0.07, 0x3a1f6a, 0, -0.065, 0.02, -0.22),
-      bx(0.01, 0.012, 0.27, 0x00ffff, 0.03, 0.05, -0.09), bx(0.01, 0.012, 0.27, 0x00ffff, -0.03, 0.05, -0.09), sph(0.026, 0x00ffff, 0, 0.045, -0.245),
-      bx(0.012, 0.05, 0.02, 0x00ffff, 0, 0.1, -0.02, 0, 0, 0.5), bx(0.012, 0.05, 0.02, 0x00ffff, 0.012, 0.13, -0.02, 0, 0, -0.5),
-    ],
-    sub: { mag: { parts: [bx(0.04, 0.1, 0.05, 0x00ffff, 0, -0.1, 0.03, -0.22)] } },
-    muzzle: [0, 0.045, -0.26],
-  }),
-  knife: () => ({
-    parts: [
-      bx(0.036, 0.042, 0.13, BLACK, 0, 0, 0.02), bx(0.05, 0.065, 0.016, 0x555b66, 0, 0, -0.05), bx(0.012, 0.048, 0.22, 0xd4dbe3, 0, 0.004, -0.165),
-      bx(0.011, 0.026, 0.05, 0xd4dbe3, 0, 0.014, -0.295), bx(0.013, 0.008, 0.2, ACC, 0, -0.018, -0.16),
-    ],
-    muzzle: [0, 0, -0.3],
-  }),
-  katana: () => ({
-    parts: [
-      bx(0.036, 0.036, 0.26, 0x1a1a1a, 0, 0, 0.06), bx(0.04, 0.012, 0.03, RED, 0, 0.02, 0.0), bx(0.04, 0.012, 0.03, RED, 0, 0.02, 0.1),
-      bx(0.09, 0.09, 0.02, GOLD, 0, 0, -0.08), bx(0.012, 0.05, 0.8, 0xdfe5ec, 0, 0.005, -0.49), bx(0.011, 0.03, 0.06, 0xdfe5ec, 0, 0.012, -0.92),
-      bx(0.013, 0.01, 0.78, 0xffffff, 0, -0.018, -0.48),
-    ],
-    muzzle: [0, 0, -0.9],
-  }),
-  scythe: () => ({
-    parts: [
-      bx(0.036, 0.036, 1.3, WOOD, 0, 0, -0.35), bx(0.05, 0.05, 0.05, DARK, 0, 0, -0.98), bx(0.05, 0.05, 0.05, DARK, 0, 0, 0.25),
-      bx(0.012, 0.55, 0.1, 0xb8c0c8, 0, -0.26, -1.0, 0.25), bx(0.011, 0.14, 0.07, 0xb8c0c8, 0, -0.55, -0.9, 0.7), bx(0.014, 0.5, 0.02, 0xffffff, 0, -0.24, -0.95, 0.25),
-    ],
-    muzzle: [0, -0.3, -1.0],
-  }),
-  grenade: () => ({
-    parts: [
-      part(new THREE.IcosahedronGeometry(0.058, 1), 0x4f7d3a, 0, 0, 0), cyl(0.022, 0.03, 0x8a8f98, 0, 0.065, 0),
-      bx(0.012, 0.07, 0.02, 0x8a8f98, 0.025, 0.04, 0, 0, 0, -0.3), part(new THREE.TorusGeometry(0.014, 0.004, 4, 8), 0xd0d4da, -0.02, 0.085, 0),
-    ],
-    muzzle: [0, 0, 0],
-  }),
-  flashbang: () => ({
-    parts: [cyl(0.036, 0.12, 0x9aa3ad, 0, 0, 0), cyl(0.038, 0.02, 0x3a3f46, 0, 0.03, 0), cyl(0.02, 0.025, 0x6b7280, 0, 0.07, 0), bx(0.012, 0.08, 0.02, 0x6b7280, 0.03, 0.03, 0, 0, 0, -0.2), part(new THREE.TorusGeometry(0.014, 0.004, 4, 8), 0xd0d4da, -0.02, 0.09, 0)],
-    muzzle: [0, 0, 0],
-  }),
-  satchel: () => ({
-    parts: [
-      bx(0.17, 0.12, 0.08, 0x6b5233, 0, 0, 0), bx(0.172, 0.045, 0.082, 0x5a4329, 0, 0.045, 0), bx(0.03, 0.124, 0.084, 0x3d2e1c, 0.05, 0, 0), bx(0.03, 0.124, 0.084, 0x3d2e1c, -0.05, 0, 0),
-      bx(0.05, 0.03, 0.03, 0x2c3036, 0, 0.075, 0), bx(0.018, 0.018, 0.018, 0xff2a2a, 0.04, 0.072, -0.025), cyl(0.004, 0.07, 0x2c3036, -0.06, 0.1, 0.02),
-      bx(0.12, 0.01, 0.012, 0x2a2a2a, 0, 0.02, -0.042),
-    ],
-    muzzle: [0, 0, 0],
-  }),
-  detonator: () => ({
-    parts: [bx(0.05, 0.1, 0.03, 0x3a3f46, 0, 0, 0), bx(0.03, 0.02, 0.02, 0xff2a2a, 0, 0.06, 0), cyl(0.004, 0.09, 0x1c1f23, 0.018, 0.09, 0.006), bx(0.03, 0.015, 0.002, 0x5be08a, 0, 0.02, -0.016)],
-    muzzle: [0, 0, 0],
-  }),
-  medkit: () => ({
-    parts: [bx(0.22, 0.15, 0.08, 0xf2f2f2, 0, 0.04, -0.04), bx(0.04, 0.11, 0.012, RED, 0, 0.04, -0.083), bx(0.11, 0.04, 0.012, RED, 0, 0.04, -0.083), bx(0.09, 0.02, 0.02, DARK, 0, 0.125, -0.04), bx(0.224, 0.02, 0.082, RED, 0, -0.025, -0.04)],
-    muzzle: [0, 0, 0],
-  }),
-};
 
 const cache = {};
 // ---------------------------------------------------------------- weapon SKINS (new looks for each weapon)
@@ -399,7 +122,7 @@ export const NAMED_SKINS = [
   ['axe', 'shred', 'The Shred', 130], ['chainsaw', 'handsaw', 'Handsaw', 70], ['bow', 'compound', 'Compound Bow', 90], ['flashbang', 'disco', 'Disco Ball', 80],
   ['flashbang', 'camera', 'Camera', 60], ['minigun', 'laser', 'Laser Gun 3000', 140], ['uzi', 'water', 'Water Uzi', 70],
   ['knife', 'glass', 'Frostbite Knife', 10000000], ['katana', 'crystal', 'Frostbite Katana', 10000000], ['daggers', 'diamond', 'Frostbite Daggers', 10000000], ['scythe', 'ice', 'Frostbite Scythe', 10000000],
-  // real skins: each one is a new model
+  // redesigned skins: the ids are old, so whoever had one keeps one (names in skins2.js)
   ['rifle', 'foamblaster', 'Foam Blaster', 35], ['rifle', 'plasma', 'Plasma Carbine', 100], ['pistol', 'flintlock', 'Flintlock', 60], ['pistol', 'raygun', 'Ray Pistol', 100],
   ['shotgun', 'blunderbuss', 'Blunderbuss', 60], ['sniper', 'railgun', 'Railgun', 160], ['knife', 'dragonfang', 'Dragon Fang', 100], ['katana', 'candycane', 'Candy Cane Katana', 60],
   ['katana', 'dragonblade', 'Dragonbone Blade', 110], ['scythe', 'dragonscythe', 'Dragonbone Scythe', 160], ['axe', 'viking', 'Viking Axe', 60], ['fists', 'bearpaw', 'Bear Paws', 35],
@@ -408,65 +131,6 @@ export const NAMED_SKINS = [
   // the Royal Key set
   ['rifle', 'royal', 'Royal Key Rifle', 1000], ['burst', 'royal', 'Royal Key Burst Rifle', 1000], ['shotgun', 'royal', 'Royal Key Shotgun', 1000], ['sniper', 'royal', 'Royal Key Sniper', 1000], ['energy', 'royal', 'Royal Key Energy Rifle', 1000], ['rpg', 'royal', 'Royal Key RPG', 1000], ['bow', 'royal', 'Royal Key Bow', 1000], ['revolver', 'royal', 'Royal Key Revolver', 1000], ['uzi', 'royal', 'Royal Key Uzi', 1000], ['epistols', 'royal', 'Royal Key Energy Pistols', 1000], ['pistol', 'royal', 'Royal Key Handgun', 1000], ['daggers', 'royal', 'Royal Key Daggers', 1000], ['axe', 'royal', 'Royal Key Battle Axe', 1000], ['knife', 'royal', 'Royal Key Claw', 1000], ['grenade', 'royal', 'Royal Key Lock Grenade', 1000],
 ];
-const G_CYAN = 0x00ffff, G_PINK = 0xff00ff, G_GREEN = 0x00ff66;
-const sg = (geo, sx, sy, sz) => geo.scale(sx, sy, sz);
-const sph = (r, color, x, y, z, sx = 1, sy = 1, sz = 1) => part(sg(new THREE.SphereGeometry(r, 16, 12), sx, sy, sz), color, x, y, z);
-const tor = (r, t, color, x, y, z, rx = 0, ry = 0, rz = 0, arc = Math.PI * 2) => part(new THREE.TorusGeometry(r, t, 8, 24, arc), color, x, y, z, rx, ry, rz);
-const cone = (r, h, color, x, y, z, rx = 0, ry = 0, rz = 0, seg = 16) => part(new THREE.ConeGeometry(r, h, seg), color, x, y, z, rx, ry, rz);
-function flake(r, color, x, y, z) {
-  const P = [];
-  for (let k = 0; k < 3; k++) {
-    const a = (k * Math.PI) / 3;
-    P.push(cube(0.012, r * 2, 0.012, color, 0, 0, 0).rotateX(a).translate(x, y, z));
-    for (const sgn of [1, -1]) for (const sb of [1, -1]) P.push(cube(0.01, r * 0.45, 0.01, color, 0, 0, 0).rotateX(a + sb * 0.8).translate(x, y + Math.cos(a) * r * 0.55 * sgn, z + Math.sin(a) * r * 0.55 * sgn));
-  }
-  return P;
-}
-const SKIN_BUILD = {
-  chancla: () => [bx(0.036, 0.042, 0.11, BLACK, 0, 0, 0.02), bx(0.09, 0.025, 0.28, 0x2f7fe0, 0, -0.01, -0.16), bx(0.092, 0.008, 0.28, 0x9fd4ff, 0, 0.006, -0.16), bx(0.012, 0.03, 0.12, 0xff7a1d, 0.03, 0.02, -0.17, 0, 0.5), bx(0.012, 0.03, 0.12, 0xff7a1d, -0.03, 0.02, -0.17, 0, -0.5)],
-  karambit: () => { const P = [bx(0.034, 0.05, 0.12, 0x1a1a1a, 0, 0, 0.02), tor(0.03, 0.008, SILVER, 0, 0, 0.11, 0, HALF)]; for (let i = 0; i < 6; i++) { const a = i * 0.22; P.push(bx(0.01, 0.035, 0.05, 0xd4dbe3, 0, -Math.sin(a) * 0.12 + 0.02, -0.06 - Math.sin(a + 0.3) * 0.1 - i * 0.012, -a)); } return P; },
-  cane: () => { const P = []; for (let i = 0; i < 10; i++) P.push(cyl(0.018, 0.035, i % 2 ? 0xf2f2f2 : 0xe8283a, 0, 0, 0.06 - i * 0.034, HALF)); P.push(tor(0.05, 0.018, 0xe8283a, 0, 0.05, -0.29, 0, HALF, 0, Math.PI)); return P; },
-  aces: () => [bx(0.03, 0.035, 0.08, BLACK, 0, 0, 0.02), bx(0.006, 0.1, 0.15, 0xf2f2f2, 0, 0, -0.1), bx(0.008, 0.03, 0.03, 0xd61f1f, 0, 0, -0.1, HALF / 2), bx(0.008, 0.014, 0.014, 0x111111, 0, 0.035, -0.04), bx(0.008, 0.014, 0.014, 0x111111, 0, -0.035, -0.16)],
-  snow: () => [bx(0.03, 0.035, 0.1, 0x9fd8ff, 0, 0, 0.02), ...flake(0.09, 0xf2f2f2, 0, 0, -0.14), ...flake(0.05, 0x7cc2ff, 0.008, 0, -0.14)],
-  shuriken: () => { const P = [bx(0.03, 0.035, 0.08, BLACK, 0, 0, 0.03), cyl(0.025, 0.012, DARK, 0, 0, -0.1, 0, 0, HALF)]; for (let k = 0; k < 4; k++) P.push(cone(0.022, 0.1, SILVER, 0, 0, 0, 0, 0, 0, 4).rotateX(k * HALF).translate(0, Math.cos(k * HALF) * 0.05, -0.1 + Math.sin(k * HALF) * 0.05)); return P; },
-  planes: () => [bx(0.03, 0.035, 0.08, 0x3aa0ff, 0, 0, 0.03), cone(0.07, 0.24, 0xf2f2f2, 0, 0, -0.12, -HALF, 0, 0, 3), bx(0.004, 0.05, 0.18, 0xdcdcdc, 0, -0.02, -0.1)],
-  keytana: () => [tor(0.07, 0.016, GOLD, 0, 0, 0.12, 0, HALF), bx(0.03, 0.03, 0.82, GOLD, 0, 0, -0.35), bx(0.012, 0.06, 0.04, GOLD, 0, -0.04, -0.62), bx(0.012, 0.08, 0.04, GOLD, 0, -0.05, -0.7), bx(0.012, 0.05, 0.04, GOLD, 0, -0.035, -0.76), bx(0.05, 0.05, 0.03, 0xb88a10, 0, 0, 0.0)],
-  glass: () => [bx(0.04, 0.046, 0.15, 0xe6edf3, 0, 0, 0.03), bx(0.044, 0.012, 0.15, 0x8fa0b0, 0, 0.025, 0.03), part(new THREE.ConeGeometry(0.05, 0.36, 4).scale(0.45, 1, 1), 0xbff4ff, 0, 0.012, -0.22, -HALF),
-    part(new THREE.ConeGeometry(0.02, 0.13, 4), 0xdafcff, 0.024, 0.03, -0.1, -HALF + 0.35), part(new THREE.ConeGeometry(0.018, 0.1, 4), 0xdafcff, -0.022, -0.02, -0.12, -HALF - 0.35), bx(0.004, 0.012, 0.3, 0x00ffff, 0, 0.012, -0.2)],
-  crystal: () => [bx(0.038, 0.038, 0.27, 0x2a1f4a, 0, 0, 0.06), part(new THREE.OctahedronGeometry(0.06), 0x9d7bff, 0, 0, -0.08), part(new THREE.ConeGeometry(0.055, 0.95, 4).scale(0.35, 1, 1), 0xcdbbff, 0, 0, -0.56, -HALF),
-    bx(0.006, 0.014, 0.85, 0xff00ff, 0, 0, -0.5), part(new THREE.ConeGeometry(0.025, 0.16, 4), 0xe8ddff, 0.035, 0.04, -0.2, -HALF + 0.5), part(new THREE.ConeGeometry(0.025, 0.14, 4), 0xe8ddff, -0.035, -0.03, -0.3, -HALF - 0.5)],
-  diamond: () => [bx(0.032, 0.036, 0.1, 0xdff6ff, 0, 0, 0.03), part(new THREE.OctahedronGeometry(0.034), 0x7ff3ff, 0, 0, 0.1), bx(0.07, 0.02, 0.016, 0x9fe8ff, 0, 0, -0.03),
-    part(new THREE.ConeGeometry(0.042, 0.22, 4).scale(0.4, 1, 1), 0xbdf6ff, 0, 0, -0.15, -HALF), bx(0.004, 0.01, 0.18, 0x00ffff, 0, 0, -0.13)],
-  saber: () => [cyl(0.03, 0.26, 0x9aa3b2, 0, 0, 0.05, HALF), cyl(0.034, 0.03, BLACK, 0, 0, -0.07, HALF), bx(0.012, 0.03, 0.04, RED, 0.03, 0, 0.05), cyl(0.022, 0.85, G_CYAN, 0, 0, -0.52, HALF), sph(0.022, G_CYAN, 0, 0, -0.945)],
-  anchor: () => [cyl(0.02, 0.9, 0x6e4426, 0, 0, -0.3, HALF), cyl(0.03, 0.5, 0x4a515c, 0, 0, -0.95, HALF), bx(0.035, 0.3, 0.035, 0x4a515c, 0, 0, -0.85), tor(0.18, 0.025, 0x4a515c, 0, -0.06, -1.15, 0, HALF, 0, Math.PI), cone(0.04, 0.08, 0x4a515c, 0, 0.12, -1.15, 0, 0, 0, 4), cone(0.04, 0.08, 0x4a515c, 0, -0.24, -1.15, Math.PI, 0, 0, 4), tor(0.04, 0.012, 0x4a515c, 0, 0, -0.7, 0, HALF)],
-  keythe: () => [cyl(0.022, 1.0, GOLD, 0, 0, -0.35, HALF), tor(0.08, 0.02, GOLD, 0, 0, 0.2, 0, HALF), bx(0.015, 0.06, 0.2, GOLD, 0, -0.06, -0.9), bx(0.015, 0.06, 0.05, GOLD, 0, -0.1, -0.82), bx(0.012, 0.36, 0.06, 0xffe28a, 0, 0.14, -0.86, 0.3)],
-  boxing: () => [sph(0.075, 0xd62828, 0, 0.005, -0.04, 1, 1, 1.15), sph(0.035, 0xd62828, 0.05, -0.02, -0.02), cyl(0.055, 0.06, 0xf2f2f2, 0, 0, 0.06, HALF)],
-  brass: () => [bx(0.1, 0.09, 0.1, 0xf5cd30, 0, 0, -0.02), ...[-0.036, -0.012, 0.012, 0.036].map((x) => tor(0.016, 0.006, GOLD, x, 0.02, -0.075, 0, 0, HALF)), bx(0.1, 0.012, 0.02, GOLD, 0, -0.005, -0.075)],
-  pencil: () => [cyl(0.07, 0.75, 0xffc61f, 0, 0.04, -0.12, HALF, 0, 0, 6), cone(0.07, 0.18, 0xe6c48a, 0, 0.04, -0.585, -HALF, 0, 0, 6), cone(0.024, 0.06, 0x333333, 0, 0.04, -0.66, -HALF, 0, 0, 6), cyl(0.072, 0.05, SILVER, 0, 0.04, 0.27, HALF), cyl(0.07, 0.07, 0xff7ab6, 0, 0.04, 0.33, HALF), bx(0.05, 0.12, 0.06, BLACK, 0, -0.08, 0.05, -0.2)],
-  firework: () => [cyl(0.075, 0.7, 0xd62828, 0, 0.04, -0.12, HALF), ...[-0.3, -0.1, 0.1].map((z) => cyl(0.077, 0.03, GOLD, 0, 0.04, z, HALF)), cone(0.075, 0.14, 0x2f7fe0, 0, 0.04, -0.54, -HALF), ...[0, 1, 2, 3].map((k) => bx(0.01, 0.08, 0.1, GOLD, Math.cos(k * HALF) * 0.08, 0.04 + Math.sin(k * HALF) * 0.08, 0.22)), bx(0.05, 0.12, 0.06, BLACK, 0, -0.08, 0.05, -0.2)],
-  broom: () => { const P = [cyl(0.022, 1.0, 0x8a5a33, 0, 0.02, -0.2, HALF), bx(0.05, 0.12, 0.06, 0x6e4426, 0, -0.08, 0.05, -0.3), cyl(0.05, 0.04, 0xc0392b, 0, 0.02, -0.68, HALF)]; for (let k = 0; k < 10; k++) P.push(cyl(0.008, 0.26, k % 2 ? 0xe8c46a : 0xd9b04f, Math.cos(k) * 0.035, 0.02 + Math.sin(k) * 0.035, -0.82, HALF + Math.cos(k) * 0.08, 0, Math.sin(k) * 0.08)); return P; },
-  present: () => [bx(0.16, 0.16, 0.3, 0xd62828, 0, 0.02, -0.05), bx(0.162, 0.03, 0.302, 0x34b04a, 0, 0.02, -0.05), bx(0.03, 0.162, 0.302, 0x34b04a, 0, 0.02, -0.05), tor(0.03, 0.01, 0x34b04a, 0.03, 0.11, -0.05, 0, 0, HALF), tor(0.03, 0.01, 0x34b04a, -0.03, 0.11, -0.05, 0, 0, HALF), cyl(0.03, 0.3, DARK, 0, 0.03, -0.33, HALF), bx(0.05, 0.12, 0.06, BLACK, 0, -0.1, 0.06, -0.25)],
-  balloon: () => [sph(0.085, 0x3aa0ff, 0, 0, 0, 1, 1.15, 1), cone(0.02, 0.03, 0x3aa0ff, 0, 0.1, 0), sph(0.012, 0x2a7ed0, 0, 0.12, 0)],
-  whoopee: () => [sph(0.1, 0xff7ab6, 0, 0, 0, 1, 0.4, 1), cyl(0.02, 0.07, 0xe05a9a, 0, 0, 0.11, HALF)],
-  sandwich: () => [bx(0.18, 0.04, 0.16, 0xd9a35b, 0, 0.06, 0), bx(0.2, 0.015, 0.18, 0x4be05b, 0, 0.033, 0), bx(0.17, 0.02, 0.15, 0xe03a3a, 0, 0.015, 0), bx(0.19, 0.01, 0.17, 0xffd23f, 0, 0.0, 0), bx(0.18, 0.04, 0.16, 0xd9a35b, 0, -0.025, 0)],
-  briefcase: () => [bx(0.22, 0.16, 0.07, 0x6b3f22, 0, 0, 0), bx(0.08, 0.03, 0.02, BLACK, 0, 0.1, 0), bx(0.03, 0.02, 0.072, GOLD, 0.06, 0.06, 0), bx(0.03, 0.02, 0.072, GOLD, -0.06, 0.06, 0)],
-  blaster: () => [bx(0.06, 0.08, 0.22, 0xf2f2f2, 0, 0.03, -0.07), cyl(0.03, 0.12, 0x2f7fe0, 0, 0.03, -0.22, HALF), cyl(0.034, 0.02, G_CYAN, 0, 0.03, -0.27, HALF), bx(0.062, 0.02, 0.14, G_CYAN, 0, 0.065, -0.07), bx(0.045, 0.11, 0.05, 0x2f7fe0, 0, -0.05, 0.03, -0.3)],
-  hand: () => [bx(0.08, 0.09, 0.1, 0xf5cd30, 0, 0, 0), bx(0.028, 0.028, 0.14, 0xf5cd30, 0, 0.03, -0.11), bx(0.026, 0.06, 0.026, 0xf5cd30, 0.03, 0.07, -0.01), bx(0.06, 0.03, 0.06, 0xe8b830, 0, -0.035, -0.05)],
-  boba: () => [cyl(0.075, 0.2, 0xf2e6d0, 0, 0.03, -0.1, HALF), cyl(0.08, 0.02, 0xd8c4a0, 0, 0.03, -0.21, HALF), cyl(0.02, 0.3, 0x111111, 0, 0.06, -0.33, HALF), ...[0, 1, 2, 3, 4].map((k) => sph(0.02, 0x2a1a10, Math.cos(k * 1.3) * 0.04, -0.01, -0.02 - k * 0.02)), bx(0.05, 0.12, 0.06, BLACK, 0, -0.08, 0.04, -0.25)],
-  goal: () => [bx(0.02, 0.18, 0.02, 0xf2f2f2, 0.06, 0.05, 0), bx(0.02, 0.18, 0.02, 0xf2f2f2, -0.06, 0.05, 0), bx(0.14, 0.02, 0.02, 0xf2f2f2, 0, 0.14, 0), bx(0.02, 0.1, 0.02, 0xf2f2f2, 0, -0.06, 0), bx(0.12, 0.12, 0.004, 0xcfd6de, 0, 0.07, 0.05)],
-  ak: () => [bx(0.075, 0.1, 0.4, 0x2c3036, 0, 0.02, -0.1), bx(0.07, 0.07, 0.22, 0x8a5a33, 0, 0.0, -0.4), cyl(0.016, 0.24, BLACK, 0, 0.03, -0.62, HALF), bx(0.012, 0.06, 0.012, BLACK, 0, 0.07, -0.68), bx(0.05, 0.13, 0.06, 0x8a5a33, 0, -0.09, 0.05, -0.3),
-    bx(0.06, 0.12, 0.26, 0x8a5a33, 0, -0.03, 0.24, 0.15), ...[0, 1, 2].map((k) => bx(0.05, 0.07, 0.06, 0xd9a520, 0, -0.1 - k * 0.055, -0.12 - k * 0.02, 0.3 + k * 0.12))],
-  tommy: () => [bx(0.075, 0.1, 0.38, 0x2c3036, 0, 0.02, -0.12), cyl(0.03, 0.28, BLACK, 0, 0.03, -0.42, HALF), ...[0, 1, 2, 3, 4].map((k) => cyl(0.036, 0.012, DARK, 0, 0.03, -0.32 - k * 0.04, HALF)), cyl(0.11, 0.07, 0x2c3036, 0, -0.1, -0.12, 0, 0, HALF),
-    bx(0.05, 0.11, 0.05, 0x8a5a33, 0, -0.09, 0.07, -0.3), bx(0.05, 0.1, 0.05, 0x8a5a33, 0, -0.08, -0.3, -0.3), bx(0.06, 0.11, 0.25, 0x8a5a33, 0, -0.02, 0.22, 0.1)],
-  shred: () => [bx(0.03, 0.03, 0.55, 0x2a1a10, 0, 0, -0.15), bx(0.05, 0.3, 0.24, 0xd62828, 0, 0.04, -0.55), bx(0.052, 0.12, 0.12, 0xf2f2f2, 0, 0.02, -0.53), bx(0.04, 0.05, 0.1, BLACK, 0, 0.0, 0.16), ...[-0.008, 0, 0.008].map((y) => bx(0.034, 0.002, 0.65, SILVER, 0, y, -0.25))],
-  handsaw: () => [bx(0.04, 0.12, 0.12, 0x8a5a33, 0, 0, 0.04), part(sg(new THREE.ConeGeometry(0.12, 0.55, 3), 1, 1, 0.12).rotateZ(HALF), 0xc9d0d8, 0, -0.02, -0.3, 0, HALF, 0), ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => cone(0.012, 0.02, 0x9aa3b2, 0, -0.08 + k * 0.004, -0.1 - k * 0.06, Math.PI, 0, 0, 4))],
-  compound: () => { const P = [bx(0.04, 0.2, 0.05, BLACK, 0, 0, 0), bx(0.03, 0.5, 0.04, 0x2c3036, 0, 0.32, -0.08, -0.3), bx(0.03, 0.5, 0.04, 0x2c3036, 0, -0.32, -0.08, 0.3), cyl(0.05, 0.02, RED, 0, 0.56, -0.17, 0, 0, HALF), cyl(0.05, 0.02, RED, 0, -0.56, -0.17, 0, 0, HALF)];
-    P.push(bx(0.004, 1.1, 0.004, 0xeeeeee, 0, 0, 0.2), bx(0.004, 1.0, 0.004, 0xbbbbbb, 0.006, 0, 0.17), bx(0.012, 0.012, 0.75, 0x333333, 0.02, 0, -0.08), bx(0.03, 0.03, 0.05, G_GREEN, 0.02, 0, -0.46)); return P; },
-  disco: () => [part(new THREE.IcosahedronGeometry(0.08, 1), 0xdfe5ec, 0, 0, 0), cyl(0.01, 0.05, SILVER, 0, 0.09, 0)],
-  camera: () => [bx(0.16, 0.1, 0.07, 0x1a1a1a, 0, 0, 0), cyl(0.035, 0.05, 0x333333, 0, 0, -0.05, HALF), cyl(0.025, 0.052, 0x3a7be0, 0, 0, -0.051, HALF), bx(0.04, 0.025, 0.02, 0xf2f2f2, 0.05, 0.065, 0)],
-  laser: () => [bx(0.14, 0.15, 0.5, 0x1a1a24, 0, 0.0, -0.05), ...[0, 1, 2].map((k) => tor(0.06, 0.012, G_PINK, 0, 0.0, -0.36 - k * 0.07)), cyl(0.04, 0.25, 0x2a2a3a, 0, 0, -0.45, HALF), sph(0.035, G_PINK, 0, 0, -0.58), bx(0.06, 0.12, 0.08, BLACK, 0, -0.12, 0.08, -0.2), bx(0.142, 0.02, 0.4, G_PINK, 0, 0.06, -0.05)],
-  water: () => [bx(0.05, 0.08, 0.2, 0xff7a1d, 0, 0.02, -0.06), cyl(0.05, 0.14, 0x3aa0ff, 0, 0.1, -0.06, HALF), cyl(0.015, 0.1, 0xffd23f, 0, 0.03, -0.2, HALF), bx(0.04, 0.12, 0.05, 0x2f7fe0, 0, -0.07, 0.02, -0.2)],
-};
 // Pixel skin: the weapon rebuilt out of little cubes
 function voxelize(parts) {
   const S = 0.026, cells = new Map(), box = new THREE.Box3(), cc = new THREE.Color();
@@ -491,11 +155,9 @@ export function getWeaponData(key, theme, light) {
   const ck = (theme ? key + '|' + theme : key) + (light ? '|lo' : '');
   if (!cache[ck] || (cache[ck].temp && texReady(cache[ck].temp))) {
     if (TEXW[key]) theme = null;
-    const smoothOne = hasModel(key) && !(theme && SKIN_BUILD[theme]), b = smoothOne ? buildModel(key, light || theme === 'pixel') : BUILD[key]();
-    if (!smoothOne && (!theme || !SKIN_BUILD[theme]) && theme !== 'pixel' && MORE[key]) { const m = MORE[key]({ bx, cyl, cube, HALF }); b.parts.push(...m.parts); for (const k in m.sub || {}) if (b.sub && b.sub[k]) b.sub[k].parts.push(...m.sub[k]); }
+    const b = buildModel(key, light || theme === 'pixel');
     if (theme === 'pixel') { b.parts = voxelize([...b.parts, ...Object.values(b.sub || {}).flatMap((sp) => sp.parts)]); b.sub = {}; }
     else if (theme && hasSkinModel(theme, key)) { const o = buildModel(key, true), sk = buildSkin(theme, light, key); b.parts = sk.parts; b.sub = sk.sub || {}; b.muzzle = sk.muzzle || o.muzzle; b.trail = sk.trail || null; b.dot = null; b.tex = sk.tex || null; b.wait = sk.wait || null; }
-    else if (theme && SKIN_BUILD[theme]) { b.parts = SKIN_BUILD[theme](); if (MORE_SKIN[theme]) b.parts.push(...MORE_SKIN[theme]({ bx, cyl, cube, HALF })); b.sub = {}; }
     const sub = {};
     const subParts = [];
     for (const [n, sp] of Object.entries(b.sub || {})) {
@@ -789,13 +451,12 @@ export function wrapSwatch(wrap) {
 const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
 
 // returns a Group; moving parts (mag, pump, bolt, cyl, barrels, rocket) are in userData.subs
-export function makeWeaponMesh(key, { material = baseGunMaterial, dot = false, shadow = false, skin = null, light = false } = {}) {
-  if (WEAPONS[key] && WEAPONS[key].sun) return sunWeaponMesh(light); // David's Weapon: a glowing sun, not a gun model
+export function makeWeaponMesh(key0, { material = baseGunMaterial, dot = false, shadow = false, skin = null, light = false } = {}) {
+  const key = realKey(key0);
   if (TEXW[key]) skin = null;
   const d = getWeaponData(key, skin, light);
   if (skin) material = skinMaterial(skin);
   if (d.tex) { material = texMaterial(d.tex); if (!d.geo.attributes.uv && d.geo.attributes.tuv) d.geo.setAttribute('uv', d.geo.attributes.tuv); }
-  else if (WEAPONS[key] && WEAPONS[key].owner && material === baseGunMaterial) material = skinMaterial('owner');
   const g = new THREE.Group();
   const main = new THREE.Mesh(d.geo, material);
   main.castShadow = shadow;

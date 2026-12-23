@@ -8,6 +8,7 @@ EMOTES.push(...GEN_EMOTES);
 FINISHERS.push(...GEN_FINISHERS);
 // Everything that can be owned. Prices must match the rv_items table on the server.
 import { WEAPONS, NAMED_SKINS } from './weapons.js';
+import { NEW_SKINS, RESKINNED } from './skins2.js';
 import { AV_ITEMS, AV_DEFAULT, AV_BY_ID, AV_SLOTS } from './avatar.js';
 export const SLOTS = ['PRIMARY', 'SECONDARY', 'MELEE', 'UTILITY'];
 export const WEAPON_ITEMS = [
@@ -21,11 +22,8 @@ export const WEAPON_ITEMS = [
     ['slingshot', 1, 25], ['spray', 1, 20], ['shorty', 1, 30], ['flaregun', 1, 35], ['daggers', 1, 35], ['epistols', 1, 40], ['exogun', 1, 50], ['freezeray', 1, 50], ['gategun', 1, 80],
     ['fists', 2, 0], ['axe', 2, 55], ['chainsaw', 2, 60], ['trowel', 2, 45], ['spear', 2, 55], ['shield', 2, 60], ['maul', 2, 70],
     ['smoke', 3, 25], ['molotov', 3, 35], ['jumppad', 3, 40], ['warhorn', 3, 40], ['warpstone', 3, 45], ['tripmine', 3, 50], ['elixir', 3, 40]].map(([id, slot, price]) => ({ id, slot, price, keys: true })),
-  // owner weapons: crazy strong, crazy expensive
-  ...[['doom', 0], ['thunder', 1], ['crownblade', 2]].map(([id, slot]) => ({ id, slot, price: 10000000, keys: true, owner: true })),
   // gift-only: only the owner can give these from the admin panel
   { id: 'voidedge', slot: 0, price: 1000000000, keys: true, top: true }, { id: 'shadowreaper', slot: 2, price: 1000000000, keys: true, top: true },
-  ...[['chasear', 0], ['aurum', 0], ['davidsun', 0], ['bloodrose', 0]].map(([id, slot]) => ({ id, slot, price: 99999999, keys: true, gift: true })),
 ];
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
@@ -102,7 +100,8 @@ export const masteryOf = (kills) => { let l = 0; for (const t of MASTERY) if (ki
 for (const w of WEAPON_ITEMS) if (!w.gift && !w.top) WRAPS.push({ id: 'mw_' + w.id, name: 'Mastered ' + WEAPONS[w.id].name.charAt(0) + WEAPONS[w.id].name.slice(1).toLowerCase(), price: 99999, keys: true, color: 0xffd23f, metal: true, glow: 0x3a2400, mastery: w.id });
 export { EMOTES, FINISHERS };
 // weapon skins: special object skins (Chancla knife, Snowflake daggers, Keytana...) + a Pixel version of every weapon
-export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `ws_${weapon}_${theme}`, weapon, theme, name, price, keys: true }));
+export const SKINS = NAMED_SKINS.map(([weapon, theme, name, price]) => ({ id: `ws_${weapon}_${theme}`, weapon, theme, name: RESKINNED[theme] || name, price, keys: true, fresh: !!RESKINNED[theme] }));
+for (const [weapon, theme, name, price] of NEW_SKINS) SKINS.push({ id: `ws_${weapon}_${theme}`, weapon, theme, name, price, keys: true, set: true, fresh: true });
 // the Bug Net is a gift-only skin for the Reaper (scythe): it works the same, it only looks different
 // Shadow Sniper: gift-only (only the owner can give it), worth 10 million coins
 SKINS.push({ id: 'ws_sniper_umbra', weapon: 'sniper', theme: 'umbra', name: 'Shadow Sniper', price: 10000000, gift: true });
@@ -125,16 +124,23 @@ export const CHARMS = {};
 export const charmById = (id) => CHARMS[id] || null;
 // the game's money is KEYS (prices were designed in coins: 10 coins = 1 key)
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && !it.keys) { it.price = Math.max(1, Math.floor((it.price + 5) / 10)); it.keys = true; }
-// shop prices went up 5x (weapons stay the same); must match rv_items
-for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id]) it.price *= 5;
+for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id] && !it.set) it.price *= 5;
+// FAIR PRICES (Dec 22): a match gives about 5 keys, so a small thing costs 2 or 3 matches, a legendary skin about 20. The server's rv_items table uses the same rule.
+export function fairPrice(id, p) {
+  if (!(p > 0) || (p >= 9999 && !id.startsWith('pet_')) || WEAPONS[id]) return p;
+  if (p === 5000 && id.startsWith('ws_')) return 750; // the Royal Key set
+  const pre = id.split('_')[0], n = pre === 'ws' || pre === 'w' ? p / 20 : pre === 'em' || pre === 'fin' || pre === 'sh' || pre === 'an' || pre === 'pet' ? p / 50 : pre === 'au' ? p / 40 : (p * 6) / 100;
+  return Math.max(2, Math.round(n)) * 5;
+}
+for (const it of new Set(ALL_ITEMS)) if (!it.set) it.price = fairPrice(it.id, it.price);
 export const fmtPrice = (n) => (n >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
 export const CASES = [
-  { id: 'skin', name: 'Skin Case', price: 125, desc: 'Random wrap or weapon skin (no key skins)', color: '#7b3fe4', pool: (it) => (it.id.startsWith('w_') && it.id !== 'w_none') || !!it.line },
-  { id: 'avatar', name: 'Avatar Case', price: 40, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
-  { id: 'hat', name: 'Hat Box', price: 30, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
+  { id: 'skin', name: 'Skin Case', price: 50, desc: 'A random wrap, skin or finish. Finishes only come from here!', color: '#7b3fe4', pool: (it) => (it.id.startsWith('w_') && it.id !== 'w_none') || (!!it.weapon && it.price < 700) },
+  { id: 'avatar', name: 'Avatar Case', price: 15, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
+  { id: 'hat', name: 'Hat Box', price: 15, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
 ];
 export function rarity(price) {
-  return price >= 1e6 ? ['Godly', 'r6'] : price >= 5000 && price < 9999 ? ['Royal', 'r7'] : price >= 600 ? ['Mythic', 'r5'] : price >= 400 ? ['Legendary', 'r4'] : price >= 200 ? ['Epic', 'r3'] : price >= 75 ? ['Rare', 'r2'] : ['Common', 'r1'];
+  return price >= 1e6 ? ['Godly', 'r6'] : price >= 700 && price < 9999 ? ['Royal', 'r7'] : price >= 180 ? ['Mythic', 'r5'] : price >= 110 ? ['Legendary', 'r4'] : price >= 60 ? ['Epic', 'r3'] : price >= 30 ? ['Rare', 'r2'] : ['Common', 'r1'];
 }
 export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0 }).price;
 

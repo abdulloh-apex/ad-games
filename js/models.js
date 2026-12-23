@@ -89,7 +89,9 @@ const bl = (pts, w, m, e = 0.01, o = {}) => {
 };
 // turned on a lathe: [[z, radius], ...] around the barrel axis
 function la(pts, m, o = {}) {
-  const P = [...pts].sort((a, b) => a[0] - b[0] || 0), g = new THREE.LatheGeometry((o.keep ? pts : P).map(([z, r]) => new THREE.Vector2(Math.max(r, 0.00001), z)), LO ? Math.max(6, Math.round((o.seg || 22) * 0.42)) : o.seg || 22);
+  let P = [...pts].sort((a, b) => a[0] - b[0] || 0);
+  if (o.keep) { P = pts; let v = 0; for (let i = 1; i < P.length; i++) { const [z0, r0] = P[i - 1], [z1, r1] = P[i]; v += (z1 - z0) * (r0 * r0 + r0 * r1 + r1 * r1); } if (v < 0) P = [...P].reverse(); } // the outside must always face out
+  const g = new THREE.LatheGeometry(P.map(([z, r]) => new THREE.Vector2(Math.max(r, 0.00001), z)), LO ? Math.max(6, Math.round((o.seg || 22) * 0.42)) : o.seg || 22);
   g.rotateX(H);
   if (o.fx || o.fy) g.scale(o.fx || 1, o.fy || 1, 1);
   if (o.up) g.rotateX(-H); // stands upright: z of the list becomes y
@@ -279,14 +281,6 @@ const W = {
     ],
     muzzle: [0, 0.036, -0.22],
   }),
-  thunder: () => ({
-    parts: [
-      pf([[0.06, 0.07], [0.066, 0.04], [0.04, 0.012], [-0.05, 0.006], [-0.2, 0.014], [-0.235, 0.036], [-0.2, 0.066], [-0.02, 0.084], [0.04, 0.084]], 0.038, M.gold, { b: 0.0115, r: 0.018, holes: [[[-0.03, 0.06], [-0.17, 0.052], [-0.18, 0.034], [-0.05, 0.026]]] }), sw([[0, 0.046, -0.02], [0.004, 0.036, -0.06], [-0.005, 0.052, -0.09], [0.005, 0.036, -0.12], [-0.004, 0.048, -0.15], [0, 0.042, -0.2]], 0.0048, M.gcy, { s: 0.2, n: 30 }), ...rng(-0.06, -0.15, 3).map((z) => to(0.0185, 0.003, M.pur, 0, 0.043, z)), la([[-0.21, 0.014], [-0.235, 0.0225], [-0.25, 0.021], [-0.25, 0.013]], M.gold, { y: 0.044, keep: true }), sp(0.0135, M.gcy, 0, 0.044, -0.245),
-      ...both((s) => bl([[0.0, 0.07], [-0.03, 0.075], [-0.012, 0.1], [-0.034, 0.1], [0.014, 0.15], [0.0, 0.112], [0.02, 0.112]], 0.007, M.gcy, 0.0025, { x: s * 0.012, rz: s * -0.22 })), ...grip(M.pur, -0.014, 0.012, 0.036, 0.95), ...trig(-0.045, 0.004, 0.06, 0.036, M.gold), ...rng(-0.05, -0.11, 3).map((y) => to(0.0185, 0.0028, M.gold, 0, y, 0.033 - y * 0.12, H + 0.2)),
-    ],
-    sub: { mag: { parts: [pf([[0.02, -0.106], [0.064, -0.106], [0.078, -0.142], [0.034, -0.144]], 0.024, M.gcy, { r: 0.004 })] } },
-    muzzle: [0, 0.044, -0.265],
-  }),
   energy: () => ({
     parts: [
       pf([[0.12, 0.07], [0.15, 0.044], [0.3, 0.058], [0.36, 0.05], [0.37, -0.04], [0.355, -0.075], [0.32, -0.07], [0.27, -0.02], [0.16, -0.012], [0.11, -0.03], [0.0, -0.034], [-0.12, -0.044], [-0.28, -0.03], [-0.33, 0.0], [-0.32, 0.05], [-0.24, 0.078], [0.04, 0.086]], 0.058, M.white, { b: 0.015, r: 0.026, holes: [[[0.2, 0.032], [0.32, 0.034], [0.33, -0.01], [0.28, 0.008]], [[-0.04, 0.054], [-0.26, 0.044], [-0.27, 0.014], [-0.08, 0.006]]] }),
@@ -412,23 +406,6 @@ const W = {
     ],
     muzzle: [0, -0.01, -0.62],
   }),
-  crownblade: () => ({
-    parts: [
-      bl([[-0.1, 0.05], [-0.1, -0.05], [-0.16, -0.062], [-0.28, -0.046], [-1.12, -0.05], [-1.22, -0.06], [-1.46, 0.0], [-1.22, 0.06], [-1.12, 0.05], [-0.28, 0.046], [-0.16, 0.062]], 0.026, M.gold, 0.026, { r: 0.03 }), pf([[-0.12, 0.011], [-1.16, 0.009], [-1.28, 0.0], [-1.16, -0.009], [-0.12, -0.011]], 0.028, { c: 0xffff00, m: [0, 0.4, 0] }, { b: 0.002, r: 0.006 }), ...rng(-0.26, -1.0, 6).map((z) => bl([[z + 0.022, 0], [z, 0.02], [z - 0.022, 0], [z, -0.02]], 0.031, { c: 0xff0000, m: [0, 0.2, 0] }, 0.006)),
-      sw([[0, 0.19, -0.14], [0, 0.15, -0.09], [0, 0.07, -0.08], [0, 0, -0.078], [0, -0.07, -0.08], [0, -0.15, -0.09], [0, -0.19, -0.14]], [0.006, 0.0165, 0.0215, 0.028, 0.0215, 0.0165, 0.006], M.gold, { n: 44 }), ...both((s) => [sp(0.0165, { c: 0xff0000, m: [0, 0.1, 0] }, 0, s * 0.196, -0.148), ...[0.06, 0.105, 0.15].map((y) => bl([[-0.06, 0.014], [-0.012 + y * 0.06, 0], [-0.06, -0.014]], 0.016, M.gold, 0.005, { y: s * y }))]).flat(), sp(0.03, { c: 0xff0000, m: [0, 0.08, 0] }, 0, 0, -0.085, 1.15, 1, 1), ...both((s) => to(0.0265, 0.005, M.gold, s * 0.026, 0, -0.085, 0, H)),
-      la([[-0.06, 0.021], [-0.05, 0.0235], [0.08, 0.02], [0.2, 0.0235], [0.21, 0.02]], M.pur, { fx: 0.92 }), ...rng(-0.03, 0.18, 10).map((z) => to(0.022, 0.0032, M.gold, 0, 0, z, 0.3)), la([[0.205, 0.0215], [0.215, 0.036], [0.245, 0.038], [0.26, 0.028], [0.265, 0.0]], M.gold, { keep: true }), ...ring(6, (a) => bl([[0.25, 0.014], [0.305, 0.0], [0.25, -0.014]], 0.01, M.gold, 0.004, { x: Math.cos(a) * 0.029, y: Math.sin(a) * 0.029 })), sp(0.0185, { c: 0xff0000, m: [0, 0.1, 0] }, 0, 0, 0.272),
-    ],
-    muzzle: [0, 0, -1.4],
-  }),
-  doom: () => ({
-    parts: [
-      la([[0.42, 0.096], [0.41, 0.104], [0.34, 0.094], [0.3, 0.084], [0.1, 0.082], [0.08, 0.094], [0.05, 0.094], [0.03, 0.082], [-0.34, 0.082], [-0.36, 0.094], [-0.4, 0.094], [-0.42, 0.086], [-0.6, 0.1], [-0.66, 0.112], [-0.69, 0.108], [-0.69, 0.08]], { c: 0x4a4a58, m: [0.8, 0.3, 0] }, { y: 0.06, keep: true, seg: 32, s: 0.4 }), ...[0.41, 0.065, -0.38, -0.675].map((z, i) => to([0.101, 0.094, 0.094, 0.11][i], 0.0075, M.gold, 0, 0.06, z)), la([[0.41, 0.09], [0.36, 0.06], [0.36, 0]], { c: 0xff0000, m: [0, 0.3, 0] }, { y: 0.06, keep: true }),
-      ...ring(4, (a) => [pf([[-0.31, 0.083], [-0.3, 0.1], [0.0, 0.1], [0.02, 0.083]], 0.02, M.gold, { y: 0.06, rz: a + 0.78, b: 0.004 }), rb(0.012, 0.006, 0.26, { c: 0xff0000, m: [0, 0.3, 0] }, Math.cos(a) * 0.083, 0.06 + Math.sin(a) * 0.083, -0.15, 0.002, 0, 0, a + H)]).flat(), ...both((s) => sw([[s * 0.085, 0.1, -0.5], [s * 0.14, 0.16, -0.56], [s * 0.15, 0.2, -0.68], [s * 0.12, 0.22, -0.78]], [0.0245, 0.0195, 0.0125, 0.0015], M.gold, { n: 26 })), bl([[-0.69, 0.16], [-0.74, 0.135], [-0.69, 0.11]], 0.02, M.white, 0.006), ...ring(8, (a) => bl([[-0.685, 0.016], [-0.745, 0.0], [-0.685, -0.016]], 0.016, M.white, 0.006, { x: Math.cos(a + 0.4) * 0.094, y: 0.06 + Math.sin(a + 0.4) * 0.094 })),
-      ...grip(M.pur, -0.02, -0.02, 0.037), ...grip(M.pur, -0.34, -0.02, 0.037, 0.9), ...trig(-0.055, -0.02, 0.056, 0.036, M.gold), rb(0.04, 0.03, 0.14, M.gold, 0, -0.02, -0.02, 0.008), ...scope(-0.26, 0.02, 0.206, 0.02, 0.03, M.gold),
-    ],
-    sub: { rocket: { parts: [la([[-0.86, 0], [-0.84, 0.02], [-0.78, 0.05], [-0.71, 0.066], [-0.64, 0.066]], { c: 0xff0000, m: [0.1, 0.25, 0] }, { y: 0.06, keep: true, seg: 26 }), to(0.0655, 0.006, M.gold, 0, 0.06, -0.7)] } },
-    muzzle: [0, 0.06, -0.72],
-  }),
   // ---- utility
   grenade: () => ({
     parts: [
@@ -521,108 +498,7 @@ const W = {
   }),
 };
 export function setModelTools(t) { part = t.part; bxr = t.box; }
-// gift-only weapons: same rifle body in new materials, plus a bug net
 function withMats(over, fn) { const old = {}; for (const k in over) { old[k] = M[k]; M[k] = over[k]; } try { return fn(); } finally { Object.assign(M, old); } }
-// extra real-world parts for the gift rifles: foregrip, light, laser, sling mounts, charging handle, forward assist
-const rifleKit = (m = {}) => {
-  const poly = m.poly || M.poly, metal = m.metal || M.blk, acc = m.acc || M.dst;
-  return [
-    rb(0.022, 0.012, 0.05, metal, 0, 0.0, -0.42, 0.003), br(0, 0.082, 0.0135, poly, { y: -0.004, z: -0.42, rx: H }), ...rng(-0.02, -0.07, 4).map((y) => to(0.0138, 0.0014, poly, 0, y, -0.42, H)), br(0, 0.008, 0.0148, acc, { y: -0.083, z: -0.42, rx: H }),
-    rb(0.014, 0.012, 0.045, metal, 0.036, 0.052, -0.5, 0.003), br(-0.565, -0.445, 0.0125, metal, { x: 0.05, y: 0.052 }), ...rng(-0.53, -0.46, 5).map((z) => to(0.0128, 0.0012, acc, 0.05, 0.052, z)), br(-0.568, -0.563, 0.0108, { c: 0xeaf6ff, g: 1 }, { x: 0.05, y: 0.052 }), rb(0.006, 0.008, 0.02, acc, 0.05, 0.066, -0.44, 0.002),
-    rb(0.014, 0.012, 0.045, metal, -0.036, 0.052, -0.5, 0.003), rb(0.018, 0.022, 0.055, metal, -0.048, 0.052, -0.5, 0.004), br(-0.53, -0.526, 0.004, { c: 0xff2020, g: 1 }, { x: -0.052, y: 0.046 }), rb(0.004, 0.006, 0.012, acc, -0.058, 0.06, -0.49, 0.001),
-    to(0.009, 0.0018, acc, 0, -0.07, 0.33, 0, H), to(0.008, 0.0018, acc, 0.03, 0.03, -0.27, H),
-    rb(0.05, 0.01, 0.02, metal, 0, 0.074, 0.115, 0.003), rb(0.07, 0.008, 0.01, acc, 0, 0.074, 0.127, 0.002),
-    br(0, 0.016, 0.0065, acc, { x: 0.026, y: 0.06, z: 0.02, ry: H }), rb(0.004, 0.022, 0.06, acc, 0.0262, 0.044, -0.13, 0.002),
-  ];
-};
-// small real parts every AR has: flip-up iron sights, selector, bolt catch, mag release, pins, brass deflector, bolt in the port, brake ports, mag window
-const realKit = (m = {}) => {
-  const k = m.metal || M.blk, a = m.acc || M.dst, bolt = m.bolt || { c: 0x9aa0a8, m: [1, 0.2, 0] };
-  return [
-    pf([[0.06, 0.081], [0.06, 0.112], [0.068, 0.118], [0.084, 0.118], [0.09, 0.081]], 0.026, k, { b: 0.002, r: 0.002, holes: [[[0.068, 0.096], [0.068, 0.11], [0.082, 0.11], [0.082, 0.096]]] }), br(-0.004, 0.004, 0.006, a, { x: 0.016, y: 0.1, z: 0.075, ry: H, seg: 10 }),
-    pf([[-0.545, 0.081], [-0.545, 0.106], [-0.538, 0.132], [-0.532, 0.132], [-0.528, 0.106], [-0.52, 0.081]], 0.022, k, { b: 0.002, r: 0.002 }), sp(0.0032, M.gye, 0, 0.128, -0.533),
-    rb(0.004, 0.009, 0.026, a, -0.026, 0.006, 0.018, 0.002, 0, 0, -0.5), sp(0.0045, a, -0.025, 0.0, 0.03), rb(0.004, 0.026, 0.012, k, -0.0255, 0.005, -0.1, 0.003), br(-0.004, 0.004, 0.0068, a, { x: 0.0245, y: -0.012, z: -0.092, ry: H, seg: 12 }),
-    ...both((s) => br(-0.0012, 0.0012, 0.0042, a, { x: s * 0.0252, y: 0.02, z: 0.092, ry: H, seg: 10 })), ...both((s) => br(-0.0012, 0.0012, 0.0042, a, { x: s * 0.0252, y: 0.0, z: -0.236, ry: H, seg: 10 })),
-    pf([[-0.04, 0.03], [-0.018, 0.03], [-0.012, 0.072], [-0.036, 0.072]], 0.006, k, { x: 0.0262, b: 0.001, r: 0.004 }), rb(0.004, 0.016, 0.058, bolt, 0.0236, 0.052, -0.07, 0.002), ...rng(-0.09, -0.05, 3).map((z) => rb(0.0042, 0.003, 0.006, M.pit, 0.0238, 0.046, z, 0.001)),
-    ...both((s) => [-0.718, -0.738].map((z) => rb(0.004, 0.007, 0.012, M.pit, s * 0.0168, 0.042, z, 0.002))).flat(), rb(0.012, 0.004, 0.03, M.pit, 0, 0.0595, -0.728, 0.0015),
-    br(0.3, 0.33, 0.0185, a, { y: 0.042 }), ...ring(6, (q) => rb(0.004, 0.004, 0.012, a, Math.cos(q) * 0.019, 0.042 + Math.sin(q) * 0.019, 0.315, 0.001, 0, 0, q)),
-  ];
-};
-W.chasear = () => {
-  const FDE = { c: 0xa48b66, m: [0.15, 0.62, 0] }, NIT = { c: 0x1b1c1f, m: [0.85, 0.42, 0] };
-  const b = withMats({ gun: FDE, blk: NIT, org: { c: 0xc8262b, m: [0.1, 0.4, 0] }, dst: { c: 0x3a3d42, m: [0.9, 0.35, 0] } }, W.rifle);
-  b.parts.push(...scope(-0.2, 0.02, 0.118, 0.0145, 0.021), ...both((s) => rb(0.0016, 0.004, 0.1, { c: 0xc8262b, m: [0.1, 0.4, 0] }, s * 0.0256, 0.07, -0.16, 0.0008)), ...rifleKit({ poly: { c: 0x8f7a58, m: [0.05, 0.7, 0] }, metal: NIT }), ...withMats({ blk: NIT }, () => realKit({ metal: NIT, acc: { c: 0x45484e, m: [0.9, 0.35, 0] }, bolt: { c: 0xb9bec6, m: [1, 0.16, 0] } })), rb(0.006, 0.014, 0.01, { c: 0xc8262b, m: [0.1, 0.4, 0] }, 0, -0.046, -0.035, 0.002));
-  if (b.sub && b.sub.mag) b.sub.mag.parts.push(to(0.012, 0.0025, M.rub, 0, -0.238, -0.165, H));
-  b.dot = [0, 0.118, -0.09];
-  return b;
-};
-W.aurum = () => {
-  const G1 = { c: 0xe8b445, m: [1, 0.16, 0] }, B = { c: 0x1a1a1e, m: [0.9, 0.3, 0] };
-  const b = withMats({ gun: B, blk: { c: 0x0e0e10, m: [0.8, 0.35, 0] }, poly: { c: 0x18181b, m: [0.3, 0.55, 0] }, dst: G1, steel: G1, org: G1 }, W.rifle);
-  b.parts.push(...both((s) => rb(0.003, 0.006, 0.3, G1, s * 0.0262, 0.06, -0.12, 0.001)), ...both((s) => rb(0.003, 0.006, 0.22, G1, s * 0.0262, -0.012, -0.12, 0.001)),
-    to(0.0175, 0.0026, G1, 0, 0.042, -0.585), to(0.0175, 0.0026, G1, 0, 0.042, -0.665), ...both((s) => rb(0.003, 0.05, 0.006, G1, s * 0.0242, 0.045, 0.24, 0.001)),
-    // gold-ringed suppressor
-    br(-0.9, -0.7, 0.0205, { c: 0x2c2c31, m: [0.85, 0.32, 0] }, { y: 0.042, c: 0.004 }), ...[-0.715, -0.77, -0.825, -0.885].map((z) => to(0.0206, 0.0022, G1, 0, 0.042, z)), br(-0.904, -0.899, 0.007, M.pit, { y: 0.042 }),
-    ...rifleKit({ poly: { c: 0x18181b, m: [0.3, 0.55, 0] }, metal: B, acc: G1 }), ...realKit({ metal: B, acc: G1, bolt: G1 }));
-  if (b.sub && b.sub.mag) b.sub.mag.parts.push(rb(0.031, 0.012, 0.08, G1, 0, -0.226, -0.16, 0.003, 0.3));
-  b.muzzle = [0, 0.042, -0.91];
-  return b;
-};
-// AUGUST'S BLOOD ROSE: gunmetal rifle, deep red wood, gold filigree, real-looking roses, a thorn vine on the barrel and a rose-petal muzzle
-const ROSE = { c: 0xa50f33, m: [0.02, 0.5, 0] }, ROSE_D = { c: 0x5e0719, m: [0.02, 0.55, 0] }, ROSE_L = { c: 0xd63a5c, m: [0.02, 0.42, 0] }, LEAF = { c: 0x1d5233, m: [0, 0.5, 0] }, LEAF_D = { c: 0x0f2e1c, m: [0, 0.6, 0] }, ROSE_G = { c: 0xe0b048, m: [1, 0.2, 0] };
-// one petal: a curved slice of a ball, open at the top like a cup; both faces drawn
-const rpetal = (R, a, w, t0, t1, sy, m, M4, tilt = 0) => {
-  const n = LO ? 3 : 8, g = new THREE.SphereGeometry(R, n, n - 2, a, w, t0, t1 - t0).scale(1, sy, 1);
-  if (tilt) { const c = a + w / 2; g.applyMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(Math.sin(c), 0, Math.cos(c)), tilt)); }
-  const g2 = g.clone(); const idx = g2.index; if (idx) { const A = idx.array; for (let i = 0; i < A.length; i += 3) { const k = A[i + 1]; A[i + 1] = A[i + 2]; A[i + 2] = k; } }
-  return [g, g2].map((x) => { x.applyMatrix4(M4); return done(x.toNonIndexed(), m); });
-};
-// a rose seen from the side: x/y/z = where, r = size, s = which way it faces (+1 right side, -1 left side), open = 0 bud .. 1 full bloom
-const rose = (x, y, z, r, s = Math.sign(x) || 1, open = 0.7) => {
-  if (LO) return [sp(r * 0.55, ROSE_D, x + s * r * 0.3, y, z, 0.7, 1, 1), ...ring(6, (q) => sp(r * 0.45, ROSE, x + s * r * 0.15, y + Math.sin(q) * r * 0.55, z + Math.cos(q) * r * 0.55, 0.45, 1, 1))];
-  const M4 = new THREE.Matrix4().makeRotationZ(-s * Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-  const lean = new THREE.Matrix4().makeRotationX(0.35 * s).multiply(new THREE.Matrix4().makeRotationZ(0.25)); M4.multiply(lean);
-  const L = [[3, 0.3, 0.0, 1.6, ROSE_D, 0], [4, 0.48, 0.2, 1.75, ROSE, 0.05], [5, 0.68, 0.4, 1.9, ROSE, 0.15 + open * 0.1], [6, 0.88, 0.55, 2.0, ROSE, 0.3 + open * 0.2], [7, 1.05, 0.7, 2.1, ROSE_L, 0.5 + open * 0.35]];
-  const out = [];
-  L.forEach(([n, rr, t0, t1, m, tl], li) => { for (let i = 0; i < n; i++) { const w = (Math.PI * 2 / n) * (li < 2 ? 1.25 : 0.95), a = (i / n) * Math.PI * 2 + li * 0.9 + (i % 2) * 0.15; out.push(...rpetal(r * rr, a, w, t0, t1, 0.9, m, M4, tl)); } });
-  // two leaves with a centre vein, and the green base under the bloom
-  out.push(sp(r * 0.35, LEAF, x - s * r * 0.55, y, z, 0.6, 0.6, 0.6));
-  for (const [dy, dz] of [[-1, 1], [1, -1]]) { out.push(sp(r * 0.55, LEAF, x - s * r * 0.4, y + dy * r * 0.95, z + dz * r * 1.05, 0.22, 0.42, 1.25)); out.push(sw([[x - s * r * 0.32, y + dy * r * 0.6, z + dz * r * 0.5], [x - s * r * 0.3, y + dy * r * 1.15, z + dz * r * 1.6]], r * 0.04, LEAF_D, { n: 4 })); }
-  return out;
-};
-// gold filigree scroll: a curl that ends in a small spiral
-const curl = (x, y, z, r, dir = 1, m = ROSE_G) => sw(rng(0, 1, 18).map((t) => { const a = t * Math.PI * 2.6 * dir, rr = r * (1 - t * 0.75); return [x, y + Math.sin(a) * rr, z + Math.cos(a) * rr - t * r * 0.6 * dir]; }), 0.0016, m, { n: 26 });
-W.bloodrose = () => {
-  const GM = { c: 0x2b2930, m: [0.88, 0.28, 0] }, DK = { c: 0x141217, m: [0.82, 0.34, 0] }, WOOD = { c: 0x4e0c1b, m: [0.04, 0.42, 0] }, WOOD_L = { c: 0x6d1426, m: [0.04, 0.4, 0] };
-  const b = withMats({ gun: GM, blk: DK, poly: WOOD, dst: ROSE_G, steel: GM, org: ROSE }, W.rifle);
-  b.parts.push(
-    ...rifleKit({ poly: WOOD, metal: DK, acc: ROSE_G }), ...realKit({ metal: DK, acc: ROSE_G, bolt: ROSE_G }),
-    // gold filigree on both sides of the receiver: a long vine with curls
-    ...both((s) => [sw([[s * 0.0272, 0.028, 0.06], [s * 0.0272, 0.05, -0.01], [s * 0.0272, 0.03, -0.09], [s * 0.0272, 0.052, -0.17], [s * 0.0272, 0.032, -0.25]], 0.0019, ROSE_G, { n: 30 }),
-      curl(s * 0.0274, 0.05, 0.02, 0.011, 1), curl(s * 0.0274, 0.032, -0.13, 0.009, -1), curl(s * 0.0274, 0.05, -0.21, 0.008, 1)]).flat(),
-    // the stock: lighter wood panel, gold vine and a gold butt plate line
-    ...both((s) => [pf([[0.2, -0.02], [0.37, -0.03], [0.37, 0.03], [0.2, 0.035]], 0.002, WOOD_L, { x: s * 0.0285, b: 0.0006, r: 0.004 }),
-      sw([[s * 0.031, -0.018, 0.36], [s * 0.031, 0.014, 0.31], [s * 0.031, -0.004, 0.245]], 0.0018, ROSE_G, { n: 16 }), curl(s * 0.031, -0.004, 0.23, 0.008, 1)]).flat(),
-    // roses: a big one on each side of the body and the stock, smaller ones on the handguard and grip
-    ...both((s) => [...rose(s * 0.03, 0.04, -0.055, 0.023, s, 0.8), ...rose(s * 0.03, 0.03, -0.215, 0.014, s, 0.4), ...rose(s * 0.032, 0.006, 0.275, 0.025, s, 0.9),
-      ...rose(s * 0.036, 0.05, -0.34, 0.011, s, 0.5), ...rose(s * 0.036, 0.034, -0.43, 0.009, s, 0.2), ...rose(s * 0.032, -0.028, 0.325, 0.01, s, 0.3)]).flat(),
-    // thorn vine wound round the barrel: stem, sharp thorns and leaves
-    sw(rng(0, 1, 48).map((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7; return [Math.cos(a) * 0.0165, 0.042 + Math.sin(a) * 0.0165, z]; }), 0.0024, LEAF, { n: 96 }),
-    ...rng(0.04, 0.96, 12).map((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7 + 0.25, c = new THREE.ConeGeometry(0.0022, 0.009, 5).rotateZ(-Math.PI / 2).rotateZ(a); return done(c, LEAF_D, { x: Math.cos(a) * 0.021, y: 0.042 + Math.sin(a) * 0.021, z }); }),
-    ...rng(0.12, 0.88, 5).flatMap((t) => { const z = -0.45 - t * 0.27, a = t * Math.PI * 7 + 1.3, x = Math.cos(a) * 0.024, y = 0.042 + Math.sin(a) * 0.024; return [sp(0.01, LEAF, x, y, z - 0.006, 0.28, 0.45, 1.25), sw([[x, y, z + 0.004], [x, y, z - 0.017]], 0.0007, LEAF_D, { n: 4 })]; }),
-    // rose-petal muzzle: steel core, two rings of real petals, a gold ring and the bore
-    br(-0.77, -0.712, 0.0165, DK, { y: 0.042, c: 0.004 }), to(0.0172, 0.0024, ROSE_G, 0, 0.042, -0.717), to(0.0172, 0.0018, ROSE_G, 0, 0.042, -0.745),
-    ...(() => { const M4 = new THREE.Matrix4().makeRotationX(-Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(0, 0.042, -0.765)), out = [];
-      [[5, 0.02, 0.55, 1.6, ROSE, 0.15], [6, 0.026, 0.75, 1.75, ROSE, 0.35], [7, 0.032, 0.9, 1.9, ROSE_L, 0.55]].forEach(([n, R, t0, t1, m, tl], li) => { for (let i = 0; i < n; i++) out.push(...rpetal(R, (i / n) * Math.PI * 2 + li * 0.45, (Math.PI * 2 / n) * 0.92, t0, t1, 0.8, m, M4, tl)); });
-      return out; })(),
-    to(0.0105, 0.0026, ROSE_G, 0, 0.042, -0.775), br(-0.79, -0.772, 0.0075, M.pit, { y: 0.042 }),
-  );
-  // magazine: red-wood finish, gold base plate and a small rose on each side
-  if (b.sub && b.sub.mag) b.sub.mag.parts.push(rb(0.03, 0.006, 0.07, ROSE_G, 0, -0.236, -0.168, 0.002, 0.3), ...rose(0.018, -0.2, -0.165, 0.009, 1, 0.6), ...rose(-0.018, -0.2, -0.165, 0.009, -1, 0.6));
-  b.muzzle = [0, 0.042, -0.8];
-  return b;
-};
-for (const k of ['aurum_sg', 'aurum_sn', 'aurum_ms', 'aurum_rl', 'aurum_gh']) W[k] = () => W.aurum();
 W.bugnet = () => {
   // a real insect net: aluminium pole, foam grip, metal ferrule, thin steel hoop and a deep mesh bag that sags with gravity
   const zc = -0.87, R = 0.17, D = 0.36, net = { c: 0xf1eee2, m: [0, 0.85, 0] }, al = { c: 0x9aa3ad, m: [0.85, 0.3, 0] }, hoop = { c: 0xc9ced4, m: [0.9, 0.25, 0] };
@@ -702,7 +578,7 @@ W.voidedge = texW('voidedge', [0, 0, -1.15]);
 W.shadowreaper = texW('shadowreaper', [0, 0.1, -1.0]);
 // the Reaper Scythe: modeled in Blender (curved steel blade with a red edge, wrapped shaft, iron rings); the old shape shows while it loads
 // (the scythe is our own model)
-export const TOOLS = { M, H, pf, bl, la, br, sw, sp, to, rb, rng, both, ring, rail, slot, screw, grip, trig, muzzleHole, brake, scope, reddot, comb, shell, get LO() { return LO; } };
+export const TOOLS = { W, withMats, katanaBuild, M, H, pf, bl, la, br, sw, sp, to, rb, rng, both, ring, rail, slot, screw, grip, trig, muzzleHole, brake, scope, reddot, comb, shell, get LO() { return LO; } };
 export const addModels = (o) => Object.assign(W, o);
 export const hasModel = (k) => !!W[k];
 export function buildModel(k, light) { LO = !!light; try { return W[k](); } finally { LO = false; } }
@@ -1026,4 +902,5 @@ const setOf = (t, k) => (t === 'bugnet' ? BUGNET[k] : t === 'umbra' ? UMBRA[k] :
 export const hasSkinModel = (t, k) => !!setOf(t, k);
 // curved blades: the trail follows the blade (base, middle of the curve, tip), not a straight line to a point in the air
 const TRAILS = { 'knife:royal': [[0, 0.012, -0.05], [0, -0.0415, -0.198], [0, -0.135, -0.227]], 'knife:karambit': [[0, 0.012, -0.05], [0, -0.039, -0.189], [0, -0.129, -0.217]], 'knife:dragonfang': [[0, 0, -0.05], [0, 0.014, -0.193], [0, 0.055, -0.335]] };
+export const addSkins = (o) => Object.assign(K, o);
 export function buildSkin(t, light, k) { LO = !!light; try { const b = setOf(t, k)(); b.trail = b.trail || TRAILS[k + ':' + t] || null; b.parts = b.parts.flat(3); for (const n in b.sub || {}) b.sub[n].parts = b.sub[n].parts.flat(3); return b; } finally { LO = false; } }
