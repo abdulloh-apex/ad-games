@@ -700,7 +700,7 @@ function powerMode(c) {
 const reaperMode = powerMode;
 // the violet wave, dash and blast of Void Edge
 // tap the power box on a phone to switch
-addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('#pwrBox') && G.state === 'match' && G.player) { e.preventDefault(); if (POWERS[G.player.weaponKey]) powerMode(G.player); else if (e.target.closest('.pi,.pd')) auPowerMode(G.player); else auPower(G.player); } }, true);
+addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('#pwrBox') && G.state === 'match' && G.player) { e.preventDefault(); if (POWERS[G.player.weaponKey]) powerMode(G.player); } }, true);
 function voidLine(o, d, len) { for (let i = 0.6; i < len; i += 0.55) { _tp.copy(o).addScaledVector(d, i); fx.emit(_tp, 3, { color: [0xd09aff, 0x8a3cff, 0xffffff], speed: 0.9, up: 0.2, life: 0.45, size: 0.11, grav: 0 }); } }
 function voidRing(at, r) { for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; _tp.set(at.x + Math.cos(a) * r, at.y + 0.9, at.z + Math.sin(a) * r); fx.emit(_tp, 3, { color: [0xd09aff, 0x8a3cff, 0x1a0030], speed: 1.6, up: 0.8, life: 0.55, size: 0.12, grav: 0 }); } }
 function voidFx(c, m) {

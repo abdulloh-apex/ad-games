@@ -1,7 +1,7 @@
 // AD GAMES home: a top bar with tabs, search, keys, notifications and your profile, plus the games.
 // Avatar, shop, friends and settings open inside the hub; only Play goes into a game.
 import { Net } from './net.js';
-import { showPlayerCard } from './shop.js';
+import { showPlayerCard, Profile } from './shop.js';
 import { charmThumb } from './tabicons.js';
 import { Equip } from './catalog.js';
 import { openDM } from './dm.js';
@@ -18,7 +18,7 @@ const I = {
   men: '<svg class="hb-i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.500 20c0-4 3.300-6.500 7.500-6.500s7.500 2.500 7.500 6.500z"/><path d="M15.500 4.200a4 4 0 0 1 0 7.600M17.800 14.100c2.800.7 4.700 2.900 4.700 5.900h-3.700" /></svg>',
   back: '<svg class="hb-svg" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
 };
-const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798052120`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
+const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798054461`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
 // likes, players and who is online: real numbers from the server
 let VOTES = { counts: {}, mine: {} }, STATS = null;
 const N = (id) => INFO.nums(id, STATS, VOTES.counts);
@@ -112,7 +112,14 @@ function page(p) {
   if (p === 'charts') charts();
   if (p === 'earn') earn();
   if (p === 'chat') chats();
+  hub.classList.toggle('hb-adm', p === 'admin'); if (p === 'admin') admin(); else if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search);
 }
+// the owner's panel: loaded only when he opens it, and the server checks every call
+async function admin() {
+  if (!Profile.admin) { page('home'); return; } if (location.hash !== '#admin') history.replaceState(null, '', '#admin');
+  const m = await import('./hubadmin.js'); m.mount($('hbAdminBox'));
+}
+addEventListener('ad-hub-rift-admin', () => enter('admin'));
 // the hub's own chat list: your friends, tap one to talk (stickers and emojis inside)
 async function chats() {
   const box = $('hbChats'); box.innerHTML = '<div class="hb-muted">Loading</div>';
@@ -190,6 +197,7 @@ export function initHub() {
   if (dot) new MutationObserver(bell).observe(dot, { attributes: true }); bell();
   addEventListener('rv-profile', me); addEventListener('rv-equip', me); setTimeout(me, 1500);
   addEventListener('rv-profile', loadVotes); setTimeout(loadVotes, 1200); setTimeout(() => loadStats(true), 700); setInterval(() => { if (!document.hidden && !hub.classList.contains('hidden')) loadStats(); }, 45000);
-  const g0 = fromHash(); if (g0) openGame(g0, false); else page('home');
+  const g0 = fromHash(), wantA = location.hash === '#admin'; if (g0) openGame(g0, false); else page('home');
+  if (wantA) addEventListener('rv-profile', () => Profile.admin && page('admin'), { once: true }); addEventListener('hashchange', () => location.hash === '#admin' && Profile.admin && page('admin'));
 }
 initHub();
