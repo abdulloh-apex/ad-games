@@ -20,7 +20,7 @@ grant execute on function public.hub_profile(bigint, uuid, bigint) to anon, auth
 do $$ begin if pg_get_functiondef('public.acc_config()'::regprocedure) like '%book%' then raise exception 'the new prices are already on'; end if; end $$;
 create function public.tmp_neat(n numeric) returns int language sql immutable as $$ select (case when n < 60 then round(n / 5) * 5 when n < 250 then round(n / 10) * 10 when n < 1000 then round(n / 50) * 50 else round(n / 100) * 100 end)::int $$;
 update public.rv_items set price = case split_part(id, '_', 1) when 'pet' then public.tmp_neat(150 + 5 * price) when 'au' then public.tmp_neat(4 * price) else greatest(10, public.tmp_neat((0.5 * power(price::float8, 1.35))::numeric)) end
-  where price > 0 and price < 9999 and strpos(id, '_') > 0 and id !~ '^ws_(doom|thunder|crownblade)_';
+  where price > 0 and price < 9999 and strpos(id, '_') > 0 and id <> 'h_headless' and id !~ '^ws_(doom|thunder|crownblade)_';
 update public.rv_items i set price = v.p from (values
 (240,'o_beach o_sunny'),
 (250,'o_cloud o_bubble'),
