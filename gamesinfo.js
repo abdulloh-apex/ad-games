@@ -110,9 +110,9 @@
     { id: 'vault', name: 'Vault Tap', kind: 'Clicker', cat: 'build', c: '#c98a12', who: ['Solo'], line: 'Unlock the vault, then every tap is a key',
       about: 'Open the big round door once and it stays open. Every tap on the key gives you one real key that works in all AD games, and the room fills with treasure as you tap.',
       how: [['Click', 'tap the key'], ['Space', 'tap the key']] },
-    { id: 'booths', name: 'Key Booths', kind: 'Social', cat: 'build', c: '#c2571a', who: ['Online'], line: 'A market square where you open a booth, get keys and give keys',
-      about: 'Walk around a market square with everybody who is online. Write your own sign, choose a goal and open your booth. Other players walk by and can give you real keys, and you can give some back.',
-      how: [['WASD', 'walk'], ['Click', 'walk there or give keys'], ['1 to 4', 'say something']] },
+    { id: 'booths', name: 'Key Booths', kind: 'Social', cat: 'build', c: '#c2571a', who: ['Online'], line: 'Hold up a sign, open a booth and get real keys from other players',
+      about: 'Walk around a big town square with everybody who is online. You get a booth right away: write your sign, choose a goal and hold up a hand sign. Other players can give you real keys. There are 17 booths and 13 hand signs, from a piece of cardboard to one that hangs on balloons, and a big gift lights up the whole sky.',
+      how: [['WASD', 'walk'], ['Drag', 'look around'], ['Space', 'jump'], ['Click a booth', 'give keys'], ['1 to 7', 'say something, wave or dance']] },
   ];
   const CATS = [['action', 'Action'], ['sports', 'Sports'], ['arcade', 'Arcade'], ['adventure', 'Racing and adventure'], ['puzzle', 'Puzzle'], ['table', 'Cards and board'], ['build', 'Build and earn']];
   // the numbers under a game: only what really happened, never made up
