@@ -1,0 +1,40 @@
+// Storm Fists: the other world a Final opens. A dark dome grows out of the fighter, the floor becomes a mirror, one line of light runs around the horizon.
+import { THREE, PI, clamp, lerp, damp, rnd, V3, touch } from '../kit/kit.js';
+import { NOISE } from './fx.js';
+import { RZ } from './maps.js';
+const C = (c) => new THREE.Color(c);
+export class Realm {
+  constructor(scene, r, fx) {
+    this.scene = scene; this.r = r; this.fx = fx; this.on = false; this.R = 0; this.max = 85; this.u = { n: { value: NOISE }, t: { value: 0 }, a: { value: C(0) }, b: { value: C(0) }, c: { value: C(0) }, z: { value: 0 }, neb: { value: 0.6 }, st: { value: 1 }, ray: { value: 0 }, day: { value: 0 }, k: { value: 1 } };
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 28), new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: this.u, vertexShader: 'varying vec3 v,w;void main(){v=position;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
+      fragmentShader: `varying vec3 v,w;uniform sampler2D n;uniform float t,neb,st,ray,day,k;uniform vec3 a,b,c;float f(vec2 p){return texture2D(n,p).r*.55+texture2D(n,p*2.1+.2).g*.28+texture2D(n,p*4.3).b*.17;}
+void main(){vec3 d=normalize(gl_FrontFacing?v:w-cameraPosition);float h=d.y,g=atan(d.z,d.x);vec3 q=mix(b,b*.35,smoothstep(0.,.8,h));float m=f(vec2(g*.32+t*.006,h*.7-t*.012)+f(vec2(g*.16,h*.4+t*.01))*.35);q+=mix(c,a,smoothstep(.5,.85,m))*smoothstep(.44,.82,m)*neb*(1.-h*.35);
+vec2 z=vec2(g*14.,h*22.),i=floor(z),e=fract(z)-.5;float r=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5);q+=st*step(.86,r)*smoothstep(.13,0.,length(e+vec2(r-.93,.0)*3.))*(.6+.6*sin(t*3.+r*80.))*vec3(1.6);
+float y=texture2D(n,vec2(g*.9+t*.02,.2)).r;q+=a*ray*pow(y,3.)*smoothstep(1.,.0,h)*1.6;q=mix(q,mix(a,vec3(1.),.55)*(.75+.35*m),day*(.55+.45*smoothstep(.4,.7,m)));
+float l=abs(h-.004);q+=mix(a,vec3(1.),.6)*exp(-l*260.)*3.2+a*exp(-l*22.)*.85+a*exp(-l*5.)*.16;if(gl_FrontFacing){vec3 V=normalize(cameraPosition-w);float fr=pow(1.-abs(dot(normalize(v),V)),2.);q=mix(q*.6,a*2.6,fr);}gl_FragColor=vec4(q*k,1.);}` }));
+    this.rt = new THREE.WebGLRenderTarget(touch ? 256 : 512, touch ? 256 : 512, { type: THREE.HalfFloatType }); this.mc = new THREE.PerspectiveCamera(); this.fu = { ...this.u, rf: { value: this.rt.texture }, M: { value: new THREE.Matrix4() }, cn: { value: V3(0, 0, 0) }, R: { value: 1 }, rp: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, -9, 1)) }, pat: { value: 0 } };
+    this.floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: this.fu, vertexShader: 'varying vec3 w;varying vec4 p;uniform mat4 M;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;p=M*q;gl_Position=projectionMatrix*viewMatrix*q;}',
+      fragmentShader: `varying vec3 w;varying vec4 p;uniform sampler2D n,rf;uniform float t,k,R,pat,day;uniform vec3 a,b,c,cn;uniform vec4 rp[4];
+void main(){vec2 q=w.xz-cn.xz;float r=length(q);vec2 o=vec2(texture2D(n,w.xz*.05+t*.02).r-.5,texture2D(n,w.xz*.05-t*.017+.4).g-.5)*.035;float gl=0.;for(int i=0;i<4;i++){float d=length(w.xz-rp[i].xy),g=t-rp[i].z;if(g<0.||g>3.)continue;float x=d-g*15.*rp[i].w;float s=exp(-x*x*.55)*exp(-g*1.3)*step(d,60.);o+=normalize(w.xz-rp[i].xy+.001)*s*cos(x*3.)*.05;gl+=s;}
+vec3 V=normalize(cameraPosition-w);float fr=.28+.72*pow(1.-max(V.y,0.),3.);vec3 z=texture2D(rf,p.xy/p.w+o).rgb;vec3 s=mix(b*.55,mix(a,vec3(1.),.5)*.5,day);s+=z*fr*.85;s+=a*gl*1.1;
+float g=atan(q.y,q.x);float L=0.;if(pat>.5&&pat<1.5){L=smoothstep(.12,0.,abs(fract(r*.16-t*.25)-.5)*2.-.0)*.0+step(.965,fract(g*3.8197+r*.03))*.7+smoothstep(.06,0.,abs(fract(r/9.)-.5));}else if(pat>1.5){float x=abs(fract(w.x/6.)-.5),y=abs(fract(w.z/6.)-.5);L=smoothstep(.485,.5,max(x,y));}s+=a*L*.55*exp(-r*.028);
+s=mix(s,a*3.,smoothstep(R-1.6,R,r)*step(R,${(84).toFixed(1)}));float fo=smoothstep(35.,83.,r);s=mix(s,b*.9+a*.75*exp(-(83.-r)*.12),fo*.85);gl_FragColor=vec4(s*k,1.);}` }));
+    this.g = new THREE.Group(); this.dome.frustumCulled = this.floor.frustumCulled = false; this.g.add(this.dome, this.floor); this.g.visible = false; scene.add(this.g); this.ri = 0;
+  }
+  // o: { x, z, c light, b dark, c2 second colour, neb, stars, ray, day, pat 1 circles 2 grid }
+  open(W, o) { const q = C(o.c).lerp(C(0xffffff), 0.35).multiplyScalar(o.day ? 0.9 : 0.5); this.sun0 = this.fx.smoke.m.material.uniforms.sun.value.clone(); this.fx.smoke.m.material.uniforms.sun.value.copy(q); Object.assign(this, { W, on: true, R: 0.5, closing: false, x: o.x, z: o.z, t: 0 }); this.g.visible = true; this.g.position.set(o.x, 0, o.z); this.u.a.value.set(o.c); this.u.b.value.set(o.b); this.u.c.value.set(o.c2 ?? o.c); this.u.neb.value = o.neb ?? 0.6; this.u.st.value = o.stars ?? 1; this.u.ray.value = o.ray ?? 0; this.u.day.value = o.day ?? 0; this.fu.pat.value = o.pat ?? 0; this.fu.cn.value.set(o.x, 0, o.z); for (const q of this.fu.rp.value) q.z = -9; W.over = { x: o.x, z: o.z, r: 0.5 }; this.fogC = this.scene.fog; this.scene.fog = null; this.lt = [this.scene.environmentIntensity, o]; }
+  close() { if (this.on && !this.closing) { this.closing = true; } }
+  kill() { if (!this.on) return; this.on = false; if (this.sun0) this.fx.smoke.m.material.uniforms.sun.value.copy(this.sun0); this.g.visible = false; this.W.over = null; this.W.g.visible = true; if (this.W.sky) this.W.sky.visible = true; RZ.value.z = 0; this.scene.fog = this.fogC; this.dark(0); }
+  // a wave runs over the mirror from this point
+  wave(x, z, s = 1) { this.fu.rp.value[this.ri++ % 4].set(x, z, this.u.t.value, s); }
+  dark(k) { const S = this.S; if (!S) return; if (!this.base) this.base = { s: S.sun.intensity, h: S.hemi.intensity, sc: S.sun.color.clone(), hc: S.hemi.color.clone(), e: this.scene.environmentIntensity }; const b = this.base, o = this.lt && this.lt[1]; if (k <= 0) { S.sun.intensity = b.s; S.hemi.intensity = b.h; S.sun.color.copy(b.sc); S.hemi.color.copy(b.hc); this.scene.environmentIntensity = b.e; this.base = null; return; } const d = o.day ? 0.4 : 1; S.sun.intensity = lerp(b.s, b.s * (1 - 0.35 * d), k); S.hemi.intensity = lerp(b.h, b.h * (1 - 0.5 * d), k); S.sun.color.copy(b.sc).lerp(C(o.c).lerp(C(0xffffff), 0.45), k); S.hemi.color.copy(b.hc).lerp(C(o.c), 0.55 * k); this.scene.environmentIntensity = lerp(b.e, b.e * 0.55, k); }
+  update(dt) {
+    if (!this.on) return; this.t += dt; this.u.t.value += dt; if (this.closing) { this.R -= dt * (120 + (this.max - this.R) * 9); if (this.R <= 0.6) return this.kill(); } else this.R = Math.min(this.max, this.R + dt * (12 + this.R * 5.5)); const full = this.R >= this.max; this.dome.scale.setScalar(this.R); this.floor.scale.setScalar(this.R * 0.999); this.floor.position.y = 0.012; this.fu.R.value = this.R; this.W.over.r = this.R; RZ.value.set(this.x, this.z, this.R, 0); this.W.g.visible = !full; if (this.W.sky) this.W.sky.visible = !full; this.dark(clamp(this.R / 30, 0.02, 1));
+  }
+  // the mirror picture: the same scene from below, small, without the floor
+  mirror(cam) {
+    if (!this.on || !this.g.visible) return; const m = this.mc, r = this.r; m.copy(cam, false); m.position.set(cam.position.x, -cam.position.y + 0.02, cam.position.z); const L = V3(0, 0, -1).applyQuaternion(cam.quaternion); L.y *= -1; const U = V3(0, 1, 0).applyQuaternion(cam.quaternion); U.x *= -1; U.z *= -1; m.up.copy(U); m.lookAt(m.position.x + L.x, m.position.y + L.y, m.position.z + L.z); m.projectionMatrix.copy(cam.projectionMatrix); m.updateMatrixWorld(true); this.fu.M.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
+    // the mirrored camera sees left and right swapped: turn the picture back in the matrix
+    this.floor.visible = false; const s = r.shadowMap.autoUpdate, tm = r.toneMapping, v = this.W.g.visible; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NoToneMapping; this.W.g.visible = false; r.setRenderTarget(this.rt); r.render(this.scene, m); r.setRenderTarget(null); this.W.g.visible = v; r.shadowMap.autoUpdate = s; r.toneMapping = tm; this.floor.visible = true;
+  }
+}
