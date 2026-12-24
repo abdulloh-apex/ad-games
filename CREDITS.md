@@ -29,6 +29,7 @@ All models, places, textures, sounds, rules and bots are made for AD GAMES in co
 The ranges, the island, all bows, arrows, targets, props, sounds and rules (folders `kart/`, `tycoon/`, `obby/`, `vault/`, `booths/`, `mystery/`, `judo/`, `pool/`, `cards/`, `domino/`, `word/`, `dash/`, `chess/`, `archery/`, `zone/`, `kit/`, `store/` and the small games) are original and made for AD GAMES in code. The players are the avatars of Rift Rush. Font: Rubik (SIL Open Font License).
 
 ## Crown Bee and Powder Rush
+- Ember Pines (folder `pines/`): the forest, camp, balloon, tools, animals, Grimroot and the other creatures, all places, sounds, tunes and rules are original and made for AD GAMES in code.
 - Trail Kings (folder `trail/`): every motorbike, place, trail, crash, sound and rule is original and made for AD GAMES in code. The bikes are our own designs and carry no real brand.
 - Crown Slap, Last Train and Pet Heist (folders `slap/`, `train/`, `heist/`): every island, glove, carriage, creature, yard, sound and rule is original and made for AD GAMES in code.
 - Halls, slopes, sleds, trees, sounds and rules (folders `bee/`, `sleigh/`) are original and made for AD GAMES in code. Powder Rush was first made by Abdulloh and Henry, and this is a full remake of their game.
