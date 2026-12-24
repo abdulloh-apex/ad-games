@@ -83,9 +83,10 @@ void main() {
     c = c * (0.65 + 0.55 * h) + vec3(1.0) * fl * 0.18 * (1.0 - r / max(sz, 0.01)); a *= max(fl * 0.95, (vl + tip * 0.5) * young) * smoothstep(0.0, 0.06, v);
   } else if (style == 6) { // smoke curling away
     float n = fb(vec2(d * 3.0 + t * 0.35, v * 2.6 - t * 0.5)); a *= smoothstep(0.28 + u * 0.35, 0.75, n + 0.12) * edge * 1.25; c = mix(c * 0.55, c * 1.25, n);
-  } else { // silk: fine threads that fray at the end
-    float th = vn(vec2(d * 1.1, v * 26.0)) * 0.6 + vn(vec2(d * 2.6, v * 61.0)) * 0.4, fr = smoothstep(u * 1.1 - 0.35, u * 1.1 + 0.15, th + 0.12);
-    c = c * (0.7 + 0.6 * th) + (c * 0.4 + 0.6) * tip * young * 0.8; a *= fr * edge * (0.6 + 0.6 * th + tip * 0.5);
+  } else { // silk: a white-hot rim, fine threads along the swing, then it tears into curling smoke
+    float q = smoothstep(0.28, 1.0, u), vv = v + (fb(vec2(d * 1.2 + 3.0, u * 2.0 + t * 0.6)) - 0.5) * 0.7 * q * q, th = smoothstep(0.34, 0.78, vn(vec2(d * 0.45, vv * 10.0)) * 0.6 + vn(vec2(d * 1.0 + 5.0, vv * 26.0)) * 0.42);
+    float rim = smoothstep(0.86, 0.95, vv) * smoothstep(1.0, 0.975, vv), body = smoothstep(u * 0.8 - 0.05, u * 0.8 + 0.3, vv) * smoothstep(1.0, 0.95, vv), live = smoothstep(q * 0.95 - 0.2, q * 0.95 + 0.1, fb(vec2(d * 1.5 - t * 0.4, v * 4.6 + u)) + 0.08);
+    vec3 sat = max(c * 1.3 - dot(c, vec3(0.3, 0.59, 0.11)) * 0.3, vec3(0.0)); c = mix(sat * (0.7 + 1.0 * th), vec3(1.0), clamp(rim * 1.15 + th * th * 0.28 * vv, 0.0, 1.0) * (1.0 - q) * (1.0 - q)); a *= live * (body * (0.42 + 0.7 * th) * (0.35 + 0.65 * vv) + rim) * 1.3;
   }
   if (a < 0.004) discard; a = clamp(a * gain, 0.0, 1.0); gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
