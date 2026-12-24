@@ -53,6 +53,9 @@ export class Fig {
   ghost(col) { const m = new THREE.MeshBasicMaterial({ color: col, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false }); const L = []; this.root.traverse((q) => { if (q.isMesh && !q.userData.gh) L.push(q); }); for (const q of L) { const g = new THREE.Mesh(q.geometry, m); g.userData.gh = 1; g.renderOrder = 1; q.renderOrder = 2; g.castShadow = false; q.add(g); } }
 }
 
+// makes a figure see-through (the owner's invisible power) and solid again
+export const seeThrough = (root, on) => { if (!!root.userData.st === !!on) return; root.userData.st = !!on; root.traverse((m) => { if (!m.isMesh) return; if (on) { m.userData.mt = m.material; const f = (q) => { const c = q.clone(); c.transparent = true; c.opacity = 0.3; c.depthWrite = false; return c; }; m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); } else if (m.userData.mt) { m.material = m.userData.mt; delete m.userData.mt; } }); };
+
 // ---- chunky particles, one draw call
 export class Bits {
   constructor(scene, n = 420) { this.m = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 1, 0.16), std({ roughness: 0.7 }), n); this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.m.frustumCulled = false; this.m.castShadow = false; this.l = Array.from({ length: n }, () => ({ t: 0 })); this.i = 0; this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.s = V3(0, 0, 0); this.p = V3(0, 0, 0); this.c = new THREE.Color(); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, this.M.makeScale(0, 0, 0)); this.m.setColorAt(i, this.c.set(0xffffff)); } scene.add(this.m); this.glow = new THREE.InstancedMesh(this.m.geometry, new THREE.MeshBasicMaterial({ toneMapped: false }), 120); }

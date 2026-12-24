@@ -44,4 +44,5 @@ function step(dt) {
 }
 S.canvas.addEventListener('pointerdown', drop); addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && UI.closed() && !e.repeat) { e.preventDefault(); drop(); } });
 storePics((x, w, h) => { const g = new T.Group(); for (let i = 0; i < 5; i++) { const q = new T.Group(); (LOOK[x.id] || LOOK.s_none)(q, 2.6 - i * 0.22, 2.6 - i * 0.22, i + 2); q.position.set((i % 2) * 0.12, i * TH, 0); g.add(q); } return photo(g, w, h, { yaw: 0.72, pitch: 0.42 }); });
+addEventListener('ad-owner-once', (e) => { if (e.detail === 'up' && !dead) { score += 25; if (score > best) { best = score; ls('adStackBest', best); UI.set('hi', best); } UI.set('s', score); UI.pop('s'); Snd.play('perfect'); } });
 start(); S.run(step); window.__G = { drop, start, get tw() { return tw; }, get cur() { return cur; }, get score() { return score; } };

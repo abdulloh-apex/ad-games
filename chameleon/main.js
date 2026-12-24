@@ -104,7 +104,7 @@ class Ent {
 }
 // walking for you and the bots: wx, wz = wanted direction (length 0..1)
 function walk(e, wx, wz, speed, dt, jump) {
-  const b = e.body; if (e.stuck) return; const k = Math.min(1, dt * (b.onGround ? 14 : 4)); b.vel.x += (wx * speed - b.vel.x) * k; b.vel.z += (wz * speed - b.vel.z) * k; if (jump && b.onGround) { b.vel.y = 8.2; b.onGround = false; if (e.mine) play('jump'); }
+  const b = e.body; if (e.stuck) return; if (e.mine && own('fly')) { const up = (key.Space ? 1 : 0) - (key.KeyC ? 1 : 0), q = Math.min(1, dt * 8); b.vel.x += (wx * speed * 1.6 - b.vel.x) * q; b.vel.z += (wz * speed * 1.6 - b.vel.z) * q; b.pos.x = clamp(b.pos.x + b.vel.x * dt, -W2(), W2()); b.pos.z = clamp(b.pos.z + b.vel.z * dt, -D2(), D2()); b.pos.y = clamp(b.pos.y + up * 6 * dt, 0, 14); b.vel.y = 0; b.onGround = false; return; } const k = Math.min(1, dt * (b.onGround ? 14 : 4)); b.vel.x += (wx * speed - b.vel.x) * k; b.vel.z += (wz * speed - b.vel.z) * k; if (jump && b.onGround) { b.vel.y = 8.2; b.onGround = false; if (e.mine) play('jump'); }
   moveBody(b, world, dt); const X = W2(), Z = D2(); b.pos.x = clamp(b.pos.x, -X, X); b.pos.z = clamp(b.pos.z, -Z, Z); if (b.pos.y < -4) { b.pos.y = 2; b.vel.set(0, 0, 0); }
 }
 const _d = V3(), _o = V3();
@@ -318,7 +318,7 @@ function meTick(dt) {
   let f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - T.y, r = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + T.x; const L = Math.hypot(f, r); if (L > 1) { f /= L; r /= L; } if (wait || G.painting) f = r = 0;
   if (!G.painting) { const t = (key.KeyZ ? 1 : 0) - (key.KeyX ? 1 : 0); if (t && m.role === 'hider') { m.yaw += t * dt * 2.2; m.ver++; } }
   if (m.stuck) { const u = (key.Space ? 1 : 0) - (key.KeyC ? 1 : 0); if (u && !G.painting) { const y = m.body.pos.y + u * dt * 1.5; _o.set(m.body.pos.x, y + (u > 0 ? m.body.curHeight : 0.05), m.body.pos.z); _d.set(-m.wall.nx, 0, -m.wall.nz); if (y >= m.floor && y < m.floor + 3.4 && (u < 0 || world.raycast(_o, _d, 0.6))) m.body.pos.y = y; m.ver++; } if (L > 0.3 && !G.painting) m.stuck = false; }
-  const run = key.ShiftLeft || key.ShiftRight || (touch && L > 0.92), sp = (m.role === 'seeker' ? (run ? 6.2 : 4.2) : run ? 5.8 : 3.9), sn = Math.sin(G.yaw), cs = Math.cos(G.yaw), wx = -sn * f + cs * r, wz = -cs * f - sn * r; if (L > 0.1 && !m.stuck && m.role === 'hider' && !m.fig.standing && !G.painting) choosePoseQuiet('stand');
+  const run = key.ShiftLeft || key.ShiftRight || (touch && L > 0.92), sp = (m.role === 'seeker' ? (run ? 6.2 : 4.2) : run ? 5.8 : 3.9) * (own('speed') ? 1.8 : 1), sn = Math.sin(G.yaw), cs = Math.cos(G.yaw), wx = -sn * f + cs * r, wz = -cs * f - sn * r; if (L > 0.1 && !m.stuck && m.role === 'hider' && !m.fig.standing && !G.painting) choosePoseQuiet('stand');
   walk(m, wx, wz, sp, dt, key.Space && !G.painting && !wait); if (m.role === 'seeker') m.yaw = G.yaw; else if (L > 0.1 && !m.stuck && !G.painting) m.yaw += turn(m.yaw, Math.atan2(-wx, -wz)) * Math.min(1, dt * 11);
 }
 function choosePoseQuiet(n) { G.me.setPose(n); for (const b of $('poseList').children) b.classList.toggle('on', b.dataset.p === n); }

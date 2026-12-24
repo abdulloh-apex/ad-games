@@ -3,10 +3,11 @@
 import { Net, URL as NURL, KEY as NKEY } from './net.js';
 import { ALL_ITEMS, WEAPON_ITEMS } from './catalog.js';
 import { itemName, itemVisual, nice } from './shop.js';
-import { ITEMS } from '../store/items.js?v=1798140494';
+import { ITEMS } from '../store/items.js?v=1798142916';
+import { powersOf, read, write } from '../ownerpowers.js?v=1798142916';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : id === 'chat' ? 'Chat' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id === 'chat' ? 'hub_chat' : id}.jpg?v=1798140494`;
+const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : id === 'chat' ? 'Chat' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id === 'chat' ? 'hub_chat' : id}.jpg?v=1798142916`;
 const n0 = (n) => Number(n || 0).toLocaleString('en-US'), many = (n, w) => `${n0(n)} ${w}${n === 1 ? '' : 's'}`;
 const big = (n) => (n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? +(n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? +(n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n0(n));
 // 5k, 2.5m and 1t work too
@@ -32,7 +33,7 @@ const SHOPS = ['rift', 'chat', ...window.ADGames.list.map((g) => g.id).filter((g
 // ---- state
 let root, view = 'home', who = new Map(), all = false, P = null, home = null, tick = 0;
 const bag = { give: new Map(), code: new Map() }, pk = { g: 'rift', k: '', q: '', n: 48 };
-const NAV = [['home', 'Overview'], ['players', 'Players'], ['give', 'Give'], ['codes', 'Codes'], ['bans', 'Bans'], ['reports', 'Reports'], ['games', 'Games'], ['levels', 'Levels'], ['news', 'News'], ['sign', 'Sign-in'], ['history', 'History']];
+const NAV = [['home', 'Overview'], ['players', 'Players'], ['give', 'Give'], ['codes', 'Codes'], ['bans', 'Bans'], ['reports', 'Reports'], ['powers', 'Powers'], ['games', 'Games'], ['levels', 'Levels'], ['news', 'News'], ['sign', 'Sign-in'], ['history', 'History']];
 const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
 let tt = 0; const say = (t, bad) => { const m = $('.ha-say'); m.textContent = t; m.className = 'ha-say on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('on'), 4200); };
 const body = (h) => { $('.ha-in').innerHTML = h; };
@@ -49,7 +50,7 @@ async function count() { const r = await Net.call('rv_admin_reports', { p_all: f
 export function go(v, id) {
   if (v === 'rift') { dispatchEvent(new CustomEvent('ad-hub-rift-admin')); return; }
   if (v !== view) { pk.q = ''; pk.n = 48; } view = v; tick++; $$('.ha-nav button').forEach((b) => b.classList.toggle('on', b.dataset.n === (v === 'player' ? 'players' : v))); const on = $('.ha-nav .on'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
-  ({ home: vHome, players: vPlayers, player: () => vPlayer(id), give: vGive, codes: vCodes, bans: vBans, reports: vReports, games: vGames, levels: vLevels, news: vNews, sign: vSign, history: vHistory })[v]();
+  ({ home: vHome, players: vPlayers, player: () => vPlayer(id), give: vGive, codes: vCodes, bans: vBans, reports: vReports, games: vGames, powers: vPowers, levels: vLevels, news: vNews, sign: vSign, history: vHistory })[v]();
 }
 const mine = () => { const t = tick; return () => t === tick; };
 
@@ -146,6 +147,20 @@ async function vGames() {
   const me = mine(); wait(); const [r, s] = await Promise.all([call('home'), Net.stats()]); if (!me()) return; if (!r.ok) return body(`<p class="ha-m">${why(r)}</p>`); home = r; const shut = Object.fromEntries(r.closed.map((c) => [c.game, c])), st = (s && s.games) || {};
   body(`<h1 class="hb-h1">Games</h1><p class="ha-m">A closed game shows a short message to everybody except you, so you can still test it.</p><div class="ha-list">${window.ADGames.list.slice().sort((a, b) => ((st[b.id] || {}).week || 0) - ((st[a.id] || {}).week || 0)).map((g) => { const n = st[g.id] || {}, c = shut[g.id]; return `<form class="ha-g${c ? ' off' : ''}" data-f="close" data-g="${g.id}"><img src="${pic(g.id)}" alt="" loading="lazy"><span><b>${g.name}</b><small>${n.now ? many(n.now, 'player') + ' in it now, ' : ''}${many(n.week || 0, 'player')} this week, opened ${many(n.plays || 0, 'time')}</small></span>${c ? `<em>Closed${c.msg ? ': ' + esc(c.msg) : ''}</em><button class="ha-b">Open it</button>` : `<input class="ha-t" name="m" maxlength="200" placeholder="Message, like: Back in one hour" autocomplete="off"><button class="ha-b2">Close it</button>`}</form>`; }).join('')}</div>`);
 }
+// ---- powers: what the owner can do inside every game. The switches live in this tab, the game reads the same ones
+const SAME = { god: ['god', 'wall'], inf: ['inf', 'turbo', 'balls', 'ammo', 'nitro', 'items', 'meter', 'grip'], fly: ['fly'], hide: ['hide', 'ghost'], speed: ['speed'], helpers: ['helpers'] };
+const BIG = [['god', 'God mode', 'Nothing can hurt you or eliminate you'], ['inf', 'Infinite stuff', 'Wood, food, ammo, boost and power never end'], ['fly', 'Fly', 'Fly or walk through walls'], ['hide', 'Invisible', 'Bots and monsters do not see you'], ['speed', 'Super speed', 'Move much faster'], ['helpers', 'All helpers', 'Every helper of the stores, without buying']];
+const PG = window.ADGames.list.filter((g) => powersOf(g.id).length), keysOf = (g, k) => powersOf(g).filter(([id, , , t]) => !t && SAME[k].includes(id) && !(k === 'hide' && id === 'ghost' && g === 'zone')).map((p) => p[0]);
+const allOn = (k) => PG.every((g) => { const s = read(g.id); return keysOf(g.id, k).every((id) => s[id]); }), tog = (on, attr, name) => `<button class="ha-tg${on ? ' on' : ''}" ${attr} aria-pressed="${!!on}" aria-label="${esc(name)}"></button>`;
+let pwOpen = '';
+function vPowers() {
+  body(`<h1 class="hb-h1">Powers</h1><p class="ha-m">Only you have these. Switch them on here, then open the game in this tab. Inside a game the yellow Owner button, or the O key, shows the same switches and the buttons you press once. They turn off when you close the tab, and they never work against real people online.</p>
+  <h2>In every game</h2><div class="ha-pwb">${BIG.map(([k, n, d]) => `<div class="ha-pw"><span><b>${n}</b><small>${d}, in ${many(PG.filter((g) => keysOf(g.id, k).length).length, 'game')}</small></span>${tog(allOn(k), `data-pall="${k}"`, n)}</div>`).join('')}</div><div class="ha-r"><button class="ha-b2" data-poff>Turn everything off</button></div>
+  <h2>One game</h2><div class="ha-list">${PG.map((g) => { const s = read(g.id), l = powersOf(g.id), on = l.filter(([k, , , t]) => !t && s[k]).length; return `<details class="ha-pg"${pwOpen === g.id ? ' open' : ''} data-pgm="${g.id}"><summary><img src="${pic(g.id)}" alt="" loading="lazy"><span><b>${g.name}</b><small data-pc="${g.id}">${on ? `${on} on` : many(l.length, 'power')}</small></span><a class="ha-b2" href="${g.url || "#game-rift"}">Open</a></summary>${l.map(([k, n, d, t]) => `<div class="ha-pw"><span><b>${n}</b><small>${d}</small></span>${t ? '<em>in the game</em>' : tog(s[k], `data-pw="${g.id}:${k}"`, n)}</div>`).join('')}</details>`; }).join('')}
+  <div class="ha-pw"><span><b>Rift Rush</b><small>Type /help in the chat of the game for fly, god mode, invisible and more</small></span><button class="ha-b2" data-n="rift">Rift Rush tools</button></div><div class="ha-pw"><span><b>Crown Chess</b><small>It has its own owner tools, behind the Owner button on the board</small></span></div></div>`);
+  $$('.ha-pg').forEach((x) => x.addEventListener('toggle', () => { if (x.open) pwOpen = x.dataset.pgm; else if (pwOpen === x.dataset.pgm) pwOpen = ''; }));
+}
+function pwDraw() { $$('[data-pw]').forEach((b) => { const [g, k] = b.dataset.pw.split(':'), on = !!read(g)[k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $$('[data-pall]').forEach((b) => { const on = allOn(b.dataset.pall); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $$('[data-pc]').forEach((el) => { const g = el.dataset.pc, s = read(g), l = powersOf(g), on = l.filter(([k, , , t]) => !t && s[k]).length; el.textContent = on ? `${on} on` : many(l.length, 'power'); }); }
 // ---- levels that players shared in Crown Dash
 let lq = '';
 function vLevels() { body(`<h1 class="hb-h1">Crown Dash levels</h1><p class="ha-m">Levels players made and shared. Hide the bad ones, put the best ones first. Hidden levels show here when you search.</p><input class="ha-t" data-i="lq" placeholder="Search a level or its maker" value="${esc(lq)}" autocomplete="off"><div class="ha-list" data-ll></div>`); loadL(); }
@@ -210,6 +225,9 @@ async function click(e) {
   if ((b = t('[data-done]'))) { b.disabled = true; await Net.call('rv_admin_report_done', { p_rid: +b.dataset.done }); return vReports(); }
   if ((b = t('[data-lv]'))) { b.disabled = true; const r = await call('level', { p_level: +b.dataset.lv, p_public: b.dataset.pu ? b.dataset.pu === 'true' : null, p_featured: b.dataset.fe ? b.dataset.fe === 'true' : null }); if (!r.ok) say(why(r), true); return loadL(); }
   if ((b = t('[data-em]'))) { b.disabled = true; const r = await call('flag', { p_key: 'email_login', p_on: b.dataset.em === 'true' }); if (!r.ok) say(why(r), true); return vSign(); }
+  if ((b = t('[data-pw]'))) { const [g, k] = b.dataset.pw.split(':'), s = read(g); s[k] = !s[k]; write(g, s); return pwDraw(); }
+  if ((b = t('[data-pall]'))) { const k = b.dataset.pall, on = !allOn(k); for (const g of PG) { const l = keysOf(g.id, k); if (!l.length) continue; const s = read(g.id); for (const id of l) s[id] = on; write(g.id, s); } say(on ? 'On in every game. Open one in this tab.' : 'Off in every game.'); return pwDraw(); }
+  if (t('[data-poff]')) { for (const g of PG) write(g.id, {}); say('Every power is off.'); return pwDraw(); }
   if ((b = t('[data-nx]'))) { b.disabled = true; const r = await call('news', { p_txt: null, p_hours: null, p_off: +b.dataset.nx }); if (!r.ok) say(why(r), true); return vNews(); }
 }
 let it = 0;
