@@ -17,7 +17,7 @@ const I = {
   men: '<svg class="hb-i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M1.500 20c0-4 3.300-6.500 7.500-6.500s7.500 2.500 7.500 6.500z"/><path d="M15.500 4.200a4 4 0 0 1 0 7.600M17.800 14.100c2.800.7 4.700 2.900 4.700 5.900h-3.700" /></svg>',
   back: '<svg class="hb-svg" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
 };
-const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798066222`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
+const pic = (g) => `assets/thumbs/${g.id}.jpg?v=1798082489`, col = (g) => `--c:${g.c}${g.ink ? ';--ci:' + g.ink : ''}`, href = (g) => g.url || '#game-rift';
 // likes, players and who is online: real numbers from the server
 let VOTES = { counts: {}, mine: {} }, STATS = null;
 const N = (id) => INFO.nums(id, STATS, VOTES.counts);
@@ -108,11 +108,18 @@ function page(p, o) {
   for (const s of hub.querySelectorAll('[data-page]')) s.hidden = s.dataset.page !== p;
   for (const b of hub.querySelectorAll('.hb-tabs [data-h]')) b.classList.toggle('on', b.dataset.h === p);
   if (p !== 'game') { openId = null; if (/^#game-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
+  if (p !== 'player' && PL) PL.stop(); if (p !== 'player' && /^#player-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  if (p === 'players') people();
   if (p === 'charts') charts();
   if (p === 'earn') earn();
   hub.classList.toggle('hb-ct', p === 'chat'); if (p === 'chat') { chats(o); if (location.hash !== '#chat') history.replaceState(null, '', '#chat'); } else if (location.hash === '#chat') history.replaceState(null, '', location.pathname + location.search);
   hub.classList.toggle('hb-adm', p === 'admin'); if (p === 'admin') admin(); else if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search);
 }
+// players: find anybody, open their page (js/player.js)
+let PL = null; const pl = async () => (PL ||= await import('./player.js'));
+async function people() { (await pl()).browse($('hbPlayers')); }
+export async function openPlayer(id, push = true) { id = +id; if (!id) return; hub.classList.remove('hidden'); page('player'); hub.scrollTop = 0; if (push && location.hash !== '#player-' + id) history.pushState(null, '', '#player-' + id); (await pl()).open(id, $('hbPlayer')); }
+addEventListener('ad-player', (e) => openPlayer(e.detail));
 // the owner's panel: loaded only when he opens it, and the server checks every call
 async function admin() {
   if (!Profile.admin) { page('home'); return; } if (location.hash !== '#admin') history.replaceState(null, '', '#admin');
@@ -154,15 +161,13 @@ async function search(q) {
   const lo = q.toLowerCase(), gs = GAMES.filter((g) => (g.name + ' ' + g.kind + ' ' + g.line + ' ' + g.cat).toLowerCase().includes(lo));
   $('hbResGames').innerHTML = gs.length ? gs.map((g) => card(g)).join('') : '<div class="hb-muted">No games found.</div>';
   const box = $('hbResPlayers'); box.innerHTML = '<div class="hb-muted">Searching</div>';
-  const r = q.length >= 2 ? await Net.search(q) : null;
-  if ($('hbSearch').value.trim() !== q) return;
-  const rows = (r && r.rows) || [];
-  box.innerHTML = rows.length ? rows.slice(0, 20).map((p) => `<div class="hb-row" data-pid="${p.id}"><i>@</i><b>${esc(p.name)}</b><small>${p.online ? 'Online' : 'Offline'}</small></div>`).join('') : '<div class="hb-muted">No players found.</div>';
+  if (q.length < 2) { box.innerHTML = '<div class="hb-muted">Type two letters or more.</div>'; return; } const m = await pl(); if ($('hbSearch').value.trim() === q) m.find(q, box); return;
 }
 function me() {
   $('hbMeName').textContent = (Net.me && Net.me.name) || 'Player';
   try { const u = charmThumb({ av: Equip.avatar, outfit: Equip.outfit }); if (u) $('hbMeImg').src = u; } catch {}
 }
+const HASH0 = location.hash;
 export function initHub() {
   $('hbCats').innerHTML = [['all', 'All games'], ...INFO.cats].map(([c, t]) => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t}</button>`).join(''); home(); playing(); feature();
   const setCat = (c) => { cat = c; for (const b of $('hbCats').children) b.classList.toggle('on', b.dataset.cat === c); home(); const p = document.querySelector('.hb-pick'); if (p.getBoundingClientRect().top < 62) hub.scrollTop = p.offsetTop - 60; };
@@ -179,7 +184,7 @@ export function initHub() {
     if (a) { const t = a.dataset.act; $('hbDrawer').classList.add('hidden'); if (t === 'profile') { if (Net.me) showPlayerCard(Net.me.id); } else if (t === 'account') window.ADAccount && window.ADAccount.open(); else if (t === 'settings') $('gearBtn').click(); else if (t === 'home') page('home'); else enter(t); }
   });
   $('hbClaim').onclick = claim;
-  addEventListener('popstate', () => { const g = fromHash(); if (g) openGame(g, false); else if (openId) page('home'); });
+  addEventListener('popstate', () => { const u = /^#player-(\d+)$/.exec(location.hash); if (u) { openPlayer(u[1], false); return; } const g = fromHash(); if (g) openGame(g, false); else if (openId) page('home'); });
   $('hbMenu').onclick = () => $('hbDrawer').classList.toggle('hidden');
   $('hbSearch').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(() => search(e.target.value), 350); });
   $('hbSearch').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { clearTimeout(st); search(e.target.value); } });
@@ -189,6 +194,7 @@ export function initHub() {
   addEventListener('rv-profile', me); addEventListener('rv-equip', me); setTimeout(me, 1500);
   addEventListener('rv-profile', loadVotes); setTimeout(loadVotes, 1200); setTimeout(() => loadStats(true), 700); setInterval(() => { if (!document.hidden && !hub.classList.contains('hidden')) loadStats(); }, 45000);
   const g0 = fromHash(), wantA = location.hash === '#admin', wantC = location.hash === '#chat'; if (g0) openGame(g0, false); else page('home'); if (wantC) { if (Net.me) page('chat'); else addEventListener('rv-profile', () => page('chat'), { once: true }); }
+  { const u = /^#player-(\d+)$/.exec(HASH0); if (u) { const go = () => openPlayer(u[1]); if (Net.me) go(); else addEventListener('rv-profile', go, { once: true }); } }
   if (wantA) addEventListener('rv-profile', () => Profile.admin && page('admin'), { once: true }); addEventListener('hashchange', () => location.hash === '#admin' && Profile.admin && page('admin'));
 }
 initHub();

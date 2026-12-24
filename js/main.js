@@ -17,7 +17,7 @@ import { FX } from './fx.js';
 import { Bot, botLoadout, skillFromLevel, botDiff, setBotDiff, BOT_DIFFS } from './bot.js';
 import { SKIN_SND, SKIN_LAYER, RELOAD } from './sfx.js';
 import { WEAPONS, makeWeaponMesh, baseKey, realKey } from './weapons.js';
-import { Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura, rarity } from './catalog.js';
+import { isRoyal, Equip, OUTFITS, WRAPS, WEAPON_ITEMS, EMOTES, FINISHERS, Owned, charmById, auraById, outfitById, wrapById, setOwned, saveEquip, SKINS as GUN_SKINS, playerAura, rarity } from './catalog.js';
 import { resolveAvatar, randomAvatar, AV_SLOTS, AV_BY_ID, AV_DEFAULT } from './avatar.js';
 import { EMOTE_DEF } from './emotes2.js';
 import { FIN_DEF } from './finishers2.js';
@@ -781,6 +781,7 @@ function safeAvatar(av) {
   const o = {};
   for (const s of AV_SLOTS) if (av && typeof av[s] === 'string' && (av[s] === 'none' || AV_BY_ID[av[s]])) o[s] = av[s];
   if (av && av.mix && typeof av.mix === 'object') o.mix = av.mix; // checked again in mixOf
+  for (const k of ['legA', 'legB']) if (av && /^#[0-9a-f]{6}$/i.test(av[k] || '')) o[k] = av[k];
   return o;
 }
 
@@ -788,7 +789,7 @@ function safeAvatar(av) {
 function botChar(name, team, lo) {
   return seeded(name, () => {
     const look = resolveAvatar(G.gameMode === 'xmas' ? { ...randomAvatar(), hat: 'h_santa' } : randomAvatar(), G.gameMode !== 'xmas' && Math.random() < 0.12 ? pick(OUTFITS.slice(1).filter((o) => !o.top)) : null), wrap = Math.random() < 0.3 ? pick(WRAPS.filter((w) => w.price < 9999)) : WRAPS[0], l = typeof lo === 'function' ? lo() : lo, sk = {};
-    for (const k of l) if (Math.random() < 0.2) { const g = GUN_SKINS.filter((s) => s.weapon === k && s.price < 700); if (g.length) sk[k] = pick(g).id; }
+    for (const k of l) if (Math.random() < 0.2) { const g = GUN_SKINS.filter((s) => s.weapon === k && !isRoyal(s)); if (g.length) sk[k] = pick(g).id; }
     const ch = new Character({ name, team, avatar: look, wrap, skins: sk, loadout: l });
     ch.finisher = Math.random() < 0.3 ? pick(FINISHERS).id : 'none';
     return ch;

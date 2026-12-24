@@ -1,3 +1,5 @@
+import { packFx, packMove } from './packs.js';
+import { legParts } from './legs.js';
 import { skillPose, MOVES } from './swordskill.js';
 import * as THREE from 'three';
 import { EMOTE_DEF } from './emotes2.js';
@@ -150,7 +152,9 @@ export class Character {
       for (const e of a.extra || []) LM[e.at][e.side].add(e.mesh);
     }
     if (av.sleeve) { adSleeve(this.lowers[0]); adSleeve(this.lowers[1]); }
-    this.pack = av.anim || null;
+    if (av.leg) { const l = legParts(av.leg); this.legRMesh.visible = this.lowers[2].visible = false; this.legR.add(l.thigh); this.shinR.add(l.shin); }
+    this.pack = av.anim || null; this.packFx = this.pack ? packFx(this.pack) : null; if (this.packFx) root.add(this.packFx);
+    if (this.pack === 'genie') this.legR.visible = this.legL.visible = false;
     if (av.pet) { const p = buildAccessory(av.pet); if (p) { this.pet = p.mesh; this.pet.position.set(0.95, 2.05, 0.15); body.add(this.pet); } }
     this.hand = new THREE.Group();
     this.hand.position.set(0, -0.38, -0.02);
@@ -588,12 +592,13 @@ const GEO = {
 function packPose(c, dt, q) {
   const po = c._po || (c._po = []), add = (o, k, v) => { if (!v) return; o[k] += v; po.push([o, k, v]); }, S = Math.sin, t = c.t, air = c.air, mv = q.mv, ph = q.ph;
   const B = c.body, U = c.upper, H = c.headPivot;
+  if (packMove(c, dt, q, add)) return;
   switch (c.pack) {
     case 'ninja': {
-      add(B.position, 'y', -0.1 * mv); add(B.rotation, 'x', 0.32 * mv * (0.5 + c.sprintAmt * 0.5));
+      add(B.position, 'y', -0.1 * mv); add(B.rotation, 'x', -0.32 * mv * (0.5 + c.sprintAmt * 0.5)); add(H.rotation, 'x', 0.2 * mv);
       add(c.legR.rotation, 'x', c.legR.rotation.x * 0.35); add(c.legL.rotation, 'x', c.legL.rotation.x * 0.35);
       // a forward flip while going up
-      if (air > 0.5 && q.rising) { const f = (c._flip = (c._flip || 0) + dt * 9); add(B.rotation, 'x', Math.min(f, Math.PI * 2) * air); add(c.shinR.rotation, 'x', -1.4 * air); add(c.shinL.rotation, 'x', -1.4 * air); add(c.legR.rotation, 'x', 0.9 * air); add(c.legL.rotation, 'x', 0.9 * air); }
+      if (air > 0.5 && q.rising) { const f = (c._flip = (c._flip || 0) + dt * 9); { const a = -Math.min(f, Math.PI * 2) * air; add(B.rotation, 'x', a); add(B.position, 'y', 1 - Math.cos(a)); add(B.position, 'z', -Math.sin(a)); } add(c.shinR.rotation, 'x', -1.4 * air); add(c.shinL.rotation, 'x', -1.4 * air); add(c.legR.rotation, 'x', 0.9 * air); add(c.legL.rotation, 'x', 0.9 * air); }
       else c._flip = 0;
       break;
     }
@@ -606,14 +611,14 @@ function packPose(c, dt, q) {
       break;
     }
     case 'zombie': {
-      add(B.rotation, 'x', 0.22); add(B.rotation, 'z', 0.1 + S(t * 1.3) * 0.05); add(H.rotation, 'z', 0.38); add(H.rotation, 'x', 0.15);
+      add(B.rotation, 'x', -0.12); add(U.rotation, 'x', -0.14); add(B.rotation, 'z', 0.1 + S(t * 1.3) * 0.05); add(H.rotation, 'z', 0.38); add(H.rotation, 'x', 0.05); if (c.relaxed) for (const [a, d] of [[c.armR, 0], [c.armL, 0.12]]) { add(a.rotation, 'x', 1.5 - d + S(t * 1.7 + d * 9) * 0.07 - a.rotation.x); add(a.rotation, 'z', -a.rotation.z); }
       add(c.legR.rotation, 'x', -c.legR.rotation.x * 0.4); add(c.legL.rotation, 'x', -c.legL.rotation.x * 0.75); add(c.shinL.rotation, 'x', -c.shinL.rotation.x * 0.8);
       add(B.position, 'y', -0.04 - Math.abs(S(ph * 0.5)) * 0.05 * mv);
       break;
     }
     case 'hero': {
-      add(U.rotation, 'x', -0.12); add(H.rotation, 'x', -0.1);
-      if (air > 0.3 && q.hs > 3) { add(B.rotation, 'x', 1.05 * air); add(c.legR.rotation, 'x', -c.legR.rotation.x * air); add(c.legL.rotation, 'x', -c.legL.rotation.x * air + 0.1 * air); add(c.shinR.rotation, 'x', -c.shinR.rotation.x * air); add(c.shinL.rotation, 'x', -c.shinL.rotation.x * air - 0.2 * air); }
+      add(U.rotation, 'x', 0.08); add(H.rotation, 'x', 0.04); if (c.relaxed && q.rest > 0.3) for (const [a, d] of [[c.armR, 1], [c.armL, -1]]) { add(a.rotation, 'z', d * 0.5 * q.rest); add(a.rotation, 'x', -0.25 * q.rest); }
+      if (air > 0.3 && q.hs > 3) { add(B.rotation, 'x', -1.05 * air); add(B.position, 'z', 0.7 * air); add(H.rotation, 'x', 0.7 * air); if (c.relaxed) { add(c.armR.rotation, 'x', (2.9 - c.armR.rotation.x) * air); add(c.armL.rotation, 'x', (-0.3 - c.armL.rotation.x) * air); } add(c.legR.rotation, 'x', -c.legR.rotation.x * air); add(c.legL.rotation, 'x', -c.legL.rotation.x * air + 0.1 * air); add(c.shinR.rotation, 'x', -c.shinR.rotation.x * air); add(c.shinL.rotation, 'x', -c.shinL.rotation.x * air - 0.2 * air); }
       break;
     }
     case 'bubbly': {
@@ -624,9 +629,9 @@ function packPose(c, dt, q) {
     }
     case 'levitate': {
       const f = 0.42 + S(t * 2) * 0.07;
-      add(B.position, 'y', f * (q.ground ? 1 : 0.4)); add(B.rotation, 'x', 0.12 * mv);
+      add(B.position, 'y', f * (q.ground ? 1 : 0.4)); add(B.rotation, 'x', -0.2 * mv);
       add(c.legR.rotation, 'x', -c.legR.rotation.x * 0.85 + 0.12 + S(t * 2) * 0.08); add(c.legL.rotation, 'x', -c.legL.rotation.x * 0.85 + 0.25 - S(t * 2) * 0.08);
-      add(c.shinR.rotation, 'x', -c.shinR.rotation.x - 0.35); add(c.shinL.rotation, 'x', -c.shinL.rotation.x - 0.5);
+      add(c.shinR.rotation, 'x', -c.shinR.rotation.x - 0.15); add(c.shinL.rotation, 'x', -c.shinL.rotation.x - 0.2); if (c.relaxed) for (const [a, d] of [[c.armR, 1], [c.armL, -1]]) add(a.rotation, 'z', d * (0.35 + S(t * 1.6) * 0.1));
       break;
     }
     case 'stylish': {
@@ -652,6 +657,7 @@ export function miniFigure(av) {
   for (const s of [1, -1]) { const i = s > 0 ? 0 : 1;
     const a = add(P.arm[i], av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.06; const f = add(P.fore[i], av.foreMat || av.armMat, 0, -0.3, 0, a); if (av.sleeve) adSleeve(f); add(B.hand(), hc, 0, -0.245, 0, f); LM.arm[i] = a; LM.fore[i] = f;
     LM.thigh[i] = add(P.thigh[i], av.pantsMat, s * 0.195, 0.6, 0); const l = (LM.shin[i] = add(P.shin[i], av.shinMat || av.pantsMat, s * 0.195, 0.27, 0)); add(P.shoe[i], av.shoeMat || shoeMat, 0, -0.16, -0.06, l); if (!av.shoeH) add(B.sole(), av.soleMat || soleMat, 0, -0.234, -0.06, l);
+    if (i === 0 && av.leg) { const p = legParts(av.leg); LM.thigh[0].visible = l.visible = false; p.thigh.position.set(0.195, 0.8, 0); p.shin.position.set(0.195, 0.4, 0); g.add(p.thigh, p.shin); }
   }
   if (av.pet) { const p = buildAccessory(av.pet); if (p) { p.mesh.position.set(0.95, 2.05, 0.1); p.mesh.rotation.y = -0.35; g.add(p.mesh); } }
   for (const id of av.acc) { const a = buildAccessory(id); if (!a) continue; if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += 1.6 + HEAD.y; g.add(a.mesh); } else head.add(a.mesh); } else torso.add(a.mesh); for (const e of a.extra || []) LM[e.at][e.side].add(e.mesh); }
