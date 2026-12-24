@@ -142,9 +142,9 @@ for (const it of new Set(ALL_ITEMS)) if (!it.set && !it.fix) it.price = fairPric
 const OLD_PACK = { an_bubbly: 300, an_zombie: 350, an_robot: 450, an_stylish: 550, an_toon: 600, an_ninja: 700, an_hero: 1000, an_levitate: 1200 };
 const neat = (n) => (n < 60 ? Math.round(n / 5) * 5 : n < 250 ? Math.round(n / 10) * 10 : n < 1000 ? Math.round(n / 50) * 50 : Math.round(n / 100) * 100);
 const book2 = (it, p) => {
-  if (!(p > 0) || p >= 9999 || it.fix || it.set || WEAPONS[it.id]) return p;
+  if (!(p > 0) || p >= 9999 || it.fix || WEAPONS[it.id]) return p;
   const id = it.id, k = id.split('_')[0]; if (OLD_PACK[id]) return OLD_PACK[id];
-  if (k === 'pet') return neat(150 + p * 6); if (k === 'au') return neat(p * 4);
+  if (k === 'pet') return neat(150 + p * 5); if (k === 'au') return neat(p * 4);
   return Math.max(10, neat(0.5 * Math.pow(p, 1.35)));
 };
 for (const it of new Set(ALL_ITEMS)) { it.p1 = it.price; it.p2 = book2(it, it.price); }

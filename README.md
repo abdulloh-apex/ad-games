@@ -1,10 +1,13 @@
-# Rift Rush (browser arena shooter)
+# AD GAMES
 
-Blocky-character 1v1 / 2v2 / 3v3 arena duels, Free For All and Gun Game, against bots or players. Runs in any modern browser, no install.
+A free game site made by Abdulloh. Every game runs in the browser on a computer or a phone, with one account, one avatar and one kind of coin (keys) for all of them.
 
-- **Play:** open `index.html` from GitHub Pages.
-- **Name:** the game's name is set in one place, `brand.js`.
-- **Controls:** WASD move · Mouse look · Left click shoot · Right click aim · Space jump · Shift sprint · C crouch/slide · R reload · 1–4 or wheel switch · G quick grenade · Esc pause. Phones get touch controls automatically.
-- **Leaderboard:** no sign up. Everyone gets a name automatically and can change it in the menu (names are unique). Wins, eliminations and best win streak are saved online.
+**Play:** https://abdulloh-apex.github.io/ad-games/
 
-Built with three.js (included in `lib/`, MIT license).
+- Rift Rush, the arena shooter, is the biggest game. The others are smaller and live in their own folders (`kart/`, `bee/`, `sleigh/`, `archery/`, `chess/` and so on).
+- The list of games with their texts is in `gamesinfo.js`, the things in the small shops are in `store/items.js`.
+- Small 3D games share one kit: `kit/kit.js`.
+- Powder Rush is made by Abdulloh and Henry.
+- Who made what, and every licence, is in `CREDITS.md`.
+
+Built with three.js (included in `lib/`, MIT license) and Supabase for accounts and saved things.
