@@ -207,7 +207,7 @@ const HAT2C = { bow: ['Blush', 'Snow', 'Ink', 'Rose', 'Lilac', 'Sky'], beret: ['
 const HAT2N = { bow: ['Big Bow', 250], beret: ['Beret', 300], skullbeanie: ['Skull Beanie', 350], hibiscus: ['Hibiscus', 200] };
 for (const k in HAT2C) for (const c of HAT2C[k]) add({ id: `h_${k}_${c.toLowerCase()}`, cat: 'hat', name: `${c} ${HAT2N[k][0]}`, price: HAT2N[k][1], style: k, color: SOFT[c] });
 add({ id: 'h_pearls', cat: 'hat', name: 'Pearl Headband', price: 350, style: 'pearls' });
-add({ id: 'h_headless', cat: 'hat', name: 'Headless', price: 10000000000, style: 'headless', keys: true, top: true, desc: 'Your head disappears. Only the body is left.' });
+add({ id: 'h_headless', cat: 'hat', name: 'Headless', price: 9000, style: 'headless', keys: true, fix: true, solo: true, top: true, desc: 'Your head disappears. Only the body is left.' });
 add({ id: 'h_clips', cat: 'hat', name: 'Star Clips', price: 200, style: 'clips' });
 add({ id: 'h_ramhorns', cat: 'hat', name: 'Curled Horns', price: 900, style: 'ramhorns' });
 add({ id: 'h_glasseson', cat: 'hat', name: 'Shades Up', price: 250, style: 'glasseson' });

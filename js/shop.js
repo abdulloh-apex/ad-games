@@ -335,7 +335,7 @@ function dailyItems() {
   const day = Math.floor(Date.now() / 86400000), who = (Net.me && Net.me.id) || 1;
   let seed = (day * 7919 + who * 104729) % 2147483647 || 1;
   const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const pool = [...WRAPS, ...OUTFITS, ...AV_ITEMS, ...WEAPON_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS, ...SKINS].filter((x) => x.price > 0 && x.price < 9999);
+  const pool = [...WRAPS, ...OUTFITS, ...AV_ITEMS, ...WEAPON_ITEMS, ...EMOTES, ...FINISHERS, ...SKINS, ...SKINS].filter((x) => x.price > 0 && x.price < 9999 && x.id !== 'h_headless');
   const out = [], used = new Set();
   while (out.length < 10 && used.size < pool.length) { const x = pool[Math.floor(R() * pool.length)]; if (!used.has(x.id)) { used.add(x.id); out.push(x); } }
   return out.sort((a, b) => a.price - b.price);
@@ -420,7 +420,7 @@ async function openCase(cs) {
   if (!r || !r.ok) { msg.className = 'err'; msg.textContent = r && r.error === 'all' ? 'You already own everything in this case!' : r && r.error === 'coins' ? 'Not enough keys.' : 'Could not open right now.'; return; }
   msg.textContent = '';
   const won = itemById(r.item) || { id: r.item, price: 1, name: r.item };
-  const pool = [...WRAPS, ...SKINS, ...AV_ITEMS].filter((x) => x.price > 0 && x.price < 9999 && cs.pool(x));
+  const pool = [...WRAPS, ...SKINS, ...AV_ITEMS].filter((x) => x.price > 0 && x.price < 9999 && x.id !== 'h_headless' && cs.pool(x));
   const reel = $('reel');
   reel.innerHTML = '';
   reel.style.transition = 'none';
