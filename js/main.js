@@ -3744,7 +3744,7 @@ async function loadBoard(tab) {
   const list = $('boardList');
   const r = await Net.board(tab);
   if (boardTab !== tab) return;
-  if (!r) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
+  if (!r || !r.rows) { list.innerHTML = '<div class="muted">Leaderboard offline. Try again later.</div>'; $('boardMe').textContent = ''; return; }
   if (!r.rows.length) list.innerHTML = tab === 'week' ? '<div class="muted">New week! Win a match to be first on this week\'s board.</div>' : '<div class="muted">No one here yet. Win a match to be first!</div>';
   else {
     list.innerHTML = r.rows.map((x) => `<div class="lb-row ${x.rank < 4 ? 'r' + x.rank : ''}${Net.me && x.id === Net.me.id ? ' me' : ''}"><span class="rk">${x.rank}</span><span class="nm${x.bot ? '' : ' pname'}"${x.bot ? '' : ` data-pid="${x.id}"`}>${lvlStar(x.level)} ${nameHTML(x.name, x.verified, x.owner)}${x.bot ? '<i class="bot-t" title="Bot player">🤖</i>' : ''}</span><span class="v">${tab === 'rank' ? `<span title="${x.rank_name}">${rankBadge(rankInfo(x.value, x.rank_name), 24)}</span> ` : ''}${x.value}</span></div>`).join('');
