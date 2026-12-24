@@ -1,5 +1,4 @@
 import { packFx, packMove } from './packs.js';
-import { legParts } from './legs.js';
 import { skillPose, MOVES } from './swordskill.js';
 import * as THREE from 'three';
 import { EMOTE_DEF } from './emotes2.js';
@@ -152,7 +151,7 @@ export class Character {
       for (const e of a.extra || []) LM[e.at][e.side].add(e.mesh);
     }
     if (av.sleeve) { adSleeve(this.lowers[0]); adSleeve(this.lowers[1]); }
-    if (av.leg) { const l = legParts(av.leg); this.legRMesh.visible = this.lowers[2].visible = false; this.legR.add(l.thigh); this.shinR.add(l.shin); }
+    if (av.noR) this.legRMesh.visible = this.lowers[2].visible = false; if (av.noL) this.legLMesh.visible = this.lowers[3].visible = false; noLegHip(this.hips, av);
     this.pack = av.anim || null; this.packFx = this.pack ? packFx(this.pack) : null; if (this.packFx) root.add(this.packFx);
     if (this.pack === 'genie') this.legR.visible = this.legL.visible = false;
     if (av.pet) { const p = buildAccessory(av.pet); if (p) { this.pet = p.mesh; this.pet.position.set(0.95, 2.05, 0.15); body.add(this.pet); } }
@@ -647,9 +646,11 @@ function packPose(c, dt, q) {
     }
   }
 }
+// an invisible leg takes its half of the hip with it
+const noLegHip = (h, av) => { if (av.noR && av.noL) h.visible = false; else if (av.noR || av.noL) { h.scale.x = 0.5; h.position.x = av.noR ? -0.194 : 0.194; } };
 export function miniFigure(av) {
   const B = blockGeo, P = bodyParts(av), hc = av.skinOpt && (av.skinOpt.metal || av.skinOpt.glow) ? av.skinColor : adCloth.hand(av.skinColor), g = new THREE.Group(), add = (geo, mt, x, y, z, par = g) => { const q = new THREE.Mesh(geo, typeof mt === 'number' ? mat(mt, av.skinOpt) : mt); q.position.set(x, y, z); par.add(q); return q; }, LM = { arm: [], fore: [], thigh: [], shin: [] };
-  const torso = add(P.torso, av.shirtMat, 0, 1.2, 0), head = add(BG.head(), av.skinColor, 0, 1.6 + HEAD.y, 0); add(B.hips(), av.hipMat || av.pantsMat, 0, 0.8, 0);
+  const torso = add(P.torso, av.shirtMat, 0, 1.2, 0), head = add(BG.head(), av.skinColor, 0, 1.6 + HEAD.y, 0); noLegHip(add(B.hips(), av.hipMat || av.pantsMat, 0, 0.8, 0), av);
   if (av.decalMat) add(B.print(), av.decalMat, 0, 0, 0, torso).rotation.y = Math.PI;
   if (av.backMat) add(B.print(), av.backMat, 0, 0, 0, torso);
   add(BG.face(), av.faceMat || getFaceMat(), 0, 0, 0, head).rotation.y = Math.PI;
@@ -657,7 +658,7 @@ export function miniFigure(av) {
   for (const s of [1, -1]) { const i = s > 0 ? 0 : 1;
     const a = add(P.arm[i], av.armMat, s * 0.62, 1.37, 0); a.rotation.z = s * 0.06; const f = add(P.fore[i], av.foreMat || av.armMat, 0, -0.3, 0, a); if (av.sleeve) adSleeve(f); add(B.hand(), hc, 0, -0.245, 0, f); LM.arm[i] = a; LM.fore[i] = f;
     LM.thigh[i] = add(P.thigh[i], av.pantsMat, s * 0.195, 0.6, 0); const l = (LM.shin[i] = add(P.shin[i], av.shinMat || av.pantsMat, s * 0.195, 0.27, 0)); add(P.shoe[i], av.shoeMat || shoeMat, 0, -0.16, -0.06, l); if (!av.shoeH) add(B.sole(), av.soleMat || soleMat, 0, -0.234, -0.06, l);
-    if (i === 0 && av.leg) { const p = legParts(av.leg); LM.thigh[0].visible = l.visible = false; p.thigh.position.set(0.195, 0.8, 0); p.shin.position.set(0.195, 0.4, 0); g.add(p.thigh, p.shin); }
+    if (i ? av.noL : av.noR) LM.thigh[i].visible = l.visible = false;
   }
   if (av.pet) { const p = buildAccessory(av.pet); if (p) { p.mesh.position.set(0.95, 2.05, 0.1); p.mesh.rotation.y = -0.35; g.add(p.mesh); } }
   for (const id of av.acc) { const a = buildAccessory(id); if (!a) continue; if (a.slot === 'head') { a.mesh.scale.multiplyScalar(HEAD.k); if (av.headless) { a.mesh.position.y += 1.6 + HEAD.y; g.add(a.mesh); } else head.add(a.mesh); } else torso.add(a.mesh); for (const e of a.extra || []) LM[e.at][e.side].add(e.mesh); }

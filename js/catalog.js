@@ -203,7 +203,7 @@ export function setOwned(list) {
 // ---- bundles can be mixed: every part of a worn bundle can be swapped without taking the bundle off
 export const wornBundle = () => (Equip.outfit && Equip.outfit !== 'o_default' ? outfitById(Equip.outfit) : null);
 // a plain colour bundle only owns the skin, shirt and pants; a full look owns every slot except pet and moves
-const mixSlot = (s) => { const b = wornBundle(); return !!b && (b.look ? s !== 'pet' && s !== 'anim' && s !== 'leg' : s === 'skin' || s === 'shirt' || s === 'pants'); };
+const mixSlot = (s) => { const b = wornBundle(); return !!b && (b.look ? s !== 'pet' && s !== 'anim' && s !== 'leg' && s !== 'legL' : s === 'skin' || s === 'shirt' || s === 'pants'); };
 const mixNow = () => { const a = Equip.avatar; if (!a.mix || a.mix.b !== Equip.outfit) a.mix = { b: Equip.outfit }; return a.mix; };
 export const isMixed = (s) => { const m = Equip.avatar.mix; return mixSlot(s) && !!m && m.b === Equip.outfit && !!m[s]; };
 // the item now worn in a slot ('none' = empty, null = the bundle's own colours)
