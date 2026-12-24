@@ -56,7 +56,7 @@ export const Net = {
     try {
       const r = await rpc('rv_rename', { p_id: this.me.id, p_token: this.me.token, p_name: name, ...(pay ? { p_pay: true } : {}) });
       if (r.ok) { this.me.name = r.name; this.save(); if (r.paid) dispatchEvent(new CustomEvent('rv-refresh-coins')); return { ok: true }; }
-      if (r.error === 'wait' || r.error === 'coins') { const d = new Date(r.free_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); return { ok: false, wait: r.error === 'wait', msg: r.error === 'wait' ? `Free again on ${d}. Press Save once more to change it now for 50 keys.` : `Free again on ${d}. Changing it now costs 50 keys.` }; }
+      if (r.error === 'wait' || r.error === 'coins') { const d = new Date(r.free_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); return { ok: false, wait: r.error === 'wait', msg: r.error === 'wait' ? `Free again on ${d}. Press Save once more to change it now for 100 keys.` : `Free again on ${d}. Changing it now costs 100 keys.` }; }
       return { ok: false, msg: ERR[r.error] || 'Could not save that name.' };
     } catch { return { ok: false, msg: 'Offline right now.' }; }
   },
