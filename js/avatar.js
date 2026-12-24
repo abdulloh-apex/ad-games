@@ -1,3 +1,5 @@
+import { PACKS, packThumb } from './packs.js';
+import { LEGS, legOf } from './legs.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -22,10 +24,10 @@ const HAIRC = { Black: 0x1f1b18, Brown: 0x6b3f22, Blonde: 0xe8c46a, Ginger: 0xc8
 const SKINC = [0xf5cd30, 0xffe0bd, 0xffdbac, 0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xd9d9d9, 0x9be38a, 0x9fd4ff, 0xff9eb5];
 const SKINN = ['Classic', 'Porcelain', 'Light', 'Warm', 'Tan', 'Caramel', 'Brown', 'Deep', 'Robot Grey', 'Alien Green', 'Ice Blue', 'Bubblegum'];
 
-export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants', 'shoes', 'pet', 'anim'];
+export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants', 'shoes', 'pet', 'anim', 'leg'];
 export const AV_CATS = [
   { key: 'skin', label: 'Skin' }, { key: 'face', label: 'Faces' }, { key: 'eyes', label: '👁 Eye Color' }, { key: 'eyeGlow', label: '✨ Eye Aura' }, { key: 'hair', label: 'Hair' }, { key: 'hat', label: 'Hats' },
-  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' }, { key: 'shoes', label: 'Shoes' }, { key: 'pet', label: 'Pets' }, { key: 'anim', label: '🏃 Animations' },
+  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' }, { key: 'shoes', label: 'Shoes' }, { key: 'pet', label: 'Pets' }, { key: 'anim', label: '🏃 Animations' }, { key: 'leg', label: 'Special legs' },
 ];
 export const AV_ITEMS = [];
 const add = (it) => AV_ITEMS.push(it);
@@ -309,6 +311,8 @@ export const ANIM_PACKS = [['ninja', 'Shadow Step', 2500, '#8a5cff', 'Low, fast 
   ['bubbly', 'Bubble Bounce', 1500, '#ff7ab6', 'Every step is a happy little hop'], ['levitate', 'Ghost Float', 4000, '#b7c4ff', 'You float above the ground all the time'],
   ['stylish', 'Street Style', 2500, '#ffd23f', 'Hip sway when you walk, head bop when you stand'], ['toon', 'Toon Pop', 3000, '#ff9a3d', 'Big cartoon strides and star jumps']];
 for (const [k, n, p, c, d] of ANIM_PACKS) add({ id: 'an_' + k, cat: 'anim', name: n + ' Pack', price: p, style: k, tint: c, desc: d });
+for (const [k, n, p, c, d] of PACKS) add({ id: 'an_' + k, cat: 'anim', name: n + ' Pack', price: p, keys: true, fix: true, fresh: true, style: k, tint: c, desc: d });
+for (const l of LEGS) add({ cat: 'leg', keys: true, fix: true, fresh: true, ...l });
 // Grim Reaper pieces: only worn through the 10B Grim Reaper outfit
 for (const it of [{ id: 'sk_bone', cat: 'skin', name: 'Bone', color: 0xe6dfcc }, { id: 'f_skull', cat: 'face', name: 'Skull', style: 'skull' }, { id: 'h_hood', cat: 'hat', name: 'Reaper Hood', style: 'hood', color: 0x111114 },
   { id: 's_robe', cat: 'shirt', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'p_robe', cat: 'pants', name: 'Reaper Robe', style: 'robe', color: 0x16161b }, { id: 'b_reaperscythe', cat: 'back', name: 'Reaper Scythe (looks only)', style: 'reaperscythe' }]) add({ price: 10000000000, keys: true, bundleOnly: true, ...it });
@@ -324,7 +328,7 @@ for (const it of [...WARDROBE, ...TRINKET_ITEMS, ...HAIR_ITEMS]) add(it);
 for (const it of AV_ITEMS) if (['s_hoodie_black', 's_jacket_black', 's_logo_black', 's_starry_black', 'sh_kicks_black', 'p_joggers_black', 'h_witch'].includes(it.id)) Object.assign(it, { price: 999e12, keys: true, top: true, set: true, solo: true });
 Object.assign(AV_ITEMS.find((i) => i.id === 'p_plain_black'), { color: 0x3b4250, name: 'Slate Pants' });
 export const AV_BY_ID = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
-export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none', shoes: 'none', pet: 'none' };
+export const AV_DEFAULT = { skin: 'sk_0', face: 'f_smile', hair: 'none', hat: 'none', faceAcc: 'none', neck: 'none', back: 'none', shirt: 's_plain_blue', pants: 'p_plain_black', eyes: 'none', eyeGlow: 'none', shoes: 'none', pet: 'none', leg: 'none' };
 
 // =====================================================================================
 // textures
@@ -873,7 +877,7 @@ export function resolveAvatar(av, bundle) {
   // a full-look bundle: its own hair, hat and clothes, worn like a normal avatar. av.mix holds the
   // parts the player swapped on top of a bundle (another shirt, Headless, a new hat ...)
   const mix = mixOf(av, bundle), own = av || {};
-  const a = bundle && bundle.look ? { ...AV_DEFAULT, pet: own.pet || 'none', anim: own.anim || AV_DEFAULT.anim, ...bundle.look, ...mix } : { ...AV_DEFAULT, ...own, ...mix }, ex = bundle && bundle.look ? { aura: bundle.aura, scale: bundle.scale, block: !!bundle.block } : {};
+  const a = bundle && bundle.look ? { ...AV_DEFAULT, pet: own.pet || 'none', anim: own.anim || AV_DEFAULT.anim, leg: own.leg || 'none', ...bundle.look, ...mix } : { ...AV_DEFAULT, ...own, ...mix }, ex = bundle && bundle.look ? { aura: bundle.aura, scale: bundle.scale, block: !!bundle.block } : {};
   if (bundle && bundle.look) bundle = null;
   const skinIt = AV_BY_ID[a.skin] || AV_BY_ID.sk_0, old = !!(bundle && bundle.id && bundle.id !== 'o_default'), o = old ? { metal: bundle.metal, glow: bundle.glow } : {}, c = wearable(a);
   const out = { acc: [], ...ex, block: true }; // every avatar has the same clean block body
@@ -899,6 +903,7 @@ export function resolveAvatar(av, bundle) {
   if (pe && pe.cat === 'pet') out.pet = pe.id;
   const an = AV_BY_ID[a.anim];
   if (an && an.cat === 'anim') out.anim = an.style;
+  const lg = AV_BY_ID[a.leg]; if (lg && lg.cat === 'leg') out.leg = legOf(lg, own);
   // the knight helmet and the reaper hood replace hair
   if (a.hat === 'h_hood' || a.hat === 'h_nemesis') out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
   if ((AV_BY_ID[a.hat] || {}).nohair) out.acc = out.acc.filter((id) => !id.startsWith('hr_'));
@@ -928,7 +933,7 @@ export function drawFlatThumb(canvas, it) {
     if (it.cat === 'eyeGlow') { g.globalCompositeOperation = 'lighter'; for (const x of [37, 59]) { const r = g.createRadialGradient(x, 40, 1, x, 40, 16); r.addColorStop(0, hex(it.color)); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(x - 16, 24, 32, 32); } g.globalCompositeOperation = 'source-over'; }
     return; }
   if (it.cat === 'anim') { g.fillStyle = it.tint; g.globalAlpha = 0.18; g.beginPath(); g.roundRect(6, 6, 84, 84, 18); g.fill(); g.globalAlpha = 1;
-    const P = { ninja: [0.5, -0.9, 0.9, 1.2, -1.1, 6], robot: [0, -0.35, 0.35, 0.35, -0.35, 0], zombie: [0.35, 1.45, 1.45, 0.25, -0.25, 4], hero: [-0.1, 2.9, -0.3, 0.1, -0.1, -6], bubbly: [0, 2.4, -2.4, 0.5, -0.5, -10], levitate: [0, 0.5, -0.5, 0.2, 0.3, -14], stylish: [-0.15, 0.6, -0.4, 0.4, -0.3, 0], toon: [0, 2.6, -2.6, 0.9, -0.9, -8] }[it.style] || [0, 0, 0, 0, 0, 0];
+    const P = { ninja: [0.5, -0.9, 0.9, 1.2, -1.1, 6], robot: [0, -0.35, 0.35, 0.35, -0.35, 0], zombie: [0.35, 1.45, 1.45, 0.25, -0.25, 4], hero: [-0.1, 2.9, -0.3, 0.1, -0.1, -6], bubbly: [0, 2.4, -2.4, 0.5, -0.5, -10], levitate: [0, 0.5, -0.5, 0.2, 0.3, -14], stylish: [-0.15, 0.6, -0.4, 0.4, -0.3, 0], toon: [0, 2.6, -2.6, 0.9, -0.9, -8] }[it.style] || packThumb(it.style) || [0, 0, 0, 0, 0, 0];
     const [lean, aR, aL, lR, lL, dy] = P; g.save(); g.translate(48, 52 + dy); g.rotate(lean); g.strokeStyle = it.tint; g.lineCap = 'round'; g.lineWidth = 8;
     const limb = (x, y, a, l) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y + Math.cos(a) * l); g.stroke(); };
     limb(7, -10, aR, 18); limb(-7, -10, aL, 18); limb(4, 8, lR, 20); limb(-4, 8, lL, 20);

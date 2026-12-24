@@ -127,7 +127,7 @@ export const CHARMS = {};
 export const charmById = (id) => CHARMS[id] || null;
 // the game's money is KEYS (prices were designed in coins: 10 coins = 1 key)
 for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && !it.keys) { it.price = Math.max(1, Math.floor((it.price + 5) / 10)); it.keys = true; }
-for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id] && !it.set) it.price *= 5;
+for (const it of new Set(ALL_ITEMS)) if (it.price > 0 && it.price < 9999 && !WEAPONS[it.id] && !it.set && !it.fix) it.price *= 5;
 // FAIR PRICES (Dec 22): a match gives about 5 keys, so a small thing costs 2 or 3 matches, a legendary skin about 20. The server's rv_items table uses the same rule.
 export function fairPrice(id, p) {
   if (!(p > 0) || (p >= 9999 && !id.startsWith('pet_')) || WEAPONS[id]) return p;
@@ -135,14 +135,37 @@ export function fairPrice(id, p) {
   const pre = id.split('_')[0], n = pre === 'ws' || pre === 'w' ? p / 20 : pre === 'em' || pre === 'fin' || pre === 'sh' || pre === 'an' || pre === 'pet' ? p / 50 : pre === 'au' ? p / 40 : (p * 6) / 100;
   return Math.max(2, Math.round(n)) * 5;
 }
-for (const it of new Set(ALL_ITEMS)) if (!it.set) it.price = fairPrice(it.id, it.price);
+for (const it of new Set(ALL_ITEMS)) if (!it.set && !it.fix) it.price = fairPrice(it.id, it.price);
+// PRICE BOOK 2 (Dec 23): keys are counted in play time. A normal player gets about 200 keys an hour plus the daily gift,
+// so a simple thing is a few wins, something special is an evening, and the biggest things take a week or two.
+// A bundle always costs a third less than its parts. The very expensive things (a million and more) are never touched here.
+const OLD_PACK = { an_bubbly: 300, an_zombie: 350, an_robot: 450, an_stylish: 550, an_toon: 600, an_ninja: 700, an_hero: 1000, an_levitate: 1200 };
+const neat = (n) => (n < 60 ? Math.round(n / 5) * 5 : n < 250 ? Math.round(n / 10) * 10 : n < 1000 ? Math.round(n / 50) * 50 : Math.round(n / 100) * 100);
+const book2 = (it, p) => {
+  if (!(p > 0) || p >= 9999 || it.fix || it.set || WEAPONS[it.id]) return p;
+  const id = it.id, k = id.split('_')[0]; if (OLD_PACK[id]) return OLD_PACK[id];
+  if (k === 'pet') return neat(150 + p * 6); if (k === 'au') return neat(p * 4);
+  return Math.max(10, neat(0.5 * Math.pow(p, 1.35)));
+};
+for (const it of new Set(ALL_ITEMS)) { it.p1 = it.price; it.p2 = book2(it, it.price); }
+for (const o of OUTFITS) if (o.look && o.price > 0 && o.price < 9999) { let s = 0; for (const id of Object.values(o.look)) { const i = AV_BY_ID[id]; if (i && i.p2 > 0 && i.p2 < 9999) s += i.p2; } o.p2 = Math.max(100, neat(s * 0.66)); }
+export let BOOK = 1; try { BOOK = +localStorage.getItem('ad_book') === 2 ? 2 : 1; } catch {}
+const turn = () => { for (const it of new Set(ALL_ITEMS)) it.price = BOOK === 2 ? it.p2 : it.p1; for (const c of CASES) c.price = BOOK === 2 ? c.p2 : c.p1; };
+// the server says which book is open, so the shop always shows what it really charges
+export function setBook(v) { v = v === 2 ? 2 : 1; if (v === BOOK) return; BOOK = v; try { localStorage.setItem('ad_book', String(v)); } catch {} turn(); dispatchEvent(new Event('ad-prices')); }
+addEventListener('ad-book', (e) => setBook(e.detail));
+export const isRoyal = (it) => !!it && it.p1 >= 700 && it.p1 < 9999 && String(it.id).startsWith('ws_');
+// a price in words a player understands: a win gives about 12 keys, a normal day with the daily gift about 500
+export const inWins = (p) => { if (!(p > 0) || p >= 9999) return ''; const w = Math.max(1, Math.round(p / 12)); return p <= 500 ? `about ${w} ${w === 1 ? 'win' : 'wins'}` : `about ${Math.max(2, Math.round(p / 500))} days of playing`; };
 export const fmtPrice = (n) => (n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? +(n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(n));
 export const CASES = [
-  { id: 'skin', name: 'Skin Case', price: 50, desc: 'A random wrap, skin or finish. Finishes only come from here!', color: '#7b3fe4', pool: (it) => (it.id.startsWith('w_') && it.id !== 'w_none') || (!!it.weapon && it.price < 700) },
-  { id: 'avatar', name: 'Avatar Case', price: 15, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
-  { id: 'hat', name: 'Hat Box', price: 15, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
+  { id: 'skin', name: 'Skin Case', p1: 50, p2: 120, price: 50, desc: 'A random wrap, skin or finish. Finishes only come from here!', color: '#7b3fe4', pool: (it) => (it.id.startsWith('w_') && it.id !== 'w_none') || (!!it.weapon && !isRoyal(it)) },
+  { id: 'avatar', name: 'Avatar Case', p1: 15, p2: 40, price: 15, desc: 'A random avatar item', color: '#2f7be0', pool: (it) => /^(sk|f|hr|h|fa|n|b|s|p)_/.test(it.id) },
+  { id: 'hat', name: 'Hat Box', p1: 15, p2: 40, price: 15, desc: 'A random hat', color: '#d9662b', pool: (it) => it.id.startsWith('h_') },
 ];
+turn();
 export function rarity(price) {
+  if (BOOK === 2) return price >= 1e6 ? ['Godly', 'r6'] : price >= 3500 && price < 9999 ? ['Royal', 'r7'] : price >= 900 ? ['Mythic', 'r5'] : price >= 400 ? ['Legendary', 'r4'] : price >= 180 ? ['Epic', 'r3'] : price >= 70 ? ['Rare', 'r2'] : ['Common', 'r1'];
   return price >= 1e6 ? ['Godly', 'r6'] : price >= 700 && price < 9999 ? ['Royal', 'r7'] : price >= 180 ? ['Mythic', 'r5'] : price >= 110 ? ['Legendary', 'r4'] : price >= 60 ? ['Epic', 'r3'] : price >= 30 ? ['Rare', 'r2'] : ['Common', 'r1'];
 }
 export const priceOf = (id) => (ALL_ITEMS.find((i) => i.id === id) || { price: 0 }).price;
@@ -180,7 +203,7 @@ export function setOwned(list) {
 // ---- bundles can be mixed: every part of a worn bundle can be swapped without taking the bundle off
 export const wornBundle = () => (Equip.outfit && Equip.outfit !== 'o_default' ? outfitById(Equip.outfit) : null);
 // a plain colour bundle only owns the skin, shirt and pants; a full look owns every slot except pet and moves
-const mixSlot = (s) => { const b = wornBundle(); return !!b && (b.look ? s !== 'pet' && s !== 'anim' : s === 'skin' || s === 'shirt' || s === 'pants'); };
+const mixSlot = (s) => { const b = wornBundle(); return !!b && (b.look ? s !== 'pet' && s !== 'anim' && s !== 'leg' : s === 'skin' || s === 'shirt' || s === 'pants'); };
 const mixNow = () => { const a = Equip.avatar; if (!a.mix || a.mix.b !== Equip.outfit) a.mix = { b: Equip.outfit }; return a.mix; };
 export const isMixed = (s) => { const m = Equip.avatar.mix; return mixSlot(s) && !!m && m.b === Equip.outfit && !!m[s]; };
 // the item now worn in a slot ('none' = empty, null = the bundle's own colours)
