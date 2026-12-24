@@ -1,6 +1,6 @@
 // What the owner of AD GAMES can switch on in every game. Used by the Owner button inside a game (owner.js) and by the admin panel of the hub.
 // [key, name, what it does] is a switch. With true it is a button that works once. With 'num' it asks for a number first.
-import { ITEMS } from './store/items.js?v=1798149923';
+import { ITEMS } from './store/items.js?v=1798156650';
 export const POWERS = {
   snake: [['god', 'God mode', 'Nothing can eliminate you'], ['turbo', 'Endless boost', 'Boost never makes you shorter'], ['grow', 'Grow +300', 'One tap, instant length', true], ['speed', 'Super speed', 'Always fast'], ['hide', 'Invisible', 'The others never chase you']],
   slice: [['god', 'God mode', 'Mines and misses do nothing'], ['slowmo', 'Slow motion', 'Fruit falls at half speed'], ['autocombo', 'Double points', 'Every fruit counts twice']],
@@ -15,7 +15,7 @@ export const POWERS = {
   zone: [['god', 'God mode', 'Bullets and the zone do nothing'], ['aim', 'Auto aim', 'Your aim locks onto the closest player'], ['ammo', 'Endless ammo', 'Never reload'], ['rapid', 'Rapid fire', 'Shoot three times faster'], ['speed', 'Super speed', 'Run much faster'], ['ghost', 'Walk through walls', 'Walls do not stop you'], ['gun', 'Get a sniper', 'Get the best gun now', true], ['win', 'Win the match', 'Eliminate every bot now', true], ['hide', 'Invisible', 'Bots do not see you'], ['hit', 'One shot', 'One hit eliminates'], ['stay', 'Zone stays open', 'The zone stops moving']],
   hop: [['god', 'Can not fall', 'You bounce back up and monsters pop'], ['jet', 'Endless rocket', 'Fly up forever'], ['up', 'Jump 500 higher', 'Skip ahead right now', true]],
   vault: [['auto', 'Auto tap', 'Taps the key 15 times a second (the fastest the server allows)']],
-  booths: [['glow', 'Glowing booth', 'Your booth glows in its color'], ['party', 'Confetti', 'Fire confetti now', true]],
+  booths: [['glow', 'Glowing booth', 'Your booth glows in its color'], ['party', 'Confetti', 'Fire confetti now', true], ['sky3', 'Golden comet', 'See the 100,000 keys show now', true], ['sky4', 'Giant key', 'See the 1,000,000 keys show now', true], ['sky6', 'Biggest sky show', 'See the 50,000,000 keys show now', true]],
   tycoon: [['x10', '10x money', 'Everything earns ten times more'], ['auto', 'Auto tap', 'Taps the crystal 20 times a second'], ['money', 'Get $1B', 'Add one billion money now', true], ['reset', 'Reset save', 'Start the tycoon from zero', true]],
   kart: [['boost', 'Endless boost', 'Your kart is always boosting'], ['items', 'Endless rockets', 'You always hold a rocket'], ['tank', 'Tank mode', 'Rockets and mines can not spin you out'], ['slow', 'Slow bots', 'Every bot drives slower'], ['lap', 'Finish lap', 'Count this lap now', true], ['god', 'God mode', 'Nothing can hit you or slow you down']],
   obby: [['build', 'Build mode', 'Look at a block: G grab and move, B new block, X delete. Nothing is saved'], ['fly', 'Fly', 'Space goes up, C goes down. You can not fall out'], ['god', 'God mode', 'Red parts and falling do nothing'], ['skip', 'Skip stage', 'Jump to the next checkpoint', true], ['world', 'Finish world', 'Go straight to the finish', true], ['speed', 'Super speed', 'Run almost twice as fast']],

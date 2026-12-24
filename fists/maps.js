@@ -74,6 +74,7 @@ const benchK = (W) => W.kind('bench', (M) => { for (let i = 0; i < 3; i++) M.box
 const treeK = (W, n, cols, s = 1.35) => W.kind(n, (M) => { const R = seeded(n.charCodeAt(n.length - 1) * 91); const h = s * 1.9, D = [[0, 0.6, 0, 1.12], [0.62, 0.15, 0.24, 0.84], [-0.58, 0.12, 0.38, 0.8], [0.06, 0.08, -0.66, 0.84], [0.28, 1.05, 0.2, 0.62]].map(([x, y, z, q]) => [x * s, h + (y + 0.35) * s, z * s, q * s]); M.cyl(0.12 * s, 0.24 * s, h * 1.1, 0x6b4d35, 0, h * 0.55, 0, 0, 0, 0, 9); for (const [x, y, z, q] of D) { M.cyl(0.05 * s, 0.09 * s, 1.1 * s, 0x6b4d35, x * 0.45, (h + y) / 2, z * 0.45, z * 0.5, 0, -x * 0.5, 6).add(new THREE.IcosahedronGeometry(q * 0.86, 2), C(cols[2] ?? cols[0]).multiplyScalar(0.55).getHex(), x, y, z); } leaves(M, D, 620, cols, 0.2 * s, R); }, { r: 0.35, h: 4.4, c: [cols[0], cols[1], 0x7a5637], dust: cols[0], thin: 1, sway: 1, bump: 0.02 });
 const crateK = (W, c = 0xb98549) => W.kind('crate', (M) => prop.crate(M, 0, 0, 1.3, 0, c), { w: 1.3, d: 1.3, h: 1.3, c: [c, 0x8d6032] });
 
+export { vc, vf, leaves, blades, skyDome, ground, lampK, treeK, benchK };
 export const MAPS = {
   // ------------------------------------------------ a city in the morning
   a_city: { name: 'Crown Crossing', seed: 11, build(W, R) {
