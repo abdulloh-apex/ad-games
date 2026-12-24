@@ -80,7 +80,7 @@ const EYEG = [['Blue Flame', 0x2be0ff, 800], ['Red Rage', 0xff2b2b, 900], ['Toxi
   ['Pure Light', 0xffffff, 1200], ['Pink Neon', 0xff4fd8, 900], ['Fire', 0xff7a1a, 1000]];
 for (const [n, c, p] of EYEG) add({ id: 'eg_' + n.toLowerCase().replace(/ /g, '_'), cat: 'eyeGlow', name: n + ' Eye Aura', price: p, color: c, glow: true, desc: 'Glowing eyes' });
 // the best eyes in the game: pitch-black shadow eyes with a moving violet glow and smoke around them
-add({ id: 'eg_shadow', cat: 'eyeGlow', name: 'Shadow Eye', price: 100000000, keys: true, color: 0xa24bff, glow: true, shadow: true, top: true, desc: 'The best eyes in the game. Black shadow eyes with a living glow' });
+add({ id: 'eg_shadow', cat: 'eyeGlow', name: 'Shadow Eye', price: 5000, keys: true, fix: true, solo: true, color: 0xa24bff, glow: true, shadow: true, top: true, desc: 'The best eyes in the game. Black shadow eyes with a living glow' });
 // =====================================================================================
 // Detailed looks (Dec 21): layered hair made of many strands, knit and denim clothes,
 // bows, pearls, chains. Colours come from a soft palette so nothing looks neon.

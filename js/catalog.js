@@ -29,8 +29,8 @@ export const WEAPON_ITEMS = [
 export const OUTFITS = [
   { id: 'o_default', name: 'Default', price: 0, skin: 0xf5cd30, shirt: 0x2f8fea, pants: 0x2b3445 },
   { id: 'o_ad', name: "Abdulloh's Avatar", price: 4995e12, keys: true, top: true, ad: true, block: true, skin: 0x14151a, shirt: 0x14151a, pants: 0x14245c, look: { skin: 'sk_3', face: 'f_smile', hat: 'h_ad', faceAcc: 'fa_ad', shirt: 's_ad', pants: 'p_ad', shoes: 'sh_ad' }, desc: 'The full block body with real cloth, floating hat and glasses. All black, dark blue edges.' },
-  { id: 'o_nemesis', name: 'Hell Nemesis', price: 100000000000, keys: true, top: true, aura: 'pa_nemesis', scale: 1.08, skin: 0x1d1530, shirt: 0x1b1626, pants: 0x17131f, look: { skin: 'sk_void', face: 'f_nemesis', hat: 'h_nemesis', shirt: 's_nemesis', pants: 'p_nemesis', back: 'b_nemesis', shoes: 'sh_shadow' }, desc: 'A block knight from the void: horned helm, spiked shoulders, a torn cloak and a black void aura.' },
-  { id: 'o_reaper', name: 'Grim Reaper', price: 10000000000, keys: true, top: true, scale: 1.04, skin: 0xe6dfcc, shirt: 0x16161b, pants: 0x16161b, look: { skin: 'sk_bone', face: 'f_skull', hat: 'h_hood', shirt: 's_robe', pants: 'p_robe', back: 'b_reaperscythe' }, desc: 'A block skeleton in a dark hood and robe, with a scythe on the back. The scythe is for looks only.' },
+  { id: 'o_nemesis', name: 'Hell Nemesis', price: 9500, keys: true, fix: true, top: true, aura: 'pa_nemesis', scale: 1.08, skin: 0x1d1530, shirt: 0x1b1626, pants: 0x17131f, look: { skin: 'sk_void', face: 'f_nemesis', hat: 'h_nemesis', shirt: 's_nemesis', pants: 'p_nemesis', back: 'b_nemesis', shoes: 'sh_shadow' }, desc: 'A block knight from the void: horned helm, spiked shoulders, a torn cloak and a black void aura.' },
+  { id: 'o_reaper', name: 'Grim Reaper', price: 7000, keys: true, fix: true, top: true, scale: 1.04, skin: 0xe6dfcc, shirt: 0x16161b, pants: 0x16161b, look: { skin: 'sk_bone', face: 'f_skull', hat: 'h_hood', shirt: 's_robe', pants: 'p_robe', back: 'b_reaperscythe' }, desc: 'A block skeleton in a dark hood and robe, with a scythe on the back. The scythe is for looks only.' },
   { id: 'o_noob', name: 'Classic Noob', price: 150, skin: 0xf5cd30, shirt: 0x0d69ac, pants: 0x4b974b },
   { id: 'o_shadow', name: 'Shadow', price: 300, skin: 0x3a3a3a, shirt: 0x141414, pants: 0x1e1e1e },
   { id: 'o_lava', name: 'Lava', price: 400, skin: 0xff7a1a, shirt: 0x9b1c1c, pants: 0x2a0d0d },
@@ -148,7 +148,7 @@ const book2 = (it, p) => {
   return Math.max(10, neat(0.5 * Math.pow(p, 1.35)));
 };
 for (const it of new Set(ALL_ITEMS)) { it.p1 = it.price; it.p2 = book2(it, it.price); }
-for (const o of OUTFITS) if (o.look && o.price > 0 && o.price < 9999) { let s = 0; for (const id of Object.values(o.look)) { const i = AV_BY_ID[id]; if (i && i.p2 > 0 && i.p2 < 9999) s += i.p2; } o.p2 = Math.max(100, neat(s * 0.66)); }
+for (const o of OUTFITS) if (o.look && !o.fix && o.price > 0 && o.price < 9999) { let s = 0; for (const id of Object.values(o.look)) { const i = AV_BY_ID[id]; if (i && i.p2 > 0 && i.p2 < 9999) s += i.p2; } o.p2 = Math.max(100, neat(s * 0.66)); }
 export let BOOK = 1; try { BOOK = (window.__adBook || +localStorage.getItem('ad_book')) === 2 ? 2 : 1; } catch { BOOK = window.__adBook === 2 ? 2 : 1; }
 const turn = () => { for (const it of new Set(ALL_ITEMS)) it.price = BOOK === 2 ? it.p2 : it.p1; for (const c of CASES) c.price = BOOK === 2 ? c.p2 : c.p1; };
 // the server says which book is open, so the shop always shows what it really charges

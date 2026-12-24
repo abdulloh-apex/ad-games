@@ -146,7 +146,7 @@ export const PLAYER_AURAS = [
   ['pa_void', 'Black Void', 'Black flames that eat the light', 0x8a3bff], ['pa_abyss', 'Dark Blue Abyss', 'Deep sea fire with water spirits', 0x1f5bff], ['pa_storm', 'Thunder Storm', 'Lightning jumps around you', 0x9ad8ff], ['pa_inferno', 'Inferno', 'You are on fire', 0xff6a1a],
   ['pa_blackhole', 'Black Hole', 'Pulls light and dust into you', 0xffa040], ['pa_galaxy', 'Galaxy', 'Planets and stars orbit you', 0xb06bff], ['pa_blizzard', 'Blizzard', 'Snow and flying ice', 0x9be8ff], ['pa_sakura', 'Cherry Blossom', 'Falling flower petals', 0xff8fc4],
   ['pa_runes', 'Magic Runes', 'A spinning magic circle', 0x35f0c0], ['pa_souls', 'Lost Souls', 'Ghosts fly around you', 0x5dff9a], ['pa_holy', 'Holy Light', 'A halo, light and feathers', 0xffe28a], ['pa_rage', 'Rage', 'The ground breaks and rocks float', 0xff2a3c],
-].map(([id, name, desc, color]) => ({ id, name, desc, color, price: 1000000, keys: true, cat: 'paura' }));
+].map(([id, name, desc, color]) => ({ id, name, desc, color, price: 4500, keys: true, fix: true, cat: 'paura' }));
 export const playerAura = (id) => PLAYER_AURAS.find((a) => a.id === id) || null;
 
 const F = (o) => ({ h: 3.0, r: 0.82, f: 2.4, sp: 2.0, lick: 0.42, a: 0.9, solid: 0.6, ...o });

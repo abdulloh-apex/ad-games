@@ -190,7 +190,7 @@ function initSetBox() {
 }
 // gift-only items: the Bug Net, Chase's AR and August's weapon (the server checks you are the owner)
 const GIVE_MSG = {
-  o_reaper: 'Here is the Grim Reaper avatar, worth 10 billion keys. The scythe on the back is for looks. 💀',
+  o_reaper: 'Here is the Grim Reaper avatar, worth 7,000 keys. The scythe on the back is for looks. 💀',
   h_headless: 'Here is Headless, worth 9,000 keys. No head at all! 👻',
   ws_scythe_bugnet: 'Thank you for helping me find bugs in Rift Rush! Here is the Bug Net skin for the Reaper. 🐞',
   ws_sniper_umbra: 'Here is the Shadow Sniper, a 10 million coin skin. Only a few players have it! 🌑',
