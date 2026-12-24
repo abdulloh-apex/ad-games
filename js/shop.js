@@ -814,7 +814,7 @@ function auraThumb(id) {
 }
 // one tile for each design; its colours are the dots under it
 const famKey = (i) => (i.fam ? 'n' + (i.wd || i.tk || i.hk) : i.style && i.color != null && !i.event && !i.solo && !i.top ? 'o' + i.style : 'i' + i.id), famPick = {}, dotCss = (i) => { const h = (c) => '#' + c.toString(16).padStart(6, '0'); return i.c2 ? `linear-gradient(135deg,${h(i.color)} 50%,${h(i.c2)} 50%)` : h(i.color); };
-const CAT_NAME = { bundle: 'Bundles', paura: 'Auras', eyes: 'Eye colour', eyeGlow: 'Glowing eyes', faceAcc: 'Glasses and masks', anim: 'Moves', leg: 'Special legs' }, catName = (c) => CAT_NAME[c.key] || c.label.replace(/^[^A-Za-z]+/, '');
+const CAT_NAME = { bundle: 'Bundles', paura: 'Auras', eyes: 'Eye colour', eyeGlow: 'Glowing eyes', faceAcc: 'Glasses and masks', anim: 'Moves', leg: 'Special leg' }, catName = (c) => CAT_NAME[c.key] || c.label.replace(/^[^A-Za-z]+/, '');
 function renderAvatar() {
   const cats = $('avCats'), grid = $('avGrid'), top = grid.dataset.cat === avCat + avFilter + avFind ? grid.scrollTop : 0;
   cats.innerHTML = '';
@@ -856,15 +856,14 @@ function renderAvatar() {
   if (!fams.size) grid.insertAdjacentHTML('beforeend', '<p class="avx-empty">Nothing here yet.</p>');
   grid.scrollTop = top; updateBuyBar();
 }
-// the special leg: two colours, any colour. They change on the avatar while you pick
+// the special leg: one colour, any colour. The rest stays black. It changes on the avatar while you pick
 function legBar() {
   let b = $('avLeg'); if (avCat !== 'leg') { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'avLeg'; $('avGrid').before(b); }
-  const id = avTry || Equip.avatar.leg, it = AV_BY_ID[id] && AV_BY_ID[id].cat === 'leg' ? AV_BY_ID[id] : LEGS[2], h = (n) => '#' + n.toString(16).padStart(6, '0'), now = { legA: Equip.avatar.legA || h(it.color), legB: Equip.avatar.legB || h(it.c2) };
-  b.innerHTML = [['legA', 'First colour'], ['legB', 'Second colour']].map(([k, t]) => `<div class="lg-r"><b>${t}</b><span>${LEG_SWATCH.map((c) => `<button data-k="${k}" data-c="${c}" class="${now[k].toLowerCase() === c ? 'on' : ''}" style="background:${c}" aria-label="${t} ${c}"></button>`).join('')}<label class="lg-c" title="Any colour" style="--c:${now[k]}"><input type="color" data-k="${k}" value="${now[k]}" aria-label="${t}, any colour"></label></span></div>`).join('') + '<button class="lg-x">Swap</button>';
-  const set = (k, c, done) => { Equip.avatar[k] = c; saveEquip(); rebuildPreview(); if (done) legBar(); };
-  b.querySelectorAll('button[data-c]').forEach((q) => { q.onclick = () => { Sound.play('click', 0.5); set(q.dataset.k, q.dataset.c, true); }; });
-  b.querySelectorAll('input').forEach((q) => { q.oninput = () => { q.parentElement.style.setProperty('--c', q.value); set(q.dataset.k, q.value); }; q.onchange = () => legBar(); q.onkeydown = (e) => e.stopPropagation(); });
-  b.querySelector('.lg-x').onclick = () => { Equip.avatar.legA = now.legB; Equip.avatar.legB = now.legA; Sound.play('click', 0.5); set('legA', now.legB, true); };
+  const id = avTry || Equip.avatar.leg, it = AV_BY_ID[id] && AV_BY_ID[id].cat === 'leg' ? AV_BY_ID[id] : LEGS[0], now = Equip.avatar.legA || '#' + it.color.toString(16).padStart(6, '0');
+  b.innerHTML = `<div class="lg-r"><b>Colour</b><span>${LEG_SWATCH.map((c) => `<button data-c="${c}" class="${now.toLowerCase() === c ? 'on' : ''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}<label class="lg-c" title="Any colour" style="--c:${now}"><input type="color" value="${now}" aria-label="Any colour"></label></span></div>`;
+  const set = (c, done) => { Equip.avatar.legA = c; delete Equip.avatar.legB; saveEquip(); rebuildPreview(); if (done) legBar(); }, q = b.querySelector('input');
+  b.querySelectorAll('button[data-c]').forEach((k) => { k.onclick = () => { Sound.play('click', 0.5); set(k.dataset.c, true); }; });
+  q.oninput = () => { q.parentElement.style.setProperty('--c', q.value); set(q.value); }; q.onchange = () => legBar(); q.onkeydown = (e) => e.stopPropagation();
 }
 addEventListener('ad-prices', () => { try { if (tab === 'avatar') renderAvatar(); else if (tab === 'shop') renderAll(); } catch {} });
 // from a player's page: open the avatar page with this thing on

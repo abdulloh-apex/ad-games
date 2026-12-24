@@ -27,7 +27,7 @@ const SKINN = ['Classic', 'Porcelain', 'Light', 'Warm', 'Tan', 'Caramel', 'Brown
 export const AV_SLOTS = ['skin', 'face', 'eyes', 'eyeGlow', 'hair', 'hat', 'faceAcc', 'neck', 'back', 'shirt', 'pants', 'shoes', 'pet', 'anim', 'leg'];
 export const AV_CATS = [
   { key: 'skin', label: 'Skin' }, { key: 'face', label: 'Faces' }, { key: 'eyes', label: '👁 Eye Color' }, { key: 'eyeGlow', label: '✨ Eye Aura' }, { key: 'hair', label: 'Hair' }, { key: 'hat', label: 'Hats' },
-  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' }, { key: 'shoes', label: 'Shoes' }, { key: 'pet', label: 'Pets' }, { key: 'anim', label: '🏃 Animations' }, { key: 'leg', label: 'Special legs' },
+  { key: 'faceAcc', label: 'Face Acc.' }, { key: 'neck', label: 'Neck' }, { key: 'back', label: 'Back' }, { key: 'shirt', label: 'Shirts' }, { key: 'pants', label: 'Pants' }, { key: 'shoes', label: 'Shoes' }, { key: 'pet', label: 'Pets' }, { key: 'anim', label: '🏃 Animations' }, { key: 'leg', label: 'Special leg' },
 ];
 export const AV_ITEMS = [];
 const add = (it) => AV_ITEMS.push(it);

@@ -16,8 +16,8 @@ const byId = new Map(); const item = (id) => { if (!byId.size) for (const i of A
 const price = (n) => (n >= 9999 ? fmtPrice(n) : n.toLocaleString('en-US'));
 const gname = (g) => (window.ADGames && window.ADGames.by[g] && window.ADGames.by[g].name) || g;
 const ago = (d) => new Date(d).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-const kind = (i) => { const p = i.id.split('_')[0]; return i.cat ? { skin: 'Skin', face: 'Faces', eyes: 'Eyes', eyeGlow: 'Eyes', hair: 'Hair', hat: 'Hats', faceAcc: 'Glasses and masks', neck: 'Neck', back: 'Back', shirt: 'Shirts', pants: 'Pants', shoes: 'Shoes', pet: 'Pets', anim: 'Moves', leg: 'Special legs', paura: 'Auras' }[i.cat] || 'More' : { o: 'Bundles', pa: 'Auras', au: 'Weapon auras', ws: 'Weapon skins', w: 'Wraps', em: 'Emotes', fin: 'Finishers' }[p] || 'Weapons'; };
-const ORDER = ['Bundles', 'Moves', 'Special legs', 'Pets', 'Auras', 'Hats', 'Hair', 'Faces', 'Eyes', 'Glasses and masks', 'Neck', 'Back', 'Shirts', 'Pants', 'Shoes', 'Skin', 'Weapon skins', 'Wraps', 'Weapon auras', 'Weapons', 'Emotes', 'Finishers', 'More'];
+const kind = (i) => { const p = i.id.split('_')[0]; return i.cat ? { skin: 'Skin', face: 'Faces', eyes: 'Eyes', eyeGlow: 'Eyes', hair: 'Hair', hat: 'Hats', faceAcc: 'Glasses and masks', neck: 'Neck', back: 'Back', shirt: 'Shirts', pants: 'Pants', shoes: 'Shoes', pet: 'Pets', anim: 'Moves', leg: 'Special leg', paura: 'Auras' }[i.cat] || 'More' : { o: 'Bundles', pa: 'Auras', au: 'Weapon auras', ws: 'Weapon skins', w: 'Wraps', em: 'Emotes', fin: 'Finishers' }[p] || 'Weapons'; };
+const ORDER = ['Bundles', 'Moves', 'Special leg', 'Pets', 'Auras', 'Hats', 'Hair', 'Faces', 'Eyes', 'Glasses and masks', 'Neck', 'Back', 'Shirts', 'Pants', 'Shoes', 'Skin', 'Weapon skins', 'Wraps', 'Weapon auras', 'Weapons', 'Emotes', 'Finishers', 'More'];
 
 // ---- the little stage with the live avatar
 let st = null;
