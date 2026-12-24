@@ -45,9 +45,10 @@ export function stop() { if (!st) return; const q = st; st = null; q.r.domElemen
 // ---- one player
 const wearing = (look) => { const a = look.av || {}, b = outfitById(look.outfit), m = a.mix && a.mix.b === look.outfit ? a.mix : {}, ids = []; if (b && b.id !== 'o_default') ids.push(b.id); for (const s of AV_SLOTS) { const id = b && b.id !== 'o_default' ? (b.look ? m[s] || (['pet', 'anim', 'leg'].includes(s) ? a[s] : null) : m[s] || (['skin', 'shirt', 'pants'].includes(s) ? null : a[s])) : a[s]; if (id && id !== 'none' && AV_BY_ID[id]) ids.push(id); } if (look.paura && look.paura !== 'none') ids.push(look.paura); return ids.map(item).filter(Boolean).sort((x, y) => y.price - x.price); };
 const cell = (i) => { const d = document.createElement('button'), own = Owned.has(i.id), [r, rc] = i.price > 0 ? rarity(i.price) : ['Free', 'r0']; d.className = 'pl-it q' + rc.slice(1); d.dataset.it = i.id; const v = document.createElement('div'); v.className = 'pl-v'; try { v.append(itemVisual(i)); } catch {} d.append(v); d.insertAdjacentHTML('beforeend', `<b>${esc(itemName(i.id))}</b><small>${i.price > 0 ? KI + price(i.price) : 'Free'}${own && i.price > 0 ? '<em>You have it</em>' : ''}</small><i class="pl-r">${r}</i>`); return d; };
-let cur = 0;
+let cur = 0, curBox = null;
+addEventListener('ad-prices', () => { if (cur && curBox && curBox.isConnected && curBox.offsetParent) open(cur, curBox); });
 export async function open(id, box) {
-  cur = id; stop(); box.innerHTML = '<div class="pl-load">Loading the player</div>'; const mine = Net.me && Net.me.id === id;
+  cur = id; curBox = box; stop(); box.innerHTML = '<div class="pl-load">Loading the player</div>'; const mine = Net.me && Net.me.id === id;
   let p = await Net.call('hub_profile', { p_other: id }), full = !!(p && p.ok);
   if (!full) { // the server does not know the new page yet: build it from the older functions
     const [a, b, c, d] = await Promise.all([Net.playerCard(id), Net.card(id), Net.call('ch_card', { p_who: id }), mine ? null : Net.friendOwned(id)]); if (!a || !a.ok) p = null; else { const w = (c && c.ok && c.who) || {}, pr = (c && c.ok && c.prof) || {}; p = { ...a, look: b && b.ok ? b.look : null, mode: w.mode || (a.online ? 'on' : 'off'), play: w.play, mood: w.mood, bio: pr.bio, boss: w.boss, st: c && c.st, games: (c && c.best) || [], owned: mine ? [...Owned] : d && d.ok ? d.owned : null }; }
