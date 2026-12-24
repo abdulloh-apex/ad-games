@@ -26,6 +26,7 @@ export const Hub = {
     try { const r = await rpc(['mystery', 'obby', 'chameleon', 'soccer', 'volley', 'hoops', 'penalty', 'pong', 'hockey', 'archery', 'zone', 'snake', 'hop', 'slice', 'bricks', 'blocks', 'merge', 'stack', 'bee', 'sleigh', 'slap', 'train', 'heist', 'trail', 'pines', 'fists'].includes(game) ? 'hub_game_result2' : 'hub_game_result', { p_id: me.id, p_token: me.token, p_game: game, p_won: !!won, p_level: level, p_secs: Math.round(secs), p_score: score }); return r && r.ok ? r : null; } catch { return null; }
   },
   name() { return (me && me.name) || 'YOU'; },
+  async prize(game, kind, key) { if (!me) return null; return rpc('hub_prize', { p_id: me.id, p_token: me.token, p_game: game, p_kind: kind, p_key: key }); },
   // smooth on slow laptops: if the game runs under ~50 frames a second, draw at a lower resolution; raise it again when there is room
   autoRes(renderer, max) {
     const steps = [max, 1.5, 1.25, 1, 0.85, 0.7].filter((v, i, a) => v <= max && a.indexOf(v) === i);

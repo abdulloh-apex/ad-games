@@ -5,6 +5,7 @@ export const DEFLECT = { time: 1, cd: 4 }, DASH = { time: 0.2, cd: 4, speed: 26 
 
 // round sword trails: bright edge, fading tail
 let swirlTex = null;
+const h1 = (x, y) => { const s = Math.sin(x * 127.1 + (((y % 5) + 5) % 5) * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h1(i, j) * (1 - u) + h1(i + 1, j) * u) * (1 - v) + (h1(i, j + 1) * (1 - u) + h1(i + 1, j + 1) * u) * v; };
 function tex() {
   if (swirlTex) return swirlTex;
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
@@ -14,7 +15,7 @@ function tex() {
     if (r > 1) continue;
     let a = (Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1; // 0..1 around
     const tail = Math.pow((a * 2) % 1, 2.6);              // two blades
-    const streak = 0.72 + 0.28 * Math.sin(r * 58 + Math.sin(r * 23) * 2.4);
+    const st = vn(r * 19 + a * 2, a * 5) * 0.6 + vn(r * 43, a * 9 + 3) * 0.4, streak = 0.35 + 1.05 * Math.max(0, Math.min(1, (st - 0.34) / 0.4)); // fine silk threads
     const band = Math.min(1, r / 0.22) * (r < 0.9 ? 1 : Math.max(0, (1 - r) / 0.1));
     const rim = Math.exp(-Math.pow((r - 0.9) / 0.035, 2));
     const v = Math.min(1, tail * band * (0.22 + 0.5 * r * r) * streak + rim * (0.25 + tail * 0.75));

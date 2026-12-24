@@ -1,0 +1,31 @@
+// Storm Fists: the Journey (40 levels), the quests of the day, the 20 hidden treasures. Data and saved progress; the game itself is in game.js.
+import { THREE, PI, V3, Merge, seeded } from '../kit/kit.js';
+const { sin, cos, hypot } = Math, KEY = 'ad_fists_v1';
+export const S = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {} return { st: s.st || {}, ch: s.ch || [], day: s.day || '', q: s.q || [0, 0, 0], ok: s.ok || [0, 0, 0], ko: s.ko || 0 }; })();
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+export const PLACES = [['a_city', 'Crown Crossing'], ['a_bay', "Giant's Bay"], ['a_gorge', 'Red Gorge'], ['a_fair', 'Frost Fair'], ['a_sky', 'Cloud Steps']];
+const BOSS = [['Big Rocco', 'titan'], ['Captain Tide', 'tide'], ['Rail Rita', 'scrap'], ['Frost Queen Lumi', 'frost'], ['Master Kairo', 'clock']], LV = ['easy', 'easy', 'normal', 'normal', 'hard'], UP1 = { easy: 'normal', normal: 'hard', hard: 'expert', expert: 'expert' };
+// eight kinds of level in every place, and each place is harder than the one before
+export const LEVELS = PLACES.flatMap(([place], p) => { const l = LV[p], h = UP1[l], f = (n, o) => Array.from({ length: n }, () => ({ lvl: l, ...o })), pw = 0.5 + p * 0.12; return [
+  { t: 'One on one', d: 'Beat one fighter', par: 45, foes: f(1, { hp: 700 + p * 110, pow: pw }) },
+  { t: 'Three in a row', d: 'Three fighters, one after the other', par: 70, line: 1, foes: f(3, { hp: 380 + p * 60, pow: pw * 0.9 }) },
+  { t: 'Two at once', d: 'Both want you. Keep moving', par: 60, foes: f(2, { hp: 460 + p * 70, pow: pw * 0.75 }) },
+  { t: 'Stay standing', d: 'Survive for 40 seconds', live: 40, foes: f(p ? 3 : 2, { lvl: p > 1 ? h : l, hp: 9000, pow: pw * 0.6 }) },
+  { t: 'The rival', d: 'One strong fighter with a full Final', par: 60, foes: f(1, { lvl: h, hp: 1050 + p * 130, pow: pw * 1.1, en: 100 }) },
+  { t: 'With a friend', d: 'You and a friend against two', par: 60, pal: 1, foes: f(2, { hp: 780 + p * 90, pow: pw }) },
+  { t: 'The crowd', d: 'Six small fighters at the same time', par: 55, foes: f(6, { lvl: 'easy', hp: 170 + p * 30, pow: pw * 0.55, k: 0.78 }) },
+  { t: 'The boss', d: BOSS[p][0] + ' is twice as tall as you', par: 90, boss: 1, foes: [{ name: BOSS[p][0], style: BOSS[p][1], lvl: h, hp: 2300 + p * 420, pow: pw * 1.15, k: 1.75, en: 40 }] },
+].map((q, i) => ({ ...q, place, p, i, n: p * 8 + i })); });
+export const stars = (n) => S.st[n] || 0, total = () => Object.values(S.st).reduce((a, b) => a + b, 0), open = (n) => n === 0 || stars(n - 1) > 0 || n % 8 === 0 && stars(n - 4) > 0;
+export function win(n, left, secs) { const L = LEVELS[n], s = 1 + (left >= 0.5 ? 1 : 0) + (L.live ? (left >= 0.75 ? 1 : 0) : secs <= L.par ? 1 : 0); if (s > stars(n)) { S.st[n] = s; save(); } return s; }
+// ---- three quests every day, the same for everybody
+const Q = [['hit', 60, 'Land 60 hits'], ['ko', 8, 'Knock out 8 fighters'], ['thru', 3, 'Throw 3 fighters through a building'], ['final', 4, 'Use your Final 4 times'], ['combo', 5, 'Make 5 combos of 8 hits or more'], ['skill', 40, 'Use 40 attacks'], ['extra', 12, 'Use your extra attack 12 times'], ['chase', 8, 'Chase a flying fighter 8 times'], ['win', 3, 'Win 3 fights'], ['chest', 1, 'Find a hidden treasure'], ['star', 3, 'Win 3 stars in the Journey'], ['parry', 6, 'Block 6 hits at the last moment']];
+const today = () => new Date().toISOString().slice(0, 10); export const quests = () => { const d = today(); if (S.day !== d) { S.day = d; S.q = [0, 0, 0]; S.ok = [0, 0, 0]; save(); } const R = seeded([...d].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0), L = Q.slice(0, S.ch.length >= 20 ? 9 : 12); return [0, 1, 2].map((i) => { const q = L.splice(R() * L.length | 0, 1)[0]; return { i, k: q[0], n: q[1], d: q[2], v: Math.min(q[1], S.q[i]), ok: S.ok[i] }; }); };
+export function count(k, n = 1) { const done = []; for (const q of quests()) if (q.k === k && !q.ok) { S.q[q.i] = Math.min(q.n, q.v + n); if (S.q[q.i] >= q.n) { S.ok[q.i] = 1; done.push(q); } } save(); return done; }
+// ---- hidden treasures: two up high and two behind something in every place, always at the same spots
+const spots = {}; export function hidden(w) {
+  if (spots[w.id]) return spots[w.id]; const R = seeded(w.id.length * 977 + w.id.charCodeAt(3) * 31), hi = [], lo = [], got = [], far = (x, z, d) => got.every((q) => hypot(q.x - x, q.z - z) > d);
+  for (let i = 0; i < 9000; i++) { const a = R() * PI * 2, r = w.R * (0.26 + 0.62 * Math.sqrt(R())), x = cos(a) * r, z = sin(a) * r, y = w.floor(x, z, 99); let mn = 1e9, mx = -1e9, near = 0; for (let k = 0; k < 8; k++) { const q = w.floor(x + cos(k * PI / 4) * 2.6, z + sin(k * PI / 4) * 2.6, 99); mn = Math.min(mn, q); mx = Math.max(mx, q); if (q > y + 2.2) near++; } const flat = [0.7, -0.7].every((d) => Math.abs(w.floor(x + d, z, 99) - y) < 0.3 && Math.abs(w.floor(x, z + d, 99) - y) < 0.3); if (!flat) continue; if (y - mn > 1.6 && y - mn < 4.4 && y < 8) hi.push({ x, y, z }); else if (near >= 2 && near <= 5 && y - mn < 0.5 && y < 6) lo.push({ x, y, z }); }
+  for (const L of [hi, lo, hi, lo]) { let q = L.find((s) => far(s.x, s.z, w.R * 0.5)) || L.find((s) => far(s.x, s.z, w.R * 0.25)) || (L === hi ? lo : hi).find((s) => far(s.x, s.z, w.R * 0.25)); if (q) got.push(q); } return (spots[w.id] = got.map((q, i) => ({ ...q, id: w.id + (i + 1) }))); }
+export function chest() { const g = new THREE.Group(), M = new Merge(), L = new Merge(), w = 0x8a4a22, w2 = 0x6a3518, y = 0xf0b82c; M.rbox(1.3, 0.62, 0.86, 0.06, w, 0, 0.31, 0).rbox(1.36, 0.1, 0.92, 0.03, w2, 0, 0.05, 0); for (const s of [-1, 1]) M.rbox(0.12, 0.66, 0.92, 0.03, y, s * 0.46, 0.33, 0); M.rbox(1.1, 0.1, 0.66, 0.03, 0xffd84a, 0, 0.6, 0); for (let i = 0; i < 14; i++) M.cyl(0.09, 0.09, 0.03, 0xffd23f, (i % 5 - 2) * 0.2, 0.66 + (i % 3) * 0.03, (i % 3 - 1) * 0.18, 0.4 + i, i, 0, 10);
+  L.cyl(0.43, 0.43, 1.3, w, 0, 0, -0.43, 0, 0, PI / 2, 18); for (const s of [-1, 1]) L.cyl(0.46, 0.46, 0.12, y, s * 0.46, 0, -0.43, 0, 0, PI / 2, 18); L.rbox(0.26, 0.3, 0.1, 0.03, y, 0, 0.02, -0.87); const b = M.mesh({ roughness: 0.55 }), l = L.mesh({ roughness: 0.55 }), h = new THREE.Group(); h.position.set(0, 0.62, 0.43); h.add(l); g.add(b, h); g.traverse((m) => { m.castShadow = m.receiveShadow = true; }); g.userData.lid = h; return g; }
