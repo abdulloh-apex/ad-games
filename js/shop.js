@@ -917,6 +917,7 @@ function updateBuyBar() {
   };
 }
 
+addEventListener('ad-prices', () => { if (tab) try { setTab(tab); } catch {} });
 export function initShop() {
   // the tabs always leave room for the key counter, however rich you are
   try { new ResizeObserver(() => { const m = $('menu'), c = $('coinBox'); if (m && c && c.offsetWidth) m.style.setProperty('--coinw', Math.ceil(c.offsetWidth) + 'px'); }).observe($('coinBox')); } catch {}

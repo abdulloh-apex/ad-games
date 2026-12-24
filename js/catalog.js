@@ -149,7 +149,7 @@ const book2 = (it, p) => {
 };
 for (const it of new Set(ALL_ITEMS)) { it.p1 = it.price; it.p2 = book2(it, it.price); }
 for (const o of OUTFITS) if (o.look && o.price > 0 && o.price < 9999) { let s = 0; for (const id of Object.values(o.look)) { const i = AV_BY_ID[id]; if (i && i.p2 > 0 && i.p2 < 9999) s += i.p2; } o.p2 = Math.max(100, neat(s * 0.66)); }
-export let BOOK = 1; try { BOOK = +localStorage.getItem('ad_book') === 2 ? 2 : 1; } catch {}
+export let BOOK = 1; try { BOOK = (window.__adBook || +localStorage.getItem('ad_book')) === 2 ? 2 : 1; } catch { BOOK = window.__adBook === 2 ? 2 : 1; }
 const turn = () => { for (const it of new Set(ALL_ITEMS)) it.price = BOOK === 2 ? it.p2 : it.p1; for (const c of CASES) c.price = BOOK === 2 ? c.p2 : c.p1; };
 // the server says which book is open, so the shop always shows what it really charges
 export function setBook(v) { v = v === 2 ? 2 : 1; if (v === BOOK) return; BOOK = v; try { localStorage.setItem('ad_book', String(v)); } catch {} turn(); dispatchEvent(new Event('ad-prices')); }

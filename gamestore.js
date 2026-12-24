@@ -2,9 +2,9 @@
 // Load with <script type="module" src="../gamestore.js?g=GAME_ID"></script>. Games use ADStore.on(kind), ADStore.has(helper), ADStore.pics(draw) and ADStore.celebrate().
 import './backbtn.js?v=1';
 import { URL as SB_URL, KEY as SB_KEY } from './js/net.js';
-import { ITEMS } from './store/items.js?v=1798085429';
-import oldPics from './store/pics.js?v=1798085429';
-const GAME = new URL(import.meta.url).searchParams.get('g') || 'game', CAT = ITEMS[GAME] || [], pvDraw = oldPics(GAME), THUMB = new URL('assets/thumbs/' + GAME + '.jpg?v=1798085429', import.meta.url).href;
+import { ITEMS } from './store/items.js?v=1798085882';
+import oldPics from './store/pics.js?v=1798085882';
+const GAME = new URL(import.meta.url).searchParams.get('g') || 'game', CAT = ITEMS[GAME] || [], pvDraw = oldPics(GAME), THUMB = new URL('assets/thumbs/' + GAME + '.jpg?v=1798085882', import.meta.url).href;
 let me = null; try { me = JSON.parse(localStorage.getItem('rv_identity') || 'null'); } catch {}
 if (!(me && me.id && me.token)) me = null;
 const rpc = async (fn, a) => { const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify(a || {}) }); return r.json(); };
