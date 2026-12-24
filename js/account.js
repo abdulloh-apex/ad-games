@@ -44,7 +44,7 @@ async function submit(f, form) {
     else if (f === 'name') {
       const n = $('accN').value.trim(), pay = b.dataset.pay === '1'; if (!(await ready())) throw new Error('fetch'); const r = await Net.call('rv_rename', pay ? { p_name: n, p_pay: true } : { p_name: n });
       if (r.ok) { Net.me.name = r.name; Net.save(); const t = $('hbMeName'); if (t) t.textContent = r.name; dispatchEvent(new CustomEvent('rv-refresh-coins')); if (step === 'welcome') { $('acc').classList.add('hidden'); step = 'start'; } else { step = 'start'; ui(); say(`Your name is ${r.name} now.`, true); } }
-      else if (r.error === 'wait') { b.dataset.pay = '1'; b.textContent = 'Change it now for 50 keys'; say(`Free again on ${new Date(r.free_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.`); }
+      else if (r.error === 'wait') { b.dataset.pay = '1'; b.textContent = 'Change it now for 100 keys'; say(`Free again on ${new Date(r.free_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.`); }
       else say(r.error === 'coins' ? `You need 50 keys and have ${r.coins}. Free again on ${new Date(r.free_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.` : NAME[r.error] || 'That did not work. Try again.');
     }
   } catch (e) { say(WHY(e)); } busy = false; if (b.isConnected) b.disabled = false;
