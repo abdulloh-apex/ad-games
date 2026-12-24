@@ -368,7 +368,7 @@ function pushOut(s, axis) {
   else { me.pos.z = me.pos.z < s.z ? s.z - s.d / 2 - R : s.z + s.d / 2 + R; P.vz = 0; }
 }
 function step(dt, inX, inZ, jump, sprint) {
-  const ice = P.ground && P.ground.ice, acc = P.ground ? (ice ? 2.4 : 16) : 5.5, sp = (sprint ? 12.5 : 10) * (HAS('p_run') ? 1.09 : 1); if (P.inv > 0) P.inv -= dt;
+  const ice = P.ground && P.ground.ice, acc = P.ground ? (ice ? 2.4 : 16) : 5.5, sp = (sprint ? 12.5 : 10) * (HAS('p_run') ? 1.09 : 1) * (OWN('speed') ? 1.7 : 1); if (P.inv > 0) P.inv -= dt;
   P.vx += (inX * sp - P.vx) * Math.min(1, acc * dt); P.vz += (inZ * sp - P.vz) * Math.min(1, acc * dt);
   if (P.ground) P.coyote = 0.12; else P.coyote -= dt;
   if (jump) P.jumpBuf = 0.15; else P.jumpBuf -= dt;

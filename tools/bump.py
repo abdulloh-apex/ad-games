@@ -31,5 +31,5 @@ for g in sorted(os.listdir(R)):
     if os.path.exists(q):
         c = open(q, encoding='utf8').read(); n = re.sub(r'((?:splash|loader|backbtn)\.js\?v=|(?:party|gamestore|owner)\.js\?g=[a-z]+&(?:amp;)?v=)\d+', r'\g<1>' + v, c)
         if n != c: open(q, 'w', encoding='utf8').write(n)
-for f in ('js/hub.js', 'js/hubadmin.js', 'splash.js', 'gamestore.js', 'guard.js'):
-    q = os.path.join(R, f); c = open(q, encoding='utf8').read(); open(q, 'w', encoding='utf8').write(re.sub(r'(\.jpg\?v=|store/[a-z]+\.js\?v=)\d+', r'\g<1>' + v, c))
+for f in ('js/hub.js', 'js/hubadmin.js', 'splash.js', 'gamestore.js', 'guard.js', 'owner.js', 'ownerpowers.js'):
+    q = os.path.join(R, f); c = open(q, encoding='utf8').read(); open(q, 'w', encoding='utf8').write(re.sub(r'(\.jpg\?v=|store/[a-z]+\.js\?v=|ownerpowers\.js\?v=)\d+', r'\g<1>' + v, c))
