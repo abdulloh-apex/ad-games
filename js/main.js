@@ -781,7 +781,6 @@ function safeAvatar(av) {
   const o = {};
   for (const s of AV_SLOTS) if (av && typeof av[s] === 'string' && (av[s] === 'none' || AV_BY_ID[av[s]])) o[s] = av[s];
   if (av && av.mix && typeof av.mix === 'object') o.mix = av.mix; // checked again in mixOf
-  for (const k of ['legA', 'legB']) if (av && /^#[0-9a-f]{6}$/i.test(av[k] || '')) o[k] = av[k];
   return o;
 }
 
