@@ -1,0 +1,2 @@
+-- Dec 25: Storm Fists: the Attack Book, one book for every element (the Wind Book is free)
+insert into public.hub_shop (game, item, price) select 'fists', split_part(x, ':', 1), split_part(x, ':', 2)::bigint from unnest(string_to_array('e_fire:300 e_water:340 e_stone:380 e_sand:420 e_leaf:480 e_volt:540 e_ice:600 e_metal:680 e_poison:760 e_light:850 e_crystal:950 e_shadow:1100 e_star:1300', ' ')) x on conflict (game, item) do update set price = excluded.price;
