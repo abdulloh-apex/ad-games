@@ -245,7 +245,7 @@ body.touch .kf{font-size:11px;padding:4px 8px}
 #flashWhite{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 @media (max-height:520px){.tabbar button{padding:6px 12px;font-size:12px}.coins{padding:6px 10px;font-size:16px}.shop-grid{max-height:48vh}#preview,#preview2{height:70vh}}
 
-.owner-badge{margin-left:6px;background:linear-gradient(#ffe27a,#f2b33d);color:#3a2600;border-radius:6px;padding:2px 7px;font-size:10px;letter-spacing:1px;font-weight:900}
+.owner-badge{margin-left:6px;background:#0a0c14;border:1.5px solid #3159e0;color:#e6eeff;border-radius:6px;padding:1px 6px;font-size:10px;letter-spacing:1px;font-weight:900}
 .lb-row .crown{font-weight:400}.lb-row .vf{color:#2f7df6}
 .lb-row .own-tag{background:#ffb21f;color:#3a2600;border-radius:4px;padding:1px 5px;font-size:9px;letter-spacing:1px;margin-left:4px}
 .brandrow{display:flex;align-items:center;gap:14px}.brand{width:64px;height:64px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
@@ -592,7 +592,7 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .lo-w img{width:72px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 .lo-w:hover{background:#243049}
 .lo-w.on{border-color:#2f7df6;background:#1f2b40}
-.lo-w.ownerw span{color:#ffb21f}
+.lo-w.ownerw span{color:#8fb4ff}
 .lo-tip{color:#8d98ab;font-weight:700}
 /* WEAPONS tab  */
 .panel.arsenal{flex:1;min-width:0;display:grid;grid-template-columns:270px 1fr;gap:16px;max-height:calc(100vh - 190px);overflow:hidden}
@@ -614,7 +614,7 @@ i.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-rig
 .ars-row .eq{font-style:normal;font:900 8px 'Exo 2',sans-serif;background:#3cc24a;color:#fff;border-radius:4px;padding:2px 5px}
 .ars-row:hover{background:#243049}
 .ars-row.sel{border-color:#fff;background:#26324a}
-.ars-row.ownerw .nm{color:#ffb21f}
+.ars-row.ownerw .nm{color:#8fb4ff}
 .ars-row.more{justify-content:center;background:#141a25;border:2px dashed #2c364a}
 .ars-right{display:flex;flex-direction:column;min-height:0;gap:10px}
 .ars-head{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#232d42,#161c28);border-radius:12px;padding:10px 14px}

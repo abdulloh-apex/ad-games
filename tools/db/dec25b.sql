@@ -1,0 +1,3 @@
+-- Dec 25: Storm Fists: the golden set is a normal (top) set now, and the owner has a black and dark blue set of his own
+insert into public.hub_shop (game, item, price) select 'fists', split_part(x, ':', 1), split_part(x, ':', 2)::bigint from unnest(string_to_array('s_royal:9000 k_royal:2400 d_royal:2400 u_royal:3000 v_royal:1800 p_royal:5000 s_void:999000000000000 x_void:999000000000000 e_void:999000000000000 k_void:999000000000000 d_void:999000000000000 u_void:999000000000000 v_void:999000000000000 p_void:999000000000000 c_void:999000000000000', ' ')) x
+on conflict (game, item) do update set price = excluded.price;
