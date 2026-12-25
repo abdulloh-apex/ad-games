@@ -1,6 +1,6 @@
 // What the owner of AD GAMES can switch on in every game. Used by the Owner button inside a game (owner.js) and by the admin panel of the hub.
 // [key, name, what it does] is a switch. With true it is a button that works once. With 'num' it asks for a number first.
-import { ITEMS } from './store/items.js?v=1798208714';
+import { ITEMS } from './store/items.js?v=1798208733';
 export const POWERS = {
   snake: [['god', 'God mode', 'Nothing can eliminate you'], ['turbo', 'Endless boost', 'Boost never makes you shorter'], ['grow', 'Grow +300', 'One tap, instant length', true], ['speed', 'Super speed', 'Always fast'], ['hide', 'Invisible', 'The others never chase you']],
   slice: [['god', 'God mode', 'Mines and misses do nothing'], ['slowmo', 'Slow motion', 'Fruit falls at half speed'], ['autocombo', 'Double points', 'Every fruit counts twice']],
