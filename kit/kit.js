@@ -15,7 +15,7 @@ export const touch = matchMedia('(pointer:coarse)').matches, busy = () => !!docu
 
 export function stage(o = {}) {
   const canvas = $('c'); let r; try { r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: !!o.alpha }); } catch { document.body.insertAdjacentHTML('beforeend', '<div class="k-no">This browser cannot show 3D.</div>'); throw new Error('no webgl'); }
-  const pr = Math.min(devicePixelRatio || 1, touch ? 1.6 : 2); r.setPixelRatio(pr); r.shadowMap.enabled = o.shadow !== false; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = o.exposure || 0.95; if (!/still/.test(location.search)) Hub.autoRes(r, pr);
+  const pr = Math.min(devicePixelRatio || 1, touch ? 1.6 : 2); r.setPixelRatio(pr); r.shadowMap.enabled = o.shadow !== false; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = o.exposure || 0.95; if (o.auto !== false && !/still/.test(location.search)) Hub.autoRes(r, pr);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(o.fov || 40, 1, 0.1, o.far || 600); scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = o.env ?? 0.35;
   const S = { r, scene, cam, canvas, W: 1, H: 1, onSize: null, t: 0, shake: 0 };
   S.fit = () => { S.W = innerWidth; S.H = innerHeight; r.setSize(S.W, S.H, false); cam.aspect = S.W / S.H; cam.fov = S.H > S.W ? (o.fovTall || (o.fov || 40) * 1.35) : o.fov || 40; cam.updateProjectionMatrix(); S.onSize && S.onSize(S.W, S.H); }; addEventListener('resize', S.fit); S.fit();
