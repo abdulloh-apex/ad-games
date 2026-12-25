@@ -11,3 +11,7 @@ A free game site made by Abdulloh. Every game runs in the browser on a computer 
 - Who made what, and every licence, is in `CREDITS.md`.
 
 Built with three.js (included in `lib/`, MIT license) and Supabase for accounts and saved things.
+
+## Owner things
+
+Everything that belongs to the owner looks the same in every game, now and later: black, a dark blue outline, a cold blue "void" light, a little white for the atmosphere. Never purple, never gold, and not so dark that you cannot see it. Colours: black `#05070f`, dark blue `#1c3fb8` / `#2348c4`, light `#5b96ff`, white `#dfe9ff`. In stores these things cost 999 trillion keys, the owner has them for free, and bots never use them. In Storm Fists they live in `fists/void.js`; the Owner button is in `owner.js`.
