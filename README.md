@@ -15,3 +15,7 @@ Built with three.js (included in `lib/`, MIT license) and Supabase for accounts 
 ## Owner things
 
 Everything that belongs to the owner looks the same in every game, now and later: black, a dark blue outline, a cold blue "void" light, a little white for the atmosphere. Never purple, never gold, and not so dark that you cannot see it. Colours: black `#05070f`, dark blue `#1c3fb8` / `#2348c4`, light `#5b96ff`, white `#dfe9ff`. In stores these things cost 999 trillion keys, the owner has them for free, and bots never use them. In Storm Fists they live in `fists/void.js`; the Owner button is in `owner.js`.
+
+## Storm Wings (folder `wings/`)
+Jet race and free flight in one big world. `world.js` land, water, sky, sun shadows · `things.js` forests, city, dam, tunnel, arches · `jet.js` the jets and their paint · `fly.js` how a jet flies and how the others think · `fx.js` fire, vapor, smoke · `look.js` haze, sunbeams, glow · `wonders.js` koi, shark, railway tower, castle · `game.js` the game.
+The workshop is `tools/wings/`: `path.py` and `land.c` (route and land), `packland.py`, `ground.c` (materials), `jets.py` (Blender jets), `scenery.py` (Blender buildings and more), `trees.py`, `wonders.py`, and at the end `zip.py`.

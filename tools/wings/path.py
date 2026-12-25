@@ -1,0 +1,13 @@
+# Storm Wings: the way around the world, in metres. x to the right, z towards you, y up. Used by the land, the city and the game
+import numpy as np, json
+# x, height above sea, z, half width of the valley floor, kind
+P=[(-3200,106,4300,420,'valley'),(-3380,88,3200,380,'valley'),(-3020,66,2100,360,'valley'),(-3260,78,1000,330,'valley'),(-2900,102,-100,300,'valley'),(-2880,130,-1000,190,'gap'),(-2860,150,-1780,42,'gap'),(-2780,118,-2450,420,'lake'),(-2250,50,-3150,900,'lake'),(-1300,22,-3560,1000,'lake'),(-300,20,-3560,900,'lake'),(700,38,-3420,420,'lake'),(1400,46,-3300,150,'dam'),(1900,46,-3230,60,'tunnel'),(2520,48,-3060,60,'tunnel'),(3000,52,-2640,60,'tunnel'),(3200,58,-2050,80,'tunnel'),(3200,74,-1300,900,'city'),(3200,80,-300,900,'city'),(3200,80,800,900,'city'),(3200,88,1700,820,'city'),(3190,112,2500,800,'bay'),(2850,80,3380,760,'bay'),(2150,60,4080,420,'bay'),(1450,68,4560,95,'canyon'),(760,62,4420,80,'canyon'),(220,58,4760,76,'canyon'),(-360,62,5120,84,'canyon'),(-1000,66,4900,80,'canyon'),(-1560,92,5080,110,'canyon'),(-2300,150,5200,260,'valley'),(-2900,136,4950,380,'valley')]
+def spline(n=4096): # closed smooth line through all points, even steps
+    K=np.array([p[:4] for p in P],float); N=len(K); u=np.linspace(0,N,n*4,endpoint=False); i=u.astype(int); t=(u-i)[:,None]; a,b,c,d=K[(i-1)%N],K[i%N],K[(i+1)%N],K[(i+2)%N]
+    ta=.5*(c-a); tb=.5*(d-b); X=(2*t**3-3*t**2+1)*b+(t**3-2*t**2+t)*ta+(-2*t**3+3*t**2)*c+(t**3-t**2)*tb; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X[:,:3],axis=0),axis=1))]; L=s[-1]+np.linalg.norm(X[0,:3]-X[-1,:3]); q=np.linspace(0,L,n,endpoint=False); Y=np.stack([np.interp(q,np.r_[s,L],np.r_[X[:,k],X[0,k]]) for k in range(4)],1); ui=np.interp(q,np.r_[s,L],np.r_[u,N]); return Y,ui,L
+def river(n=1024): # the river in the first valley: x, z, water level, half width. In the middle it opens into a small lake at sea level
+    z=np.linspace(5150,-1650,n); Y,_,_=spline(); m=(Y[:,0]<-2200)&(Y[:,2]>-2000)&(Y[:,2]<5190); q=Y[m]; o=np.argsort(q[:,2]); x=np.interp(z,q[o,2],q[o,0])+95*np.sin(z*.0043)+48*np.sin(z*.0101+1)+16*np.sin(z*.027)
+    l=np.interp(z,[-1650,-900,0,900,1650,2500,3300,4300,5150],[74,52,30,11,0,0,13,34,60]); w=np.interp(z,[-1650,0,1500,1750,2100,2400,2650,5150],[11,16,22,60,170,60,24,13])*(1+.18*np.sin(z*.017)); return np.stack([x,z,l,w],1)
+if __name__=='__main__':
+    river().astype(np.float32).tofile('/home/claude/work/w/river.f32')
+    Y,ui,L=spline(); print('lap',round(L)); Y.astype(np.float32).tofile('/home/claude/work/w/path.f32'); json.dump({'L':round(L,1),'p':np.round(Y[::8,:4],1).tolist(),'k':[P[int(k)%len(P)][4] for k in ui[::8]]},open('/home/claude/rivals/wings/data/path.json','w'),separators=(',',':'))

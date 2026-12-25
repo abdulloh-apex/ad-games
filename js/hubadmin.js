@@ -3,11 +3,11 @@
 import { Net, URL as NURL, KEY as NKEY } from './net.js';
 import { ALL_ITEMS, WEAPON_ITEMS } from './catalog.js';
 import { itemName, itemVisual, nice } from './shop.js';
-import { ITEMS } from '../store/items.js?v=1798231510';
-import { powersOf, read, write } from '../ownerpowers.js?v=1798231510';
+import { ITEMS } from '../store/items.js?v=1798241170';
+import { powersOf, read, write } from '../ownerpowers.js?v=1798241170';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : id === 'chat' ? 'Chat' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id === 'chat' ? 'hub_chat' : id}.jpg?v=1798231510`;
+const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : id === 'chat' ? 'Chat' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id === 'chat' ? 'hub_chat' : id}.jpg?v=1798241170`;
 const n0 = (n) => Number(n || 0).toLocaleString('en-US'), many = (n, w) => `${n0(n)} ${w}${n === 1 ? '' : 's'}`;
 const big = (n) => (n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? +(n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? +(n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n0(n));
 // 5k, 2.5m and 1t work too
@@ -22,7 +22,7 @@ const why = (r) => WHY[r && r.error] || 'That did not work. Try again.';
 
 // ---- everything that can be given: the stores of the games and all of Rift Rush
 const RK = [['weapon', 'Weapons', (i) => WEAPON_ITEMS.some((w) => w.id === i.id)], ['ws_', 'Gun skins'], ['w_', 'Wraps'], ['au_', 'Gun auras'], ['pa_', 'Body auras'], ['o_', 'Bundles'], ['pet_', 'Pets'], ['em_', 'Emotes'], ['fin_', 'Finishers'], ['h_', 'Hats'], ['hr_', 'Hair'], ['fa_', 'Faces'], ['s_', 'Shirts'], ['p_', 'Pants'], ['sh_', 'Shoes'], ['b_', 'Back']];
-const SK = { bow: 'Bows', arrow: 'Arrows', skin: 'Looks', power: 'Helpers', win: 'Win effects', badge: 'Badges', trail: 'Trails', board: 'Tables', car: 'Cars', wheel: 'Wheels', horn: 'Horns', ball: 'Balls', cue: 'Cues', back: 'Card backs', deck: 'Decks', crown: 'Crowns', crash: 'Crash effects', chute: 'Parachutes', pet: 'Pets', hat: 'Hats', flag: 'Flags', spark: 'Tap effects', gift: 'Gift effects', blade: 'Daggers', blaster: 'Blasters', puff: 'Puffs', gi: 'Judogi', slam: 'Landings', land: 'Worlds', tool: 'Tools', room: 'Rooms', piece: 'Pieces', ring: 'Rings', namec: 'Name colours', plate: 'Name plates', cardpic: 'Card pictures', cardfx: 'Card effects', emos: 'Emoji packs', stk: 'Stickers' };
+const SK = { jet: 'Jets', paint: 'Paints', smoke: 'Smoke', bow: 'Bows', arrow: 'Arrows', skin: 'Looks', power: 'Helpers', win: 'Win effects', badge: 'Badges', trail: 'Trails', board: 'Tables', car: 'Cars', wheel: 'Wheels', horn: 'Horns', ball: 'Balls', cue: 'Cues', back: 'Card backs', deck: 'Decks', crown: 'Crowns', crash: 'Crash effects', chute: 'Parachutes', pet: 'Pets', hat: 'Hats', flag: 'Flags', spark: 'Tap effects', gift: 'Gift effects', blade: 'Daggers', blaster: 'Blasters', puff: 'Puffs', gi: 'Judogi', slam: 'Landings', land: 'Worlds', tool: 'Tools', room: 'Rooms', piece: 'Pieces', ring: 'Rings', namec: 'Name colours', plate: 'Name plates', cardpic: 'Card pictures', cardfx: 'Card effects', emos: 'Emoji packs', stk: 'Stickers' };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 let RIFT = null; const seen = new Set();
 const rift = () => (RIFT ||= ALL_ITEMS.filter((i) => i.price > 0 && !seen.has(i.id) && seen.add(i.id)).map((i) => { const k = RK.find(([p, , f]) => (f ? f(i) : i.id.startsWith(p))); let n; try { n = nice(itemName(i.id)); } catch {} return { id: i.id, name: n || i.name || i.id, kind: k ? k[0] : 'more', price: i.price, raw: i }; }));
