@@ -3,11 +3,11 @@
 import { Net, URL as NURL, KEY as NKEY } from './net.js';
 import { ALL_ITEMS, WEAPON_ITEMS } from './catalog.js';
 import { itemName, itemVisual, nice } from './shop.js';
-import { ITEMS } from '../store/items.js?v=1798230172';
-import { powersOf, read, write } from '../ownerpowers.js?v=1798230172';
+import { ITEMS } from '../store/items.js?v=1798231510';
+import { powersOf, read, write } from '../ownerpowers.js?v=1798231510';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : id === 'chat' ? 'Chat' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id === 'chat' ? 'hub_chat' : id}.jpg?v=1798230172`;
+const G = Object.fromEntries(window.ADGames.list.map((g) => [g.id, g])), gname = (id) => (id === '*' ? 'Every game' : id === 'hub' ? 'Games page' : id === 'chat' ? 'Chat' : (G[id] || { name: id }).name), pic = (id) => `assets/thumbs/${id === 'chat' ? 'hub_chat' : id}.jpg?v=1798231510`;
 const n0 = (n) => Number(n || 0).toLocaleString('en-US'), many = (n, w) => `${n0(n)} ${w}${n === 1 ? '' : 's'}`;
 const big = (n) => (n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? +(n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? +(n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n0(n));
 // 5k, 2.5m and 1t work too
