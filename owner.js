@@ -1,7 +1,7 @@
 // Owner tools for each AD GAMES game. Only shows for the owner account (checked on the server).
 // Load with <script type="module" src="../owner.js?g=GAME_ID"></script>. Games ask window.ADOwner.has('god') etc.
 import { URL as SB_URL, KEY as SB_KEY } from './js/net.js';
-import { powersOf, read, write } from './ownerpowers.js?v=1798208733';
+import { powersOf, read, write } from './ownerpowers.js?v=1798212876';
 const GAME = new URL(import.meta.url).searchParams.get('g') || 'game';
 const rpc = async (fn, a) => { const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify(a || {}) }); return r.json(); };
 const me = (() => { try { return JSON.parse(localStorage.getItem('rv_identity') || 'null'); } catch { return null; } })();
