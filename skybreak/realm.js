@@ -24,10 +24,15 @@ export class Stage {
   giveBack() { this.G.place.show(true); this.G.place.off = true; U.rv.value.w = 1; }
   air(o) { this.was ||= { fA: U.fA.value.clone(), fB: U.fB.value.clone(), hz: U.hz.value.clone(), sc: this.G.S.sun.color.clone(), si: this.G.S.sun.intensity, hc: this.G.S.hemi.color.clone(), hg: this.G.S.hemi.groundColor.clone(), hi: this.G.S.hemi.intensity, off: this.G.S.off.clone(), sun: U.sun.value.clone() }; this.air2 = o; }
   mix(k) { const a = this.was, b = this.air2, S = this.G.S; if (!a || !b) return; U.fA.value.copy(a.fA).lerp(C(b.fA), k); U.fB.value.copy(a.fB).lerp(C(b.fB), k); U.hz.value.set(lerp(a.hz.x, b.hz, k), a.hz.y, a.hz.z); S.sun.color.copy(a.sc).lerp(C(b.sc), k); S.sun.intensity = lerp(a.si, b.si, k); S.hemi.color.copy(a.hc).lerp(C(b.hc), k); S.hemi.groundColor.copy(a.hg).lerp(C(b.hg), k); S.hemi.intensity = lerp(a.hi, b.hi, k); if (b.off) { S.off.copy(a.off).lerp(b.off, k); U.sun.value.copy(S.off).normalize(); } }
-  kill() { if (this.dead) return; this.dead = true; this.mix(0); this.g.removeFromParent(); this.l.forEach((f) => f()); U.rv.value.w = 0; const p = this.G.place; p.show(true); p.off = false; p.skK.value = 2; MIR.on = false; if (LIVE.s === this) LIVE.s = null; for (const f of [this.a, this.t]) f.rx = f.rz = 0; }
+  kill() { if (this.dead) return; this.dead = true; this.mix(0); this.g.removeFromParent(); this.l.forEach((f) => f()); U.rv.value.w = 0; const p = this.G.place; p.show(true); p.off = false; p.skK.value = 2; MIR.on = false; if (LIVE.s === this) LIVE.s = null; for (const f of [this.a, this.t]) f.rx = f.rz = 0; this.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.keep) o.material.dispose(); }); }
 }
 export const LIVE = { s: null }, begin = (G, a, t, gap) => { LIVE.s && LIVE.s.kill(); return (LIVE.s = new Stage(G, a, t, gap)); };
 export const kill = () => LIVE.s && LIVE.s.kill();
+// every shader of a world goes to the graphics card while people are still in the menu, so that the first big attack starts at once. These copies stay
+export async function warm(G, f) {
+  const st = Object.assign(Object.create(Stage.prototype), { G, a: G.me, t: G.me, g: new THREE.Group(), l: [], u: {}, d: V3(1, 0, 0), s: V3(0, 0, 1), o: V3(0, 0, 0), gap: 9 }), r = G.r, tm = r.toneMapping; f(st); MIR.on = false; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(G.post.a); const p = r.compileAsync(st.g, G.cam, G.scene); r.setRenderTarget(null); r.toneMapping = tm; await Promise.race([p, new Promise((ok) => setTimeout(ok, 6000))]); KEEP.push(st.g);
+}
+const KEEP = [];
 // ---- a mirror for the floor of a world
 export const MIR = { on: false, rt: null, cam: new THREE.PerspectiveCamera(), m: { value: new THREE.Matrix4() }, t: { value: null } };
 export function mirror(G) {

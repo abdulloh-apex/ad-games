@@ -28,6 +28,7 @@ function inkDragon(st) {
   h.mouth.material.color.set(0x2c5cff).multiplyScalar(1.5); st.g.add(h.g); h.uK = uK; h.s = 0.52; h.flap = 0; // a mane and a tail of loose brush strokes
   h.str = Array.from({ length: 18 }, (_, i) => { const b = new Brush(st, null, 0.05 + (i % 3) * 0.025, { n: 14, dry: 0.2, wet: 0, taper: [20, 1.15], path: () => {}, ro: 3 }); b.u.k.value = 0; return b; }); return h;
 }
+export const warm = (st) => { inkWorld(st); inkDragon(st).g.visible = true; clouds(st, 0, 0, 0); new Brush(st, [[0, 0, 0], [1, 1, 1], [2, 0, 1]], 0.2); new Drops(st); };
 const L4 = (a) => new THREE.CatmullRomCurve3(a, false, 'centripetal');
 export function* run(G, a, t) {
   const st = begin(G, a, t, 9), { fx, post } = G, E = 0x2f6bff; st.put(a, 0, 0, 0, 1, 0); st.put(t, 9, 0, 0, -1, 0); a.rig.cloth.concat(t.rig.cloth).forEach((c) => (c.init = false)); a.play('kdr'); t.play('stun'); const drops = new Drops(st, 170), hand = V3(0, 0, 0); let clock = 0, wash = 0; const tick = []; st.step = (dt) => { clock += dt; drops.update(dt); for (const f of tick) f(dt); }; st.air({ fA: 0xd9d6cc, fB: 0xe6e3da, hz: 0.006, sc: 0xffffff, si: 1.7, hc: 0xf2f1ec, hg: 0xb9b6ac, hi: 2.1 });
