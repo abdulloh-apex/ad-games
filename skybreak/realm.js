@@ -62,7 +62,7 @@ export class Drops {
 // drawing on a canvas, for things far away
 export const card = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 // what both fighters do when an attack is over
-export function done(st, a, t, gap) { st.kill(); a.free(); a.air = false; const x = t.p.clone(); t.free(); t.air = true; t.st = 'fly'; t.t = 0; t.bn = 1; t.p.copy(x); t.p.y = 0.12; t.v.set(0, 1, 0); t.play('lie'); a.inv = 0.6; st.G.view.end(0.6); }
+export function done(st, a, t, gap) { const G = st.G; if (G.finish) { a.air = false; G.finish(a, t, { dmg: 90, kb: 5, up: 8 }); st.kill(); G.view.end(0.6); return; } st.kill(); a.free(); a.air = false; const x = t.p.clone(); t.free(); t.air = true; t.st = 'fly'; t.t = 0; t.bn = 1; t.p.copy(x); t.p.y = 0.12; t.v.set(0, 1, 0); t.play('lie'); a.inv = 0.6; st.G.view.end(0.6); }
 // ---- a clock: st.at(1.2, f) runs f once, st.tw(1, 0.5, f) runs f(k) from 0 to 1. go(T) lets the time run
 Stage.prototype.at = function (t, f) { (this.ev ||= []).push({ t, f }); return this; };
 Stage.prototype.tw = function (t, T, f, end) { (this.ev ||= []).push({ t, T, tw: f, end }); return this; };
@@ -77,4 +77,6 @@ export class Bits {
   update(dt) { this.l.forEach((q, i) => { if (q.t <= 0) return; q.t -= dt; if (q.t <= 0) return this.m.setMatrixAt(i, NONE); q.v.y -= this.G * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < q.s * 0.4 && q.v.y < 0) { q.p.y = q.s * 0.4; q.v.y *= -0.32; q.v.x *= 0.6; q.v.z *= 0.6; q.w.multiplyScalar(0.55); } const l = q.w.length() * dt; if (l > 1e-4) q.q.premultiply(Q2.setFromAxisAngle(P.copy(q.w).normalize(), l)); const s = q.s * Math.min(1, q.t * 3); this.m.setMatrixAt(i, M4.compose(q.p, q.q, S.set(s, s, s))); }); this.m.instanceMatrix.needsUpdate = true; }
 }
 // a sky of its own. frag gets the direction r and writes c
-export const dome = (st, u, frag) => { const m = new THREE.Mesh(new THREE.SphereGeometry(380, 40, 24), paint(u, 'void main(){u=uv;vSW=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}', frag, -1, { side: THREE.BackSide, depthWrite: false })); m.renderOrder = -12; m.frustumCulled = false; st.g.add(m); return m; };
+// k: how much of it shows, ro: when it is drawn (Storm Fists puts it over its own sky)
+export const DOM = { k: { value: 1 }, ro: -12 };
+export const dome = (st, u, frag) => { const m = new THREE.Mesh(new THREE.SphereGeometry(380, 40, 24), paint({ ...u, domK: DOM.k }, 'void main(){u=uv;vSW=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}', 'uniform float domK;' + frag.replace('void main(){', 'void main(){if(domK<1.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>=domK)discard;'), -1, { side: THREE.BackSide, depthWrite: false })); m.renderOrder = DOM.ro; m.frustumCulled = false; st.g.add(m); return m; };

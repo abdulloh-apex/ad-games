@@ -148,6 +148,7 @@ const G = {
 // ---- the Grand Finals (grand.js): what they may see and touch
 let y3 = 0, fog3 = null, hid3 = false; const X3 = host({ scene, cam, S, fx, post, G, me: () => me, own: OWN, sound: (n, p, o) => { Sfx.say(n, null, p, o) || (SND[n.split('.').pop()] && SND[n.split('.').pop()](p, o)); }, floor: (x, z) => world.floor(x, z, y3 + 0.7),
   near: (x, z, f) => { for (const s of world.near(x, z)) if (!s.off && s.y1 > y3 + 0.7 && s.y0 < y3 + 3 && (s.r ? hyp(x - s.x, z - s.z) < s.r + 1 : Math.abs(x - s.x) < s.hx + 1 && Math.abs(z - s.z) < s.hz + 1)) { f({ x, z, top: 99, r: 1 }); return; } },
+  zone: RZ, gone: () => hid3,
   show: (v) => { if (!world || v === !hid3) return; hid3 = !v; world.g.visible = v; if (world.sky) world.sky.visible = v; if (v) { world.over = null; scene.fog = fog3; } else { fog3 = scene.fog; scene.fog = null; world.over = { x: 0, z: 0, r: 1e4 }; } }, look: (p) => { const a = CA.value.clone(), b = PL.value.clone(); CA.value.copy(p); PL.value.copy(p); return () => { CA.value.copy(a); PL.value.copy(b); }; } });
 X3.finish = (f, t, o) => { t.st = 'free'; t.air = true; t.rx = t.rz = 0; if (cut) cut.fin = 1; if (f.me) quest('final'); G.hurt(f, t, { dmg: 250, st: 1, c: f.style.c, k: 2.2, fin: 1, big: 1, ...o }); };
 function grandStart(f, t) {
