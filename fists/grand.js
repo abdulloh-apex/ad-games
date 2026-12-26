@@ -13,7 +13,7 @@ export const GRAND = {
   f_ink: { n: 'Ink Dragon', d: 'One stroke of a brush paints a white world, and a dragon that is hungry for you', i: 'M3 17c3-7 7-2 10-6s1-7 6-6M19 5l3-2M19 5l2 2M13 11c2 4 6 3 7 7M5 20c5 1 10 0 14-2', c: 0x2f6bff, c2: 0x0a0d18, m: old.ink },
   f_tree: { n: 'Giant Blossom', d: 'A tree grows in seconds, catches the other one in its roots and blooms over the whole valley', i: 'M12 22V12M12 15l-5-4M12 13l5-4M12 3a4 4 0 1 0 .01 0M6 7a3 3 0 1 0 .01 0M18 6a3 3 0 1 0 .01 0', c: 0xffb3cf, c2: 0xc2487c, m: old.tree },
   f_chess: { n: 'Checkmate', d: 'The ground becomes the board of giants. Rook, knight, and the king falls out of the moon', i: 'M12 2v4M10 4h4M8 8h8l-1.500 4.500L16 19H8l1.500-6.500zM6 21h12M8 19h8', c: 0xffd9c8, c2: 0xb4281c, m: old.chess },
-  f_cube: { wip: 1, n: 'Black Cubes', d: 'Cubes as big as houses fall, rise and close around the other one', i: 'M12 2l8 4.500v9L12 20l-8-4.500v-9zM4 6.500l8 4.500 8-4.500M12 11v9', c: 0xff5a86, c2: 0x1a1020, m: old.cube },
+  f_cube: { n: 'Black Cubes', d: 'Cubes as big as houses fall, rise and close around the other one', i: 'M12 2l8 4.500v9L12 20l-8-4.500v-9zM4 6.500l8 4.500 8-4.500M12 11v9', c: 0xff5a86, c2: 0x1a1020, m: old.cube },
 };
 export const IDS = Object.keys(GRAND).filter((k) => !GRAND[k].wip), // wip: not finished, nobody sees it
    ready = (id) => !!(GRAND[id] && GRAND[id].ok);
