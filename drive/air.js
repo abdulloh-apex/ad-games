@@ -8,7 +8,7 @@ export const Q = { v: 2, get near() { return [0, 26, 40, 52][this.v]; } };
 // a first guess for this computer: small graphics chips and little memory start with the lighter picture
 function guess() { try { const m = navigator.deviceMemory || 8, g = document.createElement('canvas').getContext('webgl2'), e = g && g.getExtension('WEBGL_debug_renderer_info'), n = String(g ? g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) : ''); g && g.getExtension('WEBGL_lose_context')?.loseContext(); if (m <= 2 || /swiftshader|llvmpipe|basic render/i.test(n)) return 0; return m <= 4 || /mali|adreno|powervr|videocore|intel.*(hd|uhd|iris)|uhd graphics|hd graphics|vega [38]\b|radeon\(tm\) graphics/i.test(n) ? 1 : 2; } catch { return 1; } }
 const Qs = new URLSearchParams(location.search); { let s = null; try { s = localStorage.getItem('drive_q'); } catch {} let a = null; try { a = localStorage.getItem('drive_aq'); } catch {} Q.v = Qs.has('q') ? +Qs.get('q') : s != null && s !== 'auto' ? +s : a != null ? +a : touch ? 1 : guess(); Q.auto = !Qs.has('q') && (s == null || s === 'auto'); }
-export const VER = 'v=3', AT = (p) => new URL(p + '?' + VER, import.meta.url).href;
+export const VER = 'v=4', AT = (p) => new URL(p + '?' + VER, import.meta.url).href;
 const TX = new THREE.TextureLoader(); let maxA = 4; export const setAniso = (r) => { maxA = Math.min(Q.v > 1 ? 8 : 4, r.capabilities.getMaxAnisotropy()); };
 const white = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); white.needsUpdate = true; export const FLATN = white;
 const TJ = {}; export const Load = { n: 0, d: 0, on: null, tick() { this.d++; this.on && this.on(this.d / Math.max(1, this.n)); } };

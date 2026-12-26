@@ -14,7 +14,7 @@ def C_porsche(o,m):
     return {'full_black':'black','coat':None,'plastic':'gloss','silver':'chrome','paint':'paint','license':'plate','logo':'chrome','rubber':'tire','Material.001':'caliper','window':'glass','tex_shiny':'chrome','glass':'clear','lights':'chrome'}.get(m,'black')
 def C_g63(o,m):
     if o.name.split('.')[0] in('Object_73','Object_90','Object_91','Object_95','Object_96'): return None # the fine nets: the bars in front of them stay
-    return {'jeep__paint':'paint','logo':'chrome','mirror':'glass','front':'black','grill':'gloss','handle_button':'black','door_handle':'gloss','Elastic_Rubber':'tire','silver_rim':'rim','rim_black':'black','red_emission':'red','back_light_transparent':None,'blue_emission':'drl','white_emission':'beam','Material.001':'red','Material.002':'red','Material.004':'e_white'}[m]
+    return {'jeep__paint':'paint','logo':'chrome','mirror':'glass','front':'black','grill':'gloss','handle_button':'black','door_handle':'gloss','Elastic_Rubber':'tire','silver_rim':'rim','rim_black':'black','red_emission':'tail','back_light_transparent':'red','blue_emission':'lamp0','white_emission':None,'Material.001':'red','Material.002':'red','Material.004':'e_white'}[m]
 def C_f26(o,m): return {'Carbon':'gloss','Carbon.001':'gloss','Carbon.002':'black','Carbon.003':'black','Cover':'rim','Tyre':'tire','Metal':'chrome','Redlight':'red','Screen':'black','material_0':'gloss','AeroLivery':'gloss'}.get(m,'paint')
 def C_gt(o,m):
     m=m.split('.')[0]
@@ -52,6 +52,7 @@ for o in list(D.objects):
     k=cf['c'](o,ms[0]); 
     if len(set(ms))>1: print('MULTI',o.name,ms)
     if k is None: D.objects.remove(o); continue
+    if K=='gt' and ms[0].startswith('MeshBlack') and co(o)[:,1].mean()>1.2: D.objects.remove(o); continue
     o['k']=k; obs.append(o)
 def split(o,f,name): # keep the faces whose middle passes f
     q=o.copy(); q.data=o.data.copy(); bpy.context.scene.collection.objects.link(q); q.name=name; q['k']=o['k']
@@ -65,6 +66,23 @@ def split(o,f,name): # keep the faces whose middle passes f
         for p in m.polygons: p.use_smooth=True
         m.normals_split_custom_set(n[lk].tolist())
     return q
+LAMP=None
+if K=='g63': # soft edges and clean shade for the flat sheets of this model
+    for o in obs:
+        if o['k'] not in('paint','gloss','black') or len(o.data.polygons)>9000: continue
+        m=o.data
+        if m.has_custom_normals:
+            for x in bpy.context.selected_objects: x.select_set(False)
+            o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        b=bmesh.new(); b.from_mesh(m); bmesh.ops.remove_doubles(b,verts=b.verts,dist=2e-4); bmesh.ops.dissolve_degenerate(b,edges=b.edges,dist=1e-4); bmesh.ops.dissolve_limit(b,angle_limit=.012,verts=b.verts,edges=b.edges); b.to_mesh(m); b.free()
+        q=o.modifiers.new('b','BEVEL'); q.width=.009 if o['k']=='paint' else .004; q.segments=2; q.limit_method='ANGLE'; q.angle_limit=math.radians(24); q.use_clamp_overlap=True; q.harden_normals=False
+        bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='b')
+        for p in m.polygons: p.use_smooth=True
+        for x in bpy.context.selected_objects: x.select_set(False)
+        o.select_set(True)
+        try: bpy.ops.object.shade_auto_smooth(angle=math.radians(38)); [bpy.ops.object.modifier_apply(modifier=x.name) for x in list(o.modifiers)]
+        except Exception as e: print(e)
+        w=o.modifiers.new('w','WEIGHTED_NORMAL'); w.keep_sharp=True; w.weight=60; bpy.ops.object.modifier_apply(modifier='w')
 tw=[o for o in obs if o['k']=='tire']; P=np.concatenate([co(o) for o in tw]); P=P[np.abs(P[:,0]-(P[:,0].min()+P[:,0].max())/2)>.5]; gz=P[:,2].min(); 
 for o in obs: o.data.transform(R.Translation((0,0,-gz)))
 P[:,2]-=gz; xm=(P[:,0].min()+P[:,0].max())/2
@@ -136,14 +154,51 @@ if K=='g63': # what the model does not have: seats, wheel, lights on the wings, 
                 r=o.ray_cast(Vector(p),Vector(d))
                 if r[0]: b=min(b,(r[1]-Vector(p)).length)
         return Vector(p)+Vector(d)*b
-    L=[]; seats(L,.40,.18,.98,'ltgrey',.52,h=.66); seats(L,.40,-.72,1.00,'ltgrey',.52,h=.62); dash(L,.92,1.17,1.50)
+    L=[]
+    lm=[o for o in body if o['k']=='lamp0'][0]; a=co(lm); a=a[a[:,0]>0]; lc=(a.min(0)+a.max(0))/2; print('LAMP',lc,a.min(0),a.max(0)); body.remove(lm); D.objects.remove(lm)
+    for sx in(-1,1): # round lamps: a mirror bowl, a ring of light, a lens and a clear cover
+        T_=R.Translation((sx*lc[0],float(lc[1])+.018,lc[2]))@R.Rotation(math.radians(-90),4,'Z'); r=.098
+        def put(nm,prof,k,n=48):
+            o=lathe(nm,[(x,q) for x,q in prof],k,n,30); o.data.transform(T_); L.append(o)
+        put('bez',[(.03,r+.020),(-.020,r+.017),(-.026,r+.008),(-.020,r),(.03,r)],'gloss')
+        put('ring',[(-.012,r),(-.018,r-.004),(-.018,r-.012),(-.012,r-.016)],'drl')
+        put('bowl',[(-.006,r-.012),(.004,r-.022),(.024,r-.045),(.034,.036),(.034,0)],'chrome')
+        put('lensr',[(.020,.043),(-.012,.043),(-.016,.038),(-.012,.033)],'gloss'); put('lens',[(-.010,.034),(-.020,.024),(-.026,.012),(-.028,0)],'beam',32)
+        put('cover',[(-.018,r+.004),(-.030,r*.72),(-.038,r*.36),(-.040,0)],'clear')
+        # mirrors on the doors
+        L.append(box('paint',(sx*1.055,.800,1.50),(.215,.115,.165),.045,RZ(sx*-6))); L.append(box('gloss',(sx*1.050,.795,1.425),(.20,.105,.05),.02,RZ(sx*-6))); L.append(box('gloss',(sx*.93,.80,1.43),(.16,.05,.035),.014)); L.append(box('chrome',(sx*1.055,.742,1.505),(.18,.012,.13),.005,RZ(sx*-6)))
+    seats(L,.40,.18,.98,'ltgrey',.52,h=.66); seats(L,.40,-.72,1.00,'ltgrey',.52,h=.62); dash(L,.92,1.17,1.50)
     for sx in(-1,1):
-        q=hit((sx*.76,1.62,2.5),(0,0,-1)); L.append(box('e_white',(q.x,q.y,q.z+.022),(.075,.19,.045),.018,RX(-3))); L.append(box('gloss',(q.x,q.y,q.z+.002),(.09,.22,.02),.006,RX(-3)))
+        q=hit((sx*.76,1.62,2.5),(0,0,-1)); L.append(box('clear',(q.x,q.y,q.z+.016),(.052,.135,.034),.014,RX(-3))); L.append(box('satin',(q.x,q.y,q.z+.010),(.036,.11,.026),.010,RX(-3))); L.append(box('gloss',(q.x,q.y,q.z+.001),(.066,.155,.014),.005,RX(-3)))
         L.append(tube('chrome',(sx*.90,-.62,.50),.043,.036,.20,RY(0) if sx<0 else RZ(180))); L.append(tube('chrome',(sx*.90,-.50,.50),.043,.036,.20,RY(0) if sx<0 else RZ(180)))
         L.append(box('black',(sx*.93,.12,.545),(.16,1.55,.035),.012)); L.append(box('black',(sx*.80,-2.02,.44),(.30,.02,.34),.006)); 
         q=hit((sx*.62,-.6,2.5),(0,0,-1)); L.append(box('gloss',(sx*.74,-.62,q.z+.012),(.022,2.35,.024),.006))
-        L.append(box('black',(sx*.62,1.98,.77),(.24,.05,.10),.012))
+        fy=[hit((sx*x,4,z),(0,-1,0)).y for x in(.50,.58,.66,.74) for z in(.44,.50,.56)]; print('IN',np.round(fy,3)); fy=min(fy)
+        L.append(box('black',(sx*.630,2.232,.50),(.34,.02,.20),.004,RZ(sx*-31)))
+        for i in range(5): L.append(box('gloss',(sx*.637,2.247,.428+i*.036),(.33,.030,.008),.002,RZ(sx*-31)))
     body+=L; q=hit((0,-4,.60),(0,1,0)); PB=q.y-.012; q=hit((0,4,.66),(0,-1,0)); PF=q.y+.012; print('PLATES',PF,PB)
+if K=='gt': # a clean front: a closed grille of slats behind the openings and one splitter below
+    from extra import *
+    from wheel import mesh
+    bpy.context.view_layer.update(); XS=np.linspace(-.93,.93,49); Y=[]
+    for x in XS:
+        b=-9
+        for o in body:
+            if o['k'] in('paint','gloss'):
+                for z in(.13,.16,.19,.22,.44,.48):
+                    h=o.ray_cast(Vector((x,5,z)),Vector((0,-1,0)))
+                    if h[0]: b=max(b,h[1].y)
+        Y.append(b)
+    Y=np.array(Y); Y=(Y+Y[::-1])/2; k_=np.ones(5)/5; Y=np.convolve(np.pad(Y,2,'edge'),k_,'valid'); print('FRONT',np.round(Y[::6],2)); L=[]
+    def band(z0,z1,o0,o1,k,nm): # a closed blade along the nose: heights z0..z1, from o0 to o1 behind its edge
+        V=[];F_=[];n=len(XS)
+        for x,y in zip(XS,Y): V+=[(x,y-o0,z0),(x,y-o0,z1),(x,y-o1,z1),(x,y-o1,z0)]
+        for i in range(n-1):
+            for j in range(4): a=i*4+j; b_=i*4+(j+1)%4; F_.append((a,b_,b_+4,a+4))
+        F_+=[(0,1,2,3),tuple((n-1)*4+j for j in(3,2,1,0))]; L.append(mesh(nm,V,F_,k,True,30))
+    band(.10,.50,.215,.235,'black','back')
+    for i in range(9): z=.135+i*.034; band(z,z+.007,.150,.205,'gloss','slat%d'%i)
+    band(.082,.098,-.035,.42,'gloss','splitter'); body+=L
 if K=='f26': # somebody has to drive it
     from extra import *
     L=[]; bpy.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=24,radius=1); o=bpy.context.object; o.data.transform(R.Translation((0,.12,.80))@R.Diagonal((.128,.152,.140,1))); o['k']='e_white'; L.append(o)

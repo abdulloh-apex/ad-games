@@ -27,8 +27,11 @@ for o in B+W+V:
     for x in bpy.context.selected_objects: x.select_set(False)
     a=o.data.color_attributes.new('Color','BYTE_COLOR','POINT'); o.data.color_attributes.active_color=a; o.select_set(True); bpy.context.view_layer.objects.active=o; wh=o in W or o in V
     for q in T: q.hide_render=wh
+    gp.hide_render=wh
     try: bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
     except Exception as e: print('bake',o.name,e)
+    f=.34 if o.name=='b_paint' else .30 if wh else 0
+    if f: v=np.empty(len(a.data)*4,'f'); a.data.foreach_get('color',v); v=v.reshape(-1,4); v[:,:3]=f+(1-f)*v[:,:3]; a.data.foreach_set('color',v.ravel())
 D.objects.remove(gp)
 for q in T: D.objects.remove(q)
 for x in bpy.context.selected_objects: x.select_set(False)
