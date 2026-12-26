@@ -62,7 +62,7 @@ export class Drops {
 // drawing on a canvas, for things far away
 export const card = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 // what both fighters do when an attack is over
-export function done(st, a, t, gap) { const G = st.G; if (G.finish) { a.air = false; G.finish(a, t, { dmg: 90, kb: 5, up: 8 }); st.kill(); G.view.end(0.6); return; } st.kill(); a.free(); a.air = false; const x = t.p.clone(); t.free(); t.air = true; t.st = 'fly'; t.t = 0; t.bn = 1; t.p.copy(x); t.p.y = 0.12; t.v.set(0, 1, 0); t.play('lie'); a.inv = 0.6; st.G.view.end(0.6); }
+export function done(st, a, t, gap) { const G = st.G; if (G.finish) { a.air = false; G.finish(a, t, { dmg: 45, kb: 5, up: 8, d: V3(t.p.x - a.p.x, 0, t.p.z - a.p.z).normalize() }); st.kill(); G.view.end(0.6); return; } st.kill(); a.free(); a.air = false; const x = t.p.clone(); t.free(); t.air = true; t.st = 'fly'; t.t = 0; t.bn = 1; t.p.copy(x); t.p.y = 0.12; t.v.set(0, 1, 0); t.play('lie'); a.inv = 0.6; st.G.view.end(0.6); }
 // ---- a clock: st.at(1.2, f) runs f once, st.tw(1, 0.5, f) runs f(k) from 0 to 1. go(T) lets the time run
 Stage.prototype.at = function (t, f) { (this.ev ||= []).push({ t, f }); return this; };
 Stage.prototype.tw = function (t, T, f, end) { (this.ev ||= []).push({ t, T, tw: f, end }); return this; };
