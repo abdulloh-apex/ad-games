@@ -20,7 +20,7 @@ page('chameleon', 'chameleon', ['chameleon/' + f for f in ('figure', 'maps', 'sh
 SP = ['sports/' + f[:-3] for f in sorted(os.listdir(os.path.join(R, 'sports'))) if f.endswith('.js')] + ['chameleon/net']
 for g in ('soccer', 'volley', 'hoops', 'penalty', 'pong', 'hockey'): page(g, 'sports', SP, r'[a-z]+\.css|[a-z]+\.js')
 # the smaller 3D games built on kit/: they share the kit, the avatars and the weapons
-MORE = {'skybreak': ['fists/rig', 'fists/fx', 'fists/models', 'fists/sound']} # games that borrow files of another game
+MORE = {'skybreak': ['fists/rig', 'fists/fx', 'fists/models', 'fists/sound'], 'fists': ['skybreak/base', 'skybreak/realm', 'skybreak/cine']} # games that borrow files of another game
 KIT = ['kit/kit', 'hubkit', 'sports/scenes', 'sports/sound', 'chameleon/net']
 for g in sorted(os.listdir(R)):
     q = os.path.join(R, g, 'index.html')

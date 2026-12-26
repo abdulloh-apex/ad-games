@@ -2,7 +2,7 @@
 import { THREE, PI, clamp, lerp, V3 } from '../kit/kit.js';
 const V = 'v=2', root = new URL('./models/', import.meta.url), JOB = {}, DONE = {}, sin = Math.sin, cos = Math.cos, UP = V3(0, 1, 0);
 const TX = new THREE.TextureLoader(), tex = (n, srgb, rep) => new Promise((ok) => TX.load(new URL(n + '.webp?' + V, root).href, (t) => { t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, () => ok(null)));
-async function adm(n) {
+export async function adm(n) {
   const b = await (await fetch(new URL(n + '.adm?' + V, root))).arrayBuffer(), L = new DataView(b).getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, L))), o = 8 + L, P = {};
   for (const k in J.parts) {
     const q = J.parts[k], g = new THREE.BufferGeometry(), n3 = q.v * 3, p = new Uint16Array(b, o + q.p, n3), f = new Float32Array(n3); for (let i = 0; i < n3; i++) f[i] = q.lo[i % 3] + p[i] / 65535 * q.d[i % 3];

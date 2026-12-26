@@ -4,7 +4,7 @@ import { miniFigure, lookOf } from '../js/character.js';
 const hyp2 = Math.hypot, N = 26, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max;
 // px py pz | tx ty tz whole body | wx wy wz waist | nx ny neck | right arm x y z elbow | left arm x y z elbow | right leg x z knee | left leg x z knee | hip turn
 const BASE = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0.12, 0.15, 0.05, 0, -0.12, 0.15, 0, 0.04, 0.05, 0, -0.04, 0.05, 0];
-const P = (o) => { const a = BASE.slice(), put = (i, l) => l && l.forEach((v, k) => (a[i + k] = v)); put(0, o.p); put(3, o.t); put(6, o.w); put(9, o.n); put(11, o.R); put(15, o.L); put(19, o.r); put(22, o.l); if (o.h != null) a[25] = o.h; return a; };
+export const P = (o) => { const a = BASE.slice(), put = (i, l) => l && l.forEach((v, k) => (a[i + k] = v)); put(0, o.p); put(3, o.t); put(6, o.w); put(9, o.n); put(11, o.R); put(15, o.L); put(19, o.r); put(22, o.l); if (o.h != null) a[25] = o.h; return a; };
 // arms: x forward and up, y turn, z away from the body, elbow. legs: x forward, z out, knee
 export const POSE = {
   guard: P({ p: [0, -0.09, 0], w: [-0.12, -0.1, 0], n: [0.05, 0.5], R: [0.62, 0, 0.1, 1.85], L: [0.95, 0.2, -0.02, 1.4], r: [-0.3, 0.16, 0.42], l: [0.34, -0.12, 0.42], h: -0.42 }),

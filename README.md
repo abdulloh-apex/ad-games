@@ -20,6 +20,12 @@ Everything that belongs to the owner looks the same in every game, now and later
 Kick fighting among towers of stone. `base.js` air, haze and the edge between two worlds · `place.js` the arena, breaking towers, craters · `fight.js` poses, hits, combos, how the others think · `cine.js` camera and the power kick · `realm.js` tools of the big attacks (stage, mirror floor, brush, drops, stones, clock) · `w_ink.js` `w_tree.js` `w_chess.js` `w_cube.js` the four big attacks, one file each · `worlds.js` their list · `post.js` light and impact frames · `game.js` the game.
 It borrows the body rig, effects, sounds and the dragon of Storm Fists (`fists/rig.js`, `fx.js`, `sound.js`, `models.js`), so test both games when you change those. The workshop is `tools/skybreak/`: `models.py` (Blender: stones, chess pieces, tree, cube) and `textures.py`. For a new big attack write `load()` and `run*(G, a, t)` in its own file and add it to `worlds.js`.
 
+## Storm Fists: the Grand Finals
+
+A Grand Final is a film-like attack on the R key that works with every power. `fists/grand.js` holds the list (`GRAND`) and the host; every attack has its own file `fists/g_*.js` with `load()`, `warm()` and `run*(X, a, t)`. They are written with the stage tools of Skybreak (`skybreak/realm.js`), so changes there need a test of both games. Models come from Blender: `tools/fists/*.py` (needs `pip install bpy`) write `fists/models/*.adm`. For a new one: write the file, add it to `GRAND`, add a `final` item to the "fists" list in `store/items.js` (and a row in the shop table when it costs keys), and put a real in-game picture in `fists/art/<id>.webp`.
+
+Never call `st.at` or `st.tw` inside another `st.at` or `st.tw`: the clock drops events that are added while it runs.
+
 ## Storm Wings (folder `wings/`)
 Jet race and free flight in one big world. `world.js` land, water, sky, sun shadows · `things.js` forests, city, dam, tunnel, arches · `jet.js` the jets and their paint · `fly.js` how a jet flies and how the others think · `fx.js` fire, vapor, smoke · `look.js` haze, sunbeams, glow · `wonders.js` koi, shark, railway tower, castle · `game.js` the game.
 The workshop is `tools/wings/`: `path.py` and `land.c` (route and land), `packland.py`, `ground.c` (materials), `jets.py` (Blender jets), `scenery.py` (Blender buildings and more), `trees.py`, `wonders.py`, and at the end `zip.py`.
