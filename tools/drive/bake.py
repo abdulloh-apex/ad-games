@@ -22,7 +22,7 @@ if not sc.world: sc.world=D.worlds.new('w')
 sc.world.light_settings.distance=.55
 bpy.ops.mesh.primitive_plane_add(size=30); gp=bpy.context.object
 for o in B:
-    if o.name in('b_glass','b_clear'): o.visible_diffuse=False; o.visible_shadow=False
+    if o.name in('b_glass','b_clear','b_gap'): o.visible_diffuse=False; o.visible_shadow=False
 for o in B+W+V:
     for x in bpy.context.selected_objects: x.select_set(False)
     a=o.data.color_attributes.new('Color','BYTE_COLOR','POINT'); o.data.color_attributes.active_color=a; o.select_set(True); bpy.context.view_layer.objects.active=o; wh=o in W or o in V

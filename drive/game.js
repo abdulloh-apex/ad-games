@@ -14,7 +14,7 @@ import { Quests, Medal } from './quests.js';
 import { Friends, Pal } from './friends.js';
 const T = THREE, QS = new URLSearchParams(location.search), still = QS.has('still'), ls = (k, v) => { try { if (v === undefined) return localStorage[k]; localStorage[k] = v; } catch {} }, ST = () => window.ADStore, on = (k, d) => (ST() && ST().on(k)) || d, OWN = (k) => !!(window.ADOwner && window.ADOwner.has(k)), esc = (s) => String(s).replace(/[<>&]/g, '');
 export const NAME = { snow: 'Frost Lake', forest: 'Sunny Forest', bloom: 'Blossom Hills', city: 'Night City', track: 'Apex Ring', rain: 'Storm Forest', dusk: 'Evening Blossom', moon: 'Moonlight Pass', autumn: 'Golden Autumn' }, ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'], WHO = ['Nora', 'Theo', 'Yuna', 'Malik', 'Freya', 'Diego', 'Ivy', 'Kofi', 'Hugo', 'Sana', 'Leo', 'Amara'];
-export const CARS = { c_m6: 'm6', c_x5: 'x5', c_night: 'm6n', c_xnight: 'x5n', c_trail: 'x5t', c_safe: 'x5s', c_race: 'm6r', c_void: 'm6v', c_xvoid: 'x5v', c_911: 'p911', c_g63: 'g63', c_f1: 'f26', c_gt: 'gt', c_con: 'con', c_vform: 'f26v' };
+export const CARS = { c_m6: 'm6', c_x5: 'x5', c_night: 'm6n', c_xnight: 'x5n', c_trail: 'x5t', c_safe: 'x5s', c_race: 'm6r', c_void: 'm6v', c_xvoid: 'x5v', c_911: 'p911', c_g63: 'g63', c_f1: 'f26', c_gt: 'gt', c_con: 'con', c_lim: 'lim', c_vform: 'f26v' };
 // who races you: a formula car meets only formula cars, everybody else meets a mix
 const RIV = (m) => (m.startsWith('f26') ? ['f26', 'f26', 'f26', 'f26', 'f26'] : ['p911', 'gt', 'm6r', 'con', 'x5n'].map((k) => (k === m ? 'm6n' : k)));
 // ---- picture

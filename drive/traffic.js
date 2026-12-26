@@ -26,7 +26,7 @@ export class Other {
   // puts the picture where the numbers say
   show(P, O, dt) { const p = P.pos(this.s, this.d, 0, this._p || (this._p = {})); this.x = p.x; this.y = p.y; this.z = p.z; this.h = p.h + (this.dir < 0 ? PI : 0); const r = this.root; r.position.set(p.x, p.y, p.z); r.rotation.set(Math.atan(p.g) * this.dir, -this.h - (this.yaw || 0), -Math.atan(p.b) * this.dir + (this.roll || 0), 'YXZ'); this.a += this.v * dt / this.S.r; for (const w of this.wh) { w.w.rotation.x = -this.a * w.sd; w.w.rotation.order = 'YXZ'; if (w.f) w.g.rotation.y = -this.st; } if (this.bm) this.bm.material = this.br ? BRON : BRK; }
 }
-const LANE = [1.7, 5.1], MIX = ['x5', 'p911', 'g63', 'm6', 'x5', 'con', 'm6', 'g63', 'x5', 'p911', 'm6', 'gt'];
+const LANE = [1.7, 5.1], MIX = ['x5', 'p911', 'g63', 'm6', 'x5', 'con', 'm6', 'lim', 'x5', 'p911', 'm6', 'gt'];
 export class Traffic {
   constructor(W, root) { this.W = W; this.root = root; this.L = []; this.t = 0; this.k = 1; this.race = []; }
   async load(n) { const PK = ['black', 'white', 'grey', 'blue', 'red', 'white', 'green', 'black', 'grey', 'orange', 'blue', 'white']; const J = []; for (let i = 0; i < n; i++) { const o = new Other(MIX[i % MIX.length], PK[(i * 7 + (i > 11 ? 1 : 0)) % 12], Q.v > 1 ? 'mid' : 'low'); this.L.push(o); this.root.add(o.root); J.push(o.load()); } await Promise.all(J); }
