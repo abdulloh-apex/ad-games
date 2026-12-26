@@ -1,0 +1,11 @@
+// workshop page: one still picture of the game world. ?at=forest&s=600&d=3&car=m6&cam=x,y,z,tx,ty,tz
+import { THREE, U, Sky, PLACES, Q, V3, setAniso, tex } from './air.js'; import { Path, CL } from './path.js'; import { World } from './world.js'; import { Car, FLOW, flowStrip } from './cars.js'; import { Look } from './look.js';
+const q = new URLSearchParams(location.search), g = (k, d) => q.get(k) ?? d; const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false }); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; setAniso(r);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(+g('fov', 52), innerWidth / innerHeight, 0.15, 6000); window.V = { scene, cam, r, THREE, U };
+(async () => {
+  const W = new World(r, scene, +g('seed', 7), g('at', 'forest')); await W.start(+g('s', 600)); const L = new Look(r); L.use(W.sky.P); window.V.W = W; window.V.L = L;
+  const s = +g('s', 600), d = +g('d', 3.4), P = W.P, p = P.pos(s, d); let car = null; if (g('car', 'm6') !== 'none') { car = new Car(g('car', 'm6'), { own: 1, lv: g('lv', 'hi') }); await car.load(); car.paint(g('pk', car.ver.base || 'black')); car.body.position.y = car.ver.dy || 0; car.live(1); W.root.add(car.root); car.root.position.set(p.x, p.y, p.z); car.root.rotation.set(Math.atan(p.g), -p.h - +g('yaw', 0), 0, 'YXZ'); car.lights(q.has('lights'), q.has('brake')); if (q.has('lights')) { } }
+  W.update(p, s, 0.016, true); if (car) W.flow(car, s, d, p); if (q.has('nf')) FLOW.k.value = 0;
+  const c = g('cam', '-1.9,1.25,5.6,0.2,0.75,-3').split(',').map(Number), h = p.h, f = (x, y, z) => V3(p.x + Math.cos(h) * x - Math.sin(h) * z - W.O.x, p.y + y - W.O.y, p.z + Math.sin(h) * x + Math.cos(h) * z - W.O.z);
+  scene.updateMatrixWorld(true); if (car) FLOW.inv.value.copy(car.root.matrixWorld).invert(); const go = (dz, b) => { cam.position.copy(f(c[0], c[1], c[2] + dz)); cam.lookAt(f(c[3], c[4], c[5] + dz)); L.render(scene, cam, 1 / 60, b, car && car.root.matrixWorld.clone().invert()); }; const v = +g('v', 0); go(v / 60, 0); go(0, v ? +g('mb', 0.6) : 0); const i = r.info; L.r.info.autoReset = false; window.V.go = go; window.V.done = 1; document.title = 'done';
+})().catch((e) => { console.error(e.stack || e); document.title = 'done'; });

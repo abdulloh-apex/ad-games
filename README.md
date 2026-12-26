@@ -28,6 +28,10 @@ The four big attacks of Skybreak (`skybreak/w_*.js`) run here too, through `fist
 
 Never call `st.at` or `st.tw` inside another `st.at` or `st.tw`: the clock drops events that are added while it runs.
 
+## Apex Drive (folder `drive/`)
+Realistic driving on a road that never ends. `path.js` the road, the order of places and the six race maps · `world.js` builds and removes pieces of 96 m · `ground.js` land, asphalt, snow, trees, grass · `props.js` rails, tunnels, bridges, city, stands, signs · `air.js` skies, light, haze, shadows · `look.js` exposure, blur, glow, photo mode · `cars.js` the nine cars, paint, wheels, lights · `drive.js` how a car drives (numbers of every car are in `TUNE`) · `traffic.js` other cars and rivals · `friends.js` races with friends · `quests.js` quests and medals · `fx.js` `sound.js` · `game.js` the game.
+Only car models whose own licence allows it may go in (see `CREDITS.md`). `view.html` is the workshop page: it shows one car at one spot, for example `drive/view.html?at=forest&s=900&car=m6r`. The workshop is `tools/drive/`: `sky.c` `range.c` `dusk.py` (skies and mountains), `tex.py` (materials), `trees.py` `tree1.py` `tree2.py` `cards.py` (Blender trees), `m6a.py` `x5a.py` `cars.py` `carx.py` `cars2.mjs` (cleaning both car models), `kits.py` `props.py` (Blender parts).
+
 ## Storm Wings (folder `wings/`)
 Jet race and free flight in one big world. `world.js` land, water, sky, sun shadows · `things.js` forests, city, dam, tunnel, arches · `jet.js` the jets and their paint · `fly.js` how a jet flies and how the others think · `fx.js` fire, vapor, smoke · `look.js` haze, sunbeams, glow · `wonders.js` koi, shark, railway tower, castle · `game.js` the game.
 The workshop is `tools/wings/`: `path.py` and `land.c` (route and land), `packland.py`, `ground.c` (materials), `jets.py` (Blender jets), `scenery.py` (Blender buildings and more), `trees.py`, `wonders.py`, and at the end `zip.py`.
