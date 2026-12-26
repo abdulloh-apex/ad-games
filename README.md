@@ -24,6 +24,8 @@ It borrows the body rig, effects, sounds and the dragon of Storm Fists (`fists/r
 
 A Grand Final is a film-like attack on the R key that works with every power. `fists/grand.js` holds the list (`GRAND`) and the host; every attack has its own file `fists/g_*.js` with `load()`, `warm()` and `run*(X, a, t)`. They are written with the stage tools of Skybreak (`skybreak/realm.js`), so changes there need a test of both games. Models come from Blender: `tools/fists/*.py` (needs `pip install bpy`) write `fists/models/*.adm`. For a new one: write the file, add it to `GRAND`, add a `final` item to the "fists" list in `store/items.js` (and a row in the shop table when it costs keys), and put a real in-game picture in `fists/art/<id>.webp`.
 
+The four big attacks of Skybreak (`skybreak/w_*.js`) run here too, through `fists/g_old.js`; `fists/g_comet.js` is the opening of Checkmate that only Storm Fists has. A change in `skybreak/w_*.js` shows up in both games.
+
 Never call `st.at` or `st.tw` inside another `st.at` or `st.tw`: the clock drops events that are added while it runs.
 
 ## Storm Wings (folder `wings/`)
