@@ -16,7 +16,7 @@ vec3 agx(vec3 c){const mat3 A=mat3(.842479062253094,.0423282422610123,.042375654
 vec3 wp(vec2 u,float z){vec4 q=IV*vec4(vec3(u,z)*2.-1.,1.);return q.xyz/q.w;}
 void main(){vec2 e=v-.5;float r2=dot(e*vec2(asp*.6,1.),e*vec2(asp*.6,1.));float n=fract(52.9829*fract(dot(gl_FragCoord.xy+tm*7.,vec2(.06711,.00584))));
 float z=texture2D(d,v).x;vec3 p=wp(v,z);vec3 q=(IC*vec4(p,1.)).xyz;float inC=step(max(max(abs(q.x)-hb.x,abs(q.y-hb.y-.05)-hb.y),abs(q.z)-hb.z),0.);
-vec3 c;vec2 m=vec2(0.);if(mb>.001&&inC<.5){vec4 o=PV*vec4(p,1.);m=(v-(o.xy/o.w*.5+.5))*mb;m+=e*r2*.06*bo;float l=length(m);if(l>.06)m*=.06/l;}
+vec3 c;vec2 m=vec2(0.);if(mb>.001&&inC<.5){vec4 o=PV*vec4(p,1.);m=(v-(o.xy/o.w*.5+.5))*mb;m*=.22+.78*smoothstep(.015,.20,r2);m+=e*r2*.06*bo;float l=length(m);if(l>.06)m*=.06/l;}
 if(dof.x>0.){float L=length(p-wp(v,0.));float cc=clamp(max(abs(L-dof.y)-2.75,0.)/L*dof.x*1.35,0.,1.)*.011,d0=texture2D(d,v).x;vec3 s=vec3(0.);float w=0.;for(int i=0;i<28;i++){float a=float(i)*2.39996+n*6.28,R=sqrt((float(i)+.5)/28.)*cc;vec2 u=v+vec2(cos(a)/asp,sin(a))*R;vec3 k=min(texture2D(t,u).rgb,vec3(30.));float ww=(1.+dot(k,vec3(.3)))*(L>dof.y&&texture2D(d,u).x<d0-(1.-d0)*.35?.03:1.);s+=k*ww;w+=ww;}c=s/w;}
 else if(dot(m,m)>px.x*px.x*.5){c=vec3(0.);float w=0.;for(int i=0;i<${Q.v > 2 ? 12 : Q.v > 1 ? 9 : 6};i++){vec2 u=v+m*((float(i)+n)/${Q.v > 2 ? '12.' : Q.v > 1 ? '9.' : '6.'}-.5);float zz=texture2D(d,u).x;vec3 pp=wp(u,zz);vec3 qq=(IC*vec4(pp,1.)).xyz;float k=max(max(abs(qq.x)-hb.x,abs(qq.y-hb.y-.05)-hb.y),abs(qq.z)-hb.z)>0.?1.:0.;c+=min(texture2D(t,u).rgb,vec3(60.))*k;w+=k;}c=w>0.?c/w:texture2D(t,v).rgb;}else c=texture2D(t,v).rgb;
 c+=texture2D(bl,v).rgb*bk;
